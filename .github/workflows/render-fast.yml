@@ -5,6 +5,7 @@ on:
       segments: { description: machines, default: '18' }
       name: { description: output file name, default: 'film' }
       rq: { description: page query e.g. lang=en, default: '' }
+      audio: { description: soundtrack file, default: 'audio/final.flac' }
 jobs:
   split:
     runs-on: ubuntu-latest
@@ -21,7 +22,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg flac && nproc
-      - run: mkdir -p out && ffmpeg -v error -y -i audio/final.flac out/music.wav
+      - run: mkdir -p out && ffmpeg -v error -y -i '${{ inputs.audio }}' out/music.wav
       - name: render slice
         env: { RQ: '${{ inputs.rq }}' }
         run: |
@@ -44,7 +45,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg flac
           for f in $(ls parts/part-*.mp4 | sort); do echo "file '$PWD/$f'" >> list.txt; done
           ffmpeg -v error -y -f concat -safe 0 -i list.txt -an -c copy video.mp4
-          ffmpeg -v error -y -i video.mp4 -i audio/final.flac -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart "${{ inputs.name }}.mp4"
+          ffmpeg -v error -y -i video.mp4 -i '${{ inputs.audio }}' -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart "${{ inputs.name }}.mp4"
           ffprobe -v error -show_entries format=duration,size -of default=nw=1 "${{ inputs.name }}.mp4"
       - uses: actions/upload-artifact@v4
         with: { name: '${{ inputs.name }}', path: '${{ inputs.name }}.mp4', retention-days: 14 }

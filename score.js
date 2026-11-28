@@ -8,9 +8,23 @@
   const FORMAT = U.pickFormat('9:16');
   const [W, H] = U.formatSize(FORMAT);
   const SAFE = U.safeArea(W, H);
-  const DURATION = 63.32;
+  // language: 'en' retimes everything to the English narration (same film, different words)
+  const LANG = (typeof process !== 'undefined' && process.env && /lang=en/.test(process.env.RQ || '')) ? 'en'
+    : (typeof location !== 'undefined' && /lang=en/.test(location.search)) ? 'en' : 'he';
+  const DURATION = LANG === 'en' ? 52.34 : 63.32;
 
-  const ev = {
+
+  const KNOTS = [[0.0, 0.0], [0.0, 0.1], [2.4, 2.66], [2.4, 2.98], [6.0, 6.19], [6.0, 6.52], [8.78, 8.24], [8.78, 8.57], [17.26, 13.04], [17.26, 13.37], [21.4, 17.04], [22.08, 17.37], [23.94, 18.7], [23.94, 19.03], [26.22, 19.99], [26.22, 20.32], [30.4, 23.66], [30.4, 23.99], [34.42, 27.23], [34.42, 27.56], [39.46, 31.7], [39.46, 32.03], [45.34, 36.91], [45.34, 37.24], [49.72, 39.75], [49.72, 40.08], [53.74, 43.6], [53.74, 43.92], [56.98, 46.77], [56.98, 47.1], [62.02, 51.04]];
+  const warp = (x) => {
+    if (LANG !== 'en' || x >= 900) return x;
+    if (x <= KNOTS[0][0]) return KNOTS[0][1];
+    for (let i = 0; i < KNOTS.length - 1; i++) {
+      const [a, b] = KNOTS[i], [c, d] = KNOTS[i + 1];
+      if (x >= a && x <= c) return c > a ? b + (x - a) * (d - b) / (c - a) : b;
+    }
+    const L = KNOTS[KNOTS.length - 1]; return L[1] + (x - L[0]);
+  };
+  const ev0 = {
     // part 1: the fall you imagine (slowed while he asks), rewind, ropes, counterweight, the tear
     cut: 0.6, fall: 0.96, slow: 2.4, freeze: 6.0, thaw: 7.14, rewEnd: 8.78,
     ropes: 8.78, cw: 17.26, snap: 23.5, plunge: 24.27,
@@ -25,6 +39,7 @@
     // part 6: the ending, loops to frame one
     p6: 56.98, doors: 60.16,
   };
+  const ev = Object.fromEntries(Object.entries(ev0).map(([k, v]) => [k, Math.round(warp(v) * 100) / 100]));
   const G = 12;                    // the imagined fall (part 1) reads better a touch faster than 9.8
   const G2 = 9.81;                 // real physics for part 2
   const Y0 = 34.08;                // car centre when its floor is flush with the landing at 33 m

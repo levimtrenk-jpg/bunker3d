@@ -1,3 +1,4 @@
+const EN_T=[[0.1, 2.66], [2.98, 6.19], [6.52, 8.24], [8.57, 13.04], [13.37, 17.04], [17.37, 18.7], [19.03, 19.99], [20.32, 23.66], [23.99, 27.23], [27.56, 31.7], [32.03, 36.91], [37.24, 39.75], [40.08, 43.6], [43.92, 46.77], [47.1, 51.04]];
 const LANG=(new URLSearchParams(location.search).get('lang')||'he');const I18N={"כבלי פלדה": "Steel ropes", "משקולת נגדית": "Counterweight", "כבל הוויסת": "Governor rope", "ויסת מהירות": "Speed governor", "צבתות בטיחות": "Safety clamps", "בולם שמן": "Oil buffer", "סליל חשמלי": "Electric coil", "נעלי בלם": "Brake shoes", "קפיצים": "Springs", "נסיעות במעלית בשנה · ארה״ב": "Elevator rides per year · USA", "מקרי מוות בשנה, בממוצע": "Deaths per year, on average", "רובם טכנאים": "Mostly technicians", "משקל הכבל (לפי היצרן)": "Rope weight (manufacturer data)", "פלדה": "Steel", "סיבי פחמן": "Carbon fiber", "מה עושים כשהמעלית נופלת?": "What do you do when an elevator falls?", "החשמל קרס, והמעלית שלך מתחילה ליפול.": "The power cuts out, and your elevator starts to fall.", "מה אתה עושה? לקפוץ רגע לפני הנחיתה? לשכב על הרצפה?": "What do you do? Jump right before impact? Lie on the floor?", "בוא נעצור רגע, ונחזור אחורה.": "Let's pause for a second and rewind.", "אתה בטח חושב שהמעלית תלויה על כבל אחד. אבל יש בה בין ארבעה לשמונה, וכל אחד מהם לבד יכול להחזיק אותה.": "You probably think it hangs on one cable. It has four to eight, and each one alone can hold it.", "ובצד השני תלויה משקולת נגדית, כדי שהמנוע ירים רק את ההפרש.": "On the other side hangs a counterweight, so the motor only lifts the difference.", "אבל נניח שאיכשהו כולם נקרעו.": "But say somehow they all snapped.", "עכשיו אתה בנפילה חופשית.": "Now you're in free fall.", "אבל גלגלת קטנה למעלה מרגישה שאתה מהיר מדי, ועוצרת כבל נפרד.": "But a small wheel up top senses you're too fast and grabs a separate rope.", "הכבל מושך צבתות פלדה שננעלות על המסילות, ואתה עוצר.": "That rope pulls steel clamps that lock onto the rails, and you stop.", "ואם גם זה נכשל, בתחתית הפיר מחכים בולמים. הם בולעים את המכה.": "And if that fails too, buffers wait at the bottom of the shaft. They absorb the hit.", "אבל רגע. מה עם החשמל שנפל? על המנוע יש בלם, שמופעל ברגע שהחשמל נעלם.": "But wait. What about the power cut? The motor has a brake that clamps the moment power is gone.", "הדבר שחשבת שיפיל אותך, הוא בדיוק הדבר שעוצר אותך.": "The thing you thought would drop you is exactly what stops you.", "בארצות הברית נוסעים במעלית שמונה עשר מיליארד פעם בשנה.": "In the US, people ride elevators eighteen billion times a year.", "מתים בה בממוצע עשרים ושבעה אנשים, רובם טכנאים.": "On average twenty-seven people die, mostly technicians.", "אז מה עושים כשהמעלית נופלת? כלום. המעלית כבר עצרה בלעדיך.": "So what do you do when an elevator falls? Nothing. It already stopped without you."};const T=(x)=>LANG==='he'?x:(I18N[x]||x);
 // The film: camera, cuts, 2D finishing (freeze, rewind tape, bloom), callout labels, numbers and captions.
 // The world is s3d/elev3d.js; the timeline is score.js. Pure function of t.
@@ -210,21 +211,21 @@ const LANG=(new URLSearchParams(location.search).get('lang')||'he');const I18N={
 
   // ---------- captions: the approved narration, a few words at a time ----------
   const LINES = [
-    [0.0, 2.4,  T('החשמל קרס, והמעלית שלך מתחילה ליפול.')],
-    [2.4, 6.0,  T('מה אתה עושה? לקפוץ רגע לפני הנחיתה? לשכב על הרצפה?')],
-    [6.0, 8.78,  T('בוא נעצור רגע, ונחזור אחורה.')],
-    [8.78, 17.26,  T('אתה בטח חושב שהמעלית תלויה על כבל אחד. אבל יש בה בין ארבעה לשמונה, וכל אחד מהם לבד יכול להחזיק אותה.')],
-    [17.26, 21.4,  T('ובצד השני תלויה משקולת נגדית, כדי שהמנוע ירים רק את ההפרש.')],
-    [22.08, 23.94,  T('אבל נניח שאיכשהו כולם נקרעו.')],
-    [23.94, 26.22,  T('עכשיו אתה בנפילה חופשית.')],
-    [26.22, 30.4,  T('אבל גלגלת קטנה למעלה מרגישה שאתה מהיר מדי, ועוצרת כבל נפרד.')],
-    [30.4, 34.42,  T('הכבל מושך צבתות פלדה שננעלות על המסילות, ואתה עוצר.')],
-    [34.42, 39.46,  T('ואם גם זה נכשל, בתחתית הפיר מחכים בולמים. הם בולעים את המכה.')],
-    [39.46, 45.34,  T('אבל רגע. מה עם החשמל שנפל? על המנוע יש בלם, שמופעל ברגע שהחשמל נעלם.')],
-    [45.34, 49.72,  T('הדבר שחשבת שיפיל אותך, הוא בדיוק הדבר שעוצר אותך.')],
-    [49.72, 53.74,  T('בארצות הברית נוסעים במעלית שמונה עשר מיליארד פעם בשנה.')],
-    [53.74, 56.98,  T('מתים בה בממוצע עשרים ושבעה אנשים, רובם טכנאים.')],
-    [56.98, 62.02,  T('אז מה עושים כשהמעלית נופלת? כלום. המעלית כבר עצרה בלעדיך.')],
+    [LANG==='en'?EN_T[0][0]:0.0, LANG==='en'?EN_T[0][1]:2.4, T('החשמל קרס, והמעלית שלך מתחילה ליפול.')],
+    [LANG==='en'?EN_T[1][0]:2.4, LANG==='en'?EN_T[1][1]:6.0, T('מה אתה עושה? לקפוץ רגע לפני הנחיתה? לשכב על הרצפה?')],
+    [LANG==='en'?EN_T[2][0]:6.0, LANG==='en'?EN_T[2][1]:8.78, T('בוא נעצור רגע, ונחזור אחורה.')],
+    [LANG==='en'?EN_T[3][0]:8.78, LANG==='en'?EN_T[3][1]:17.26, T('אתה בטח חושב שהמעלית תלויה על כבל אחד. אבל יש בה בין ארבעה לשמונה, וכל אחד מהם לבד יכול להחזיק אותה.')],
+    [LANG==='en'?EN_T[4][0]:17.26, LANG==='en'?EN_T[4][1]:21.4, T('ובצד השני תלויה משקולת נגדית, כדי שהמנוע ירים רק את ההפרש.')],
+    [LANG==='en'?EN_T[5][0]:22.08, LANG==='en'?EN_T[5][1]:23.94, T('אבל נניח שאיכשהו כולם נקרעו.')],
+    [LANG==='en'?EN_T[6][0]:23.94, LANG==='en'?EN_T[6][1]:26.22, T('עכשיו אתה בנפילה חופשית.')],
+    [LANG==='en'?EN_T[7][0]:26.22, LANG==='en'?EN_T[7][1]:30.4, T('אבל גלגלת קטנה למעלה מרגישה שאתה מהיר מדי, ועוצרת כבל נפרד.')],
+    [LANG==='en'?EN_T[8][0]:30.4, LANG==='en'?EN_T[8][1]:34.42, T('הכבל מושך צבתות פלדה שננעלות על המסילות, ואתה עוצר.')],
+    [LANG==='en'?EN_T[9][0]:34.42, LANG==='en'?EN_T[9][1]:39.46, T('ואם גם זה נכשל, בתחתית הפיר מחכים בולמים. הם בולעים את המכה.')],
+    [LANG==='en'?EN_T[10][0]:39.46, LANG==='en'?EN_T[10][1]:45.34, T('אבל רגע. מה עם החשמל שנפל? על המנוע יש בלם, שמופעל ברגע שהחשמל נעלם.')],
+    [LANG==='en'?EN_T[11][0]:45.34, LANG==='en'?EN_T[11][1]:49.72, T('הדבר שחשבת שיפיל אותך, הוא בדיוק הדבר שעוצר אותך.')],
+    [LANG==='en'?EN_T[12][0]:49.72, LANG==='en'?EN_T[12][1]:53.74, T('בארצות הברית נוסעים במעלית שמונה עשר מיליארד פעם בשנה.')],
+    [LANG==='en'?EN_T[13][0]:53.74, LANG==='en'?EN_T[13][1]:56.98, T('מתים בה בממוצע עשרים ושבעה אנשים, רובם טכנאים.')],
+    [LANG==='en'?EN_T[14][0]:56.98, LANG==='en'?EN_T[14][1]:62.02, T('אז מה עושים כשהמעלית נופלת? כלום. המעלית כבר עצרה בלעדיך.')],
   ];
   const CAPS = [[0, 0.95, T('מה עושים כשהמעלית נופלת?'), 1]];
   for (const [a, b, text] of LINES) {                           // chunks of up to 4 words, split at punctuation, timed by letters
