@@ -10,34 +10,34 @@
 
   // one continuous tracking move: face 3/4 -> ride down with the gum -> settle on the stomach, slow orbit
   function camAt(t) {
-    const g = SC.gum.position, C = GUM.STOM_C, T = SC.THREE;
-    if (t < ev.b1) {                         // A: wide, the glass body, the wad at the lips
-      const k = io(t / ev.b1);
-      return { p: L3([8.6, 11.2, 15.8], [5.6, 11.6, 10.6], k), g: L3([0.3, 10.0, 0], [0.3, 11.2, 0], k), f: 34, dof: 0.002 };
+    const g = SC.gum.position, C = GUM.STOM_C;
+    if (t < ev.b1) {                         // A: wide on the cut body, swinging from the front to the side
+      const k = io(t / ev.b1), an = lerp(0.12, 0.62, k), r = lerp(17.5, 15.0, k);
+      return { p: [r * Math.sin(an), lerp(11.6, 11.2, k), r * Math.cos(an)], g: [0.1, lerp(10.6, 10.2, k), 0], f: 34, dof: 0.002 };
     }
-    if (t < ev.b2) {                         // B1: side profile at the neck, tracking it into the throat, slow arc
-      const k = io((t - ev.b1) / (ev.b2 - ev.b1)), a = lerp(1.15, 0.9, k);
-      return { p: [g.x + 1.7 * Math.sin(a), g.y + lerp(0.5, 0.15, k), g.z + 1.7 * Math.cos(a)], g: [g.x, g.y - 0.05, g.z], f: 30, dof: 0.008 };
+    if (t < ev.b2) {                         // B1: the neck in profile - tongue, trachea, the wad entering the esophagus
+      const k = io((t - ev.b1) / (ev.b2 - ev.b1));
+      return { p: [lerp(3.3, 2.5, k), lerp(13.7, 12.9, k), lerp(4.4, 3.3, k)], g: [0.1, lerp(13.0, 12.3, k), 0.15], f: 30, dof: 0.004 };
     }
-    if (t < ev.b3) {                         // B2: inside the esophagus, chasing it down the tube
-      const s2 = SCORE.st(t), u = Math.max(0, (s2.fall - 0.12) / 0.70 - 0.085);
+    if (t < ev.b3) {                         // B2: riding the open esophagus just behind it
+      const s2 = SCORE.st(t), u = Math.max(0, (s2.fall - 0.12) / 0.70 - 0.075);
       const P = GUM.ESO.getPointAt(u);
-      return { p: [P.x, P.y, P.z], g: [g.x, g.y, g.z], f: 62, dof: 0.004 };
+      return { p: [P.x + 0.22, P.y + 0.06, P.z + 0.52], g: [g.x, g.y - 0.02, g.z], f: 40, dof: 0.004 };
     }
-    if (t < ev.dive) {                       // B3: low angle from the stomach's entrance, it comes down toward us
-      const k = io((t - ev.b3) / (ev.dive - ev.b3)), E = GUM.ESO.getPointAt(1);
-      return { p: [E.x + lerp(0.9, 0.6, k), E.y - lerp(0.55, 0.75, k), E.z + lerp(2.4, 2.0, k)], g: [lerp(g.x, E.x + 0.2, 0.3), g.y - 0.15, g.z], f: 30, dof: 0.006 };
+    if (t < ev.dive) {                       // B3: back out wide, the halved body, the wad nearing the stomach
+      const k = io((t - ev.b3) / (ev.dive - ev.b3));
+      return { p: [lerp(3.2, 4.6, k), lerp(8.6, 9.4, k), lerp(5.6, 9.0, k)], g: [lerp(0.2, 0.5, k), lerp(8.0, 7.3, k), 0.1], f: 32, dof: 0.003 };
     }
-    if (t < ev.sweet) {                      // C: inside, at the level of the acid; it drops in, we settle with it
+    if (t < ev.sweet) {                      // C: into the acid, settling with it
       const k = io((t - ev.dive) / (ev.sweet - ev.dive)), fol = io((t - ev.dive) / (ev.land - ev.dive + 0.3));
-      return { p: [C.x + lerp(0.62, 0.48, k), C.y + lerp(0.22, 0.1, k), C.z + lerp(0.45, 0.38, k)],
-        g: [lerp(g.x, C.x, fol), lerp(g.y, C.y - 0.04, fol), lerp(g.z, C.z, fol)], f: lerp(44, 38, k), dof: 0.01 };
+      return { p: [C.x + lerp(0.7, 0.55, k), C.y + lerp(0.6, 0.26, k), C.z + lerp(1.25, 0.85, k)],
+        g: [lerp(g.x, C.x, fol), lerp(g.y, C.y - 0.04, fol), lerp(g.z, C.z, fol)], f: lerp(42, 36, k), dof: 0.01 };
     }
-    if (t < ev.base) {                       // D: macro on the wad, orbiting as its colour drains
-      const k = io((t - ev.sweet) / (ev.base - ev.sweet)), an = 0.9 - 0.9 * k, r = lerp(0.85, 0.68, k);
+    if (t < ev.base) {                       // D: macro, the colour draining
+      const k = io((t - ev.sweet) / (ev.base - ev.sweet)), an = 0.75 - 0.6 * k, r = lerp(0.85, 0.68, k);
       return { p: [g.x + r * Math.sin(an), g.y + 0.12, g.z + r * Math.cos(an)], g: [g.x, g.y, g.z], f: 34, dof: 0.02 };
     }
-    const k = io((t - ev.base) / (S.DURATION - ev.base)), an = -0.55 + 0.25 * k, r = lerp(0.8, 1.0, k);   // E: the grey base alone
+    const k = io((t - ev.base) / (S.DURATION - ev.base)), an = -0.3 + 0.25 * k, r = lerp(0.8, 1.0, k);
     return { p: [g.x + r * Math.sin(an), g.y + 0.14 + 0.04 * k, g.z + r * Math.cos(an)], g: [g.x, g.y - 0.02, g.z], f: 34, dof: 0.016 };
   }
 
@@ -112,12 +112,12 @@
 
   // hook title at the top third: big, in two lines
   function title(ctx, t) {
-    const a = clamp(t / 0.12) * (1 - clamp((t - ev.dive + 0.3) / 0.25)); if (a <= 0) return;
+    const a = clamp(t / 0.12) * (1 - clamp((t - ev.b3) / 0.3)); if (a <= 0) return;
     ctx.save(); ctx.globalAlpha = a;
     const k = 0.85 + 0.15 * io(t / 0.35);
-    ctx.translate(W / 2 - 60, 640); ctx.scale(k, k); ctx.translate(-(W / 2 - 60), -640);
-    stroke(ctx, 'בלעת מסטיק?', W / 2 - 60, 600, 100, '#ffffff');
-    stroke(ctx, 'נשאר 7 שנים בבטן?', W / 2 - 60, 720, 88, '#ffcf3a');
+    ctx.translate(W / 2 - 60, 1550); ctx.scale(k, k); ctx.translate(-(W / 2 - 60), -1550);
+    stroke(ctx, 'בלעת מסטיק?', W / 2 - 60, 1500, 100, '#ffffff');
+    stroke(ctx, 'נשאר 7 שנים בבטן?', W / 2 - 60, 1620, 88, '#ffcf3a');
     ctx.restore();
   }
 
@@ -145,7 +145,7 @@
       title(ctx, t);
       const G = SC.gum.position;
       tag(ctx, G.clone().add(new SC.THREE.Vector3(0.07, 0.04, 0)), 'סוכר וטעם', '#ff6fb0', clamp((t - ev.sweet - 0.5) / 0.25) * (1 - clamp((t - ev.base + 0.2) / 0.2)), 1);
-      tag(ctx, new SC.THREE.Vector3(GUM.STOM_C.x + 0.25, GUM.STOM_C.y - 0.05, GUM.STOM_C.z + 0.1), 'חומצת קיבה', '#d8e26a', clamp((t - ev.land - 0.5) / 0.25) * (1 - clamp((t - ev.two + 0.2) / 0.2)), 1);
+      tag(ctx, new SC.THREE.Vector3(GUM.STOM_C.x + 0.25, GUM.STOM_C.y - 0.05, GUM.STOM_C.z + 0.1), 'חומצת קיבה', '#d8e26a', clamp((t - ev.land - 0.4) / 0.25) * (1 - clamp((t - ev.two - 0.6) / 0.2)), 1);
       tag(ctx, G.clone(), 'בסיס גומי', '#c9ced6', clamp((t - ev.base - 0.35) / 0.25), -1);
       caption(ctx, t);
     },

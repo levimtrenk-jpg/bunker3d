@@ -86,8 +86,8 @@ function fresnelMat(col, power, k) {
 // ---------- anatomy (units ~ decimetres, body height ~17) ----------
 export const MOUTH = new THREE.Vector3(0, 13.25, 0.55);
 const ESO = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(0, 13.1, 0.35), new THREE.Vector3(0, 11.8, 0.0), new THREE.Vector3(0.05, 10.0, -0.25),
-  new THREE.Vector3(0.20, 8.6, -0.20), new THREE.Vector3(0.55, 7.75, 0.0),
+  new THREE.Vector3(0, 13.1, 0.09), new THREE.Vector3(0, 11.8, 0.03), new THREE.Vector3(0.05, 10.0, 0.0),
+  new THREE.Vector3(0.20, 8.6, 0.01), new THREE.Vector3(0.55, 7.75, 0.04),
 ]);
 // the stomach: J shape, fundus up-left (viewer's right = body's left), pylorus to the right
 const STOM_RAW = [[0.45, 7.95, 0.05], [1.15, 8.05, 0.15], [1.55, 7.35, 0.25], [1.40, 6.35, 0.35], [0.75, 5.85, 0.40], [-0.15, 5.95, 0.35], [-0.75, 6.35, 0.25]];
@@ -101,6 +101,8 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(W, H, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.localClippingEnabled = true;
+  const CUTZ = 0.06, CUT = new THREE.Plane(new THREE.Vector3(0, 0, -1), CUTZ);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(34, W / H, 0.05, 400);
@@ -132,10 +134,19 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
   const prof = [[0, -0.2], [2.0, -0.2], [2.3, 1.0], [2.38, 3.0], [2.25, 5.0], [2.15, 6.5], [2.35, 8.0], [2.7, 9.4],
     [2.85, 10.25], [2.5, 10.95], [1.6, 11.3], [0.85, 11.5], [0.62, 11.8], [0.58, 12.4], [0.55, 12.9]].map(([x, y]) => new THREE.Vector2(x, y));
   const torsoG = new THREE.LatheGeometry(prof, 96); torsoG.scale(1, 1, 0.68);
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0x9fc6ff, roughness: 0.18, metalness: 0, transmission: 0, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide, clearcoat: 1 });
-  const rimM = fresnelMat(0x8fc8ff, 2.6, 1.15);
-  const torso = new THREE.Mesh(torsoG, glass); body.add(torso);
-  body.add(new THREE.Mesh(torsoG, rimM));
+  const skinTx = (() => { const rnd = R(201), c = cv(1024, 1024), g = c.getContext('2d');
+    g.fillStyle = '#d9a383'; g.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i < 2600; i++) { const x = rnd() * 1024, y = rnd() * 1024, r = 8 + rnd() * 50, h = g.createRadialGradient(x, y, 0, x, y, r);
+      h.addColorStop(0, rnd() < 0.5 ? 'rgba(168,106,78,0.09)' : 'rgba(246,214,190,0.10)'); h.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = h; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+    for (let i = 0; i < 40000; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,235,220,0.05)' : 'rgba(110,60,40,0.055)'; g.fillRect(rnd() * 1024, rnd() * 1024, 1.4, 1.4); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; })();
+  const skinBump = (() => { const rnd = R(202), c = cv(1024, 1024), g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i < 40000; i++) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.arc(rnd() * 1024, rnd() * 1024, 0.7 + rnd() * 1.1, 0, 7); g.fill(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 4); return t; })();
+  const skinM = new THREE.MeshPhysicalMaterial({ map: skinTx, bumpMap: skinBump, bumpScale: 0.35, roughness: 0.62, clearcoat: 0.25, clearcoatRoughness: 0.5,
+    sheen: 0.35, sheenColor: new THREE.Color(0xffbfa0), side: THREE.DoubleSide });
+  const glass = skinM, rimM = skinM;
+  const torso = new THREE.Mesh(torsoG, skinM); body.add(torso);
   const headG = new THREE.SphereGeometry(1.25, 128, 96);
   { const p = headG.attributes.position, v = new THREE.Vector3(), bump = (n, c, r, h) => { const d = n.distanceTo(c); return d < r ? h * Math.cos(d / r * Math.PI / 2) ** 2 : 0; };
     const N = (x, y, z) => new THREE.Vector3(x, y, z).normalize();
@@ -150,8 +161,7 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
       k -= bump(n, N(0, -0.42, 1), 0.12, 0.03);                                                                 // mouth line
       v.copy(n).multiplyScalar(1.25 * k); v.x *= 0.86; v.y *= 1.12; v.z *= 1.02; p.setXYZ(i, v.x, v.y, v.z); }
     headG.computeVertexNormals(); }
-  const head = new THREE.Mesh(headG, glass); head.position.set(0, 13.4, 0); body.add(head);
-  const headRim = new THREE.Mesh(headG, rimM); headRim.position.copy(head.position); body.add(headRim);
+  const head = new THREE.Mesh(headG, skinM); head.position.set(0, 13.4, 0); body.add(head);
   for (const sx of [-1, 1]) {
     const arm = new THREE.CatmullRomCurve3([new THREE.Vector3(sx * 2.45, 10.25, 0), new THREE.Vector3(sx * 2.9, 8.6, 0.05), new THREE.Vector3(sx * 3.05, 6.9, 0.2), new THREE.Vector3(sx * 3.15, 5.0, 0.45), new THREE.Vector3(sx * 3.2, 3.6, 0.6)]);
     const ag = varTube(arm, (u) => 0.5 - 0.18 * u + 0.07 * Math.sin(u * Math.PI * 2), 80, 32);
@@ -160,9 +170,43 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
   // faint jaw/nose hint so the head reads as a head from 3/4
   
 
+  {   // the cut face: fat rim and muscle, traced from the real silhouette at the plane
+    const DEPTH = 0.68, HY = 13.4, HR = 1.25, HS = [0.86, 1.12, 1.02];
+    const lathe = (y) => { for (let i = 1; i < prof.length; i++) if (y <= prof[i].y) { const a = prof[i - 1], b = prof[i]; return a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y); } return 0; };
+    const halfW = (y) => { let w = 0;
+      if (y >= prof[0].y && y <= prof[prof.length - 1].y) { const r = lathe(y), q = 1 - (CUTZ / (r * DEPTH)) ** 2; if (q > 0) w = r * Math.sqrt(q); }
+      const dy = (y - HY) / (HR * HS[1]), q2 = 1 - dy * dy - (CUTZ / (HR * HS[2])) ** 2;
+      if (q2 > 0) w = Math.max(w, HR * HS[0] * Math.sqrt(q2));
+      return w; };
+    const ys = []; for (let y = -0.2; y <= 14.7; y += 0.035) ys.push(y);
+    const out = ys.map((y) => [halfW(y), y]).filter(([w]) => w > 0.02);
+    // the cut is a wall, not a slab: an outer silhouette with the body cavity opened out of it
+    const band = (off, inner, ymax = 99) => {
+      const o = out.filter(([, y]) => y <= ymax).map(([w, y]) => [Math.max(0.02, w - off), y]);
+      const pts = o.map(([w, y]) => new THREE.Vector2(w, y)).concat(o.slice().reverse().map(([w, y]) => new THREE.Vector2(-w, y)));
+      const sh = new THREE.Shape(pts);
+      const hv = out.filter(([, y]) => y > 1.15 && y < Math.min(14.3, ymax - 0.1)).map(([w, y]) => [w - inner, y]).filter(([w]) => w > 0.06);
+      if (hv.length > 4) sh.holes.push(new THREE.Path(hv.map(([w, y]) => new THREE.Vector2(w, y)).concat(hv.slice().reverse().map(([w, y]) => new THREE.Vector2(-w, y)))));
+      return new THREE.ShapeGeometry(sh, 1);
+    };
+    const fatTx = (() => { const rnd = R(205), c = cv(1024, 1024), g = c.getContext('2d'); g.fillStyle = '#e8cf9a'; g.fillRect(0, 0, 1024, 1024);
+      for (let i = 0; i < 4000; i++) { const x = rnd() * 1024, y = rnd() * 1024, r = 3 + rnd() * 9; g.fillStyle = 'rgba(255,248,222,0.5)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+        g.strokeStyle = 'rgba(190,150,96,0.45)'; g.lineWidth = 1.2; g.stroke(); }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.3, 0.3); return t; })();
+    const muscleTx = (() => { const rnd = R(206), c = cv(1024, 1024), g = c.getContext('2d'); g.fillStyle = '#8e2c33'; g.fillRect(0, 0, 1024, 1024);
+      for (let i = 0; i < 900; i++) { g.strokeStyle = rnd() < 0.5 ? 'rgba(206,150,130,0.30)' : 'rgba(58,10,18,0.35)'; g.lineWidth = 1.5 + rnd() * 4;
+        let x = rnd() * 1024, y = rnd() * 1024; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (rnd() - 0.5) * 50; y += (rnd() - 0.4) * 120; g.lineTo(x, y); } g.stroke(); }
+      for (let i = 0; i < 30000; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,220,210,0.05)' : 'rgba(40,0,10,0.06)'; g.fillRect(rnd() * 1024, rnd() * 1024, 1.6, 1.6); }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.45, 0.45); return t; })();
+    const fat = new THREE.Mesh(band(0.0, 0.11), new THREE.MeshPhysicalMaterial({ map: fatTx, roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.3, side: THREE.DoubleSide }));
+    fat.position.z = CUTZ - 0.004; fat.userData.noclip = 1; body.add(fat);
+    const mus = new THREE.Mesh(band(0.09, 0.40, 12.4), new THREE.MeshPhysicalMaterial({ map: muscleTx, roughness: 0.4, clearcoat: 0.7, clearcoatRoughness: 0.25, side: THREE.DoubleSide }));
+    mus.position.z = CUTZ - 0.002; mus.userData.noclip = 1; body.add(mus);
+  }
+
   // ---- skeleton & chest, faint, behind the gut ----
-  const boneM = new THREE.MeshPhysicalMaterial({ color: 0xece3cf, roughness: 0.55, clearcoat: 0.1, transparent: true, opacity: 0.055, depthWrite: false });
-  const cartM = new THREE.MeshPhysicalMaterial({ color: 0xcfe0ee, roughness: 0.3, transparent: true, opacity: 0.18, depthWrite: false });
+  const boneM = new THREE.MeshPhysicalMaterial({ color: 0xeee6d2, roughness: 0.6, clearcoat: 0.15 });
+  const cartM = new THREE.MeshPhysicalMaterial({ color: 0xd7e6f2, roughness: 0.35, clearcoat: 0.5 });
   for (let i = 0; i < 12; i++) {
     const y0 = 10.55 - i * 0.36, w = 1.25 + 0.85 * Math.sin(Math.min(1, (i + 1) / 7) * Math.PI / 2) - (i > 8 ? (i - 8) * 0.25 : 0), drop = 1.35 + i * 0.06;
     const front = i < 7 ? 1 : i < 10 ? 0.75 : 0.45;       // true, false and floating ribs
@@ -178,28 +222,36 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
   { const sg = new THREE.BoxGeometry(0.32, 2.6, 0.12, 4, 12, 2); const st = new THREE.Mesh(sg, boneM); st.position.set(0, 9.55, 0.93); body.add(st); }
   for (const sx of [-1, 1]) body.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(sx * 0.2, 10.95, 0.8), new THREE.Vector3(sx * 1.1, 11.05, 0.55), new THREE.Vector3(sx * 2.25, 10.85, -0.15)]), 32, 0.045, 10), boneM));
   for (let i = 0; i < 24; i++) { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.3, 16), boneM); v.position.set(0, 11.2 - i * 0.44, -0.95); body.add(v); }
-  const lungM = new THREE.MeshPhysicalMaterial({ color: 0xe48aa0, roughness: 0.6, transparent: true, opacity: 0.13, depthWrite: false, sheen: 1, sheenColor: new THREE.Color(0xffc2d0) });
+  const lungM = new THREE.MeshPhysicalMaterial({ color: 0xc9707f, roughness: 0.75, sheen: 1, sheenColor: new THREE.Color(0xffc2d0), side: THREE.DoubleSide });
   for (const sx of [-1, 1]) { const lg = new THREE.Mesh(new THREE.SphereGeometry(1.0, 32, 24), lungM); lg.scale.set(0.85, 1.6, 0.75); lg.position.set(sx * 1.15, 9.6, -0.2); body.add(lg); }
   const heart = new THREE.Mesh((() => { const g = new THREE.SphereGeometry(0.45, 64, 48), p = g.attributes.position, v = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = (0.45 - v.y) / 0.9; v.x *= 1 - 0.45 * k * k; v.z *= 1 - 0.35 * k * k; v.y -= 0.18 * k * k; v.x += 0.05 * Math.sin(v.y * 9); p.setXYZ(i, v.x, v.y, v.z); }
-    g.computeVertexNormals(); return g; })(), new THREE.MeshPhysicalMaterial({ color: 0xc0203a, emissive: 0x80001a, emissiveIntensity: 0.4, roughness: 0.4, transparent: true, opacity: 0.4, depthWrite: false }));
+    g.computeVertexNormals(); return g; })(), new THREE.MeshPhysicalMaterial({ color: 0xc0203a, emissive: 0x80001a, emissiveIntensity: 0.4, roughness: 0.45, clearcoat: 0.4 }));
   heart.scale.set(1, 1.1, 0.85); heart.position.set(0.25, 9.35, 0.3); heart.rotation.z = 0.55; body.add(heart);
-  body.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.05, 9.75, 0.25), new THREE.Vector3(0.0, 10.25, 0.05), new THREE.Vector3(0.2, 10.3, -0.4), new THREE.Vector3(0.22, 9.6, -0.58)]), 40, 0.1, 12), new THREE.MeshPhysicalMaterial({ color: 0xb8203a, roughness: 0.35, transparent: true, opacity: 0.4, depthWrite: false })));
+  body.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.05, 9.75, 0.25), new THREE.Vector3(0.0, 10.25, 0.05), new THREE.Vector3(0.2, 10.3, -0.4), new THREE.Vector3(0.22, 9.6, -0.58)]), 40, 0.1, 12), new THREE.MeshPhysicalMaterial({ color: 0xb8203a, roughness: 0.4, clearcoat: 0.4 })));
 
   // ---- organs ----
   const M = {};
   M.wall = new THREE.MeshPhysicalMaterial({ map: tissueTex(3, '#c2405a', 'rgba(90,0,25,0.35)'), bumpMap: bumpTex(4), bumpScale: 1.2,
     roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.25, sheen: 0.6, sheenColor: new THREE.Color(0xff9db0),
-    transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false });
+    side: THREE.DoubleSide });
   M.eso = new THREE.MeshPhysicalMaterial({ map: tissueTex(5, '#e07f92', 'rgba(150,20,50,0.18)'), bumpMap: bumpTex(6), bumpScale: 0.8,
-    roughness: 0.35, clearcoat: 0.7, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
+    roughness: 0.42, clearcoat: 0.6, side: THREE.DoubleSide });
   M.gut = new THREE.MeshPhysicalMaterial({ map: tissueTex(7, '#d98a8a', 'rgba(120,30,40,0.3)'), bumpMap: bumpTex(8), bumpScale: 0.8,
-    roughness: 0.4, clearcoat: 0.6, sheen: 0.4, sheenColor: new THREE.Color(0xffc0c0), transparent: true, opacity: 0.30, depthWrite: false });
+    roughness: 0.45, clearcoat: 0.5, sheen: 0.4, sheenColor: new THREE.Color(0xffc0c0), side: THREE.DoubleSide });
   M.colon = new THREE.MeshPhysicalMaterial({ map: tissueTex(9, '#b9737a', 'rgba(80,20,30,0.3)'), bumpMap: bumpTex(10), bumpScale: 1.0,
-    roughness: 0.45, clearcoat: 0.5, transparent: true, opacity: 0.34, depthWrite: false });
+    roughness: 0.5, clearcoat: 0.45, side: THREE.DoubleSide });
 
   const esoR = (u) => 0.115 + 0.018 * Math.sin(u * 9) + 0.006 * Math.sin(u * 70);
   const eso = new THREE.Mesh(varTube(ESO, esoR, 200, 32, null, 14), M.eso); scene.add(eso);
+  const esoIn = new THREE.Mesh(varTube(ESO, (u) => esoR(u) * 0.80, 240, 96, (u, v) => 1 - 0.14 * (0.5 + 0.5 * Math.cos(v * 8 + Math.sin(u * 9) * 0.5)), 16),
+    new THREE.MeshPhysicalMaterial({ map: tissueTex(51, '#c9596b', 'rgba(110,10,35,0.3)'), bumpMap: bumpTex(52), bumpScale: 1.3, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1, side: THREE.DoubleSide }));
+  scene.add(esoIn);
+  { const trG = new THREE.Group(); scene.add(trG); scene.userData.trachea = trG;
+    const tr = new THREE.CatmullRomCurve3([new THREE.Vector3(0.02, 12.5, 0.30), new THREE.Vector3(0.04, 11.4, 0.28), new THREE.Vector3(0.06, 10.2, 0.24), new THREE.Vector3(0.08, 9.3, 0.18)]);
+    trG.add(new THREE.Mesh(varTube(tr, () => 0.2, 60, 28), new THREE.MeshPhysicalMaterial({ color: 0xdfe8ef, roughness: 0.5, side: THREE.DoubleSide })));
+    for (let i = 0; i <= 14; i++) { const u = i / 14, P = tr.getPointAt(u), rg = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.028, 8, 36), new THREE.MeshPhysicalMaterial({ color: 0xcddbe6, roughness: 0.45, clearcoat: 0.4 }));
+      rg.position.copy(P); rg.lookAt(P.clone().add(tr.getTangentAt(u))); trG.add(rg); } }
   eso.userData.update = (ug) => {   // ug = where the wad is along the esophagus (0..1), or -1
     const g = varTube(ESO, (u) => { let r = esoR(u); if (ug >= 0) { const d = u - ug; r += 0.09 * Math.exp(-(d * d) / 0.0012) - 0.04 * Math.exp(-((d + 0.07) ** 2) / 0.0015); } return r; }, 200, 32, null, 14);
     eso.geometry.dispose(); eso.geometry = g; };
@@ -237,8 +289,8 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
   }
 
   // liver: big, on the body's right, tucked under the diaphragm and partly over the stomach
-  const organ = (col, op, seed) => new THREE.MeshPhysicalMaterial({ map: tissueTex(seed, col, 'rgba(40,0,10,0.35)'), bumpMap: bumpTex(seed + 1), bumpScale: 0.8,
-    roughness: 0.35, clearcoat: 0.7, clearcoatRoughness: 0.3, transparent: true, opacity: op, depthWrite: false });
+  const organ = (col, _op, seed) => new THREE.MeshPhysicalMaterial({ map: tissueTex(seed, col, 'rgba(40,0,10,0.35)'), bumpMap: bumpTex(seed + 1), bumpScale: 0.8,
+    roughness: 0.4, clearcoat: 0.55, clearcoatRoughness: 0.35, side: THREE.DoubleSide });
   const blob = (r, sx, sy, sz, warp, seed) => { const g = new THREE.SphereGeometry(r, 96, 64), p = g.attributes.position, v = new THREE.Vector3(), rnd = R(seed), ph = rnd() * 6;
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = v.clone().normalize(); v.multiplyScalar(1 + warp(n, ph)); p.setXYZ(i, v.x * sx, v.y * sy, v.z * sz); }
     g.computeVertexNormals(); return g; };
@@ -256,12 +308,12 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
   const panc = new THREE.CatmullRomCurve3([new THREE.Vector3(pyl.x - 0.3, pyl.y - 0.6, -0.25), new THREE.Vector3(0.0, 6.0, -0.35), new THREE.Vector3(0.9, 6.45, -0.4), new THREE.Vector3(1.45, 6.9, -0.42)]);
   scene.add(new THREE.Mesh(varTube(panc, (u) => 0.2 * (1 - 0.5 * u) + 0.02 * Math.sin(u * 60), 120, 24, (u, v) => 1 + 0.08 * Math.sin(v * 7 + u * 40)), organ('#d9a774', 0.32, 69)));
   // great vessels down the front of the spine
-  const vessel = (x, col, r) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(x, 10.6, -0.55), new THREE.Vector3(x * 1.1, 7.0, -0.6), new THREE.Vector3(x, 1.2, -0.55)]), 80, r, 16), new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.35, clearcoat: 0.8, transparent: true, opacity: 0.32, depthWrite: false }));
+  const vessel = (x, col, r) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(x, 10.6, -0.55), new THREE.Vector3(x * 1.1, 7.0, -0.6), new THREE.Vector3(x, 1.2, -0.55)]), 80, r, 16), new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.35, clearcoat: 0.8 }));
   scene.add(vessel(0.22, 0xb31b2b, 0.13)); scene.add(vessel(-0.22, 0x2f4fa0, 0.14));
   // the stomach's own arteries along its curvatures, branching onto the wall
   {
     const arts = new THREE.Group(); scene.add(arts); scene.userData.arts = arts;
-    const vm = new THREE.MeshPhysicalMaterial({ color: 0xc81a33, roughness: 0.3, clearcoat: 1, transparent: true, opacity: 0.7, depthWrite: false });
+    const vm = new THREE.MeshPhysicalMaterial({ color: 0xc81a33, roughness: 0.3, clearcoat: 1 });
     const rnd = R(73);
     for (const side of [1, -1]) {
       const pts = []; for (let i = 0; i <= 30; i++) { const u = 0.08 + i / 30 * 0.85, P = STOM.getPointAt(u), T = STOM.getTangentAt(u);
@@ -274,12 +326,21 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
   }
   // diaphragm: a thin dome the stomach and liver sit under
   { const g = new THREE.SphereGeometry(2.05, 64, 24, 0, Math.PI * 2, 0, Math.PI * 0.42); g.scale(1, 0.38, 0.58);
-    const d = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ color: 0xc46a7a, roughness: 0.5, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }));
+    const d = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ color: 0xbe6474, roughness: 0.6, side: THREE.DoubleSide }));
     d.position.set(0, 8.25, -0.05); scene.add(d); }
 
+  { const br = new THREE.Mesh(blob(0.88, 1.0, 0.85, 0.95, (n) => 0.05 * Math.sin(n.x * 14) * Math.sin(n.y * 12) + 0.04 * Math.sin(n.z * 15 + n.y * 9) - 0.07 * Math.max(0, -n.y), 12),
+      new THREE.MeshPhysicalMaterial({ color: 0xcfa79c, roughness: 0.6, clearcoat: 0.5, clearcoatRoughness: 0.4, side: THREE.DoubleSide }));
+    br.position.set(0, 13.75, -0.05); body.add(br); }
+  { const tg = new THREE.Mesh(blob(0.52, 1.0, 0.55, 1.5, (n) => 0.12 * Math.max(0, n.z) - 0.1 * Math.max(0, -n.y), 9),
+      new THREE.MeshPhysicalMaterial({ map: tissueTex(55, '#c2566a', 'rgba(120,20,40,0.3)'), bumpMap: bumpTex(56), bumpScale: 2.2, roughness: 0.35, clearcoat: 0.8, side: THREE.DoubleSide }));
+    tg.position.set(0, 12.92, 0.18); tg.rotation.x = -0.12; body.add(tg);
+    const pal = new THREE.Mesh(new THREE.SphereGeometry(0.42, 32, 16, 0, 6.28, 0, 1.3), new THREE.MeshPhysicalMaterial({ color: 0xd98a92, roughness: 0.4, clearcoat: 0.7, side: THREE.DoubleSide }));
+    pal.rotation.x = Math.PI; pal.position.set(0, 13.35, 0.12); body.add(pal); }
+
   // ---- the gum ball ----
-  const gumM = new THREE.MeshPhysicalMaterial({ color: 0xff2d8c, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.3,
-    sheen: 1, sheenColor: new THREE.Color(0xffc1dc), emissive: new THREE.Color(0xff2f8a), emissiveIntensity: 0.25, bumpMap: (() => { const rnd = R(31), c = cv(1024, 1024), g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 1024, 1024);
+  const gumM = new THREE.MeshPhysicalMaterial({ color: 0xe8a7b4, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.45,
+    sheen: 0.5, sheenColor: new THREE.Color(0xf2d6dc), emissive: new THREE.Color(0x000000), emissiveIntensity: 0, bumpMap: (() => { const rnd = R(31), c = cv(1024, 1024), g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 1024, 1024);
       for (let i = 0; i < 20000; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.10)'; const r = 0.6 + rnd() * 2.2; g.beginPath(); g.arc(rnd() * 1024, rnd() * 1024, r, 0, 7); g.fill(); }
       const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); return t; })(), bumpScale: 0.25 });
   let gumG = new THREE.IcosahedronGeometry(0.2, 7); gumG.deleteAttribute('normal'); gumG.deleteAttribute('uv'); gumG = mergeVertices(gumG);
@@ -296,7 +357,7 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
     gumG.computeVertexNormals();
   }
   const gum = new THREE.Mesh(gumG, gumM); scene.add(gum);
-  const sugar = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.0065, 0), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transmission: 0, clearcoat: 1, emissive: 0xfff0f6, emissiveIntensity: 0.15 }), 140);
+  const sugar = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.0065, 0), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.25, transmission: 0, clearcoat: 0.6, emissive: 0x000000, emissiveIntensity: 0 }), 140);
   { const rnd = R(101), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), pa = gumG.attributes.position, v = new THREE.Vector3();
     sugar.userData.base = [];
     for (let i = 0; i < 140; i++) { v.fromBufferAttribute(pa, Math.floor(rnd() * pa.count)); q.setFromEuler(e.set(rnd() * 6, rnd() * 6, rnd() * 6)); const k = 0.5 + rnd();
@@ -328,7 +389,7 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
   const ripple = (() => { const c = cv(512, 512), x = c.getContext('2d'); x.fillStyle = '#808080'; x.fillRect(0, 0, 512, 512);
     for (let r = 8; r < 360; r += 11) { x.strokeStyle = r % 22 ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.18)'; x.lineWidth = 5; x.beginPath(); x.arc(256, 256, r, 0, 7); x.stroke(); }
     const t = new THREE.CanvasTexture(c); return t; })();
-  const fluidM = new THREE.MeshPhysicalMaterial({ color: 0x8f9a2c, roughness: 0.05, transparent: true, opacity: 0.62, alphaMap: fluidA, bumpMap: ripple, bumpScale: 0.6, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide, depthWrite: false });
+  const fluidM = new THREE.MeshPhysicalMaterial({ color: 0x7d7e2a, roughness: 0.07, transparent: true, opacity: 0.78, alphaMap: fluidA, bumpMap: ripple, bumpScale: 0.6, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide, depthWrite: false });
   const fluid = new THREE.Mesh(new THREE.CircleGeometry(stomR(0.5) * 0.8, 96), fluidM); fluid.rotation.x = -Math.PI / 2;
   fluid.position.set(STOM_C.x, STOM_C.y - 0.05, STOM_C.z); fluid.visible = false; scene.add(fluid);
   const bubbles = new THREE.Group(); scene.add(bubbles); bubbles.visible = false;
@@ -370,6 +431,10 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
     console.log('INSIDE-CHECK ' + (bad.length ? bad.join(' | ') : 'all organs inside'));
   }
 
+  scene.traverse((o) => { if (!o.isMesh || o.userData.noclip) return;
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of ms) { if (m.isMeshBasicMaterial && m.side === THREE.BackSide) continue; m.clippingPlanes = [CUT]; m.clipShadows = true; m.needsUpdate = true; } });
+
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, cam));
   const ao = new GTAOPass(scene, cam, W, H); ao.updateGtaoMaterial({ radius: 0.3, samples: 12 }); composer.addPass(ao);
@@ -377,7 +442,7 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
   const bokeh = new BokehPass(scene, cam, { focus: 8, aperture: 0.0001, maxblur: 0.006 }); composer.addPass(bokeh);
   composer.addPass(new OutputPass());
   composer.addPass(new SMAAPass(W, H));
-  return { renderer, scene, cam, composer, bokeh, gum, gumM, gumLight, stomach, rugae, motes, M, inner, eso, fluid, bubbles, dye, heart, body, scope, bloom, sugar, inWarm, inCool, bounce, rings, drops, THREE };
+  return { renderer, scene, cam, composer, bokeh, gum, gumM, gumLight, stomach, rugae, motes, M, inner, eso, fluid, bubbles, dye, heart, body, scope, bloom, sugar, inWarm, inCool, bounce, rings, drops, esoIn, CUT, THREE };
 }
 
 export function apply(S, t) {
@@ -397,20 +462,19 @@ export function apply(S, t) {
   S.rugae.scale.copy(S.stomach.scale); S.rugae.position.copy(S.stomach.position);
   S.motes.rotation.y = t * 0.02;
   S.heart.scale.setScalar(1 + 0.06 * Math.pow(Math.max(0, Math.sin(t * 7.5)), 6));
-  const inside = !!s.inside;
-  S.inner.visible = inside; S.fluid.visible = inside; S.bubbles.visible = inside; const evx = globalThis.SCORE.ev, close = t > evx.b2 && t < evx.dive;
-  S.stomach.visible = !inside; S.body.visible = !inside && !close; S.scene.userData.arts.visible = !inside;
+  const inside = !!s.inside, inEso = t > globalThis.SCORE.ev.b2 && t < globalThis.SCORE.ev.b3;
+  S.inner.visible = true; S.fluid.visible = true; S.bubbles.visible = true;
+  S.body.visible = !(inEso || inside); S.scene.userData.trachea.visible = !inEso;
   // the sweet part leaves: the wad shrinks and its pink drains to the grey of the gum base
   const d = s.drain || 0;
-  S.gumM.color.setRGB(1.0 + (0.30 - 1.0) * d, 0.176 + (0.30 - 0.176) * d, 0.55 + (0.31 - 0.55) * d);
-  S.gumM.emissiveIntensity = 0.25 * (1 - d); S.gumM.sheen = 1 - 0.8 * d; S.gumM.roughness = 0.3 + 0.35 * d;
-  S.gum.scale.setScalar(0.55 * (1 - 0.24 * d));
+  S.gumM.color.setRGB(0.91 + (0.52 - 0.91) * d, 0.655 + (0.51 - 0.655) * d, 0.706 + (0.49 - 0.706) * d);
+  S.gumM.sheen = 0.5 - 0.35 * d; S.gumM.roughness = 0.5 + 0.25 * d;
+  S.gum.scale.setScalar(0.48 * (1 - 0.24 * d));
   { const m = new THREE.Matrix4(), sc = new THREE.Vector3(), b = S.sugar.userData.base;
     for (let i = 0; i < b.length; i++) { const k = b[i][2] * clamp(1 - d * 1.6 + (i % 7) * 0.04); sc.setScalar(Math.max(1e-4, k)); m.compose(b[i][0], b[i][1], sc); S.sugar.setMatrixAt(i, m); }
     S.sugar.instanceMatrix.needsUpdate = true; }
-  const inEso = t > globalThis.SCORE.ev.b2 && t < globalThis.SCORE.ev.b3;
-  S.gumLight.intensity = inside ? 0.25 * (1 - d) : inEso ? 0.25 : 2.5;
-  S.scene.environmentIntensity = inside ? 0.16 : inEso ? 0.18 : 0.55; S.bloom.strength = inside || inEso ? 0.06 : 0.32; S.scope.intensity = inside ? 0.16 : 0; S.inWarm.intensity = inside ? 0.12 : 0; S.inCool.intensity = inside ? 0.7 : 0; S.bounce.intensity = inside ? 0 : 9;
+  S.gumLight.intensity = 0;
+  S.scene.environmentIntensity = inEso ? 0.22 : inside ? 0.3 : 0.5; S.bloom.strength = 0.045; S.scope.intensity = inEso ? 0.5 : inside ? 0.55 : 0.25; S.inWarm.intensity = inside ? 0.5 : 0; S.inCool.intensity = inside ? 0.5 : 0; S.bounce.intensity = 0;
   S.inWarm.position.set(STOM_C.x - 0.35, STOM_C.y + 0.05, STOM_C.z + 0.25); S.inCool.position.set(STOM_C.x + 0.2, STOM_C.y + 0.55, STOM_C.z - 0.2);
   const surf = STOM_C.y - 0.05;
   if (inside && s.splash >= 0) {   // in the acid: plunge, bob back up, then sink to half-submerged
