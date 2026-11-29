@@ -7,7 +7,7 @@
   const FORMAT = U.pickFormat('9:16');
   const [W, H] = U.formatSize(FORMAT);
   const SAFE = U.safeArea(W, H);
-  const DURATION = 10.45;
+  const DURATION = 50.0;
 
   // narration lines: [start, end] measured from the draft recording
   const LINES = [

@@ -799,9 +799,13 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
   M.bladeSteel = steelM;
   const CM = { steel: steelM, edgeMat: M.edgeMat, shell: M.shellM, rubber: M.rubberM, lube: M.lubeM, chrome: M.chromeM, accent: M.accentM };
   const razor = makeCartridge(1.9, CM); razor.visible = false; scene.add(razor);
+  razor.scale.set(1, 0.55, 1);                      // seen this close, the stack sits low and flat
 
   // a bright strip for the steel to reflect: without it, polished metal renders black
   {
+    const glint = new THREE.SpotLight(0xffffff, 60, 8, 0.6, 0.4, 2);
+    glint.position.set(1.4, 1.1, 2.2); glint.target.position.set(0, 0.05, HZ);
+    scene.add(glint); scene.add(glint.target); razor.userData.glint = glint;
     const soft = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
     soft.position.set(-1.2, 3.4, 3.2); soft.rotation.set(-0.95, -0.25, 0); scene.add(soft);
     razor.userData.soft = soft;
@@ -896,8 +900,9 @@ export function apply(S, t) {
   // the razor sweeps left to right, blade at skin level
   S.razor.visible = s.razor > 0.001 && s.razor < 0.999;
   if (S.razor.userData.soft) { S.razor.userData.soft.visible = false; S.razor.userData.softLight.intensity = S.razor.visible ? 9 : 0; }
+  if (S.razor.userData.glint) S.razor.userData.glint.intensity = S.razor.visible ? 60 : 0;
   if (S.razor.visible) {
-    S.razor.position.set(0, 0.012, HZ + 1.55 - s.razor * 3.1);
+    S.razor.position.set(0, 0.004, HZ + 1.55 - s.razor * 3.1);
     S.razor.rotation.set(0, 0, 0.02);
     const bare = t > ev.razor + 1.4 && t < ev.slice + 1.1;        // the macro moment: just the steel
     if (S.razor.userData.body) S.razor.userData.body.visible = !bare;

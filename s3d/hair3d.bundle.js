@@ -48337,7 +48337,14 @@ void main() {
     const razor = makeCartridge(1.9, CM);
     razor.visible = false;
     scene.add(razor);
+    razor.scale.set(1, 0.55, 1);
     {
+      const glint = new SpotLight(16777215, 60, 8, 0.6, 0.4, 2);
+      glint.position.set(1.4, 1.1, 2.2);
+      glint.target.position.set(0, 0.05, HZ);
+      scene.add(glint);
+      scene.add(glint.target);
+      razor.userData.glint = glint;
       const soft = new Mesh(new PlaneGeometry(9, 2.6), new MeshBasicMaterial({ color: 16777215 }));
       soft.position.set(-1.2, 3.4, 3.2);
       soft.rotation.set(-0.95, -0.25, 0);
@@ -48462,8 +48469,9 @@ void main() {
       S.razor.userData.soft.visible = false;
       S.razor.userData.softLight.intensity = S.razor.visible ? 9 : 0;
     }
+    if (S.razor.userData.glint) S.razor.userData.glint.intensity = S.razor.visible ? 60 : 0;
     if (S.razor.visible) {
-      S.razor.position.set(0, 0.012, HZ + 1.55 - s.razor * 3.1);
+      S.razor.position.set(0, 4e-3, HZ + 1.55 - s.razor * 3.1);
       S.razor.rotation.set(0, 0, 0.02);
       const bare = t > ev.razor + 1.4 && t < ev.slice + 1.1;
       if (S.razor.userData.body) S.razor.userData.body.visible = !bare;
