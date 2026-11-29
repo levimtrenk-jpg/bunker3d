@@ -48090,6 +48090,9 @@ void main() {
     scene.add(vessel(0.22, 11737899, 0.13));
     scene.add(vessel(-0.22, 3100576, 0.14));
     {
+      const arts = new Group();
+      scene.add(arts);
+      scene.userData.arts = arts;
       const vm = new MeshPhysicalMaterial({ color: 13113907, roughness: 0.3, clearcoat: 1, transparent: true, opacity: 0.7, depthWrite: false });
       const rnd = R(73);
       for (const side of [1, -1]) {
@@ -48100,11 +48103,11 @@ void main() {
           pts.push(P.clone().add(N.multiplyScalar(0.97)).add(new Vector3(0, 0, 0.1)));
         }
         const c = new CatmullRomCurve3(pts);
-        scene.add(new Mesh(new TubeGeometry(c, 120, 0.022, 8), vm));
+        arts.add(new Mesh(new TubeGeometry(c, 120, 0.022, 8), vm));
         for (let b = 0; b < 12; b++) {
           const u0 = 0.05 + b / 12 * 0.9, A = c.getPointAt(u0), P = STOM.getPointAt(0.08 + u0 * 0.85);
           const B = A.clone().lerp(P, 0.55).add(new Vector3(0, 0, stomR(0.08 + u0 * 0.85) * 0.75 + rnd() * 0.05));
-          scene.add(new Mesh(new TubeGeometry(new CatmullRomCurve3([A, A.clone().lerp(B, 0.5).add(new Vector3(0, 0, 0.08)), B]), 16, 9e-3, 6), vm));
+          arts.add(new Mesh(new TubeGeometry(new CatmullRomCurve3([A, A.clone().lerp(B, 0.5).add(new Vector3(0, 0, 0.08)), B]), 16, 9e-3, 6), vm));
         }
       }
     }
@@ -48274,7 +48277,7 @@ void main() {
       const t = new CanvasTexture(c);
       return t;
     })();
-    const fluidM = new MeshPhysicalMaterial({ color: 6181928, roughness: 0.06, transparent: true, opacity: 0.55, alphaMap: fluidA, bumpMap: ripple, bumpScale: 0.6, clearcoat: 1, clearcoatRoughness: 0.02, side: DoubleSide, depthWrite: false });
+    const fluidM = new MeshPhysicalMaterial({ color: 9411116, roughness: 0.05, transparent: true, opacity: 0.62, alphaMap: fluidA, bumpMap: ripple, bumpScale: 0.6, clearcoat: 1, clearcoatRoughness: 0.02, side: DoubleSide, depthWrite: false });
     const fluid = new Mesh(new CircleGeometry(stomR(0.5) * 0.8, 96), fluidM);
     fluid.rotation.x = -Math.PI / 2;
     fluid.position.set(STOM_C.x, STOM_C.y - 0.05, STOM_C.z);
@@ -48283,6 +48286,24 @@ void main() {
     const bubbles = new Group();
     scene.add(bubbles);
     bubbles.visible = false;
+    const rings = [0, 1, 2].map(() => {
+      const r = new Mesh(new RingGeometry(0.94, 1, 128), new MeshBasicMaterial({ color: 16052400, transparent: true, opacity: 0, depthWrite: false, side: DoubleSide }));
+      r.rotation.x = -Math.PI / 2;
+      r.visible = false;
+      scene.add(r);
+      return r;
+    });
+    const drops = (() => {
+      const rnd = R(131), dm = new MeshPhysicalMaterial({ color: 14278778, roughness: 0, clearcoat: 1, transparent: true, opacity: 0.8 });
+      return Array.from({ length: 22 }, () => {
+        const d = new Mesh(new SphereGeometry(6e-3 + rnd() * 0.01, 12, 8), dm);
+        const a = rnd() * 6.28, sp = 0.2 + rnd() * 0.35;
+        d.userData = { vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 0.5 + rnd() * 0.7 };
+        d.visible = false;
+        scene.add(d);
+        return d;
+      });
+    })();
     {
       const rnd = R(111), mm = new MeshPhysicalMaterial({ color: 16773350, roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.16, depthWrite: false });
       for (let i = 0; i < 9; i++) {
@@ -48369,7 +48390,7 @@ void main() {
     composer.addPass(bokeh);
     composer.addPass(new OutputPass());
     composer.addPass(new SMAAPass(W, H));
-    return { renderer, scene, cam, composer, bokeh, gum, gumM, gumLight, stomach, rugae, motes, M, inner, eso, fluid, bubbles, dye, heart, body, scope, bloom, sugar, inWarm, inCool, bounce, THREE: three_module_exports };
+    return { renderer, scene, cam, composer, bokeh, gum, gumM, gumLight, stomach, rugae, motes, M, inner, eso, fluid, bubbles, dye, heart, body, scope, bloom, sugar, inWarm, inCool, bounce, rings, drops, THREE: three_module_exports };
   }
   function apply(S, t) {
     const s = globalThis.SCORE.st(t);
@@ -48382,8 +48403,6 @@ void main() {
       S.eso.userData.update(ug);
       S.eso.userData.last = ug;
     }
-    const settle = s.fall >= 1 ? Math.exp(-(t - 2.5) * 3.5) * Math.sin((t - 2.5) * 14) * 0.06 : 0;
-    P.y += settle;
     S.gum.position.copy(P);
     S.gumLight.position.copy(P);
     S.gum.rotation.set(t * 1.3, t * 0.9, 0);
@@ -48398,8 +48417,10 @@ void main() {
     S.inner.visible = inside;
     S.fluid.visible = inside;
     S.bubbles.visible = inside;
+    const evx = globalThis.SCORE.ev, close = t > evx.b2 && t < evx.dive;
     S.stomach.visible = !inside;
-    S.body.visible = !inside;
+    S.body.visible = !inside && !close;
+    S.scene.userData.arts.visible = !inside;
     const d = s.drain || 0;
     S.gumM.color.setRGB(1 + (0.3 - 1) * d, 0.176 + (0.3 - 0.176) * d, 0.55 + (0.31 - 0.55) * d);
     S.gumM.emissiveIntensity = 0.25 * (1 - d);
@@ -48416,20 +48437,43 @@ void main() {
       }
       S.sugar.instanceMatrix.needsUpdate = true;
     }
-    S.gumLight.intensity = inside ? 0.25 * (1 - d) : 2.5;
-    S.scene.environmentIntensity = inside ? 0.16 : 0.55;
-    S.bloom.strength = inside ? 0.06 : 0.32;
+    const inEso = t > globalThis.SCORE.ev.b2 && t < globalThis.SCORE.ev.b3;
+    S.gumLight.intensity = inside ? 0.25 * (1 - d) : inEso ? 0.25 : 2.5;
+    S.scene.environmentIntensity = inside ? 0.16 : inEso ? 0.18 : 0.55;
+    S.bloom.strength = inside || inEso ? 0.06 : 0.32;
     S.scope.intensity = inside ? 0.16 : 0;
-    S.inWarm.intensity = inside ? 0.3 : 0;
+    S.inWarm.intensity = inside ? 0.12 : 0;
     S.inCool.intensity = inside ? 0.7 : 0;
     S.bounce.intensity = inside ? 0 : 9;
-    S.inWarm.position.set(STOM_C.x - 0.1, STOM_C.y - 0.15, STOM_C.z + 0.1);
+    S.inWarm.position.set(STOM_C.x - 0.35, STOM_C.y + 0.05, STOM_C.z + 0.25);
     S.inCool.position.set(STOM_C.x + 0.2, STOM_C.y + 0.55, STOM_C.z - 0.2);
-    if (inside) {
-      P.y = Math.max(P.y, STOM_C.y - 0.02) + 0.01 * Math.sin(t * 2.2);
+    const surf = STOM_C.y - 0.05;
+    if (inside && s.splash >= 0) {
+      const k = s.splash, bob = Math.exp(-k * 3.2) * Math.sin(k * 11) * 0.05;
+      P.copy(STOM_C);
+      P.y = surf + 0.02 - 0.09 * s.sink - 0.06 * Math.exp(-k * 6) + bob;
+      P.x += 0.01 * Math.sin(t * 0.9);
       S.gum.position.copy(P);
+      S.gum.rotation.set(0.4 + 0.1 * Math.sin(t * 0.8), t * 0.15, 0.2);
     }
-    S.fluid.position.y = STOM_C.y - 0.05 + 8e-3 * Math.sin(t * 2.2);
+    for (let i = 0; i < S.rings.length; i++) {
+      const r = S.rings[i], k = s.splash - i * 0.18;
+      r.visible = inside && k > 0 && k < 1.6;
+      if (!r.visible) continue;
+      const e = 1 - Math.exp(-k * 2.2);
+      r.position.set(STOM_C.x, surf + 3e-3, STOM_C.z);
+      r.scale.setScalar(0.08 + e * 0.5);
+      r.material.opacity = 0.22 * (1 - k / 1.6);
+    }
+    for (const d2 of S.drops) {
+      const u = d2.userData, k = s.splash;
+      d2.visible = inside && k > 0 && k < 0.9;
+      if (!d2.visible) continue;
+      d2.position.set(STOM_C.x + u.vx * k, surf + u.vy * k - 2.2 * k * k, STOM_C.z + u.vz * k);
+      if (d2.position.y < surf) d2.visible = false;
+    }
+    S.M.eso.opacity = t > globalThis.SCORE.ev.b2 && t < globalThis.SCORE.ev.b3 ? 0.92 : 0.5;
+    S.fluid.position.y = surf + 4e-3 * Math.sin(t * 2.2);
     S.fluid.rotation.z = t * 0.05;
     for (const b of S.bubbles.children) {
       const u = b.userData;
@@ -48470,7 +48514,7 @@ void main() {
     S.composer.render();
     return S.renderer.domElement;
   }
-  window.GUM = { build, apply, shot, MOUTH, STOM_C, THREE: three_module_exports };
+  window.GUM = { build, apply, shot, MOUTH, STOM_C, ESO, THREE: three_module_exports };
 })();
 /*! Bundled license information:
 

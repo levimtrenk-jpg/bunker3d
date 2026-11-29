@@ -10,25 +10,35 @@
 
   // one continuous tracking move: face 3/4 -> ride down with the gum -> settle on the stomach, slow orbit
   function camAt(t) {
-    const g = SC.gum.position;
-    if (t < ev.drop) {                       // A: wide, the whole glass body, gum at the lips; slow push + drift
-      const k = io(t / ev.drop);
-      return { p: L3([8.6, 11.2, 15.8], [5.2, 10.6, 10.4], k), g: L3([0.3, 10.0, 0], [0.4, g.y - 0.4, 0], k), f: 34, dof: 0.002 };
+    const g = SC.gum.position, C = GUM.STOM_C, T = SC.THREE;
+    if (t < ev.b1) {                         // A: wide, the glass body, the wad at the lips
+      const k = io(t / ev.b1);
+      return { p: L3([8.6, 11.2, 15.8], [5.6, 11.6, 10.6], k), g: L3([0.3, 10.0, 0], [0.3, 11.2, 0], k), f: 34, dof: 0.002 };
     }
-    if (t < ev.dive) {                       // B: ride down the esophagus right beside the wad, accelerating
-      const k = (t - ev.drop) / (ev.dive - ev.drop), e = k * k;
-      return { p: [g.x + 1.6 - 0.9 * e, g.y + 0.5 - 0.3 * e, g.z + 2.6 - 1.6 * e], g: [g.x, g.y - 0.15, g.z], f: lerp(32, 26, e), dof: 0.006 };
+    if (t < ev.b2) {                         // B1: side profile at the neck, tracking it into the throat, slow arc
+      const k = io((t - ev.b1) / (ev.b2 - ev.b1)), a = lerp(1.15, 0.9, k);
+      return { p: [g.x + 1.7 * Math.sin(a), g.y + lerp(0.5, 0.15, k), g.z + 1.7 * Math.cos(a)], g: [g.x, g.y - 0.05, g.z], f: 30, dof: 0.008 };
     }
-    if (t < ev.sweet) {                      // C: inside the stomach, looking down from the fundus as it lands; slow crane
-      const k = io((t - ev.dive) / (ev.sweet - ev.dive));
-      const C = GUM.STOM_C; return { p: [C.x + lerp(0.2, 0.25, k), C.y + lerp(0.62, 0.38, k), C.z + lerp(-0.02, 0.36, k)], g: [g.x, g.y - 0.02, g.z], f: lerp(50, 42, k), dof: 0.01 };
+    if (t < ev.b3) {                         // B2: inside the esophagus, chasing it down the tube
+      const s2 = SCORE.st(t), u = Math.max(0, (s2.fall - 0.12) / 0.70 - 0.085);
+      const P = GUM.ESO.getPointAt(u);
+      return { p: [P.x, P.y, P.z], g: [g.x, g.y, g.z], f: 62, dof: 0.004 };
+    }
+    if (t < ev.dive) {                       // B3: low angle from the stomach's entrance, it comes down toward us
+      const k = io((t - ev.b3) / (ev.dive - ev.b3)), E = GUM.ESO.getPointAt(1);
+      return { p: [E.x + lerp(0.9, 0.6, k), E.y - lerp(0.55, 0.75, k), E.z + lerp(2.4, 2.0, k)], g: [lerp(g.x, E.x + 0.2, 0.3), g.y - 0.15, g.z], f: 30, dof: 0.006 };
+    }
+    if (t < ev.sweet) {                      // C: inside, at the level of the acid; it drops in, we settle with it
+      const k = io((t - ev.dive) / (ev.sweet - ev.dive)), fol = io((t - ev.dive) / (ev.land - ev.dive + 0.3));
+      return { p: [C.x + lerp(0.62, 0.48, k), C.y + lerp(0.22, 0.1, k), C.z + lerp(0.45, 0.38, k)],
+        g: [lerp(g.x, C.x, fol), lerp(g.y, C.y - 0.04, fol), lerp(g.z, C.z, fol)], f: lerp(44, 38, k), dof: 0.01 };
     }
     if (t < ev.base) {                       // D: macro on the wad, orbiting as its colour drains
       const k = io((t - ev.sweet) / (ev.base - ev.sweet)), an = 0.9 - 0.9 * k, r = lerp(0.85, 0.68, k);
-      return { p: [g.x + r * Math.sin(an), g.y + 0.1, g.z + r * Math.cos(an)], g: [g.x, g.y, g.z], f: 34, dof: 0.02 };
+      return { p: [g.x + r * Math.sin(an), g.y + 0.12, g.z + r * Math.cos(an)], g: [g.x, g.y, g.z], f: 34, dof: 0.02 };
     }
     const k = io((t - ev.base) / (S.DURATION - ev.base)), an = -0.55 + 0.25 * k, r = lerp(0.8, 1.0, k);   // E: the grey base alone
-    return { p: [g.x + r * Math.sin(an), g.y + 0.12 + 0.04 * k, g.z + r * Math.cos(an)], g: [g.x, g.y - 0.02, g.z], f: 34, dof: 0.016 };
+    return { p: [g.x + r * Math.sin(an), g.y + 0.14 + 0.04 * k, g.z + r * Math.cos(an)], g: [g.x, g.y - 0.02, g.z], f: 34, dof: 0.016 };
   }
 
   // transitions done on the finished frame
@@ -64,7 +74,8 @@
       if (t < a || t >= b) continue;
       // 2-3 words at a time, timed by length
       const words = text.split(' '), parts = []; let cur = [];
-      for (const w of words) { cur.push(w); if (cur.length >= 3 || /[,.:?]$/.test(w)) { parts.push(cur.join(' ')); cur = []; } }
+      const glue = /^(של|את|הוא|היא|מעין|עם|על|כמו|ו|ה|ב|ל|מ|שני|כל)$/;
+      for (const w of words) { cur.push(w); if ((cur.length >= 3 || /[,.:?]$/.test(w)) && !glue.test(w.replace(/[,.:?]/g, ''))) { parts.push(cur.join(' ')); cur = []; } }
       if (cur.length) parts.push(cur.join(' '));
       const wt = parts.map((p) => p.length + 3), tot = wt.reduce((x, y) => x + y, 0);
       let acc = 0, i = 0; for (; i < parts.length; i++) { acc += wt[i]; if ((t - a) / (b - a) < acc / tot) break; }
@@ -101,7 +112,7 @@
 
   // hook title at the top third: big, in two lines
   function title(ctx, t) {
-    const a = clamp(t / 0.12) * (1 - clamp((t - ev.two + 0.25) / 0.25)); if (a <= 0) return;
+    const a = clamp(t / 0.12) * (1 - clamp((t - ev.dive + 0.3) / 0.25)); if (a <= 0) return;
     ctx.save(); ctx.globalAlpha = a;
     const k = 0.85 + 0.15 * io(t / 0.35);
     ctx.translate(W / 2 - 60, 640); ctx.scale(k, k); ctx.translate(-(W / 2 - 60), -640);
@@ -127,11 +138,14 @@
       const pk = t >= ev.sweet ? 1 + 0.07 * (1 - io((t - ev.sweet) / 0.35)) : 1;
       ctx.drawImage(src, W / 2 - W * pk / 2, H / 2 - H * pk / 2, W * pk, H * pk);
       { const d = t - ev.dive; if (d > -0.22 && d < 0.18) { zoomBlur(ctx, 1 - Math.abs(d) / 0.22); flash(ctx, 0.55 * (1 - Math.abs(d) / 0.18), '#ffd0e0'); } }
+      { const d = t - ev.b2; if (d > -0.2 && d < 0.15) zoomBlur(ctx, 1 - Math.abs(d) / 0.2); }
+      { const d = t - ev.b3; if (d > -0.14 && d < 0.14) whip(ctx, 1 - Math.abs(d) / 0.14); }
+      { const d = t - ev.b1; if (d > -0.12 && d < 0.12) whip(ctx, 0.7 * (1 - Math.abs(d) / 0.12)); }
       { const d = t - ev.base; if (d > -0.14 && d < 0.14) whip(ctx, 1 - Math.abs(d) / 0.14); }
-      clock(ctx, t, s);
       title(ctx, t);
       const G = SC.gum.position;
       tag(ctx, G.clone().add(new SC.THREE.Vector3(0.07, 0.04, 0)), 'סוכר וטעם', '#ff6fb0', clamp((t - ev.sweet - 0.5) / 0.25) * (1 - clamp((t - ev.base + 0.2) / 0.2)), 1);
+      tag(ctx, new SC.THREE.Vector3(GUM.STOM_C.x + 0.25, GUM.STOM_C.y - 0.05, GUM.STOM_C.z + 0.1), 'חומצת קיבה', '#d8e26a', clamp((t - ev.land - 0.5) / 0.25) * (1 - clamp((t - ev.two + 0.2) / 0.2)), 1);
       tag(ctx, G.clone(), 'בסיס גומי', '#c9ced6', clamp((t - ev.base - 0.35) / 0.25), -1);
       caption(ctx, t);
     },

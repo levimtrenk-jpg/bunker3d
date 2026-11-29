@@ -260,15 +260,16 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
   scene.add(vessel(0.22, 0xb31b2b, 0.13)); scene.add(vessel(-0.22, 0x2f4fa0, 0.14));
   // the stomach's own arteries along its curvatures, branching onto the wall
   {
+    const arts = new THREE.Group(); scene.add(arts); scene.userData.arts = arts;
     const vm = new THREE.MeshPhysicalMaterial({ color: 0xc81a33, roughness: 0.3, clearcoat: 1, transparent: true, opacity: 0.7, depthWrite: false });
     const rnd = R(73);
     for (const side of [1, -1]) {
       const pts = []; for (let i = 0; i <= 30; i++) { const u = 0.08 + i / 30 * 0.85, P = STOM.getPointAt(u), T = STOM.getTangentAt(u);
         const N = new THREE.Vector3(-T.y, T.x, 0).normalize().multiplyScalar(side * stomR(u) * 1.02); pts.push(P.clone().add(N.multiplyScalar(0.97)).add(new THREE.Vector3(0, 0, 0.1))); }
-      const c = new THREE.CatmullRomCurve3(pts); scene.add(new THREE.Mesh(new THREE.TubeGeometry(c, 120, 0.022, 8), vm));
+      const c = new THREE.CatmullRomCurve3(pts); arts.add(new THREE.Mesh(new THREE.TubeGeometry(c, 120, 0.022, 8), vm));
       for (let b = 0; b < 12; b++) { const u0 = 0.05 + b / 12 * 0.9, A = c.getPointAt(u0), P = STOM.getPointAt(0.08 + u0 * 0.85);
         const B = A.clone().lerp(P, 0.55).add(new THREE.Vector3(0, 0, stomR(0.08 + u0 * 0.85) * 0.75 + rnd() * 0.05));
-        scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([A, A.clone().lerp(B, 0.5).add(new THREE.Vector3(0, 0, 0.08)), B]), 16, 0.009, 6), vm)); }
+        arts.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([A, A.clone().lerp(B, 0.5).add(new THREE.Vector3(0, 0, 0.08)), B]), 16, 0.009, 6), vm)); }
     }
   }
   // diaphragm: a thin dome the stomach and liver sit under
@@ -327,10 +328,13 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
   const ripple = (() => { const c = cv(512, 512), x = c.getContext('2d'); x.fillStyle = '#808080'; x.fillRect(0, 0, 512, 512);
     for (let r = 8; r < 360; r += 11) { x.strokeStyle = r % 22 ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.18)'; x.lineWidth = 5; x.beginPath(); x.arc(256, 256, r, 0, 7); x.stroke(); }
     const t = new THREE.CanvasTexture(c); return t; })();
-  const fluidM = new THREE.MeshPhysicalMaterial({ color: 0x5e5428, roughness: 0.06, transparent: true, opacity: 0.55, alphaMap: fluidA, bumpMap: ripple, bumpScale: 0.6, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide, depthWrite: false });
+  const fluidM = new THREE.MeshPhysicalMaterial({ color: 0x8f9a2c, roughness: 0.05, transparent: true, opacity: 0.62, alphaMap: fluidA, bumpMap: ripple, bumpScale: 0.6, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide, depthWrite: false });
   const fluid = new THREE.Mesh(new THREE.CircleGeometry(stomR(0.5) * 0.8, 96), fluidM); fluid.rotation.x = -Math.PI / 2;
   fluid.position.set(STOM_C.x, STOM_C.y - 0.05, STOM_C.z); fluid.visible = false; scene.add(fluid);
   const bubbles = new THREE.Group(); scene.add(bubbles); bubbles.visible = false;
+  const rings = [0, 1, 2].map(() => { const r = new THREE.Mesh(new THREE.RingGeometry(0.94, 1.0, 128), new THREE.MeshBasicMaterial({ color: 0xf4f0b0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); r.rotation.x = -Math.PI / 2; r.visible = false; scene.add(r); return r; });
+  const drops = (() => { const rnd = R(131), dm = new THREE.MeshPhysicalMaterial({ color: 0xd9e07a, roughness: 0, clearcoat: 1, transparent: true, opacity: 0.8 }); return Array.from({ length: 22 }, () => {
+    const d = new THREE.Mesh(new THREE.SphereGeometry(0.006 + rnd() * 0.01, 12, 8), dm); const a = rnd() * 6.28, sp = 0.2 + rnd() * 0.35; d.userData = { vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 0.5 + rnd() * 0.7 }; d.visible = false; scene.add(d); return d; }); })();
   { const rnd = R(111), mm = new THREE.MeshPhysicalMaterial({ color: 0xfff0e6, roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.16, depthWrite: false });
     for (let i = 0; i < 9; i++) { const a = rnd() * 6.28, b = a + 1.2 + rnd() * 1.6, u = 0.62 + rnd() * 0.3, P = STOM.getPointAt(u), r = stomR(u) * 0.9;
       const A = P.clone().add(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r * 0.8, Math.sin(a) * r * 0.6)), B = P.clone().add(new THREE.Vector3(Math.cos(b) * r, Math.sin(b) * r * 0.8, Math.sin(b) * r * 0.6));
@@ -373,7 +377,7 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
   const bokeh = new BokehPass(scene, cam, { focus: 8, aperture: 0.0001, maxblur: 0.006 }); composer.addPass(bokeh);
   composer.addPass(new OutputPass());
   composer.addPass(new SMAAPass(W, H));
-  return { renderer, scene, cam, composer, bokeh, gum, gumM, gumLight, stomach, rugae, motes, M, inner, eso, fluid, bubbles, dye, heart, body, scope, bloom, sugar, inWarm, inCool, bounce, THREE };
+  return { renderer, scene, cam, composer, bokeh, gum, gumM, gumLight, stomach, rugae, motes, M, inner, eso, fluid, bubbles, dye, heart, body, scope, bloom, sugar, inWarm, inCool, bounce, rings, drops, THREE };
 }
 
 export function apply(S, t) {
@@ -385,8 +389,6 @@ export function apply(S, t) {
   else P = ESO.getPointAt(1).lerp(STOM_C, (s.fall - 0.82) / 0.18);
   const ug = s.fall > 0.1 && s.fall < 0.84 ? clamp((s.fall - 0.12) / 0.70) : -1;
   if (S.eso.userData.last !== ug) { S.eso.userData.update(ug); S.eso.userData.last = ug; }
-  const settle = s.fall >= 1 ? Math.exp(-(t - 2.5) * 3.5) * Math.sin((t - 2.5) * 14) * 0.06 : 0;
-  P.y += settle;
   S.gum.position.copy(P); S.gumLight.position.copy(P);
   S.gum.rotation.set(t * 1.3, t * 0.9, 0);
   // the stomach tightens around the gum (a slow peristaltic squeeze)
@@ -396,7 +398,8 @@ export function apply(S, t) {
   S.motes.rotation.y = t * 0.02;
   S.heart.scale.setScalar(1 + 0.06 * Math.pow(Math.max(0, Math.sin(t * 7.5)), 6));
   const inside = !!s.inside;
-  S.inner.visible = inside; S.fluid.visible = inside; S.bubbles.visible = inside; S.stomach.visible = !inside; S.body.visible = !inside;
+  S.inner.visible = inside; S.fluid.visible = inside; S.bubbles.visible = inside; const evx = globalThis.SCORE.ev, close = t > evx.b2 && t < evx.dive;
+  S.stomach.visible = !inside; S.body.visible = !inside && !close; S.scene.userData.arts.visible = !inside;
   // the sweet part leaves: the wad shrinks and its pink drains to the grey of the gum base
   const d = s.drain || 0;
   S.gumM.color.setRGB(1.0 + (0.30 - 1.0) * d, 0.176 + (0.30 - 0.176) * d, 0.55 + (0.31 - 0.55) * d);
@@ -405,11 +408,24 @@ export function apply(S, t) {
   { const m = new THREE.Matrix4(), sc = new THREE.Vector3(), b = S.sugar.userData.base;
     for (let i = 0; i < b.length; i++) { const k = b[i][2] * clamp(1 - d * 1.6 + (i % 7) * 0.04); sc.setScalar(Math.max(1e-4, k)); m.compose(b[i][0], b[i][1], sc); S.sugar.setMatrixAt(i, m); }
     S.sugar.instanceMatrix.needsUpdate = true; }
-  S.gumLight.intensity = inside ? 0.25 * (1 - d) : 2.5;
-  S.scene.environmentIntensity = inside ? 0.16 : 0.55; S.bloom.strength = inside ? 0.06 : 0.32; S.scope.intensity = inside ? 0.16 : 0; S.inWarm.intensity = inside ? 0.3 : 0; S.inCool.intensity = inside ? 0.7 : 0; S.bounce.intensity = inside ? 0 : 9;
-  S.inWarm.position.set(STOM_C.x - 0.1, STOM_C.y - 0.15, STOM_C.z + 0.1); S.inCool.position.set(STOM_C.x + 0.2, STOM_C.y + 0.55, STOM_C.z - 0.2);
-  if (inside) { P.y = Math.max(P.y, STOM_C.y - 0.02) + 0.01 * Math.sin(t * 2.2); S.gum.position.copy(P); }
-  S.fluid.position.y = STOM_C.y - 0.05 + 0.008 * Math.sin(t * 2.2); S.fluid.rotation.z = t * 0.05;
+  const inEso = t > globalThis.SCORE.ev.b2 && t < globalThis.SCORE.ev.b3;
+  S.gumLight.intensity = inside ? 0.25 * (1 - d) : inEso ? 0.25 : 2.5;
+  S.scene.environmentIntensity = inside ? 0.16 : inEso ? 0.18 : 0.55; S.bloom.strength = inside || inEso ? 0.06 : 0.32; S.scope.intensity = inside ? 0.16 : 0; S.inWarm.intensity = inside ? 0.12 : 0; S.inCool.intensity = inside ? 0.7 : 0; S.bounce.intensity = inside ? 0 : 9;
+  S.inWarm.position.set(STOM_C.x - 0.35, STOM_C.y + 0.05, STOM_C.z + 0.25); S.inCool.position.set(STOM_C.x + 0.2, STOM_C.y + 0.55, STOM_C.z - 0.2);
+  const surf = STOM_C.y - 0.05;
+  if (inside && s.splash >= 0) {   // in the acid: plunge, bob back up, then sink to half-submerged
+    const k = s.splash, bob = Math.exp(-k * 3.2) * Math.sin(k * 11) * 0.05;
+    P.copy(STOM_C); P.y = surf + 0.02 - 0.09 * s.sink - 0.06 * Math.exp(-k * 6) + bob; P.x += 0.01 * Math.sin(t * 0.9); S.gum.position.copy(P);
+    S.gum.rotation.set(0.4 + 0.1 * Math.sin(t * 0.8), t * 0.15, 0.2);
+  }
+  // splash: expanding rings on the surface and droplets thrown up
+  for (let i = 0; i < S.rings.length; i++) { const r = S.rings[i], k = s.splash - i * 0.18;
+    r.visible = inside && k > 0 && k < 1.6; if (!r.visible) continue; const e = 1 - Math.exp(-k * 2.2);
+    r.position.set(STOM_C.x, surf + 0.003, STOM_C.z); r.scale.setScalar(0.08 + e * 0.5); r.material.opacity = 0.22 * (1 - k / 1.6); }
+  for (const d of S.drops) { const u = d.userData, k = s.splash; d.visible = inside && k > 0 && k < 0.9;
+    if (!d.visible) continue; d.position.set(STOM_C.x + u.vx * k, surf + u.vy * k - 2.2 * k * k, STOM_C.z + u.vz * k); if (d.position.y < surf) d.visible = false; }
+  S.M.eso.opacity = t > globalThis.SCORE.ev.b2 && t < globalThis.SCORE.ev.b3 ? 0.92 : 0.5;
+  S.fluid.position.y = surf + 0.004 * Math.sin(t * 2.2); S.fluid.rotation.z = t * 0.05;
   for (const b of S.bubbles.children) { const u = b.userData; if (u.strand) continue; if (u.deb) { b.position.set(STOM_C.x + u.x + 0.01 * Math.sin(t + u.ph), STOM_C.y - 0.04 + u.y + 0.006 * Math.sin(t * 1.7 + u.ph), STOM_C.z + u.z); b.rotation.set(t * 0.3 + u.ph, u.ph, 0); continue; } const k = ((t * u.sp + u.ph) % 1);
     b.position.set(STOM_C.x + u.x, STOM_C.y - 0.12 + k * 0.12, STOM_C.z + u.z); b.material.opacity = 0.16 * Math.sin(k * Math.PI); }
   { const g = S.dye.geometry.attributes.position, sd = S.dye.userData.seeds, a = s.dyeT || 0;
@@ -433,4 +449,4 @@ export function shot(S, pos, tgt, fov, dof) {
   return S.renderer.domElement;
 }
 
-window.GUM = { build, apply, shot, MOUTH, STOM_C, THREE };
+window.GUM = { build, apply, shot, MOUTH, STOM_C, ESO, THREE };
