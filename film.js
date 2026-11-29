@@ -154,7 +154,8 @@
     ctx.fillStyle = hal; ctx.beginPath(); ctx.arc(x, y, 54, 0, 6.2832); ctx.fill();
     ctx.beginPath(); ctx.arc(x, y, 10, 0, 6.2832); ctx.fillStyle = '#fff'; ctx.fill();
     ctx.beginPath(); ctx.arc(x, y, 6, 0, 6.2832); ctx.fillStyle = '#F57423'; ctx.fill();
-    ctx.font = FONT(800, 50); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
+    ctx.font = FONT(800, 50); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.direction = SCORE.LANG === 'en' ? 'ltr' : 'rtl';
     const w = ctx.measureText(text).width + 44;
     ctx.fillStyle = 'rgba(10,12,16,0.82)';
     ctx.beginPath(); ctx.roundRect(bx - w / 2, by - 36, w, 66, 14); ctx.fill();
@@ -204,7 +205,8 @@
   function caption(ctx, c, t) {
     const [a, b, text] = c; if (t < a || t >= b) return;
     const pop = clamp((t - a) / 0.08), size = 76;
-    ctx.save(); ctx.font = FONT(900, size); ctx.direction = 'rtl';
+    const RTL = SCORE.LANG !== 'en';
+    ctx.save(); ctx.font = FONT(900, size); ctx.direction = RTL ? 'rtl' : 'ltr';
     const words = text.split(' '), lines = []; let ln = '';
     for (const w of words) { const tr = ln ? ln + ' ' + w : w; if (ctx.measureText(tr).width > W - 220 && ln) { lines.push(ln); ln = w; } else ln = tr; }
     lines.push(ln);

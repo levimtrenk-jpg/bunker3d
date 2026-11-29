@@ -109,7 +109,8 @@ def main():
                 f'apad=whole_dur={dur},atrim=0:{dur},'
                 f'alimiter=limit=0.89,loudnorm=I=-14:TP=-1.5:LRA=11[out]')
 
-    out = os.path.join(ROOT, 'audio', 'final.flac')
+    lang = 'en' if 'lang=en' in os.environ.get('RQ', '') else 'he'
+    out = os.path.join(ROOT, 'audio', 'final.flac' if lang == 'he' else 'final_en.flac')
     cmd = ['ffmpeg', '-y', '-v', 'error'] + ins + \
           ['-filter_complex', ';'.join(filt), '-map', '[out]',
            '-ar', '48000', '-ac', '1', out]
