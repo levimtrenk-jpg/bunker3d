@@ -1,5 +1,5 @@
 // THE SCORE for the shaving short. One timeline read by the picture (film.js, s3d/hair3d.js).
-// Times come from the real word boundaries of the draft narration (out/vo_draft.json).
+// Times come from the real word boundaries of the recorded narration (out/vo_el_words.json).
 (function () {
   const node = typeof require !== 'undefined';
   const U = node ? require('./engine/util') : globalThis.U;
@@ -7,38 +7,36 @@
   const FORMAT = U.pickFormat('9:16');
   const [W, H] = U.formatSize(FORMAT);
   const SAFE = U.safeArea(W, H);
-  const DURATION = 50.0;
+  const DURATION = 43.0;
 
-  // narration lines: [start, end] measured from the draft recording
+  // narration lines: [start, end] measured from the ElevenLabs recording
   const LINES = [
-    [0.13, 2.84, 'האם השיער באמת נהיה עבה יותר כשמגלחים אותו?'],
-    [3.57, 5.21, 'בוא נתקרב לשערה אחת.'],
-    [5.95, 10.4, 'הקצה שלה לא נגמר ישר, יש לו שפיץ קטן, כמו חוד של עיפרון.'],
-    [11.13, 17.93, 'עכשיו כשאתה מעביר סכין גילוח, הוא מוריד את השפיץ, וחותך עד לגזע של השיער, שהוא יותר עבה ורחב.'],
-    [18.67, 23.29, 'ואז כשהשיער גודל בחזרה, הוא גודל בלי השפיץ, והוא נראה רחב יותר.'],
-    [24.03, 32.69, 'בשנת אלף תשע מאות עשרים ושמונה חוקרים מדדו שיערות של אנשים, לפני ואחרי גילוח. והתוצאה? אותו דבר.'],
-    [33.42, 37.01, 'מה שאתה מגלח כבר מת, והשורש יושב מתחת לעור.'],
-    [37.74, 39.73, 'אז למה כולם חושבים שהוא נהיה עבה?'],
-    [40.46, 44.83, 'כי מתחילים להתגלח בדיוק בגיל שבו השיער באמת מתעבה, מההורמונים.'],
-    [45.57, 48.97, 'הוא באמת השתנה. פשוט לא בגלל הסכין.'],
+    [0.00, 3.08, 'האם השיער באמת נהיה עבה יותר כשמגלחים אותו?'],
+    [3.64, 5.20, 'בוא נתקרב לשערה אחת.'],
+    [5.58, 10.60, 'הקצה שלה לא נגמר ישר, יש לו שפיץ קטן, כמו חוד של עיפרון.'],
+    [11.08, 18.48, 'עכשיו כשאתה מעביר סכין גילוח, הוא מוריד את השפיץ, וחותך עד לגזע של השיער, שהוא יותר עבה ורחב.'],
+    [19.00, 24.12, 'ואז כשהשיער גודל בחזרה, הוא גודל בלי השפיץ, והוא נראה רחב יותר.'],
+    [24.66, 32.60, 'בשנת אלף תשע מאות עשרים ושמונה חוקרים מדדו שיערות של אנשים, לפני ואחרי גילוח. והתוצאה? אותו דבר.'],
+    [32.62, 36.88, 'מה שאתה מגלח כבר מת, והשורש יושב מתחת לעור.'],
+    [36.88, 39.46, 'אז האם זה באמת גודל עבה יותר?'],
+    [40.06, 41.60, 'לא. זה אשליה.'],
   ];
 
   const ev = {
-    q: 0.13,            // the question, wide over the skin
-    zoom: 3.40,         // "בוא נתקרב" - the dive begins
-    open: 3.95,         // the front half of the skin slides away: the cutaway
-    tipShot: 5.95,      // "הקצה שלה לא נגמר ישר"
-    tipMark: 7.50,      // "יש לו שפיץ קטן" - the tip is marked
-    pencil: 8.90,       // "כמו חוד של עיפרון" - the pencil appears beside it
-    razor: 11.13,       // the razor enters
-    slice: 14.20,       // the blade passes through the shaft
-    stem: 15.60,        // "וחותך עד לגזע" - the wide blunt stump
-    regrow: 18.67,      // it grows back without the tip
-    y1928: 24.03,       // the 1928 archive
-    dead: 33.42,        // the shaft is dead, the root is alive
-    why: 37.74,
-    horm: 40.46,        // vellus becomes terminal
-    end: 45.57,
+    q: 0.00,            // the question, wide over the arm
+    zoom: 3.47,         // "בוא נתקרב" - the dive begins
+    open: 4.02,         // the front half of the skin slides away: the cutaway
+    tipShot: 5.58,      // "הקצה שלה לא נגמר ישר"
+    tipMark: 8.10,      // "יש לו שפיץ קטן" - the tip is marked
+    pencil: 9.55,       // "כמו חוד של עיפרון"
+    razor: 11.08,       // the razor enters
+    slice: 14.35,       // the blade passes through the shaft, on "השפיץ"
+    stem: 15.80,        // "וחותך עד לגזע" - the wide blunt stump
+    regrow: 18.95,      // it grows back without the tip
+    y1928: 24.55,       // the 1928 bench
+    dead: 32.60,        // the shaft is dead, the root is alive
+    why: 36.85,         // "אז האם זה באמת גודל עבה יותר?"
+    end: 40.00,         // "לא. זה אשליה." - back out to the arm we opened on
   };
 
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -59,15 +57,14 @@
     const gStem = ramp(t, ev.stem, ev.stem + 0.4) * (1 - ramp(t, ev.y1928 - 1.2, ev.y1928 - 0.6));
     const archive = ramp(t, ev.y1928, ev.y1928 + 0.5) * (1 - ramp(t, ev.dead - 0.6, ev.dead));
     const gRoot = ramp(t, ev.dead + 0.9, ev.dead + 1.4) * (1 - ramp(t, ev.why, ev.why + 0.4));
-    const horm = ramp(t, ev.horm + 0.6, ev.horm + 3.2);
     // shaft length above the skin, in world units
     const L0 = 3.80;
     const shaft = cut ? 0.22 + grow * 2.55 : L0;
     return {
-      t, open, dive, gTip, pencil, razor, cut, grow, gStem, archive, gRoot, horm,
-      set: t < ev.zoom ? 'arm' : (t >= ev.y1928 && t < ev.dead) ? 'lab' : 'macro',
+      t, open, dive, gTip, pencil, razor, cut, grow, gStem, archive, gRoot,
+      set: (t < ev.zoom || t >= ev.end) ? 'arm' : (t >= ev.y1928 && t < ev.dead) ? 'lab' : 'macro',
       shaft, tipTaper: cut ? 0 : 1,
-      part: t < ev.razor ? 1 : t < ev.y1928 ? 2 : t < ev.horm ? 3 : 4,
+      part: t < ev.razor ? 1 : t < ev.y1928 ? 2 : t < ev.end ? 3 : 4,
     };
   }
 

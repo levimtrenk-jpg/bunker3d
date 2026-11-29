@@ -47709,10 +47709,11 @@ void main() {
     {
       const c = cv(8, 256), g2 = c.getContext("2d");
       const lg = g2.createLinearGradient(0, 0, 0, 256);
-      lg.addColorStop(0, "#141017");
-      lg.addColorStop(0.5, "#272028");
-      lg.addColorStop(0.82, "#4a3a33");
-      lg.addColorStop(1, "#6a5244");
+      lg.addColorStop(0, "#0b0908");
+      lg.addColorStop(0.42, "#17120e");
+      lg.addColorStop(0.72, "#3a2a1e");
+      lg.addColorStop(0.9, "#6e4e32");
+      lg.addColorStop(1, "#8d6440");
       g2.fillStyle = lg;
       g2.fillRect(0, 0, 8, 256);
       const t2 = new CanvasTexture(c);
@@ -48253,21 +48254,41 @@ void main() {
       wall.visible = false;
       armSet.add(wall);
       {
-        const c = cv(256, 256), q2 = c.getContext("2d");
-        const lg = q2.createLinearGradient(0, 0, 0, 256);
-        lg.addColorStop(0, "#141c26");
-        lg.addColorStop(0.45, "#222c38");
-        lg.addColorStop(1, "#3b3831");
+        const c = cv(1024, 512), q2 = c.getContext("2d");
+        const lg = q2.createLinearGradient(0, 0, 0, 512);
+        lg.addColorStop(0, "#0d0b0a");
+        lg.addColorStop(0.34, "#1a1512");
+        lg.addColorStop(0.72, "#34261c");
+        lg.addColorStop(1, "#4a3425");
         q2.fillStyle = lg;
-        q2.fillRect(0, 0, 256, 256);
+        q2.fillRect(0, 0, 1024, 512);
+        const pool = q2.createRadialGradient(330, 230, 20, 330, 230, 430);
+        pool.addColorStop(0, "rgba(255,214,160,0.30)");
+        pool.addColorStop(0.55, "rgba(255,196,140,0.10)");
+        pool.addColorStop(1, "rgba(0,0,0,0)");
+        q2.fillStyle = pool;
+        q2.fillRect(0, 0, 1024, 512);
         const rr2 = R(71);
-        for (let i = 0; i < 220; i++) {
-          q2.globalAlpha = 0.05 + rr2() * 0.08;
-          q2.fillStyle = rr2() < 0.5 ? "#121a24" : "#8c9aa6";
+        q2.strokeStyle = "rgba(0,0,0,0.20)";
+        q2.lineWidth = 2;
+        for (let i = 1; i < 8; i++) {
           q2.beginPath();
-          q2.arc(rr2() * 256, rr2() * 256, 8 + rr2() * 40, 0, 6.2832);
-          q2.fill();
+          q2.moveTo(i * 128, 0);
+          q2.lineTo(i * 128, 512);
+          q2.stroke();
         }
+        for (let i = 1; i < 4; i++) {
+          q2.beginPath();
+          q2.moveTo(0, i * 128);
+          q2.lineTo(1024, i * 128);
+          q2.stroke();
+        }
+        for (let i = 0; i < 2600; i++) {
+          q2.globalAlpha = 0.03 + rr2() * 0.07;
+          q2.fillStyle = rr2() < 0.5 ? "#0a0806" : "#6b5438";
+          q2.fillRect(rr2() * 1024, rr2() * 512, 1 + rr2() * 5, 1 + rr2() * 3);
+        }
+        q2.globalAlpha = 1;
         const bt = new CanvasTexture(c);
         bt.colorSpace = SRGBColorSpace;
         const bd = new Mesh(
@@ -48277,7 +48298,7 @@ void main() {
         bd.position.set(0, 3, -2);
         armSet.add(bd);
       }
-      const wallLight = new SpotLight(16773856, 240, 50, 1, 0.8, 2);
+      const wallLight = new SpotLight(16769724, 420, 50, 1, 0.75, 2);
       wallLight.position.set(-3, 12, 5);
       wallLight.target.position.set(0, 2, -9);
       armSet.add(wallLight);
@@ -48911,14 +48932,19 @@ void main() {
       S.armSet.userData.bladeX = -0.6 + ax * CY;
       S.armSet.userData.bladeZ = 2 - ax * SY;
       S.armSet.userData.bladeY = -1.2 + rad;
+      const grownBack = t >= ev.end;
       for (const h of S.armHairs) {
-        const gone = stroke > 1e-3 && h.x > 2.6 - stroke * 11 + 0.2;
+        const gone = !grownBack && stroke > 1e-3 && h.x > 2.6 - stroke * 11 + 0.2;
         const k = gone ? 0.12 : 1;
         h.m.scale.setScalar(k);
         h.g.rotation.z = h.g.rotation.z;
         h.m.rotation.z = Math.sin(t * 1.5 * h.sw + h.ph) * 0.07 + Math.sin(t * 3.1 + h.ph) * 0.02;
         h.m.rotation.x = Math.cos(t * 1.2 * h.sw + h.ph) * 0.05;
       }
+    }
+    if (S.armSet) {
+      const done = t >= ev.end;
+      if (S.armSet.userData.rig) S.armSet.userData.rig.visible = !done;
     }
     S.labSet.visible = s.set === "lab";
     if (S.labSet.visible) {

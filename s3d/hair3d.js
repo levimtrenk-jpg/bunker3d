@@ -380,7 +380,8 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
   {
     const c = cv(8, 256), g2 = c.getContext('2d');
     const lg = g2.createLinearGradient(0, 0, 0, 256);
-    lg.addColorStop(0, '#141017'); lg.addColorStop(0.5, '#272028'); lg.addColorStop(0.82, '#4a3a33'); lg.addColorStop(1, '#6a5244');
+    lg.addColorStop(0, '#0b0908'); lg.addColorStop(0.42, '#17120e'); lg.addColorStop(0.72, '#3a2a1e');
+    lg.addColorStop(0.90, '#6e4e32'); lg.addColorStop(1, '#8d6440');
     g2.fillStyle = lg; g2.fillRect(0, 0, 8, 256);
     const t2 = new THREE.CanvasTexture(c); t2.colorSpace = THREE.SRGBColorSpace;
     const sky = new THREE.Mesh(new THREE.SphereGeometry(140, 24, 16), new THREE.MeshBasicMaterial({ map: t2, side: THREE.BackSide, fog: false }));
@@ -757,18 +758,31 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
     })());
     wall.position.set(0, 6, -19); wall.visible = false; armSet.add(wall);
     {
-      const c = cv(256, 256), q2 = c.getContext('2d');
-      const lg = q2.createLinearGradient(0, 0, 0, 256);
-      lg.addColorStop(0, '#141c26'); lg.addColorStop(0.45, '#222c38'); lg.addColorStop(1, '#3b3831');
-      q2.fillStyle = lg; q2.fillRect(0, 0, 256, 256);
+      const c = cv(1024, 512), q2 = c.getContext('2d');
+      const lg = q2.createLinearGradient(0, 0, 0, 512);          // a dark warm wall, not grey cloud
+      lg.addColorStop(0, '#0d0b0a'); lg.addColorStop(0.34, '#1a1512');
+      lg.addColorStop(0.72, '#34261c'); lg.addColorStop(1, '#4a3425');
+      q2.fillStyle = lg; q2.fillRect(0, 0, 1024, 512);
+      const pool = q2.createRadialGradient(330, 230, 20, 330, 230, 430);   // the pool the wall light throws
+      pool.addColorStop(0, 'rgba(255,214,160,0.30)'); pool.addColorStop(0.55, 'rgba(255,196,140,0.10)');
+      pool.addColorStop(1, 'rgba(0,0,0,0)');
+      q2.fillStyle = pool; q2.fillRect(0, 0, 1024, 512);
       const rr2 = R(71);
-      for (let i = 0; i < 220; i++) { q2.globalAlpha = 0.05 + rr2() * 0.08; q2.fillStyle = rr2() < 0.5 ? '#121a24' : '#8c9aa6'; q2.beginPath(); q2.arc(rr2() * 256, rr2() * 256, 8 + rr2() * 40, 0, 6.2832); q2.fill(); }
+      q2.strokeStyle = 'rgba(0,0,0,0.20)'; q2.lineWidth = 2;      // large tiles, only just visible
+      for (let i = 1; i < 8; i++) { q2.beginPath(); q2.moveTo(i * 128, 0); q2.lineTo(i * 128, 512); q2.stroke(); }
+      for (let i = 1; i < 4; i++) { q2.beginPath(); q2.moveTo(0, i * 128); q2.lineTo(1024, i * 128); q2.stroke(); }
+      for (let i = 0; i < 2600; i++) {                            // grain, so the wall is never a flat colour
+        q2.globalAlpha = 0.03 + rr2() * 0.07;
+        q2.fillStyle = rr2() < 0.5 ? '#0a0806' : '#6b5438';
+        q2.fillRect(rr2() * 1024, rr2() * 512, 1 + rr2() * 5, 1 + rr2() * 3);
+      }
+      q2.globalAlpha = 1;
       const bt = new THREE.CanvasTexture(c); bt.colorSpace = THREE.SRGBColorSpace;
       const bd = new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 26, 40, 1, true, Math.PI * 0.25, Math.PI * 1.5),
         new THREE.MeshStandardMaterial({ map: bt, side: THREE.BackSide, roughness: 0.9, fog: false }));
       bd.position.set(0, 3, -2); armSet.add(bd);
     }
-    const wallLight = new THREE.SpotLight(0xfff2e0, 240, 50, 1.0, 0.8, 2);
+    const wallLight = new THREE.SpotLight(0xffe2bc, 420, 50, 1.0, 0.75, 2);
     wallLight.position.set(-3, 12, 5); wallLight.target.position.set(0, 2, -9);
     armSet.add(wallLight); armSet.add(wallLight.target);
     
@@ -1139,14 +1153,21 @@ export function apply(S, t) {
     S.armSet.userData.bladeZ = 2.0 - ax * SY;
     S.armSet.userData.bladeY = -1.2 + rad;
     // every hair the blade has passed is now stubble, and they all sway
+    const grownBack = t >= ev.end;                 // "it really did change" - the hair is back
     for (const h of S.armHairs) {
-      const gone = stroke > 0.001 && h.x > (2.6 - stroke * 11.0) + 0.2;
+      const gone = !grownBack && stroke > 0.001 && h.x > (2.6 - stroke * 11.0) + 0.2;
       const k = gone ? 0.12 : 1;
       h.m.scale.setScalar(k);
       h.g.rotation.z = h.g.rotation.z;
       h.m.rotation.z = Math.sin(t * 1.5 * h.sw + h.ph) * 0.07 + Math.sin(t * 3.1 + h.ph) * 0.02;
       h.m.rotation.x = Math.cos(t * 1.2 * h.sw + h.ph) * 0.05;
     }
+  }
+
+  // on the closing line we are back on the arm, and the razor has long gone
+  if (S.armSet) {
+    const done = t >= ev.end;
+    if (S.armSet.userData.rig) S.armSet.userData.rig.visible = !done;
   }
 
   // ---- SET C: the 1928 bench

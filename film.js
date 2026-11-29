@@ -15,7 +15,7 @@
     const HZ = 0.035;
     let p, g, f = 38;
     const AY = E.ARMY;
-    if (t < ev.zoom) {
+    if (t < ev.zoom || t >= ev.end) {
       // one continuous move: the whole arm -> down the razor -> onto the blade as it shaves
       const SC2 = 0.42;
       const stroke = sm(clamp((t - 1.1) / 5.2));
@@ -35,11 +35,16 @@
         p2 = [lerp(1.7, rx + 0.78, k), AY + lerp(0.88, ry - AY + 0.16, k), lerp(5.2, rz + 1.22, k)];
         g2 = [lerp(-0.28, rx - 0.10, k), lerp(AY + 0.33, ry + 0.03, k), lerp(0.5, rz, k)];
         f2 = lerp(38, 30, k); dof2 = lerp(0.006, 0.016, k);
-      } else {                                          // A3: on the edge, hairs falling as it passes
+      } else if (t < ev.zoom) {                         // A3: on the edge, hairs falling as it passes
         const k = io((t - 2.55) / (ev.zoom - 2.55));
         p2 = [lerp(rx + 0.78, rx + 0.34, k), lerp(ry + 0.16, ry + 0.08, k), lerp(rz + 1.22, rz + 0.58, k)];
         g2 = [lerp(rx - 0.16, rx - 0.14, k), lerp(ry + 0.03, ry + 0.02, k), rz + 0.10];
         f2 = lerp(30, 24, k); dof2 = lerp(0.016, 0.026, k);
+      } else {                                          // J: the last line. Back to the arm we opened on.
+        const k = io((t - ev.end) / 2.6);
+        p2 = [lerp(1.55, 2.75, k), AY + lerp(0.80, 1.22, k), lerp(4.6, 6.9, k)];
+        g2 = [lerp(-0.26, -0.38, k), AY + lerp(0.33, 0.34, k), lerp(0.5, 0.4, k)];
+        f2 = lerp(36, 41, k); dof2 = 0.005;
       }
       return { p: p2, g: g2, f: f2, dof: dof2 };
     } else if (t < ev.tipShot) {
@@ -96,18 +101,17 @@
         p = [lerp(-0.50, -0.68, q) + dr, LY + lerp(2.95, 2.45, q), lerp(5.95, 5.25, q)];
         g = [-0.80, LY + 0.12, 3.19]; f = lerp(52, 47, q); dof = 0.006;
       }
-    } else if (t < ev.horm) {
-      // H: down to the living root under the skin
-      const k = io((t - ev.dead) / 1.6), LY = HAIR.LABY;
-      p = L3([-1.76, LY + 5.6, 7.0], [1.15, -1.35, 2.1], k);
-      g = L3([-1.80, LY + 0.10, 2.66], [0.1, -1.5, HZ], k); f = lerp(43, 30, k);
+    } else if (t < ev.why) {
+      // H: cut straight from the ledger to the living root under the skin
+      const k = io((t - ev.dead) / 2.4);
+      p = L3([1.75, -0.85, 3.05], [1.15, -1.35, 2.1], k);
+      g = L3([0.12, -1.25, HZ], [0.1, -1.5, HZ], k); f = lerp(34, 30, k);
     } else {
-      // I: back out to the surface, the answer
-      const k = io((t - ev.horm) / 3.2), e = io((t - ev.end) / 2.2);
-      p = L3([1.15, -1.35, 2.1], [2.6, 2.1, 6.4], k);
-      g = L3([0.1, -1.5, HZ], [0.1, 1.4, HZ], k);
-      p = L3(p, [5.0, 4.2, 11.0], e); g = L3(g, [0.3, 0.8, -1.8], e);
-      f = lerp(30, 38, Math.max(k, e));
+      // I: "is it really growing back thicker?" - rise from the root to the hair standing on the skin
+      const k = io((t - ev.why) / 2.8);
+      p = L3([1.15, -1.35, 2.1], [2.35, 1.55, 5.3], k);
+      g = L3([0.1, -1.5, HZ], [0.1, 1.15, HZ], k);
+      f = lerp(30, 37, k);
     }
     return { p, g, f, dof: t < ev.tipShot ? 0.010 : 0.013 };
   }
