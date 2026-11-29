@@ -52,7 +52,7 @@
     const gTip = ramp(t, ev.tipMark, ev.tipMark + 0.4) * (1 - ramp(t, ev.razor + 0.2, ev.razor + 0.8));
     const pencil = ramp(t, ev.pencil, ev.pencil + 0.5) * (1 - ramp(t, ev.razor - 0.5, ev.razor + 0.1));
     // the razor sweeps across; the blade crosses the shaft at ev.slice
-    const razor = ramp(t, ev.razor + 0.5, ev.slice + 1.2);
+    const razor = ramp(t, ev.razor + 0.6, ev.slice + 2.5);   // half-way across exactly at ev.slice
     const cut = t >= ev.slice ? 1 : 0;
     // after the cut the shaft is a stump; then it grows again, blunt
     const grow = ramp(t, ev.regrow + 0.4, ev.regrow + 3.6);
@@ -65,6 +65,7 @@
     const shaft = cut ? 0.22 + grow * 2.55 : L0;
     return {
       t, open, dive, gTip, pencil, razor, cut, grow, gStem, archive, gRoot, horm,
+      set: t < ev.zoom ? 'arm' : 'macro',
       shaft, tipTaper: cut ? 0 : 1,
       part: t < ev.razor ? 1 : t < ev.y1928 ? 2 : t < ev.horm ? 3 : 4,
     };

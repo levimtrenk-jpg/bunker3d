@@ -14,12 +14,34 @@
   function camAt(t, s) {
     const HZ = 0.035;
     let p, g, f = 38;
+    const AY = E.ARMY;
     if (t < ev.zoom) {
-      // A: above the skin, a field of stubble, slow push toward the hero hair
-      const k = io(t / ev.zoom);
-      p = [lerp(6.5, 4.2, k), lerp(5.4, 3.6, k), lerp(14.5, 10.5, k)];
-      g = [lerp(0.6, 0.2, k), lerp(1.0, 1.5, k), lerp(-4.0, -1.4, k)];
-      f = lerp(42, 38, k);
+      // one continuous move: the whole arm -> down the razor -> onto the blade as it shaves
+      const SC2 = 0.42;
+      const stroke = sm(clamp((t - 1.1) / 5.2));
+      const ax = 2.6 - stroke * 11.0;
+      const uu = Math.max(0, Math.min(1, (3.6 - ax) / 20.0));
+      const rad = 0.92 + 1.05 * Math.pow(uu, 0.85) + 0.17 * Math.sin(uu * Math.PI * 1.15);
+      const CY = Math.cos(0.62), SY = Math.sin(0.62);
+      const rx = (-0.6 + ax * CY) * SC2, ry = AY + (-1.2 + rad) * SC2, rz = (2.0 - ax * SY) * SC2;
+      let p2, g2, f2, dof2;
+      if (t < 1.55) {                                   // A1: the arm from the side, every hair visible
+        const k = io(t / 1.55);
+        p2 = [lerp(2.4, 1.7, k), AY + lerp(1.05, 0.88, k), lerp(6.2, 5.2, k)];
+        g2 = [lerp(-0.35, -0.28, k), AY + lerp(0.34, 0.33, k), lerp(0.4, 0.5, k)];
+        f2 = lerp(40, 38, k); dof2 = 0.006;
+      } else if (t < 2.55) {                            // A2: slide down the razor to the blade
+        const k = io((t - 1.55) / 1.0);
+        p2 = [lerp(1.7, rx + 0.78, k), AY + lerp(0.88, ry - AY + 0.16, k), lerp(5.2, rz + 1.22, k)];
+        g2 = [lerp(-0.28, rx - 0.10, k), lerp(AY + 0.33, ry + 0.03, k), lerp(0.5, rz, k)];
+        f2 = lerp(38, 30, k); dof2 = lerp(0.006, 0.016, k);
+      } else {                                          // A3: on the edge, hairs falling as it passes
+        const k = io((t - 2.55) / (ev.zoom - 2.55));
+        p2 = [lerp(rx + 0.78, rx + 0.34, k), lerp(ry + 0.16, ry + 0.08, k), lerp(rz + 1.22, rz + 0.58, k)];
+        g2 = [lerp(rx - 0.16, rx - 0.14, k), lerp(ry + 0.03, ry + 0.02, k), rz + 0.10];
+        f2 = lerp(30, 24, k); dof2 = lerp(0.016, 0.026, k);
+      }
+      return { p: p2, g: g2, f: f2, dof: dof2 };
     } else if (t < ev.tipShot) {
       // B: the dive — down to eye level with the cut face as the front half slides away
       const k = io((t - ev.zoom) / (ev.tipShot - ev.zoom));
@@ -29,26 +51,29 @@
     } else if (t < ev.razor) {
       // C: climb the shaft to the point, then hold on it
       const k = io((t - ev.tipShot) / 1.9), h = io((t - ev.pencil) / 1.2);
-      p = L3([0.55, 0.05, 3.45], [0.60, 3.42, 2.05], k);
-      g = L3([-0.02, -0.35, 0.0], [-0.76, 3.56, HZ], k);
-      p = L3(p, [0.55, 3.40, 1.95], h); g = L3(g, [-0.78, 3.50, HZ], h);
-      f = lerp(40, 30, Math.max(k, h));
+      const T = HAIR.tipAt(SC, s);
+      p = L3([0.55, 0.05, 3.45], [T.x + 1.30, T.y - 0.22, T.z + 1.95], k);
+      g = L3([-0.02, -0.35, 0.0], [T.x - 0.06, T.y - 0.08, T.z], k);
+      p = L3(p, [T.x + 1.18, T.y - 0.26, T.z + 1.72], h); g = L3(g, [T.x - 0.08, T.y - 0.05, T.z], h);
+      f = lerp(40, 31, Math.max(k, h));
     } else if (t < ev.stem) {
       // D: pull back for the razor, follow the blade through the shaft
-      const k = io((t - ev.razor) / 1.4);
-      p = L3([0.55, 3.40, 1.95], [1.6, 1.85, 6.0], k);
-      g = L3([-0.78, 3.62, HZ], [0.0, 1.55, HZ], k);
-      f = lerp(28, 38, k);
+      const k = io((t - ev.razor) / 1.5), T2 = HAIR.tipAt(SC, s);
+      const c = io((t - ev.slice + 1.1) / 1.8);                  // settle side-on at the cutting line
+      p = L3([T2.x + 1.18, T2.y - 0.26, T2.z + 1.72], [1.75, 0.80, 2.30], k);
+      g = L3([T2.x - 0.08, T2.y - 0.05, T2.z], [0.0, 0.42, HZ], k);
+      p = L3(p, [1.55, 0.46, 1.95], c); g = L3(g, [0.0, 0.17, HZ], c);
+      f = lerp(lerp(31, 33, k), 35, c); dof = 0.03;
     } else if (t < ev.regrow) {
       // E: close on the blunt stump at skin level
       const k = io((t - ev.stem) / 1.2);
-      p = L3([1.6, 1.85, 6.0], [0.90, 0.42, 1.8], k);
-      g = L3([0.0, 1.55, HZ], [-0.05, 0.26, HZ], k); f = lerp(38, 30, k);
+      p = L3([1.55, 0.46, 1.95], [1.30, 0.40, 1.70], k);
+      g = L3([0.0, 0.17, HZ], [-0.02, 0.16, HZ], k); f = lerp(35, 33, k); dof = 0.028;
     } else if (t < ev.y1928) {
       // F: hold while it grows back
       const k = io((t - ev.regrow) / 3.4);
-      p = L3([0.82, 0.46, 1.7], [1.6, 1.9, 4.6], k);
-      g = L3([-0.05, 0.26, HZ], [0.0, 1.5, HZ], k); f = lerp(30, 36, k);
+      p = L3([1.30, 0.40, 1.70], [1.6, 1.9, 4.6], k);
+      g = L3([-0.02, 0.16, HZ], [0.0, 1.5, HZ], k); f = lerp(33, 36, k);
     } else if (t < ev.dead) {
       // G: the archive — a wide, flat, documentary framing
       const k = io((t - ev.y1928) / (ev.dead - ev.y1928));
@@ -66,7 +91,7 @@
       p = L3(p, [5.0, 4.2, 11.0], e); g = L3(g, [0.3, 0.8, -1.8], e);
       f = lerp(30, 38, Math.max(k, e));
     }
-    return { p, g, f };
+    return { p, g, f, dof: t < ev.tipShot ? 0.010 : 0.013 };
   }
 
   // ---------- 2D finishing ----------
@@ -102,7 +127,11 @@
     ctx.save(); ctx.globalAlpha = k;
     ctx.strokeStyle = '#F57423'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(bx, by); ctx.stroke();
-    ctx.beginPath(); ctx.arc(x, y, 9, 0, 6.2832); ctx.fillStyle = '#F57423'; ctx.fill();
+    const hal = ctx.createRadialGradient(x, y, 0, x, y, 54);
+    hal.addColorStop(0, 'rgba(245,116,35,0.85)'); hal.addColorStop(0.45, 'rgba(245,116,35,0.28)'); hal.addColorStop(1, 'rgba(245,116,35,0)');
+    ctx.fillStyle = hal; ctx.beginPath(); ctx.arc(x, y, 54, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, 10, 0, 6.2832); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, 6, 0, 6.2832); ctx.fillStyle = '#F57423'; ctx.fill();
     ctx.font = FONT(800, 50); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
     const w = ctx.measureText(text).width + 44;
     ctx.fillStyle = 'rgba(10,12,16,0.82)';
@@ -113,28 +142,10 @@
   }
 
   function labels(ctx, t, s) {
-    const TIPY = s.shaft, HZ = 0.035;
-    tag(ctx, SC, [-Math.sin(E.TILT) * TIPY, Math.cos(E.TILT) * TIPY - 0.06, HZ], 'השפיץ', s.gTip, -280, 230);
+    const HZ = 0.035, T = HAIR.tipAt(SC, s);
+    tag(ctx, SC, [T.x, T.y, T.z], 'השפיץ', s.gTip, -280, 230);
     tag(ctx, SC, [-Math.sin(E.TILT) * 0.28, 0.28, HZ], 'הגזע, רחב יותר', s.gStem, 330, -210);
     tag(ctx, SC, [0.33, E.BULB, HZ], 'השורש, החלק החי', s.gRoot, 320, -130);
-  }
-
-  // ---------- a pencil drawn beside the hair, for the comparison ----------
-  function pencil(ctx, t, s) {
-    if (s.pencil <= 0.01) return;
-    const k = s.pencil, x = W * 0.70, y = H * 0.44, L = 640, w = 80;
-    ctx.save(); ctx.globalAlpha = k;
-    ctx.translate(x, y); ctx.rotate(0.12); ctx.scale(1, 1);
-    ctx.fillStyle = '#e8a93a'; ctx.beginPath(); ctx.roundRect(-w / 2, -L / 2, w, L * 0.72, 6); ctx.fill();
-    ctx.fillStyle = '#c98c24'; ctx.fillRect(-w / 2, -L / 2, w * 0.3, L * 0.72);
-    ctx.fillStyle = '#f0d6ad';                                  // the sharpened cone
-    ctx.beginPath(); ctx.moveTo(-w / 2, L * 0.22); ctx.lineTo(w / 2, L * 0.22); ctx.lineTo(0, L * 0.47); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#2b2b2b';
-    ctx.beginPath(); ctx.moveTo(-w * 0.17, L * 0.385); ctx.lineTo(w * 0.17, L * 0.385); ctx.lineTo(0, L * 0.47); ctx.closePath(); ctx.fill();
-    ctx.restore();
-    ctx.save(); ctx.globalAlpha = k; ctx.font = FONT(800, 44); ctx.textAlign = 'center'; ctx.direction = 'rtl';
-    ctx.fillStyle = '#F57423'; ctx.fillText('אותו חוד', x, y - L * 0.60);
-    ctx.restore();
   }
 
   // ---------- the archive card ----------
@@ -190,10 +201,13 @@
     draw(ctx, t) {
       const s = HAIR.apply(SC, t);
       const c = camAt(t, s);
-      const src = HAIR.shot(SC, c.p, c.g, c.f);
+      const src = HAIR.shot(SC, c.p, c.g, c.f, c.dof);
       finish(ctx, src, t, s);
+      {                                                  // the scale cut: one bright frame of whiteout
+        const d = Math.abs(t - ev.zoom);
+        if (d < 0.14) { ctx.save(); ctx.globalAlpha = (1 - d / 0.14) * 0.85; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+      }
       labels(ctx, t, s);
-      pencil(ctx, t, s);
       archive(ctx, t, s);
       for (const cp of CAPS) caption(ctx, cp, t);
     },
