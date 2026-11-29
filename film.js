@@ -57,32 +57,50 @@
       p = L3(p, [T.x + 1.18, T.y - 0.26, T.z + 1.72], h); g = L3(g, [T.x - 0.08, T.y - 0.05, T.z], h);
       f = lerp(40, 31, Math.max(k, h));
     } else if (t < ev.stem) {
-      // D: pull back for the razor, follow the blade through the shaft
-      const k = io((t - ev.razor) / 1.5), T2 = HAIR.tipAt(SC, s);
-      const c = io((t - ev.slice + 1.1) / 1.8);                  // settle side-on at the cutting line
-      p = L3([T2.x + 1.18, T2.y - 0.26, T2.z + 1.72], [1.75, 0.80, 2.30], k);
-      g = L3([T2.x - 0.08, T2.y - 0.05, T2.z], [0.0, 0.42, HZ], k);
-      p = L3(p, [1.55, 0.46, 1.95], c); g = L3(g, [0.0, 0.17, HZ], c);
-      f = lerp(lerp(31, 33, k), 35, c); dof = 0.03;
+      // D: side on. The razor comes in from the right, and we zoom into the blade as it cuts.
+      const T2 = HAIR.tipAt(SC, s);
+      const k = io((t - ev.razor) / 1.3);                       // swing round to the side
+      const z1 = io((t - (ev.slice - 1.5)) / 1.9);              // the push into the edge
+      const z2 = io((t - (ev.slice + 0.55)) / 0.9);             // ease back off it
+      p = L3([T2.x + 1.18, T2.y - 0.26, T2.z + 1.72], [-0.30, 0.42, 2.98], k);
+      g = L3([T2.x - 0.08, T2.y - 0.05, T2.z], [0.10, 0.30, HZ], k);
+      p = L3(p, [-0.46, 0.365, 2.78], z1); g = L3(g, [-0.04, 0.285, HZ], z1);
+      p = L3(p, [-0.30, 0.385, 2.34], z2); g = L3(g, [-0.08, 0.270, HZ], z2);
+      f = lerp(lerp(38, 38, k), 31, z1); f = lerp(f, 32, z2); dof = lerp(0.012, 0.026, z1);
     } else if (t < ev.regrow) {
       // E: close on the blunt stump at skin level
       const k = io((t - ev.stem) / 1.2);
-      p = L3([1.55, 0.46, 1.95], [1.30, 0.40, 1.70], k);
-      g = L3([0.0, 0.17, HZ], [-0.02, 0.16, HZ], k); f = lerp(35, 33, k); dof = 0.028;
+      p = L3([-0.30, 0.385, 2.34], [-0.10, 0.33, 1.76], k);
+      g = L3([-0.08, 0.270, HZ], [-0.02, 0.165, HZ], k); f = lerp(32, 31, k); dof = 0.026;
     } else if (t < ev.y1928) {
       // F: hold while it grows back
       const k = io((t - ev.regrow) / 3.4);
-      p = L3([1.30, 0.40, 1.70], [1.6, 1.9, 4.6], k);
-      g = L3([-0.02, 0.16, HZ], [0.0, 1.5, HZ], k); f = lerp(33, 36, k);
+      p = L3([-0.10, 0.33, 1.76], [1.6, 1.9, 4.6], k);
+      g = L3([-0.02, 0.165, HZ], [0.0, 1.5, HZ], k); f = lerp(31, 36, k);
     } else if (t < ev.dead) {
-      // G: the archive — a wide, flat, documentary framing
-      const k = io((t - ev.y1928) / (ev.dead - ev.y1928));
-      p = [lerp(-3.2, 3.4, k), lerp(3.2, 2.8, k), 9.5]; g = [0, 1.4, -1.6]; f = 40;
+      // G: the 1928 bench. The room, then the micrometer on a hair, then the ledger.
+      const LY = HAIR.LABY, k = (t - ev.y1928) / (ev.dead - ev.y1928);
+      const dr = Math.sin(t * 0.61) * 0.035 + Math.sin(t * 1.23) * 0.016;   // a hand-cranked camera never sits still
+      const dr2 = Math.cos(t * 0.47) * 0.030;
+      if (k < 0.33) {                                   // the room, pushing in on the microscope
+        const q = io(k / 0.33);
+        p = [lerp(5.4, 2.9, q) + dr, LY + lerp(4.6, 2.9, q) + dr2, lerp(11.0, 6.4, q)];
+        g = [lerp(-1.0, -1.85, q), LY + lerp(2.0, 1.6, q), lerp(-1.0, -0.9, q)];
+        f = lerp(44, 38, q); dof = 0.006;
+      } else if (k < 0.70) {                            // the jaws closing on one hair
+        const q = io((k - 0.33) / 0.37), d = lerp(7.4, 4.3, q);
+        p = [1.89 + d * 0.33 + dr, LY + 1.18 + d * 0.26 + dr2, 0.91 + d * 0.91];
+        g = [1.89, LY + 1.18, 0.91]; f = lerp(34, 29, q); dof = lerp(0.006, 0.013, q);
+      } else {                                          // the ledger, read from above
+        const q = io((k - 0.70) / 0.30);
+        p = [lerp(-0.50, -0.68, q) + dr, LY + lerp(2.95, 2.45, q), lerp(5.95, 5.25, q)];
+        g = [-0.80, LY + 0.12, 3.19]; f = lerp(52, 47, q); dof = 0.006;
+      }
     } else if (t < ev.horm) {
       // H: down to the living root under the skin
-      const k = io((t - ev.dead) / 1.6);
-      p = L3([3.4, 2.8, 9.5], [1.15, -1.35, 2.1], k);
-      g = L3([0, 1.4, -1.6], [0.1, -1.5, HZ], k); f = lerp(40, 30, k);
+      const k = io((t - ev.dead) / 1.6), LY = HAIR.LABY;
+      p = L3([-1.76, LY + 5.6, 7.0], [1.15, -1.35, 2.1], k);
+      g = L3([-1.80, LY + 0.10, 2.66], [0.1, -1.5, HZ], k); f = lerp(43, 30, k);
     } else {
       // I: back out to the surface, the answer
       const k = io((t - ev.horm) / 3.2), e = io((t - ev.end) / 2.2);

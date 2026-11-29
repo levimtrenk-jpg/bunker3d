@@ -15,6 +15,7 @@ import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 
 const ORANGE = 0xF57423;
+export const LABY = 460.0;       // the 1928 bench, a third set in the same scene
 export const ARMY = 220.0;        // the arm set lives far above the macro set, so one scene holds both
 export const SURF = 0.0;          // skin surface
 export const EPI = -0.30;         // epidermis / dermis boundary
@@ -804,7 +805,7 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
   // a bright strip for the steel to reflect: without it, polished metal renders black
   {
     const glint = new THREE.SpotLight(0xffffff, 60, 8, 0.6, 0.4, 2);
-    glint.position.set(1.4, 1.1, 2.2); glint.target.position.set(0, 0.05, HZ);
+    glint.position.set(-1.55, 1.15, 1.95); glint.target.position.set(0, 0.05, HZ);
     scene.add(glint); scene.add(glint.target); razor.userData.glint = glint;
     const soft = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
     soft.position.set(-1.2, 3.4, 3.2); soft.rotation.set(-0.95, -0.25, 0); scene.add(soft);
@@ -813,6 +814,278 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
     sl.position.copy(soft.position); sl.rotation.copy(soft.rotation); scene.add(sl);
     razor.userData.softLight = sl;
   }
+
+  // ======== SET C: the 1928 bench — the room, the instruments, the ledger ========
+  const labSet = new THREE.Group(); labSet.position.y = LABY; labSet.scale.setScalar(0.42); scene.add(labSet);
+  const labState = {};
+  {
+    const brass = new THREE.MeshPhysicalMaterial({ color: 0xc9a14a, roughness: 0.26, metalness: 1.0, clearcoat: 0.5 });
+    const brassD = new THREE.MeshStandardMaterial({ color: 0x8a6b2c, roughness: 0.52, metalness: 0.9 });
+    const blackEn = new THREE.MeshPhysicalMaterial({ color: 0x14100c, roughness: 0.3, clearcoat: 0.7 });
+    const glass = new THREE.MeshPhysicalMaterial({ color: 0xdfeaf0, roughness: 0.05, metalness: 0, transmission: 0.85, thickness: 0.2 });
+    const paper = new THREE.MeshStandardMaterial({ color: 0xe6dcc2, roughness: 0.95 });
+
+    // ---- the bench top
+    const woodC = cv(1024, 1024), wg = woodC.getContext('2d'); const wr = R(404);
+    wg.fillStyle = '#6b4526'; wg.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i < 1800; i++) {
+      wg.globalAlpha = 0.05 + wr() * 0.13; wg.strokeStyle = wr() < 0.5 ? '#452a14' : '#8d6138';
+      wg.lineWidth = 0.7 + wr() * 3.4; const y = wr() * 1024;
+      wg.beginPath(); wg.moveTo(0, y);
+      for (let x = 0; x <= 1024; x += 48) wg.lineTo(x, y + Math.sin(x * 0.01 + y) * 7);
+      wg.stroke();
+    }
+    for (let i = 0; i < 260; i++) {                      // scratches and ink stains
+      wg.globalAlpha = 0.05 + wr() * 0.18;
+      if (wr() < 0.6) { wg.strokeStyle = '#3a2211'; wg.lineWidth = 0.6; const x = wr() * 1024, y = wr() * 1024, a = wr() * 6.3, l = 8 + wr() * 70;
+        wg.beginPath(); wg.moveTo(x, y); wg.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); wg.stroke(); }
+      else { wg.fillStyle = '#2e1b0d'; wg.beginPath(); wg.ellipse(wr() * 1024, wr() * 1024, 3 + wr() * 16, 3 + wr() * 12, wr() * 3, 0, 6.2832); wg.fill(); }
+    }
+    wg.globalAlpha = 1;
+    const wt = new THREE.CanvasTexture(woodC); wt.colorSpace = THREE.SRGBColorSpace;
+    wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(2, 2);
+    const benchMat = new THREE.MeshStandardMaterial({ map: wt, roughness: 0.62 });
+    const bench = new THREE.Mesh(new RoundedBoxGeometry(52, 1.6, 34, 3, 0.25), benchMat);
+    bench.position.set(0, -0.8, 2); bench.receiveShadow = true; labSet.add(bench);
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(52, 2.6, 1.0), benchMat);
+    apron.position.set(0, -2.6, 18.5); labSet.add(apron);
+    for (let i = 0; i < 2; i++) {                        // turned legs
+      for (let j = 0; j < 2; j++) {
+        const prof = [];
+        for (let u2 = 0; u2 <= 24; u2++) { const v = u2 / 24; prof.push(new THREE.Vector2(0.75 + 0.3 * Math.sin(v * 9) * (v > 0.15 && v < 0.85 ? 1 : 0), v * 14)); }
+        const leg = new THREE.Mesh(new THREE.LatheGeometry(prof, 20), benchMat);
+        leg.position.set(i ? 23 : -23, -15.4, j ? 17 : -11); labSet.add(leg);
+      }
+    }
+
+    // ---- the room: panelled wall behind, a window to the left, a floor
+    const wallC = cv(512, 512), wc2 = wallC.getContext('2d'); const wr2 = R(77);
+    wc2.fillStyle = '#4a3a2a'; wc2.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 2600; i++) { wc2.globalAlpha = 0.03 + wr2() * 0.09; wc2.fillStyle = wr2() < 0.5 ? '#36291c' : '#5d4a36';
+      wc2.fillRect(wr2() * 512, wr2() * 512, 1 + wr2() * 7, 1 + wr2() * 3); }
+    wc2.globalAlpha = 1;
+    const wtex = new THREE.CanvasTexture(wallC); wtex.colorSpace = THREE.SRGBColorSpace;
+    wtex.wrapS = wtex.wrapT = THREE.RepeatWrapping; wtex.repeat.set(4, 3);
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(110, 54), new THREE.MeshStandardMaterial({ map: wtex, roughness: 0.95 }));
+    wall.position.set(0, 12, -24); wall.receiveShadow = true; labSet.add(wall);
+    for (let i = 0; i < 9; i++) {                        // wainscot panels
+      const pn = new THREE.Mesh(new RoundedBoxGeometry(9.0, 11, 0.5, 2, 0.14), new THREE.MeshStandardMaterial({ color: 0x3d2f21, roughness: 0.85 }));
+      pn.position.set(-44 + i * 11, -3.5, -23.6); labSet.add(pn);
+    }
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(110, 0.8, 0.9), new THREE.MeshStandardMaterial({ color: 0x4a3827, roughness: 0.8 }));
+    rail.position.set(0, 2.6, -23.5); labSet.add(rail);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 70), new THREE.MeshStandardMaterial({ map: wt, roughness: 0.8 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.set(0, -22.5, 4); labSet.add(floor);
+    // the window: a bright pane, muntins, and shafts of light across the room
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(17, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfff3dc, fog: false }));
+    pane.position.set(-33, 9, -23.3); labSet.add(pane);
+    const frameM = new THREE.MeshStandardMaterial({ color: 0x2e2419, roughness: 0.8 });
+    for (let i = 0; i < 3; i++) { const mu = new THREE.Mesh(new THREE.BoxGeometry(0.5, 24.6, 0.5), frameM); mu.position.set(-41.3 + i * 8.3, 9, -23.0); labSet.add(mu); }
+    for (let i = 0; i < 4; i++) { const mu = new THREE.Mesh(new THREE.BoxGeometry(17.6, 0.5, 0.5), frameM); mu.position.set(-33, -3.2 + i * 8.1, -23.0); labSet.add(mu); }
+    const shC = cv(128, 256), sg2 = shC.getContext('2d');
+    const lgr = sg2.createLinearGradient(0, 0, 128, 0);
+    lgr.addColorStop(0, 'rgba(255,255,255,0)'); lgr.addColorStop(0.5, 'rgba(255,255,255,1)'); lgr.addColorStop(1, 'rgba(255,255,255,0)');
+    sg2.fillStyle = lgr; sg2.fillRect(0, 0, 128, 256);
+    const vgr = sg2.createLinearGradient(0, 0, 0, 256);
+    vgr.addColorStop(0, 'rgba(0,0,0,0.75)'); vgr.addColorStop(0.35, 'rgba(0,0,0,0)'); vgr.addColorStop(1, 'rgba(0,0,0,0.85)');
+    sg2.globalCompositeOperation = 'destination-out'; sg2.fillStyle = vgr; sg2.fillRect(0, 0, 128, 256);
+    const shT = new THREE.CanvasTexture(shC);
+    const shaftMat = new THREE.MeshBasicMaterial({ color: 0xffeac6, map: shT, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    for (let i = 0; i < 4; i++) {
+      const sh = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 52), shaftMat);
+      sh.position.set(-24 + i * 3.4, 4 - i * 1.0, -6 + i * 2.2);
+      sh.rotation.set(-0.42, 0.52, 0.30); labSet.add(sh);
+    }
+    // a framed anatomical chart on the wall
+    const chartC = cv(384, 512), cg = chartC.getContext('2d');
+    cg.fillStyle = '#e3d8bc'; cg.fillRect(0, 0, 384, 512);
+    cg.strokeStyle = '#6a5436'; cg.lineWidth = 3; cg.strokeRect(16, 16, 352, 480);
+    cg.fillStyle = '#4a3a22'; cg.font = 'bold 26px Georgia, serif'; cg.textAlign = 'center';
+    cg.fillText('PILUS', 192, 62);
+    cg.strokeStyle = '#4a3a22'; cg.lineWidth = 4;                 // a hair in its follicle, drawn flat
+    cg.beginPath(); cg.moveTo(192, 92); cg.bezierCurveTo(210, 200, 176, 300, 192, 392); cg.stroke();
+    cg.lineWidth = 2; cg.beginPath(); cg.ellipse(192, 404, 34, 46, 0, 0, 6.2832); cg.stroke();
+    cg.beginPath(); cg.moveTo(96, 300); cg.lineTo(288, 300); cg.stroke();
+    cg.font = '18px Georgia, serif'; cg.textAlign = 'left';
+    ['cuticula', 'cortex', 'bulbus', 'papilla'].forEach((s2, i) => { cg.fillText(s2, 250, 150 + i * 70); cg.beginPath(); cg.moveTo(246, 145 + i * 70); cg.lineTo(205, 150 + i * 70); cg.stroke(); });
+    const chTex = new THREE.CanvasTexture(chartC); chTex.colorSpace = THREE.SRGBColorSpace;
+    const chart = new THREE.Mesh(new THREE.PlaneGeometry(9, 12), new THREE.MeshStandardMaterial({ map: chTex, roughness: 0.92 }));
+    chart.position.set(14, 11, -23.2); labSet.add(chart);
+    const chFrame = new THREE.Mesh(new RoundedBoxGeometry(10, 13, 0.5, 2, 0.1), new THREE.MeshStandardMaterial({ color: 0x3a2b1c, roughness: 0.7 }));
+    chFrame.position.set(14, 11, -23.5); labSet.add(chFrame);
+    // a shelf with jars and books
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(30, 0.7, 4.5), new THREE.MeshStandardMaterial({ color: 0x4e3a26, roughness: 0.82 }));
+    shelf.position.set(-6, 22, -21.5); shelf.castShadow = true; labSet.add(shelf);
+    const sr = R(515);
+    for (let i = 0; i < 9; i++) {                        // books
+      const h = 4.5 + sr() * 2.6, w2 = 0.9 + sr() * 0.8;
+      const bk = new THREE.Mesh(new RoundedBoxGeometry(w2, h, 3.2, 2, 0.06),
+        new THREE.MeshStandardMaterial({ color: [0x5c2a22, 0x2f3a28, 0x3a2f45, 0x6b4a1e][i % 4], roughness: 0.86 }));
+      bk.position.set(-19 + i * 1.3, 23 + h / 2 - 0.3, -21.5); bk.rotation.z = i === 8 ? 0.22 : 0; labSet.add(bk);
+    }
+    for (let i = 0; i < 5; i++) {                        // apothecary jars
+      const hh = 2.6 + sr() * 2.2;
+      const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, hh, 20), glass);
+      jar.position.set(-2 + i * 2.4, 22.7 + hh / 2, -21.4); labSet.add(jar);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 0.5, 18), brassD);
+      cap.position.set(-2 + i * 2.4, 22.7 + hh + 0.2, -21.4); labSet.add(cap);
+    }
+
+    // ---- the microscope
+    const ms = new THREE.Group(); ms.position.set(-4.6, 0, -2.2); ms.rotation.y = 0.5; labSet.add(ms);
+    const footProf = [];
+    for (let i = 0; i <= 20; i++) { const v = i / 20; footProf.push(new THREE.Vector2(3.1 * (1 - v * 0.55), v * 1.0)); }
+    const foot = new THREE.Mesh(new THREE.LatheGeometry(footProf, 32), blackEn);
+    foot.scale.z = 0.62; foot.castShadow = true; ms.add(foot);
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 5.4, 22), brass);
+    pillar.position.set(0, 3.6, -0.5); pillar.rotation.x = -0.12; pillar.castShadow = true; ms.add(pillar);
+    const armM = new THREE.Mesh(new RoundedBoxGeometry(0.95, 3.6, 0.9, 4, 0.3), brass);
+    armM.position.set(0, 6.6, 0.25); armM.rotation.x = 0.35; armM.castShadow = true; ms.add(armM);
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 4.4, 26), brass);
+    tube.position.set(0, 7.9, 1.55); tube.rotation.x = 0.35; tube.castShadow = true; ms.add(tube);
+    const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.6, 1.0, 26), brassD);
+    eye.position.set(0, 9.6, 2.15); eye.rotation.x = 0.35; ms.add(eye);
+    const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.5, 26), brassD);
+    turret.position.set(0, 5.85, 0.95); ms.add(turret);
+    for (let i = 0; i < 3; i++) {
+      const a = i * 2.094;
+      const ob = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 1.1, 18), brass);
+      ob.position.set(Math.cos(a) * 0.5, 5.2, 0.95 + Math.sin(a) * 0.5); ob.castShadow = true; ms.add(ob);
+    }
+    const stage = new THREE.Mesh(new RoundedBoxGeometry(3.6, 0.3, 3.0, 3, 0.1), blackEn);
+    stage.position.set(0, 4.1, 0.95); stage.castShadow = true; ms.add(stage);
+    for (let i = 0; i < 2; i++) {
+      const cl = new THREE.Mesh(new RoundedBoxGeometry(0.28, 0.1, 1.2, 2, 0.04), brass);
+      cl.position.set(i ? 1.1 : -1.1, 4.3, 0.95); ms.add(cl);
+    }
+    const slide = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.05, 1.1), glass);
+    slide.position.set(0, 4.29, 0.95); ms.add(slide);
+    const specimen = new THREE.Mesh(fiberGeom(1.7, 0, 0.014, 9, 0.5), M.hair);
+    specimen.rotation.z = Math.PI / 2; specimen.position.set(-0.85, 4.33, 0.95); ms.add(specimen);
+    for (let i = 0; i < 2; i++) {
+      const kn = new THREE.Mesh(new THREE.CylinderGeometry(0.62 - i * 0.22, 0.62 - i * 0.22, 0.34, 24), brassD);
+      kn.rotation.z = Math.PI / 2; kn.position.set((i ? 1 : -1) * 0.78, 5.0, -0.35); ms.add(kn);
+    }
+    labState.mirror = new THREE.Mesh(new THREE.CircleGeometry(1.0, 28), new THREE.MeshPhysicalMaterial({ color: 0xdfe6ee, roughness: 0.05, metalness: 1 }));
+    labState.mirror.position.set(0, 2.1, 0.7); labState.mirror.rotation.x = -0.9; ms.add(labState.mirror);
+
+    // ---- the micrometer: a C-frame lying on the bench, anvil and spindle facing across the gap
+    const mic = new THREE.Group(); mic.position.set(4.6, 1.86, 2.2); mic.rotation.y = -0.40; labSet.add(mic);
+    const AX = 0.964;                                    // the measuring axis, local height
+    const frame = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.30, 18, 44, Math.PI * 1.444), blackEn);
+    frame.rotation.z = Math.PI * 140 / 180;              // the opening faces up; the two tips face each other
+    frame.castShadow = true; mic.add(frame);
+    const grip = new THREE.Mesh(new RoundedBoxGeometry(1.5, 0.5, 0.95, 3, 0.16), new THREE.MeshStandardMaterial({ color: 0x241a12, roughness: 0.75 }));
+    grip.position.set(0, -1.46, 0); mic.add(grip);
+    const card = new THREE.Mesh(new THREE.PlaneGeometry(6.0, 3.6), new THREE.MeshStandardMaterial({ color: 0xfbf6e8, roughness: 0.97, side: THREE.DoubleSide, emissive: 0x3a3022, emissiveIntensity: 0.5 }));
+    card.position.set(0.2, AX + 0.35, -1.25); mic.add(card);
+    const anvil = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.62, 22), brass);
+    anvil.rotation.z = Math.PI / 2; anvil.position.set(-0.86, AX, 0); mic.add(anvil);
+    const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.175, 1.1, 22), brass);
+    spindle.rotation.z = Math.PI / 2; spindle.position.set(0.72, AX, 0); mic.add(spindle);
+    labState.spindle = spindle;
+    const sleeveC = cv(512, 128), vg = sleeveC.getContext('2d');
+    vg.fillStyle = '#9a7a33'; vg.fillRect(0, 0, 512, 128);
+    vg.strokeStyle = '#1e1708'; vg.lineWidth = 2.4;
+    vg.beginPath(); vg.moveTo(0, 64); vg.lineTo(512, 64); vg.stroke();   // the datum line
+    for (let i = 0; i < 26; i++) { vg.lineWidth = i % 5 === 0 ? 3.4 : 1.8; vg.beginPath(); vg.moveTo(14 + i * 19, 64); vg.lineTo(14 + i * 19, i % 5 === 0 ? 20 : 38); vg.stroke(); }
+    const svT = new THREE.CanvasTexture(sleeveC); svT.colorSpace = THREE.SRGBColorSpace;
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.40, 1.3, 28),
+      new THREE.MeshStandardMaterial({ map: svT, roughness: 0.34, metalness: 0.85 }));
+    sleeve.rotation.set(Math.PI / 2, 0, Math.PI / 2); sleeve.position.set(1.82, AX, 0); mic.add(sleeve);
+    const thimbleC = cv(512, 128), tg = thimbleC.getContext('2d');
+    tg.fillStyle = '#b89440'; tg.fillRect(0, 0, 512, 128);
+    tg.strokeStyle = '#23190a';
+    for (let i = 0; i < 50; i++) { tg.lineWidth = i % 5 === 0 ? 3.2 : 1.5; tg.beginPath(); tg.moveTo(i * 10.24, 128); tg.lineTo(i * 10.24, i % 5 === 0 ? 58 : 84); tg.stroke(); }
+    const tt = new THREE.CanvasTexture(thimbleC); tt.colorSpace = THREE.SRGBColorSpace; tt.wrapS = THREE.RepeatWrapping;
+    const thimble = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 1.9, 36),
+      new THREE.MeshStandardMaterial({ map: tt, roughness: 0.3, metalness: 0.85 }));
+    thimble.rotation.set(Math.PI / 2, 0, Math.PI / 2); thimble.position.set(3.05, AX, 0); thimble.castShadow = true; mic.add(thimble);
+    labState.thimble = thimble;
+    const ratchet = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.5, 20), brassD);
+    ratchet.rotation.z = Math.PI / 2; ratchet.position.set(4.2, AX, 0); mic.add(ratchet);
+    labState.ratchet = ratchet;
+    // the hair held across the gap, dark against the card
+    const hairMat = new THREE.MeshPhysicalMaterial({ color: 0x1d120a, roughness: 0.32, sheen: 0.7, sheenColor: 0x6b4526, clearcoat: 0.8, clearcoatRoughness: 0.2 });
+    const hairS = new THREE.Mesh(fiberGeom(2.1, 0, 0.050, 12, 0.04, 1.0), hairMat);
+    hairS.rotation.set(0, 0, Math.PI / 2 + 0.02); hairS.position.set(0.40, AX + 0.004, 0.05); mic.add(hairS);
+
+    // ---- the ledger: a portrait page the camera can read
+    const pageC = cv(768, 1024); labState.pageC = pageC;
+    const book = new THREE.Mesh(new RoundedBoxGeometry(5.6, 0.4, 7.6, 3, 0.08),
+      new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(pageC), roughness: 0.93 }));
+    book.position.set(-1.9, 0.2, 7.6); book.rotation.y = 0.07; book.receiveShadow = true; labSet.add(book);
+    labState.bookTex = book.material.map; labState.bookTex.colorSpace = THREE.SRGBColorSpace;
+    const cover = new THREE.Mesh(new RoundedBoxGeometry(6.2, 0.3, 8.2, 3, 0.1), new THREE.MeshStandardMaterial({ color: 0x4a241b, roughness: 0.82 }));
+    cover.position.set(-1.9, -0.05, 7.6); cover.rotation.y = 0.07; labSet.add(cover);
+    // a dip pen resting across the page corner
+    const pen = new THREE.Group(); pen.position.set(0.9, 0.5, 9.6); pen.rotation.set(0, -0.55, 0.05); labSet.add(pen);
+    pen.add(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.07, 4.2, 14), new THREE.MeshStandardMaterial({ color: 0x241812, roughness: 0.5 })));
+    const nib = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.7, 12), brass);
+    nib.position.y = -2.3; nib.rotation.x = Math.PI; pen.add(nib);
+    const ink = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.05, 1.5, 24), new THREE.MeshPhysicalMaterial({ color: 0x1b2430, roughness: 0.12, metalness: 0, transmission: 0.5, thickness: 0.5 }));
+    ink.position.set(3.2, 0.55, 8.4); labSet.add(ink);
+    const inkLid = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.25, 24), brassD);
+    inkLid.position.set(3.2, 1.4, 8.4); labSet.add(inkLid);
+    // a boxwood ruler, loose slides, a dish, a stack of notes
+    const ruler = new THREE.Mesh(new THREE.BoxGeometry(11, 0.14, 0.9), new THREE.MeshStandardMaterial({ color: 0xc9a86a, roughness: 0.7 }));
+    ruler.position.set(-9.5, 0.1, 5.4); ruler.rotation.y = 0.28; labSet.add(ruler);
+    for (let i = 0; i < 5; i++) {
+      const sl = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.06, 1.1), glass);
+      sl.position.set(-11.5 + i * 0.14, 0.08 + i * 0.07, 0.4 + i * 0.2); sl.rotation.y = 0.2 + i * 0.06; labSet.add(sl);
+    }
+    const dish = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.5, 0.4, 36), glass);
+    dish.position.set(10.2, 0.2, 5.0); labSet.add(dish);
+    for (let i = 0; i < 4; i++) {
+      const sh2 = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.05, 6.2), paper);
+      sh2.position.set(9.4 + sr() * 0.3, 0.05 + i * 0.06, 10.6 + sr() * 0.3); sh2.rotation.y = (sr() - 0.5) * 0.3; labSet.add(sh2);
+    }
+    for (let i = 0; i < 3; i++) {                        // small brass weights
+      const wgt = new THREE.Mesh(new THREE.CylinderGeometry(0.34 + i * 0.1, 0.4 + i * 0.1, 0.7 + i * 0.25, 18), brass);
+      wgt.position.set(7.4 + i * 1.2, 0.35 + i * 0.12, 1.6); labSet.add(wgt);
+    }
+
+    // ---- the desk lamp
+    const lampArm = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 8.5, 12), brassD);
+    lampArm.position.set(-12.5, 4.2, -7.5); lampArm.rotation.z = 0.1; labSet.add(lampArm);
+    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.2, 0.5, 26), brassD);
+    lampBase.position.set(-12.9, 0.25, -7.5); labSet.add(lampBase);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(2.6, 2.3, 30, 1, true), new THREE.MeshStandardMaterial({ color: 0x2c2a26, side: THREE.DoubleSide, roughness: 0.68 }));
+    shade.position.set(-11.8, 8.3, -7.0); shade.rotation.x = 0.32; labSet.add(shade);
+    const bulbL = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff0cc, fog: false }));
+    bulbL.position.set(-11.7, 7.5, -6.6); labSet.add(bulbL);
+
+    // ---- dust in the light
+    const DN = 520, dpos = new Float32Array(DN * 3), dr = R(931);
+    labState.dustSeed = new Float32Array(DN * 3);
+    for (let i = 0; i < DN; i++) {
+      dpos[i * 3] = -34 + dr() * 60; dpos[i * 3 + 1] = -1 + dr() * 26; dpos[i * 3 + 2] = -20 + dr() * 32;
+      labState.dustSeed[i * 3] = dr() * 6.283; labState.dustSeed[i * 3 + 1] = 0.25 + dr() * 0.8; labState.dustSeed[i * 3 + 2] = dr() * 6.283;
+    }
+    const dgeo = new THREE.BufferGeometry();
+    dgeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
+    labState.dustBase = dpos.slice();
+    const dotC = cv(64, 64), dg2 = dotC.getContext('2d');
+    const rgr = dg2.createRadialGradient(32, 32, 0, 32, 32, 32);
+    rgr.addColorStop(0, 'rgba(255,255,255,1)'); rgr.addColorStop(0.35, 'rgba(255,255,255,0.45)'); rgr.addColorStop(1, 'rgba(255,255,255,0)');
+    dg2.fillStyle = rgr; dg2.fillRect(0, 0, 64, 64);
+    const dotT = new THREE.CanvasTexture(dotC);
+    labState.dust = new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xffe3b4, map: dotT, size: 0.085, transparent: true, opacity: 0.40, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    labSet.add(labState.dust);
+
+    // ---- lights
+    const lampL = new THREE.SpotLight(0xffd79a, 3400, 80, 0.62, 0.5, 2);
+    lampL.position.set(-11.7, 7.4, -6.6); lampL.target.position.set(-1.0, 1.0, -0.5);
+    lampL.castShadow = true; lampL.shadow.mapSize.set(1024, 1024); lampL.shadow.bias = -0.0012;
+    labSet.add(lampL); labSet.add(lampL.target);
+    const winL = new THREE.DirectionalLight(0xfff0d2, 2.6); winL.position.set(-26, 16, 6);
+    winL.castShadow = true; winL.shadow.mapSize.set(1024, 1024); winL.shadow.bias = -0.001; labSet.add(winL);
+    const winFill = new THREE.PointLight(0xffe9c8, 900, 70, 2); winFill.position.set(-30, 10, -20); labSet.add(winFill);
+    labSet.add(new THREE.HemisphereLight(0xdcc9a8, 0x2a1d12, 1.25));
+    const rimL = new THREE.DirectionalLight(0xbfd0e0, 0.7); rimL.position.set(16, 9, 14); labSet.add(rimL);
+  }
+
 
   // ======== lights ========
   const key = new THREE.DirectionalLight(0xfff1e2, 2.6);
@@ -839,7 +1112,7 @@ export function build(VW, VH, SS = Number(globalThis.RQ_SS || 0.8)) {
 
   return {
     renderer, scene, cam, composer, M, slab, front, foll, hair, shaft, stumpCap, chip,
-    bulb, papilla, others, razor, key, glow, tipGlow, armSet, armHairs, bokeh, THREE,
+    bulb, papilla, others, razor, key, glow, tipGlow, armSet, armHairs, bokeh, labSet, labState, THREE,
   };
 }
 
@@ -848,7 +1121,8 @@ export function apply(S, t) {
 
   // ---- SET A: the arm, the razor in the hand, the stroke that takes the stubble off
   S.armSet.visible = s.set === 'arm';
-  if (s.set === 'arm') { S.scene.fog.near = 34; S.scene.fog.far = 150; S.scene.fog.color.setHex(0x2a2f36); S.scene.background.setHex(0x222830); }
+  if (s.set === 'arm') { S.scene.fog.near = 40; S.scene.fog.far = 165; S.scene.fog.color.setHex(0x1d1713); S.scene.background.setHex(0x15110e); }
+  else if (s.set === 'lab') { S.scene.fog.near = 16; S.scene.fog.far = 58; S.scene.fog.color.setHex(0x30241a); S.scene.background.setHex(0x1b1510); }
   else { S.scene.fog.near = 14; S.scene.fog.far = 46; S.scene.fog.color.setHex(0x241a1c); S.scene.background.setHex(0x241a1c); }
   if (S.armSet.visible) {
     const rig = S.armSet.userData.rig;
@@ -872,6 +1146,55 @@ export function apply(S, t) {
       h.g.rotation.z = h.g.rotation.z;
       h.m.rotation.z = Math.sin(t * 1.5 * h.sw + h.ph) * 0.07 + Math.sin(t * 3.1 + h.ph) * 0.02;
       h.m.rotation.x = Math.cos(t * 1.2 * h.sw + h.ph) * 0.05;
+    }
+  }
+
+  // ---- SET C: the 1928 bench
+  S.labSet.visible = s.set === 'lab';
+  if (S.labSet.visible) {
+    const LS = S.labState, u = clamp((t - ev.y1928) / (ev.dead - ev.y1928));
+    // dust drifting through the window light
+    const dp = LS.dust.geometry.attributes.position, base = LS.dustBase, sd = LS.dustSeed;
+    for (let i = 0; i < dp.count; i++) {
+      dp.array[i * 3] = base[i * 3] + Math.sin(t * 0.22 * sd[i * 3 + 1] + sd[i * 3]) * 1.6;
+      dp.array[i * 3 + 1] = base[i * 3 + 1] + ((t * 0.30 * sd[i * 3 + 1] + sd[i * 3 + 2]) % 7) - 3.5;
+      dp.array[i * 3 + 2] = base[i * 3 + 2] + Math.cos(t * 0.18 * sd[i * 3 + 1] + sd[i * 3 + 2]) * 1.3;
+    }
+    dp.needsUpdate = true;
+    LS.mirror.rotation.z = Math.sin(t * 0.3) * 0.04;
+    // the micrometer closes on the hair once per man measured, four times
+    const cyc = (u * 4) % 1, close = cyc < 0.55 ? sm(cyc / 0.55) : 1 - sm((cyc - 0.55) / 0.45);
+    const adv = close * 0.42;
+    LS.spindle.position.x = 0.72 - adv;
+    LS.thimble.position.x = 3.05 - adv; LS.ratchet.position.x = 4.20 - adv;
+    LS.thimble.rotation.x = Math.PI / 2 - close * 7.0;
+    // the ledger fills in, one measured pair per man, and they come out the same
+    const g = LS.pageC.getContext('2d'), N = Math.floor(u * 4 + 0.0001);
+    if (LS.pageN !== N) {
+      LS.pageN = N;
+      g.fillStyle = '#d9c9a4'; g.fillRect(0, 0, 768, 1024);
+      g.strokeStyle = 'rgba(70,56,32,0.45)'; g.lineWidth = 2;
+      for (let i = 1; i < 16; i++) { g.beginPath(); g.moveTo(54, 120 + i * 56); g.lineTo(714, 120 + i * 56); g.stroke(); }
+      g.strokeStyle = 'rgba(160,70,55,0.35)'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(384, 90); g.lineTo(384, 960); g.stroke();
+      g.beginPath(); g.moveTo(54, 160); g.lineTo(714, 160); g.stroke();
+      g.fillStyle = '#1d1509'; g.textAlign = 'center';
+      g.font = 'italic 40px Georgia, serif'; g.fillText('Diameter  μ', 384, 72);
+      g.font = 'bold 46px Georgia, serif';
+      g.fillText('BEFORE', 219, 140); g.fillText('AFTER', 549, 140);
+      g.font = 'bold 74px Georgia, serif';
+      const vals = [62, 71, 58, 66];
+      for (let i = 0; i < Math.min(N, 4); i++) {
+        const y = 280 + i * 168;
+        g.fillText(String(vals[i]), 219, y); g.fillText(String(vals[i]), 549, y);
+      }
+      if (N >= 4) {
+        g.strokeStyle = '#a8332a'; g.lineWidth = 8;
+        g.beginPath(); g.ellipse(384, 560, 300, 330, 0, 0, 6.2832); g.stroke();
+        g.fillStyle = '#a8332a'; g.font = 'bold 52px Georgia, serif';
+        g.fillText('IDEM', 384, 960);
+      }
+      LS.bookTex.needsUpdate = true;
     }
   }
 
@@ -902,11 +1225,11 @@ export function apply(S, t) {
   if (S.razor.userData.soft) { S.razor.userData.soft.visible = false; S.razor.userData.softLight.intensity = S.razor.visible ? 9 : 0; }
   if (S.razor.userData.glint) S.razor.userData.glint.intensity = S.razor.visible ? 60 : 0;
   if (S.razor.visible) {
-    S.razor.position.set(0, 0.004, HZ + 1.55 - s.razor * 3.1);
-    S.razor.rotation.set(0, 0, 0.02);
-    const bare = t > ev.razor + 1.4 && t < ev.slice + 1.1;        // the macro moment: just the steel
-    if (S.razor.userData.body) S.razor.userData.body.visible = !bare;
-    for (const g of (S.razor.userData.rest || [])) g.visible = !bare;
+    // right to left across the frame, the leading bevel first, the whole cartridge in shot
+    S.razor.position.set(2.95 - s.razor * 5.40, 0.210, HZ);
+    S.razor.rotation.set(0, Math.PI / 2, 0.02);
+    if (S.razor.userData.body) S.razor.userData.body.visible = true;
+    for (const g of (S.razor.userData.rest || [])) g.visible = true;
   }
   // the sliced-off point flies away
   S.chip.visible = s.cut === 1 && t < sc.ev.slice + 1.8;
@@ -964,4 +1287,4 @@ export function shot(S, pos, tgt, fov, dof) {
   return S.renderer.domElement;
 }
 
-window.HAIR = { build, apply, shot, tipAt, THREE, SURF, EPI, DERM, BOT, BULB, TILT, HX, HZ, ARMY };
+window.HAIR = { build, apply, shot, tipAt, THREE, LABY, SURF, EPI, DERM, BOT, BULB, TILT, HX, HZ, ARMY };

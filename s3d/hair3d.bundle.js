@@ -47252,6 +47252,7 @@ void main() {
 
   // s3d/hair3d.js
   var ORANGE = 16086051;
+  var LABY = 460;
   var ARMY = 220;
   var SURF = 0;
   var EPI = -0.3;
@@ -48340,7 +48341,7 @@ void main() {
     razor.scale.set(1, 0.55, 1);
     {
       const glint = new SpotLight(16777215, 60, 8, 0.6, 0.4, 2);
-      glint.position.set(1.4, 1.1, 2.2);
+      glint.position.set(-1.55, 1.15, 1.95);
       glint.target.position.set(0, 0.05, HZ);
       scene.add(glint);
       scene.add(glint.target);
@@ -48355,6 +48356,471 @@ void main() {
       sl.rotation.copy(soft.rotation);
       scene.add(sl);
       razor.userData.softLight = sl;
+    }
+    const labSet = new Group();
+    labSet.position.y = LABY;
+    labSet.scale.setScalar(0.42);
+    scene.add(labSet);
+    const labState = {};
+    {
+      const brass = new MeshPhysicalMaterial({ color: 13214026, roughness: 0.26, metalness: 1, clearcoat: 0.5 });
+      const brassD = new MeshStandardMaterial({ color: 9071404, roughness: 0.52, metalness: 0.9 });
+      const blackEn = new MeshPhysicalMaterial({ color: 1314828, roughness: 0.3, clearcoat: 0.7 });
+      const glass = new MeshPhysicalMaterial({ color: 14674672, roughness: 0.05, metalness: 0, transmission: 0.85, thickness: 0.2 });
+      const paper = new MeshStandardMaterial({ color: 15129794, roughness: 0.95 });
+      const woodC = cv(1024, 1024), wg = woodC.getContext("2d");
+      const wr = R(404);
+      wg.fillStyle = "#6b4526";
+      wg.fillRect(0, 0, 1024, 1024);
+      for (let i = 0; i < 1800; i++) {
+        wg.globalAlpha = 0.05 + wr() * 0.13;
+        wg.strokeStyle = wr() < 0.5 ? "#452a14" : "#8d6138";
+        wg.lineWidth = 0.7 + wr() * 3.4;
+        const y = wr() * 1024;
+        wg.beginPath();
+        wg.moveTo(0, y);
+        for (let x = 0; x <= 1024; x += 48) wg.lineTo(x, y + Math.sin(x * 0.01 + y) * 7);
+        wg.stroke();
+      }
+      for (let i = 0; i < 260; i++) {
+        wg.globalAlpha = 0.05 + wr() * 0.18;
+        if (wr() < 0.6) {
+          wg.strokeStyle = "#3a2211";
+          wg.lineWidth = 0.6;
+          const x = wr() * 1024, y = wr() * 1024, a = wr() * 6.3, l = 8 + wr() * 70;
+          wg.beginPath();
+          wg.moveTo(x, y);
+          wg.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+          wg.stroke();
+        } else {
+          wg.fillStyle = "#2e1b0d";
+          wg.beginPath();
+          wg.ellipse(wr() * 1024, wr() * 1024, 3 + wr() * 16, 3 + wr() * 12, wr() * 3, 0, 6.2832);
+          wg.fill();
+        }
+      }
+      wg.globalAlpha = 1;
+      const wt = new CanvasTexture(woodC);
+      wt.colorSpace = SRGBColorSpace;
+      wt.wrapS = wt.wrapT = RepeatWrapping;
+      wt.repeat.set(2, 2);
+      const benchMat = new MeshStandardMaterial({ map: wt, roughness: 0.62 });
+      const bench = new Mesh(new RoundedBoxGeometry(52, 1.6, 34, 3, 0.25), benchMat);
+      bench.position.set(0, -0.8, 2);
+      bench.receiveShadow = true;
+      labSet.add(bench);
+      const apron = new Mesh(new BoxGeometry(52, 2.6, 1), benchMat);
+      apron.position.set(0, -2.6, 18.5);
+      labSet.add(apron);
+      for (let i = 0; i < 2; i++) {
+        for (let j = 0; j < 2; j++) {
+          const prof = [];
+          for (let u2 = 0; u2 <= 24; u2++) {
+            const v = u2 / 24;
+            prof.push(new Vector2(0.75 + 0.3 * Math.sin(v * 9) * (v > 0.15 && v < 0.85 ? 1 : 0), v * 14));
+          }
+          const leg = new Mesh(new LatheGeometry(prof, 20), benchMat);
+          leg.position.set(i ? 23 : -23, -15.4, j ? 17 : -11);
+          labSet.add(leg);
+        }
+      }
+      const wallC = cv(512, 512), wc2 = wallC.getContext("2d");
+      const wr2 = R(77);
+      wc2.fillStyle = "#4a3a2a";
+      wc2.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 2600; i++) {
+        wc2.globalAlpha = 0.03 + wr2() * 0.09;
+        wc2.fillStyle = wr2() < 0.5 ? "#36291c" : "#5d4a36";
+        wc2.fillRect(wr2() * 512, wr2() * 512, 1 + wr2() * 7, 1 + wr2() * 3);
+      }
+      wc2.globalAlpha = 1;
+      const wtex = new CanvasTexture(wallC);
+      wtex.colorSpace = SRGBColorSpace;
+      wtex.wrapS = wtex.wrapT = RepeatWrapping;
+      wtex.repeat.set(4, 3);
+      const wall = new Mesh(new PlaneGeometry(110, 54), new MeshStandardMaterial({ map: wtex, roughness: 0.95 }));
+      wall.position.set(0, 12, -24);
+      wall.receiveShadow = true;
+      labSet.add(wall);
+      for (let i = 0; i < 9; i++) {
+        const pn = new Mesh(new RoundedBoxGeometry(9, 11, 0.5, 2, 0.14), new MeshStandardMaterial({ color: 4009761, roughness: 0.85 }));
+        pn.position.set(-44 + i * 11, -3.5, -23.6);
+        labSet.add(pn);
+      }
+      const rail = new Mesh(new BoxGeometry(110, 0.8, 0.9), new MeshStandardMaterial({ color: 4864039, roughness: 0.8 }));
+      rail.position.set(0, 2.6, -23.5);
+      labSet.add(rail);
+      const floor = new Mesh(new PlaneGeometry(120, 70), new MeshStandardMaterial({ map: wt, roughness: 0.8 }));
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(0, -22.5, 4);
+      labSet.add(floor);
+      const pane = new Mesh(
+        new PlaneGeometry(17, 24),
+        new MeshBasicMaterial({ color: 16774108, fog: false })
+      );
+      pane.position.set(-33, 9, -23.3);
+      labSet.add(pane);
+      const frameM = new MeshStandardMaterial({ color: 3023897, roughness: 0.8 });
+      for (let i = 0; i < 3; i++) {
+        const mu = new Mesh(new BoxGeometry(0.5, 24.6, 0.5), frameM);
+        mu.position.set(-41.3 + i * 8.3, 9, -23);
+        labSet.add(mu);
+      }
+      for (let i = 0; i < 4; i++) {
+        const mu = new Mesh(new BoxGeometry(17.6, 0.5, 0.5), frameM);
+        mu.position.set(-33, -3.2 + i * 8.1, -23);
+        labSet.add(mu);
+      }
+      const shC = cv(128, 256), sg2 = shC.getContext("2d");
+      const lgr = sg2.createLinearGradient(0, 0, 128, 0);
+      lgr.addColorStop(0, "rgba(255,255,255,0)");
+      lgr.addColorStop(0.5, "rgba(255,255,255,1)");
+      lgr.addColorStop(1, "rgba(255,255,255,0)");
+      sg2.fillStyle = lgr;
+      sg2.fillRect(0, 0, 128, 256);
+      const vgr = sg2.createLinearGradient(0, 0, 0, 256);
+      vgr.addColorStop(0, "rgba(0,0,0,0.75)");
+      vgr.addColorStop(0.35, "rgba(0,0,0,0)");
+      vgr.addColorStop(1, "rgba(0,0,0,0.85)");
+      sg2.globalCompositeOperation = "destination-out";
+      sg2.fillStyle = vgr;
+      sg2.fillRect(0, 0, 128, 256);
+      const shT = new CanvasTexture(shC);
+      const shaftMat = new MeshBasicMaterial({ color: 16771782, map: shT, transparent: true, opacity: 0.09, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false });
+      for (let i = 0; i < 4; i++) {
+        const sh = new Mesh(new PlaneGeometry(7.5, 52), shaftMat);
+        sh.position.set(-24 + i * 3.4, 4 - i * 1, -6 + i * 2.2);
+        sh.rotation.set(-0.42, 0.52, 0.3);
+        labSet.add(sh);
+      }
+      const chartC = cv(384, 512), cg = chartC.getContext("2d");
+      cg.fillStyle = "#e3d8bc";
+      cg.fillRect(0, 0, 384, 512);
+      cg.strokeStyle = "#6a5436";
+      cg.lineWidth = 3;
+      cg.strokeRect(16, 16, 352, 480);
+      cg.fillStyle = "#4a3a22";
+      cg.font = "bold 26px Georgia, serif";
+      cg.textAlign = "center";
+      cg.fillText("PILUS", 192, 62);
+      cg.strokeStyle = "#4a3a22";
+      cg.lineWidth = 4;
+      cg.beginPath();
+      cg.moveTo(192, 92);
+      cg.bezierCurveTo(210, 200, 176, 300, 192, 392);
+      cg.stroke();
+      cg.lineWidth = 2;
+      cg.beginPath();
+      cg.ellipse(192, 404, 34, 46, 0, 0, 6.2832);
+      cg.stroke();
+      cg.beginPath();
+      cg.moveTo(96, 300);
+      cg.lineTo(288, 300);
+      cg.stroke();
+      cg.font = "18px Georgia, serif";
+      cg.textAlign = "left";
+      ["cuticula", "cortex", "bulbus", "papilla"].forEach((s2, i) => {
+        cg.fillText(s2, 250, 150 + i * 70);
+        cg.beginPath();
+        cg.moveTo(246, 145 + i * 70);
+        cg.lineTo(205, 150 + i * 70);
+        cg.stroke();
+      });
+      const chTex = new CanvasTexture(chartC);
+      chTex.colorSpace = SRGBColorSpace;
+      const chart = new Mesh(new PlaneGeometry(9, 12), new MeshStandardMaterial({ map: chTex, roughness: 0.92 }));
+      chart.position.set(14, 11, -23.2);
+      labSet.add(chart);
+      const chFrame = new Mesh(new RoundedBoxGeometry(10, 13, 0.5, 2, 0.1), new MeshStandardMaterial({ color: 3812124, roughness: 0.7 }));
+      chFrame.position.set(14, 11, -23.5);
+      labSet.add(chFrame);
+      const shelf = new Mesh(new BoxGeometry(30, 0.7, 4.5), new MeshStandardMaterial({ color: 5126694, roughness: 0.82 }));
+      shelf.position.set(-6, 22, -21.5);
+      shelf.castShadow = true;
+      labSet.add(shelf);
+      const sr = R(515);
+      for (let i = 0; i < 9; i++) {
+        const h = 4.5 + sr() * 2.6, w2 = 0.9 + sr() * 0.8;
+        const bk = new Mesh(
+          new RoundedBoxGeometry(w2, h, 3.2, 2, 0.06),
+          new MeshStandardMaterial({ color: [6040098, 3095080, 3813189, 7031326][i % 4], roughness: 0.86 })
+        );
+        bk.position.set(-19 + i * 1.3, 23 + h / 2 - 0.3, -21.5);
+        bk.rotation.z = i === 8 ? 0.22 : 0;
+        labSet.add(bk);
+      }
+      for (let i = 0; i < 5; i++) {
+        const hh = 2.6 + sr() * 2.2;
+        const jar = new Mesh(new CylinderGeometry(0.85, 0.95, hh, 20), glass);
+        jar.position.set(-2 + i * 2.4, 22.7 + hh / 2, -21.4);
+        labSet.add(jar);
+        const cap = new Mesh(new CylinderGeometry(0.55, 0.85, 0.5, 18), brassD);
+        cap.position.set(-2 + i * 2.4, 22.7 + hh + 0.2, -21.4);
+        labSet.add(cap);
+      }
+      const ms = new Group();
+      ms.position.set(-4.6, 0, -2.2);
+      ms.rotation.y = 0.5;
+      labSet.add(ms);
+      const footProf = [];
+      for (let i = 0; i <= 20; i++) {
+        const v = i / 20;
+        footProf.push(new Vector2(3.1 * (1 - v * 0.55), v * 1));
+      }
+      const foot = new Mesh(new LatheGeometry(footProf, 32), blackEn);
+      foot.scale.z = 0.62;
+      foot.castShadow = true;
+      ms.add(foot);
+      const pillar = new Mesh(new CylinderGeometry(0.42, 0.55, 5.4, 22), brass);
+      pillar.position.set(0, 3.6, -0.5);
+      pillar.rotation.x = -0.12;
+      pillar.castShadow = true;
+      ms.add(pillar);
+      const armM = new Mesh(new RoundedBoxGeometry(0.95, 3.6, 0.9, 4, 0.3), brass);
+      armM.position.set(0, 6.6, 0.25);
+      armM.rotation.x = 0.35;
+      armM.castShadow = true;
+      ms.add(armM);
+      const tube = new Mesh(new CylinderGeometry(0.62, 0.62, 4.4, 26), brass);
+      tube.position.set(0, 7.9, 1.55);
+      tube.rotation.x = 0.35;
+      tube.castShadow = true;
+      ms.add(tube);
+      const eye = new Mesh(new CylinderGeometry(0.72, 0.6, 1, 26), brassD);
+      eye.position.set(0, 9.6, 2.15);
+      eye.rotation.x = 0.35;
+      ms.add(eye);
+      const turret = new Mesh(new CylinderGeometry(0.85, 0.85, 0.5, 26), brassD);
+      turret.position.set(0, 5.85, 0.95);
+      ms.add(turret);
+      for (let i = 0; i < 3; i++) {
+        const a = i * 2.094;
+        const ob = new Mesh(new CylinderGeometry(0.2, 0.3, 1.1, 18), brass);
+        ob.position.set(Math.cos(a) * 0.5, 5.2, 0.95 + Math.sin(a) * 0.5);
+        ob.castShadow = true;
+        ms.add(ob);
+      }
+      const stage = new Mesh(new RoundedBoxGeometry(3.6, 0.3, 3, 3, 0.1), blackEn);
+      stage.position.set(0, 4.1, 0.95);
+      stage.castShadow = true;
+      ms.add(stage);
+      for (let i = 0; i < 2; i++) {
+        const cl = new Mesh(new RoundedBoxGeometry(0.28, 0.1, 1.2, 2, 0.04), brass);
+        cl.position.set(i ? 1.1 : -1.1, 4.3, 0.95);
+        ms.add(cl);
+      }
+      const slide = new Mesh(new BoxGeometry(2.3, 0.05, 1.1), glass);
+      slide.position.set(0, 4.29, 0.95);
+      ms.add(slide);
+      const specimen = new Mesh(fiberGeom(1.7, 0, 0.014, 9, 0.5), M.hair);
+      specimen.rotation.z = Math.PI / 2;
+      specimen.position.set(-0.85, 4.33, 0.95);
+      ms.add(specimen);
+      for (let i = 0; i < 2; i++) {
+        const kn = new Mesh(new CylinderGeometry(0.62 - i * 0.22, 0.62 - i * 0.22, 0.34, 24), brassD);
+        kn.rotation.z = Math.PI / 2;
+        kn.position.set((i ? 1 : -1) * 0.78, 5, -0.35);
+        ms.add(kn);
+      }
+      labState.mirror = new Mesh(new CircleGeometry(1, 28), new MeshPhysicalMaterial({ color: 14673646, roughness: 0.05, metalness: 1 }));
+      labState.mirror.position.set(0, 2.1, 0.7);
+      labState.mirror.rotation.x = -0.9;
+      ms.add(labState.mirror);
+      const mic = new Group();
+      mic.position.set(4.6, 1.86, 2.2);
+      mic.rotation.y = -0.4;
+      labSet.add(mic);
+      const AX = 0.964;
+      const frame = new Mesh(new TorusGeometry(1.5, 0.3, 18, 44, Math.PI * 1.444), blackEn);
+      frame.rotation.z = Math.PI * 140 / 180;
+      frame.castShadow = true;
+      mic.add(frame);
+      const grip = new Mesh(new RoundedBoxGeometry(1.5, 0.5, 0.95, 3, 0.16), new MeshStandardMaterial({ color: 2365970, roughness: 0.75 }));
+      grip.position.set(0, -1.46, 0);
+      mic.add(grip);
+      const card = new Mesh(new PlaneGeometry(6, 3.6), new MeshStandardMaterial({ color: 16512744, roughness: 0.97, side: DoubleSide, emissive: 3813410, emissiveIntensity: 0.5 }));
+      card.position.set(0.2, AX + 0.35, -1.25);
+      mic.add(card);
+      const anvil = new Mesh(new CylinderGeometry(0.21, 0.21, 0.62, 22), brass);
+      anvil.rotation.z = Math.PI / 2;
+      anvil.position.set(-0.86, AX, 0);
+      mic.add(anvil);
+      const spindle = new Mesh(new CylinderGeometry(0.175, 0.175, 1.1, 22), brass);
+      spindle.rotation.z = Math.PI / 2;
+      spindle.position.set(0.72, AX, 0);
+      mic.add(spindle);
+      labState.spindle = spindle;
+      const sleeveC = cv(512, 128), vg = sleeveC.getContext("2d");
+      vg.fillStyle = "#9a7a33";
+      vg.fillRect(0, 0, 512, 128);
+      vg.strokeStyle = "#1e1708";
+      vg.lineWidth = 2.4;
+      vg.beginPath();
+      vg.moveTo(0, 64);
+      vg.lineTo(512, 64);
+      vg.stroke();
+      for (let i = 0; i < 26; i++) {
+        vg.lineWidth = i % 5 === 0 ? 3.4 : 1.8;
+        vg.beginPath();
+        vg.moveTo(14 + i * 19, 64);
+        vg.lineTo(14 + i * 19, i % 5 === 0 ? 20 : 38);
+        vg.stroke();
+      }
+      const svT = new CanvasTexture(sleeveC);
+      svT.colorSpace = SRGBColorSpace;
+      const sleeve = new Mesh(
+        new CylinderGeometry(0.4, 0.4, 1.3, 28),
+        new MeshStandardMaterial({ map: svT, roughness: 0.34, metalness: 0.85 })
+      );
+      sleeve.rotation.set(Math.PI / 2, 0, Math.PI / 2);
+      sleeve.position.set(1.82, AX, 0);
+      mic.add(sleeve);
+      const thimbleC = cv(512, 128), tg = thimbleC.getContext("2d");
+      tg.fillStyle = "#b89440";
+      tg.fillRect(0, 0, 512, 128);
+      tg.strokeStyle = "#23190a";
+      for (let i = 0; i < 50; i++) {
+        tg.lineWidth = i % 5 === 0 ? 3.2 : 1.5;
+        tg.beginPath();
+        tg.moveTo(i * 10.24, 128);
+        tg.lineTo(i * 10.24, i % 5 === 0 ? 58 : 84);
+        tg.stroke();
+      }
+      const tt = new CanvasTexture(thimbleC);
+      tt.colorSpace = SRGBColorSpace;
+      tt.wrapS = RepeatWrapping;
+      const thimble = new Mesh(
+        new CylinderGeometry(0.48, 0.48, 1.9, 36),
+        new MeshStandardMaterial({ map: tt, roughness: 0.3, metalness: 0.85 })
+      );
+      thimble.rotation.set(Math.PI / 2, 0, Math.PI / 2);
+      thimble.position.set(3.05, AX, 0);
+      thimble.castShadow = true;
+      mic.add(thimble);
+      labState.thimble = thimble;
+      const ratchet = new Mesh(new CylinderGeometry(0.26, 0.26, 0.5, 20), brassD);
+      ratchet.rotation.z = Math.PI / 2;
+      ratchet.position.set(4.2, AX, 0);
+      mic.add(ratchet);
+      labState.ratchet = ratchet;
+      const hairMat = new MeshPhysicalMaterial({ color: 1905162, roughness: 0.32, sheen: 0.7, sheenColor: 7030054, clearcoat: 0.8, clearcoatRoughness: 0.2 });
+      const hairS = new Mesh(fiberGeom(2.1, 0, 0.05, 12, 0.04, 1), hairMat);
+      hairS.rotation.set(0, 0, Math.PI / 2 + 0.02);
+      hairS.position.set(0.4, AX + 4e-3, 0.05);
+      mic.add(hairS);
+      const pageC = cv(768, 1024);
+      labState.pageC = pageC;
+      const book = new Mesh(
+        new RoundedBoxGeometry(5.6, 0.4, 7.6, 3, 0.08),
+        new MeshStandardMaterial({ map: new CanvasTexture(pageC), roughness: 0.93 })
+      );
+      book.position.set(-1.9, 0.2, 7.6);
+      book.rotation.y = 0.07;
+      book.receiveShadow = true;
+      labSet.add(book);
+      labState.bookTex = book.material.map;
+      labState.bookTex.colorSpace = SRGBColorSpace;
+      const cover2 = new Mesh(new RoundedBoxGeometry(6.2, 0.3, 8.2, 3, 0.1), new MeshStandardMaterial({ color: 4858907, roughness: 0.82 }));
+      cover2.position.set(-1.9, -0.05, 7.6);
+      cover2.rotation.y = 0.07;
+      labSet.add(cover2);
+      const pen = new Group();
+      pen.position.set(0.9, 0.5, 9.6);
+      pen.rotation.set(0, -0.55, 0.05);
+      labSet.add(pen);
+      pen.add(new Mesh(new CylinderGeometry(0.11, 0.07, 4.2, 14), new MeshStandardMaterial({ color: 2365458, roughness: 0.5 })));
+      const nib = new Mesh(new ConeGeometry(0.11, 0.7, 12), brass);
+      nib.position.y = -2.3;
+      nib.rotation.x = Math.PI;
+      pen.add(nib);
+      const ink = new Mesh(new CylinderGeometry(0.85, 1.05, 1.5, 24), new MeshPhysicalMaterial({ color: 1778736, roughness: 0.12, metalness: 0, transmission: 0.5, thickness: 0.5 }));
+      ink.position.set(3.2, 0.55, 8.4);
+      labSet.add(ink);
+      const inkLid = new Mesh(new CylinderGeometry(0.95, 0.95, 0.25, 24), brassD);
+      inkLid.position.set(3.2, 1.4, 8.4);
+      labSet.add(inkLid);
+      const ruler = new Mesh(new BoxGeometry(11, 0.14, 0.9), new MeshStandardMaterial({ color: 13215850, roughness: 0.7 }));
+      ruler.position.set(-9.5, 0.1, 5.4);
+      ruler.rotation.y = 0.28;
+      labSet.add(ruler);
+      for (let i = 0; i < 5; i++) {
+        const sl = new Mesh(new BoxGeometry(2.3, 0.06, 1.1), glass);
+        sl.position.set(-11.5 + i * 0.14, 0.08 + i * 0.07, 0.4 + i * 0.2);
+        sl.rotation.y = 0.2 + i * 0.06;
+        labSet.add(sl);
+      }
+      const dish = new Mesh(new CylinderGeometry(1.6, 1.5, 0.4, 36), glass);
+      dish.position.set(10.2, 0.2, 5);
+      labSet.add(dish);
+      for (let i = 0; i < 4; i++) {
+        const sh2 = new Mesh(new BoxGeometry(4.6, 0.05, 6.2), paper);
+        sh2.position.set(9.4 + sr() * 0.3, 0.05 + i * 0.06, 10.6 + sr() * 0.3);
+        sh2.rotation.y = (sr() - 0.5) * 0.3;
+        labSet.add(sh2);
+      }
+      for (let i = 0; i < 3; i++) {
+        const wgt = new Mesh(new CylinderGeometry(0.34 + i * 0.1, 0.4 + i * 0.1, 0.7 + i * 0.25, 18), brass);
+        wgt.position.set(7.4 + i * 1.2, 0.35 + i * 0.12, 1.6);
+        labSet.add(wgt);
+      }
+      const lampArm = new Mesh(new CylinderGeometry(0.12, 0.12, 8.5, 12), brassD);
+      lampArm.position.set(-12.5, 4.2, -7.5);
+      lampArm.rotation.z = 0.1;
+      labSet.add(lampArm);
+      const lampBase = new Mesh(new CylinderGeometry(1.8, 2.2, 0.5, 26), brassD);
+      lampBase.position.set(-12.9, 0.25, -7.5);
+      labSet.add(lampBase);
+      const shade = new Mesh(new ConeGeometry(2.6, 2.3, 30, 1, true), new MeshStandardMaterial({ color: 2894374, side: DoubleSide, roughness: 0.68 }));
+      shade.position.set(-11.8, 8.3, -7);
+      shade.rotation.x = 0.32;
+      labSet.add(shade);
+      const bulbL = new Mesh(new SphereGeometry(0.42, 16, 12), new MeshBasicMaterial({ color: 16773324, fog: false }));
+      bulbL.position.set(-11.7, 7.5, -6.6);
+      labSet.add(bulbL);
+      const DN = 520, dpos = new Float32Array(DN * 3), dr = R(931);
+      labState.dustSeed = new Float32Array(DN * 3);
+      for (let i = 0; i < DN; i++) {
+        dpos[i * 3] = -34 + dr() * 60;
+        dpos[i * 3 + 1] = -1 + dr() * 26;
+        dpos[i * 3 + 2] = -20 + dr() * 32;
+        labState.dustSeed[i * 3] = dr() * 6.283;
+        labState.dustSeed[i * 3 + 1] = 0.25 + dr() * 0.8;
+        labState.dustSeed[i * 3 + 2] = dr() * 6.283;
+      }
+      const dgeo = new BufferGeometry();
+      dgeo.setAttribute("position", new BufferAttribute(dpos, 3));
+      labState.dustBase = dpos.slice();
+      const dotC = cv(64, 64), dg2 = dotC.getContext("2d");
+      const rgr = dg2.createRadialGradient(32, 32, 0, 32, 32, 32);
+      rgr.addColorStop(0, "rgba(255,255,255,1)");
+      rgr.addColorStop(0.35, "rgba(255,255,255,0.45)");
+      rgr.addColorStop(1, "rgba(255,255,255,0)");
+      dg2.fillStyle = rgr;
+      dg2.fillRect(0, 0, 64, 64);
+      const dotT = new CanvasTexture(dotC);
+      labState.dust = new Points(dgeo, new PointsMaterial({ color: 16769972, map: dotT, size: 0.085, transparent: true, opacity: 0.4, depthWrite: false, blending: AdditiveBlending, fog: false }));
+      labSet.add(labState.dust);
+      const lampL = new SpotLight(16766874, 3400, 80, 0.62, 0.5, 2);
+      lampL.position.set(-11.7, 7.4, -6.6);
+      lampL.target.position.set(-1, 1, -0.5);
+      lampL.castShadow = true;
+      lampL.shadow.mapSize.set(1024, 1024);
+      lampL.shadow.bias = -12e-4;
+      labSet.add(lampL);
+      labSet.add(lampL.target);
+      const winL = new DirectionalLight(16773330, 2.6);
+      winL.position.set(-26, 16, 6);
+      winL.castShadow = true;
+      winL.shadow.mapSize.set(1024, 1024);
+      winL.shadow.bias = -1e-3;
+      labSet.add(winL);
+      const winFill = new PointLight(16771528, 900, 70, 2);
+      winFill.position.set(-30, 10, -20);
+      labSet.add(winFill);
+      labSet.add(new HemisphereLight(14469544, 2759954, 1.25));
+      const rimL = new DirectionalLight(12570848, 0.7);
+      rimL.position.set(16, 9, 14);
+      labSet.add(rimL);
     }
     const key = new DirectionalLight(16773602, 2.6);
     key.position.set(-6, 9, 9);
@@ -48409,6 +48875,8 @@ void main() {
       armSet,
       armHairs,
       bokeh,
+      labSet,
+      labState,
       THREE: three_module_exports
     };
   }
@@ -48416,10 +48884,15 @@ void main() {
     const sc = globalThis.SCORE, s = sc.st(t), ev = sc.ev;
     S.armSet.visible = s.set === "arm";
     if (s.set === "arm") {
-      S.scene.fog.near = 34;
-      S.scene.fog.far = 150;
-      S.scene.fog.color.setHex(2764598);
-      S.scene.background.setHex(2238512);
+      S.scene.fog.near = 40;
+      S.scene.fog.far = 165;
+      S.scene.fog.color.setHex(1906451);
+      S.scene.background.setHex(1380622);
+    } else if (s.set === "lab") {
+      S.scene.fog.near = 16;
+      S.scene.fog.far = 58;
+      S.scene.fog.color.setHex(3154970);
+      S.scene.background.setHex(1774864);
     } else {
       S.scene.fog.near = 14;
       S.scene.fog.far = 46;
@@ -48447,6 +48920,73 @@ void main() {
         h.m.rotation.x = Math.cos(t * 1.2 * h.sw + h.ph) * 0.05;
       }
     }
+    S.labSet.visible = s.set === "lab";
+    if (S.labSet.visible) {
+      const LS = S.labState, u = clamp2((t - ev.y1928) / (ev.dead - ev.y1928));
+      const dp = LS.dust.geometry.attributes.position, base = LS.dustBase, sd = LS.dustSeed;
+      for (let i = 0; i < dp.count; i++) {
+        dp.array[i * 3] = base[i * 3] + Math.sin(t * 0.22 * sd[i * 3 + 1] + sd[i * 3]) * 1.6;
+        dp.array[i * 3 + 1] = base[i * 3 + 1] + (t * 0.3 * sd[i * 3 + 1] + sd[i * 3 + 2]) % 7 - 3.5;
+        dp.array[i * 3 + 2] = base[i * 3 + 2] + Math.cos(t * 0.18 * sd[i * 3 + 1] + sd[i * 3 + 2]) * 1.3;
+      }
+      dp.needsUpdate = true;
+      LS.mirror.rotation.z = Math.sin(t * 0.3) * 0.04;
+      const cyc = u * 4 % 1, close = cyc < 0.55 ? sm(cyc / 0.55) : 1 - sm((cyc - 0.55) / 0.45);
+      const adv = close * 0.42;
+      LS.spindle.position.x = 0.72 - adv;
+      LS.thimble.position.x = 3.05 - adv;
+      LS.ratchet.position.x = 4.2 - adv;
+      LS.thimble.rotation.x = Math.PI / 2 - close * 7;
+      const g2 = LS.pageC.getContext("2d"), N = Math.floor(u * 4 + 1e-4);
+      if (LS.pageN !== N) {
+        LS.pageN = N;
+        g2.fillStyle = "#d9c9a4";
+        g2.fillRect(0, 0, 768, 1024);
+        g2.strokeStyle = "rgba(70,56,32,0.45)";
+        g2.lineWidth = 2;
+        for (let i = 1; i < 16; i++) {
+          g2.beginPath();
+          g2.moveTo(54, 120 + i * 56);
+          g2.lineTo(714, 120 + i * 56);
+          g2.stroke();
+        }
+        g2.strokeStyle = "rgba(160,70,55,0.35)";
+        g2.lineWidth = 3;
+        g2.beginPath();
+        g2.moveTo(384, 90);
+        g2.lineTo(384, 960);
+        g2.stroke();
+        g2.beginPath();
+        g2.moveTo(54, 160);
+        g2.lineTo(714, 160);
+        g2.stroke();
+        g2.fillStyle = "#1d1509";
+        g2.textAlign = "center";
+        g2.font = "italic 40px Georgia, serif";
+        g2.fillText("Diameter  \u03BC", 384, 72);
+        g2.font = "bold 46px Georgia, serif";
+        g2.fillText("BEFORE", 219, 140);
+        g2.fillText("AFTER", 549, 140);
+        g2.font = "bold 74px Georgia, serif";
+        const vals = [62, 71, 58, 66];
+        for (let i = 0; i < Math.min(N, 4); i++) {
+          const y = 280 + i * 168;
+          g2.fillText(String(vals[i]), 219, y);
+          g2.fillText(String(vals[i]), 549, y);
+        }
+        if (N >= 4) {
+          g2.strokeStyle = "#a8332a";
+          g2.lineWidth = 8;
+          g2.beginPath();
+          g2.ellipse(384, 560, 300, 330, 0, 0, 6.2832);
+          g2.stroke();
+          g2.fillStyle = "#a8332a";
+          g2.font = "bold 52px Georgia, serif";
+          g2.fillText("IDEM", 384, 960);
+        }
+        LS.bookTex.needsUpdate = true;
+      }
+    }
     S.slab.visible = s.set === "macro";
     S.front.visible = s.set === "macro" && s.open < 0.999;
     S.front.position.set(0, -s.open * 0.9, s.open * 13);
@@ -48471,11 +49011,10 @@ void main() {
     }
     if (S.razor.userData.glint) S.razor.userData.glint.intensity = S.razor.visible ? 60 : 0;
     if (S.razor.visible) {
-      S.razor.position.set(0, 4e-3, HZ + 1.55 - s.razor * 3.1);
-      S.razor.rotation.set(0, 0, 0.02);
-      const bare = t > ev.razor + 1.4 && t < ev.slice + 1.1;
-      if (S.razor.userData.body) S.razor.userData.body.visible = !bare;
-      for (const g2 of S.razor.userData.rest || []) g2.visible = !bare;
+      S.razor.position.set(2.95 - s.razor * 5.4, 0.21, HZ);
+      S.razor.rotation.set(0, Math.PI / 2, 0.02);
+      if (S.razor.userData.body) S.razor.userData.body.visible = true;
+      for (const g2 of S.razor.userData.rest || []) g2.visible = true;
     }
     S.chip.visible = s.cut === 1 && t < sc.ev.slice + 1.8;
     if (S.chip.visible) {
@@ -48528,7 +49067,7 @@ void main() {
     S.composer.render();
     return S.renderer.domElement;
   }
-  window.HAIR = { build, apply, shot, tipAt, THREE: three_module_exports, SURF, EPI, DERM, BOT, BULB, TILT, HX, HZ, ARMY };
+  window.HAIR = { build, apply, shot, tipAt, THREE: three_module_exports, LABY, SURF, EPI, DERM, BOT, BULB, TILT, HX, HZ, ARMY };
 })();
 /*! Bundled license information:
 

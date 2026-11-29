@@ -18,9 +18,9 @@
     [18.67, 23.29, 'ואז כשהשיער גודל בחזרה, הוא גודל בלי השפיץ, והוא נראה רחב יותר.'],
     [24.03, 32.69, 'בשנת אלף תשע מאות עשרים ושמונה חוקרים מדדו שיערות של אנשים, לפני ואחרי גילוח. והתוצאה? אותו דבר.'],
     [33.42, 37.01, 'מה שאתה מגלח כבר מת, והשורש יושב מתחת לעור.'],
-    [37.74, 39.16, 'אז למה כולם בטוחים?'],
-    [39.89, 44.48, 'כי מתגלחים בפעם הראשונה בדיוק בגיל שבו ההורמונים הופכים פלומה לשיער אמיתי.'],
-    [45.21, 48.69, 'השיער לא התעבה. זה פשוט נראה ככה.'],
+    [37.74, 39.73, 'אז למה כולם חושבים שהוא נהיה עבה?'],
+    [40.46, 44.83, 'כי מתחילים להתגלח בדיוק בגיל שבו השיער באמת מתעבה, מההורמונים.'],
+    [45.57, 48.97, 'הוא באמת השתנה. פשוט לא בגלל הסכין.'],
   ];
 
   const ev = {
@@ -37,8 +37,8 @@
     y1928: 24.03,       // the 1928 archive
     dead: 33.42,        // the shaft is dead, the root is alive
     why: 37.74,
-    horm: 39.89,        // vellus becomes terminal
-    end: 45.21,
+    horm: 40.46,        // vellus becomes terminal
+    end: 45.57,
   };
 
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -55,8 +55,8 @@
     const razor = ramp(t, ev.razor + 0.6, ev.slice + 2.5);   // half-way across exactly at ev.slice
     const cut = t >= ev.slice ? 1 : 0;
     // after the cut the shaft is a stump; then it grows again, blunt
-    const grow = ramp(t, ev.regrow + 0.4, ev.regrow + 3.6);
-    const gStem = ramp(t, ev.stem, ev.stem + 0.4) * (1 - ramp(t, ev.regrow + 3.4, ev.regrow + 4.0));
+    const grow = ramp(t, ev.regrow + 0.5, ev.y1928 - 0.6);
+    const gStem = ramp(t, ev.stem, ev.stem + 0.4) * (1 - ramp(t, ev.y1928 - 1.2, ev.y1928 - 0.6));
     const archive = ramp(t, ev.y1928, ev.y1928 + 0.5) * (1 - ramp(t, ev.dead - 0.6, ev.dead));
     const gRoot = ramp(t, ev.dead + 0.9, ev.dead + 1.4) * (1 - ramp(t, ev.why, ev.why + 0.4));
     const horm = ramp(t, ev.horm + 0.6, ev.horm + 3.2);
@@ -65,7 +65,7 @@
     const shaft = cut ? 0.22 + grow * 2.55 : L0;
     return {
       t, open, dive, gTip, pencil, razor, cut, grow, gStem, archive, gRoot, horm,
-      set: t < ev.zoom ? 'arm' : 'macro',
+      set: t < ev.zoom ? 'arm' : (t >= ev.y1928 && t < ev.dead) ? 'lab' : 'macro',
       shaft, tipTaper: cut ? 0 : 1,
       part: t < ev.razor ? 1 : t < ev.y1928 ? 2 : t < ev.horm ? 3 : 4,
     };
