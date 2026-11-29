@@ -1,0 +1,4 @@
+node_modules
+out/
+s3d/*.v*.js
+film.v*.js
