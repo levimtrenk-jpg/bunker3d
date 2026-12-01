@@ -658,7 +658,12 @@ MV = {'s1':((0.8,0.9,0.0),(0,0,0.06)),'s2':((-0.14,0.09,0.0),(0.06,0.0,0.0)),'s3
 def add_camera(pos, look, lens=32, fstop=None, focus=None, roll=0.0):
     import os
     T=float(os.environ.get('TT','0'))
-    if T:
+    cams=os.environ.get('CAMS')
+    if cams:
+        P0,P1,L0,L1=[tuple(float(v) for v in q.split(',')) for q in cams.split('|')]
+        u=T*T*(3-2*T)
+        pos=tuple(a+(b-a)*u for a,b in zip(P0,P1)); look=tuple(a+(b-a)*u for a,b in zip(L0,L1))
+    elif T:
         t=T*T*(3-2*T)
         mp,ml=MV[MODE]
         pos=tuple(p+t*d for p,d in zip(pos,mp)); look=tuple(p+t*d for p,d in zip(look,ml))
@@ -914,8 +919,8 @@ elif MODE == "s2":
 elif MODE == "film":
     # 10 s sample, 300 frames @30: A wide push-in | B pencil pierces the box | C light draws the image inside | D side cutaway: bike -> hole -> wall
     FR = int(os.environ.get("FRAME", "0"))
-    shot, k = min(FR // 75, 3), FR % 75
-    t = k / 74.0
+    shot, t = int(os.environ.get("SHOT", "0")), float(os.environ.get("T", "0"))
+    FADE = float(os.environ.get("F", "1")); BLUR = float(os.environ.get("BL", "5")); LENSF = float(os.environ.get("LENS", "0")); SEPIA = float(os.environ.get("SEPIA", "0"))
     ease = lambda u: u * u * (3 - 2 * u)
     lerp = lambda a, b, u: tuple(p + (q - p) * u for p, q in zip(a, b))
     setup_render()
@@ -975,8 +980,10 @@ elif MODE == "film":
         import numpy as np
         src = Image.open(os.path.join(HERE, "bike_tex.png")).convert("RGBA")
         bgc = Image.new("RGBA", src.size, (150, 170, 195, 255)); bgc.alpha_composite(src)
-        bgc = bgc.convert("RGB").filter(ImageFilter.GaussianBlur(5))
+        bgc = bgc.convert("RGB").filter(ImageFilter.GaussianBlur(BLUR))
         a = np.asarray(bgc).astype(np.float32) / 255.0
+        if SEPIA:
+            g_ = a.mean(axis=2, keepdims=True); a = np.concatenate([g_ * 1.05, g_ * 0.88, g_ * 0.66], axis=2) * 0.8
         hh, ww = a.shape[:2]
         yy, xx = np.mgrid[0:hh, 0:ww]
         r2 = ((xx - ww / 2) / (ww / 2)) ** 2 + ((yy - hh / 2) / (hh / 2)) ** 2
@@ -984,7 +991,7 @@ elif MODE == "film":
         p = os.path.join(HERE, "bike_img_blur_%d.png" % FR)
         Image.fromarray((a * 255).astype(np.uint8)).rotate(180).save(p)
         img = bpy.data.images.load(p)
-        fade = ease(min(1.0, t / 0.8)) if shot == 2 else 1.0
+        fade = FADE
         sm = bpy.data.materials.new("screen"); sm.use_nodes = True
         nn, ll = nodes_of(sm)
         for k_ in list(nn): nn.remove(k_)
@@ -1002,18 +1009,77 @@ elif MODE == "film":
         scr.location = (hole.x - (BIKE[0] - hole.x) * m, yb - 0.0006, hole.z - (0.45 - hole.z) * m)
         bs = 5.0 * (0.35 + 0.65 * fade)
         beam = new_mat("beam", (1, 0.95, 0.8), 1.0, Emission_Color=(1.0, 0.93, 0.75), Emission_Strength=bs)
-        br = 0.0006 if shot == 2 else 0.0014
-        for (lx, lz) in [(-0.25, 0.95), (0.35, 0.92), (-0.5, 0.0), (0.5, 0.0), (0.84, 0.34), (-0.84, 0.34)]:
+        br = 0.0010 if shot in (2, 4, 5) else 0.0016
+        for (lx, lz) in [(-0.2, 0.95), (0.55, 0.0), (-0.84, 0.34), (0.84, 0.34)]:
             P0 = Vector((BIKE[0] + lx, BIKE[1], BIKE[2] + lz))
             tgt = Vector((hole.x - (P0.x - hole.x) * m, yb - 0.001, hole.z - (P0.z - hole.z) * m))
-            if shot == 3: cyl("beam1", P0, hole, br, beam, 6)
+            if shot == 3 or shot == 4: cyl("beam1", P0, hole, br, beam, 6)
             cyl("beam2", hole, tgt, br, beam, 6)
         u = ease(t)
+        if shot == 4 and LENSF > 0.001:
+            gl_ = new_mat("lensglass", (1, 1, 1), 0.02, 0.0, Transmission_Weight=1.0, IOR=1.52, Specular_IOR_Level=0.9)
+            uvsphere("lens", (hole.x, hole.y + 0.035, hole.z), 0.032, gl_, scale=(LENSF, 0.38 * LENSF, LENSF), seg=48, rings=24)
+            ring_ = new_mat("lensring", (0.12, 0.12, 0.13), 0.35, 1.0)
+            cyl("lring", (hole.x, hole.y + 0.0065, hole.z), (hole.x, hole.y + 0.0105, hole.z), 0.0345 * LENSF, ring_, 48)
+        if shot == 5:
+            pew = new_mat("pewter", (0.18, 0.18, 0.19), 0.35, 1.0)
+            add_bump_noise(pew, scale=400, strength=0.05)
+            box("plate", (w_ + 0.05, 0.0004, h_ + 0.05), (scr.location.x, yb - 0.0003, scr.location.z), pew, 0.0001)
         if shot == 2:
             add_camera(lerp((x + 0.60, y - 0.30, 0.31), (x + 0.36, y - 0.02, 0.29), u), lerp((x - 0.1, y + 0.3, 0.2), (x - 0.12, y + 0.3, 0.2), u), lens=22, fstop=5.6, focus=lerp((0.95,), (0.55,), u)[0])
+        elif shot == 4:
+            add_camera(lerp((x + 0.50, y + 0.08, 0.30), (x + 0.40, y + 0.02, 0.29), u), lerp((x - 0.02, y - 0.30, 0.27), (x - 0.03, y - 0.25, 0.26), u), lens=24, fstop=5.6, focus=0.55)
+        elif shot == 5:
+            add_camera(lerp((x + 0.45, y - 0.12, 0.30), (x + 0.28, y + 0.04, 0.26), u), (x - 0.12, y + 0.3, 0.2), lens=22, fstop=5.6, focus=0.55)
         else:
             dust_volume((-2.5, -0.8, 0.0), (5.2, 3.9, 2.9), 0.006, 0.7)
             add_camera(lerp((x + 2.1, y - 1.5, 0.62), (x + 1.35, y - 0.8, 0.45), u), lerp((x - 0.3, y - 1.35, 0.34), (x - 0.15, y - 0.6, 0.28), u), lens=21, fstop=8.0, focus=2.2)
+    S.render.filepath = OUT
+    bpy.ops.render.render(write_still=True)
+
+elif MODE == "f_shutter":
+    # macro: leaf shutter flashes open three times, then the camera pans to a film strip that advances one frame per flash
+    setup_render()
+    t = float(os.environ.get("T", "0"))
+    ease = lambda u: u * u * (3 - 2 * u)
+    w = bpy.data.worlds.new("w"); S.world = w; w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.012, 0.012, 0.016, 1)
+    w.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
+    # open amount: three quick pulses in the first 55% of the shot
+    def pulse(c, wd): return max(0.0, 1 - abs(t - c) / wd)
+    op = ease(min(1, pulse(0.12, 0.07) + pulse(0.28, 0.07) + pulse(0.44, 0.07)))
+    steel = new_mat("blade", (0.30, 0.31, 0.34), 0.28, 1.0)
+    add_bump_noise(steel, scale=500, strength=0.03)
+    ringm = new_mat("sring", (0.08, 0.08, 0.09), 0.4, 1.0)
+    for i in range(6):
+        th = i * math.pi / 3
+        r = 0.04 + 0.30 * op
+        b = box("sb%d" % i, (0.46, 0.13, 0.006), (r * math.cos(th), r * math.sin(th), 0.004 * i), steel, 0.001)
+        b.rotation_euler = (0, 0, th + math.pi / 2)
+    torus("shouter", (0, 0, 0.0), 0.62, 0.06, ringm, maj=64, mnr=16)
+    # light behind the shutter: bright disc, flashes with the opening
+    lm = new_mat("backlight", (1, 0.95, 0.85), 1.0, Emission_Color=(1.0, 0.95, 0.85), Emission_Strength=40.0)
+    cyl("blight", (0, 0, -0.12), (0, 0, -0.125), 0.58, lm, 64)
+    # film strip, to the right, advancing one frame per flash
+    adv = 0.42 * min(3.0, 3 * ease(min(1.0, t / 0.5)))
+    filmb = new_mat("filmbase", (0.03, 0.03, 0.035), 0.35)
+    box("film", (4.0, 0.62, 0.006), (2.4, 0, -0.30), filmb, 0.0008)
+    holem = new_mat("sprocket", (0.9, 0.9, 0.85), 0.5, Emission_Color=(0.9, 0.9, 0.85), Emission_Strength=6.0)
+    palette = [(0.85, 0.35, 0.15), (0.2, 0.55, 0.85), (0.35, 0.7, 0.3), (0.9, 0.75, 0.2), (0.7, 0.25, 0.5), (0.3, 0.8, 0.8), (0.95, 0.5, 0.3), (0.25, 0.4, 0.8), (0.6, 0.8, 0.25), (0.85, 0.3, 0.3)]
+    for k in range(10):
+        xk = 0.6 + k * 0.42 - adv
+        cm = new_mat("fr%d" % k, palette[k], 0.5, Emission_Color=palette[k], Emission_Strength=1.2)
+        box("fr%d" % k, (0.33, 0.0, 0.0) if False else (0.33, 0.30, 0.004), (xk, 0, -0.296), cm, 0.001)
+    for k in range(24):
+        xk = 0.5 + k * 0.21 - (adv % 0.21 if False else adv)
+        for yy in (0.255, -0.255):
+            box("sp", (0.07, 0.045, 0.008), (xk, yy, -0.296), holem, 0.001)
+    for nm, loc, en, col in (("key", (-0.9, -1.0, 1.6), 600, (1, 0.96, 0.9)), ("rim", (1.2, 1.0, 1.2), 300, (0.7, 0.8, 1.0))):
+        ld = bpy.data.lights.new(nm, 'AREA'); ld.shape = 'RECTANGLE'; ld.size = 1.6; ld.size_y = 1.6; ld.energy = en; ld.color = col
+        o = bpy.data.objects.new(nm, ld); S.collection.objects.link(o); o.location = loc
+        o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = (Vector((0, 0, 0)) - Vector(loc)).to_track_quat('-Z', 'Y')
+    pan = ease(min(1.0, max(0.0, (t - 0.55) / 0.35)))
+    add_camera((0.0 + 1.55 * pan + 0.25 * (1 - pan) * (1 - t), -0.55 - 0.05 * t, 1.25 - 0.25 * pan), (0.0 + 1.55 * pan, 0.0, -0.1), lens=44, fstop=2.8, focus=1.35)
     S.render.filepath = OUT
     bpy.ops.render.render(write_still=True)
 
@@ -1045,6 +1111,8 @@ elif MODE == "s3":
         bmesh.ops.translate(bm, vec=(0, y_, 0.01), verts=c["verts"])
     obj_from_bm("lattice", bm, alu, smooth=False)
     fcol = {"R": (0.9, 0.06, 0.05), "G": (0.08, 0.7, 0.12), "B": (0.07, 0.18, 0.95)}
+    _cf = float(os.environ.get("COLORF", "1"))
+    fcol = {k: tuple(0.5 * (1 - _cf) + vv * _cf for vv in v) for k, v in fcol.items()}
     fm = {k: new_mat("f" + k, v, 0.18, 0.0, Transmission_Weight=0.0, Emission_Color=v, Emission_Strength=0.35) for k, v in fcol.items()}
     bms = {k: bmesh.new() for k in fcol}
     bml = bmesh.new()
@@ -1058,13 +1126,13 @@ elif MODE == "s3":
             c = bmesh.ops.create_cube(bms[k], size=1.0)
             bmesh.ops.scale(bms[k], vec=(pitch - 0.016, pitch - 0.016, 0.014), verts=c["verts"])
             bmesh.ops.translate(bms[k], vec=(x_, y_, 0.03), verts=c["verts"])
-            r = bmesh.ops.create_uvsphere(bml, u_segments=14, v_segments=8, radius=0.049)
+            r = bmesh.ops.create_uvsphere(bml, u_segments=10, v_segments=6, radius=0.049)
             bmesh.ops.scale(bml, vec=(1, 1, 0.5), verts=r["verts"])
             bmesh.ops.translate(bml, vec=(x_, y_, 0.047), verts=r["verts"])
     for k in fcol:
         obj_from_bm("flt" + k, bms[k], fm[k], smooth=False)
-    lens_m = new_mat("ulens", (1, 1, 1), 0.015, 0.0, Transmission_Weight=1.0, IOR=1.52, Specular_IOR_Level=0.9)
-    obj_from_bm("ulens", bml, lens_m)
+    lens_m = new_mat("ulens", (0.9, 0.92, 0.95), 0.05, 0.0, Coat_Weight=1.0, Coat_Roughness=0.02, Specular_IOR_Level=0.9)
+    pass  # micro-lenses left out: they hid the colour filters
     # photons: thin bright shafts falling into a few pixels
     beam = new_mat("ph", (1, 1, 1), 1.0, Emission_Color=(1.0, 0.95, 0.8), Emission_Strength=14.0)
     random.seed(3)
@@ -1088,7 +1156,7 @@ elif MODE == "s3":
         d = Vector((0, 0, 0)) - Vector(loc)
         o.rotation_mode = 'QUATERNION'
         o.rotation_quaternion = d.to_track_quat('-Z', 'Y')
-    add_camera((0.55, -2.05, 0.82), (0.0, 0.05, 0.02), lens=48, fstop=2.4, focus=2.25)
+    add_camera((0.55, -2.05, 0.82), (0.0, 0.05, 0.02), lens=48, fstop=2.4, focus=float(os.environ.get('FOCUS', '2.25')))
     S.render.filepath = OUT
     bpy.ops.render.render(write_still=True)
 
@@ -1128,6 +1196,6 @@ elif MODE == "s4":
     em.location = (px + ox * math.cos(a) - oy * math.sin(a), py + ox * math.sin(a) + oy * math.cos(a), 0.0082 + 0.0003 + 0.0006)
     em.rotation_euler = (0, 0, a)
     # camera: low, macro, shallow DoF focusing on the lenses
-    add_camera((px + 0.045, py - 0.27, 0.085), (em.location.x + 0.0, em.location.y, 0.012), lens=45, fstop=3.2)
+    add_camera((px + 0.045, py - 0.27, 0.085), (em.location.x + 0.0, em.location.y, 0.012), lens=45, fstop=3.2, focus=float(os.environ.get('FOCUS', '0.28')))
     S.render.filepath = OUT
     bpy.ops.render.render(write_still=True)
