@@ -14,7 +14,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           ls /tmp/frames | wc -l
           mkdir -p /tmp/o
-          ffmpeg -v error -y -framerate 30 -i /tmp/frames/f_%04d.png -vf "scale=1080:1920:flags=lanczos,colorchannelmixer=rr=1.07:bb=0.91,eq=contrast=1.12:saturation=1.05,vignette=PI/5,noise=alls=6:allf=t" -c:v libx264 -crf 17 -pix_fmt yuv420p -movflags +faststart /tmp/o/sample10.mp4
+          ffmpeg -v error -y -framerate 30 -i /tmp/frames/f_%04d.png -vf "scale=1080:1920:flags=lanczos,colorchannelmixer=rr=1.07:bb=0.91,eq=contrast=1.12:saturation=1.05,vignette=PI/5" -c:v libx264 -preset veryfast -crf 22 -maxrate 12M -bufsize 24M -pix_fmt yuv420p -movflags +faststart /tmp/o/sample10.mp4
           for f in 0020 0100 0190 0270; do cp /tmp/frames/f_$f.png /tmp/o/; done
           ls -la /tmp/o
       - name: publish
