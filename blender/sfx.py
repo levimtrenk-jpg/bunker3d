@@ -110,25 +110,25 @@ def shutter_click():
     a = click(); b = np.zeros(int(0.08 * SR)); c = click() * 0.7
     return np.concatenate([a, b, c])
 st = {n: a / FPS for b, n, a, k in S}
-# every sound is tied to something visible at that moment
-for t0 in (1.0, 12.0, 36.0): add(t0, whoosh(0.3), 0.6)            # yellow scan lines
+dur_of = {n: k / FPS for b, n, a, k in S}
+for t0 in (1.0, st["dim"], st["swap"]): add(t0, whoosh(0.3), 0.6)            # yellow scan lines
 add(st["wide"] + 0.15, pop(), 0.7)                               # box pops into view
-add(st["pencil"] + 1.04, pierce(), 0.9)                          # pencil tip pierces the wall (T=0.52)
-add(st["pencil"] + 1.2, swell(0.9), 0.5)                          # light starts to glow through the hole
+add(st["pencil"] + 0.52 * dur_of["pencil"], pierce(), 0.9)        # pencil tip pierces the wall
+add(st["pencil"] + 0.6 * dur_of["pencil"], swell(0.9), 0.5)       # light starts to glow through the hole
 add(st["holeopen"] + 0.1, swell(1.2), 0.6)                        # light fills the open box
 add(st["outside"] + 0.2, swell(1.6), 0.5)                         # rays crossing from the bike
-add(st["lens"] + 0.5, glass_clink(), 0.7)                         # lens appears
-add(st["lens"] + 0.8, focus_whirr(2.2), 0.8)                      # image sharpening
+add(st["lens"] + 0.6, glass_clink(), 0.7)                         # lens appears
+add(st["lens"] + 0.9, focus_whirr(2.4), 0.8)                      # image sharpening
 add(st["plate"] + 0.2, whoosh(0.5), 0.5)                          # plate starts to slide down
-for i, tt in enumerate(np.linspace(18.7, 21.9, 14)): add(tt, tick(1200 + 80 * i), 0.5)   # counter 1000 -> 1826
-add(st["plate"] + 4.6, thud(), 0.8)                               # plate lands in place
+for i, tt in enumerate(np.linspace(st["plate"] + 0.4, st["plate"] + 3.6, 14)): add(tt, tick(1200 + 80 * i), 0.5)   # counter 1000 -> 1826
+add(st["plate"] + 0.833 * dur_of["plate"], thud(), 0.8)           # plate lands in place
 add(st["burn"] + 0.3, riser(1.5), 0.3)                            # image burns in
-for c in (0.20, 0.55): add(st["shutter"] + c * 3.7 - 0.05, shutter_click(), 0.9)   # two shutter openings
-for tt in np.arange(st["film"] + 0.3, st["film"] + 3.0, 0.2): add(tt, tick(900, 0.02), 0.45)   # film ratchet
-add(st["swap"] + 0.2, whoosh(0.5), 0.5)                           # film slides out
-add(st["swap"] + 1.9, pop(), 0.5)                                # sensor grid appears
-for i, tt in enumerate(np.linspace(st["macro_grid"] + 0.2, st["macro_grid"] + 2.6, 40)): add(tt, tick(1500 + 40 * i, 0.015), 0.35)   # numbers counting
-add(st["macro_grid"] + 0.2, riser(2.4), 0.35)
+for c in (0.20, 0.55): add(st["shutter"] + c * dur_of["shutter"] - 0.05, shutter_click(), 0.9)   # two shutter openings
+for tt in np.arange(st["film"] + 0.3, st["film"] + 3.2, 0.2): add(tt, tick(900, 0.02), 0.45)   # film ratchet
+add(st["swap"] + 0.3, whoosh(0.5), 0.5)                           # film slides out
+add(st["swap"] + 1.9, pop(), 0.5)                                 # sensor grid appears
+for i, tt in enumerate(np.linspace(st["macro_grid"] + 0.2, st["macro_grid"] + 3.2, 45)): add(tt, tick(1500 + 40 * i, 0.015), 0.35)   # numbers counting
+add(st["macro_grid"] + 0.2, riser(3.0), 0.35)
 add(st["macro_color"] + 0.35, chime(), 0.7)                       # colours appear
 add(st["shrink"] + 0.1, down_whoosh(0.7), 0.7)                    # shrinking
 add(st["phone"] + 1.2, shutter_click(), 0.9); add(st["phone"] + 1.6, ding(), 0.4)   # phone takes a photo
@@ -140,5 +140,14 @@ wet = wet / (np.abs(wet).max() + 1e-9) * np.abs(buf).max()
 buf = buf + 0.22 * wet
 buf = bp(buf, 60, 11000)
 buf = buf / max(1e-9, np.abs(buf).max()) * 0.6
+import vo as VOMOD
+vbuf = np.zeros(len(buf))
+for idx, st0, txt, kw in VOMOD.VO:
+    x = VOMOD.load(idx)
+    if x is None: continue
+    i0 = int(st0 * SR); x = x[: max(0, len(vbuf) - i0)]; vbuf[i0:i0 + len(x)] += x
+if len(sys.argv) > 2:
+    with wave.open(sys.argv[2], "w") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(vbuf, -1, 1) * 32767).astype("<i2").tobytes())
 with wave.open(sys.argv[1], "w") as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((buf * 32767).astype("<i2").tobytes())

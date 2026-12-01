@@ -1195,9 +1195,9 @@ else:
         make_box(False, True, lens=1.0, stamp=False, scale=s)
         cam((0.90, -0.10, 0.28), (0.55, -0.15, 0.14), (0.0, 1.0, 0.18), (0.0, BC[1] - 0.1, 0.03), lens=30, fstop=3.2, f0=1.3, f1=1.0)
     elif SH in ("phone", "end"):
-        build_bike((0.0, 0.35, 0.0))
+        build_bike((0.0, 0.25, 0.0))
         # phone leaning on the floor, bike behind
-        py = -1.50
+        py = -0.95
         body = new_mat("pframe", (0.28, 0.62, 0.55), 0.22, 0.4, Coat_Weight=0.8)
         tilt = math.radians(-14)
         pb = box("pbody", (0.155, 0.008, 0.072), (0.0, py, 0.036 * math.cos(tilt) + 0.002), body, 0.0035); pb.rotation_euler = (tilt, 0, 0)
@@ -1215,8 +1215,8 @@ else:
         sc = emissive_plane("pscreen", pu, (0.146, 0.063), (0, py - 0.0048 * math.cos(tilt) - 0.0, 0.036 * math.cos(tilt) + 0.002 - 0.0048 * math.sin(tilt) * 0), 2.2, transparent=False)
         sc.rotation_euler = (tilt, 0, 0)
         sc.location = (0.0, py - 0.0115 * math.cos(tilt), 0.036 * math.cos(tilt) + 0.002 - 0.0115 * math.sin(tilt))
-        if SH == "phone": cam((0.06, py - 0.52, 0.08), (0.02, py - 0.26, 0.06), (0.0, py, 0.04), (0.0, py, 0.05), lens=34, fstop=2.2, f0=0.52, f1=0.27)
-        else: cam((0.02, py - 0.26, 0.06), (0.0, py - 0.24, 0.058), (0.0, py, 0.05), (0.0, py, 0.05), lens=34, fstop=2.2, f0=0.27, f1=0.25)
+        if SH == "phone": cam((0.07, py - 0.36, 0.12), (0.02, py - 0.19, 0.075), (0.0, py, 0.045), (0.0, py, 0.045), lens=36, fstop=2.2, f0=0.36, f1=0.19)
+        else: cam((0.02, py - 0.19, 0.075), (0.0, py - 0.17, 0.07), (0.0, py, 0.045), (0.0, py, 0.045), lens=36, fstop=2.2, f0=0.19, f1=0.17)
     S.render.film_transparent = False
 
 if SH not in ("macro_grid", "macro_color", "phone", "end"): finalize_wall()

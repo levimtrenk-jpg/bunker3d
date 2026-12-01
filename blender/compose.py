@@ -2,7 +2,7 @@
 usage: compose.py FRAMES_DIR OUT.mp4"""
 import sys, os, subprocess, textwrap
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont, features
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, features
 import film2
 FPS, STEP = film2.FPS, film2.STEP
 RAQM = features.check("raqm")
@@ -12,25 +12,7 @@ except Exception:
     _gd = lambda x: x
 fix = (lambda x: x) if RAQM else _gd
 W, H = 1080, 1920
-PH = [  # (start, end, text, keyword): each phrase sits on the shot that shows it
- (0.3, 3.3, "קח קופסת קרטון, חורר בה חור קטן אחד", "חור"),
- (3.5, 4.8, "ויש לך תמונה", "תמונה"),
- (4.9, 7.5, "האור מהאופניים בחוץ נכנס דרך החור", "החור"),
- (7.7, 9.8, "ומצייר אותן על הקיר שבפנים. הפוך", "הפוך"),
- (10.0, 13.6, "זו קמרה אובסקורה. אבל התמונה עמומה ומטושטשת", "מטושטשת"),
- (14.5, 15.8, "אז מוסיפים עדשה", "עדשה"),
- (15.9, 17.7, "היא אוספת עוד אור, והתמונה חדה", "חדה"),
- (17.9, 22.8, "ב-1826 מישהו שם לוח מתכת מצופה בזפת רגישה לאור בצד האחורי", "1826"),
- (23.5, 25.0, "האור מקשיח אותה, והתמונה נשארת", "נשארת"),
- (25.1, 26.3, "התמונה הראשונה אי פעם", "הראשונה"),
- (26.4, 27.3, "זה לקח שעות", "שעות"),
- (27.4, 30.9, "מוסיפים תריס, כדי שאור ייכנס רק לרגע", "תריס"),
- (31.1, 34.0, "וגליל פילם, כדי לצלם תמונה אחרי תמונה", "פילם"),
- (34.3, 37.1, "אחר כך מחליפים את הפילם ברשת של דליי אור זעירים", "דליי"),
- (37.5, 40.9, "כל אחד סופר את האור שפוגע בו והופך אותו למספר", "למספר"),
- (41.2, 44.6, "מניחים מעליהם פילטרים אדום, ירוק וכחול, ועכשיו למספרים יש צבע", "צבע"),
- (45.0, 49.8, "מכווצים הכול לגודל כיס, ומזל טוב, בנית מצלמה", "מזל"),
-]
+import vo as VOMOD
 FONTP = ["/tmp/Heebo.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
 def font(sz):
     for p in FONTP:
@@ -54,8 +36,8 @@ def paste_c(base, im, cx, cy, scale=1.0, alpha=1.0, rot=0):
         a = im.getchannel("A").point(lambda v: int(v * alpha)); im = im.copy(); im.putalpha(a)
     base.alpha_composite(im, (int(cx - im.width / 2), int(cy - im.height / 2)))
 def words_timed(t0, t1, text, key):
-    ws = [w.strip(".,") for w in text.split()]
-    wts = [len(w) + 3 for w in ws]; tot = sum(wts); out = []; t = t0
+    raw = text.split(); ws = [w.strip(".,") for w in raw]
+    wts = [len(w) + 3 + (3 if r[-1] in ".," else 0) for w, r in zip(ws, raw)]; tot = sum(wts); out = []; t = t0
     for w, wt in zip(ws, wts):
         d = (t1 - t0) * wt / tot; out.append((t, t + d, w, w == key)); t += d
     return out
@@ -65,13 +47,18 @@ for b, n, a, k in S:
     beat_t0.setdefault(b, a / FPS); beat_t1[b] = (a + k) / FPS
 seg_t = {n: (a / FPS, (a + k) / FPS) for b, n, a, k in S}
 CAPS = []
-for t0, t1, tx, kw in PH: CAPS += words_timed(t0, t1, tx, kw)
+for idx, st0, txt, kw in VOMOD.VO:
+    x = VOMOD.load(idx)
+    if x is None: s0, s1 = 0.0, 2.5
+    else: s0, s1 = VOMOD.span(x)
+    CAPS += words_timed(st0 + s0, st0 + s1 + 0.05, txt, kw)
 def counter(t):
-    if 18.6 <= t <= 22.0:
-        u = min(1.0, (t - 18.6) / 1.6); return "{:d}".format(int(1000 + 826 * (1 - (1 - u) ** 3)))
+    a, _ = seg_t["plate"]
+    if a + 0.4 <= t <= a + 5.2:
+        u = min(1.0, (t - a - 0.4) / 3.2); return "{:d}".format(int(1000 + 826 * (1 - (1 - u) ** 3)))
     a, _ = seg_t["macro_grid"]
-    if a + 0.2 <= t <= a + 3.4:
-        u = min(1.0, (t - a - 0.2) / 2.4); return "{:,}".format(int(12_000_000 * (1 - (1 - u) ** 3)))
+    if a + 0.2 <= t <= a + 3.8:
+        u = min(1.0, (t - a - 0.2) / 3.0); return "{:,}".format(int(12_000_000 * (1 - (1 - u) ** 3)))
     return None
 fcache = {}
 def word_img(w, key, sz=92):
@@ -85,11 +72,16 @@ def word_img(w, key, sz=92):
     else:
         out = tdraw(w, sz, (255, 255, 255, 255), stroke=max(5, sz // 10))
     fcache[k] = out; return out
-SCANS = (1.0, 12.0, 36.0)
+SCANS = (1.0, seg_t['dim'][0], seg_t['swap'][0])
 LABELS = {"outside": "האור נכנס דרך החור", "inside": "התמונה על הקיר — הפוכה", "lens": "עדשה", "plate": "1826 · הצילום הראשון", "shutter": "תריס", "film": "גליל פילם", "swap": "חיישן", "macro_grid": "דליי אור שסופרים", "macro_color": "פילטרים: אדום · ירוק · כחול", "phone": "מצלמה!"}
+_G = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+_gp = _G.load()
+for _y in range(int(H * 0.60), H):
+    _a = int(120 * min(1.0, (_y - H * 0.60) / (H * 0.18)))
+    for _x in range(0, W, 1): _gp[_x, _y] = (0, 0, 0, _a)
 def overlay(frame_i):
     t = frame_i / FPS
-    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ov = _G.copy()
     d = ImageDraw.Draw(ov)
     for (a, b_, w, key) in CAPS:
         if a <= t < b_:
@@ -118,14 +110,14 @@ if __name__ == "__main__":
     fd, out = sys.argv[1], sys.argv[2]
     n = int(os.environ.get("LIMIT", film2.TOTAL))
     cmd = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H), "-framerate", str(FPS), "-i", "-",
-           "-vf", "colorchannelmixer=rr=1.07:bb=0.91,eq=contrast=1.12:saturation=1.08,vignette=PI/5", "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", out]
+           "-vf", "colorchannelmixer=rr=1.07:bb=0.91,eq=contrast=1.12:saturation=1.08,vignette=PI/5", "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", out]
     pr = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     last, cache_img = None, None
     for i in range(n):
         src = i - i % STEP
         if src != last:
             p = os.path.join(fd, "f_%04d.png" % src)
-            cache_img = Image.open(p).convert("RGB").resize((W, H), Image.LANCZOS); last = src
+            cache_img = Image.open(p).convert("RGB").resize((W, H), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=2, percent=60, threshold=2)); last = src
         fr = cache_img.convert("RGBA"); fr.alpha_composite(overlay(i))
         pr.stdin.write(fr.convert("RGB").tobytes())
     pr.stdin.close(); pr.wait()
