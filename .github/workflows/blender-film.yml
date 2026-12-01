@@ -6,7 +6,7 @@ on:
     branches: [main]
 concurrency: { group: blender-film, cancel-in-progress: true }
 env:
-  FRAMES: '1410'
+  FRAMES: '1551'
   SEGS: '20'
   RES: '25'
   SMP: '8'

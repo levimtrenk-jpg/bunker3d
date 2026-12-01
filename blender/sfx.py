@@ -32,17 +32,20 @@ def ding():
 def boom():
     n = int(0.7 * SR); t = np.arange(n) / SR
     return np.sin(2 * np.pi * (70 - 25 * t) * t) * np.exp(-t * 6) * 0.9
-st = {n: a / FPS for b, n, a, k in S}; bt = {}
-for b, n, a, k in S: bt.setdefault(b, a / FPS)
-for n in ("hook1", "hook2", "hook3"): add(st[n], pop(), 0.8)
-for b in range(2, 10): add(bt[b] - 0.12, whoosh(), 0.5)
-add(bt[4], ding(), 0.5)
-# shutter clicks: pulses at T=0.18, 0.38, 0.58 of the 5.8 s shutter beat (shutA+shutB)
-for c in (0.18, 0.38, 0.58): add(st["shutA"] + c * 5.8, click(), 0.9)
-add(st["plateA"] + 0.3, riser(1.3), 0.5)
-add(st["senA"] + 0.3, riser(2.4), 0.5)
-add(st["phone"] + 3.1, ding(), 0.5)
-add(st["phone"] + 3.1, boom(), 0.3)
+st = {n: a / FPS for b, n, a, k in S}
+for n in ("pencil", "holeopen", "outside", "dim", "lens", "plate", "shutter", "swap", "macro_grid", "macro_color", "shrink", "phone"):
+    add(st[n] - 0.1, whoosh(), 0.5)
+for t0 in (1.0, 12.0, 36.0): add(t0, whoosh(0.3), 0.6)
+add(st["wide"] + 0.1, pop(), 0.8)
+add(st["pencil"] + 1.2, click(), 0.9)
+add(st["lens"] + 1.5, ding(), 0.5)
+add(st["plate"] + 0.5, boom(), 0.5); add(st["plate"] + 1.0, riser(1.6), 0.4)
+for c in (0.5, 1.7, 2.9): add(st["shutter"] + c, click(), 0.9)
+add(st["film"] + 0.3, click(), 0.6)
+add(st["macro_grid"] + 0.2, riser(2.4), 0.5)
+add(st["macro_color"] + 0.3, ding(), 0.5)
+add(st["shrink"] + 0.2, whoosh(0.5), 0.6)
+add(st["phone"] + 1.4, ding(), 0.5); add(st["end"] + 0.2, pop(), 0.8)
 buf = buf / max(1e-9, np.abs(buf).max()) * 0.7
 with wave.open(sys.argv[1], "w") as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((buf * 32767).astype("<i2").tobytes())

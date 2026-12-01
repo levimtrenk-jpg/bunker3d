@@ -12,18 +12,21 @@ except Exception:
     _gd = lambda x: x
 fix = (lambda x: x) if RAQM else _gd
 W, H = 1080, 1920
-BEATS = ["קח קופסת קרטון, חורר בה חור קטן אחד. זהו — יש לך תמונה.",
- "האור מהאופניים נכנס דרך החור ומצייר אותן על הקיר שבפנים. הפוך.",
- "קוראים לזה קמרה אובסקורה — חדר חשוך. אבל התמונה עמומה. אז מוסיפים עדשה.",
- "היא אוספת הרבה יותר אור — ועכשיו זה חד.",
- "ב-1826 מישהו שם לוח מתכת עם ציפוי שמתקשה באור. התמונה נשארה — התמונה הראשונה בהיסטוריה.",
- "רק שזה לקח שעות ארוכות. אז מוסיפים תריס, וגליל פילם.",
- "מחליפים את הפילם ברשת של מיליוני דליים קטנטנים. כל אחד סופר אור והופך אותו למספר.",
- "מעליהם פילטרים — אדום, ירוק וכחול — ופתאום למספרים יש צבע.",
- "מכווצים הכול לגודל של כיס. מזל טוב — בנית מצלמה. מקרטון."]
-HOOK = "בונים מצלמה. מקרטון."
-KEYS = {0: "חור", 1: "הפוך", 2: "עדשה", 3: "חד", 4: "1826", 5: "תריס", 6: "דליים", 7: "צבע", 8: "מזל טוב"}
-LABELS = {"wide": "קופסת קרטון", "pencil": "מנקבים חור", "side": "האור נכנס דרך החור", "image": "התמונה על הקיר — הפוכה", "lens": "מוסיפים עדשה", "sharp": "עכשיו התמונה חדה", "plateA": "1826 · הצילום הראשון", "shutA": "תריס", "shutB": "סרט צילום", "senA": "חיישן", "colA": "פילטרים: אדום · ירוק · כחול", "phone": "מצלמה!"}
+PH = [  # (start, end, text, keyword) -- windows follow the reference video's phrase timing
+ (0.3, 3.4, "קח קופסת קרטון, חורר בה חור קטן אחד, ויש לך תמונה", "חור"),
+ (3.6, 9.7, "האור מהאופניים בחוץ נכנס דרך החור ומצייר אותן על הקיר שבפנים. הפוך", "הפוך"),
+ (10.0, 14.2, "זו קמרה אובסקורה. אבל התמונה עמומה ומטושטשת. אז מוסיפים עדשה", "עדשה"),
+ (14.6, 17.6, "היא אוספת עוד אור, והתמונה חדה", "חדה"),
+ (18.0, 22.8, "ב-1826 מישהו שם לוח מתכת מצופה בזפת רגישה לאור בצד האחורי", "1826"),
+ (23.4, 25.6, "האור מקשיח אותה, והתמונה נשארת", "נשארת"),
+ (25.8, 27.2, "התמונה הראשונה אי פעם", "הראשונה"),
+ (27.4, 29.0, "זה לקח שעות", "שעות"),
+ (29.2, 34.0, "מוסיפים תריס, כדי שאור ייכנס רק לרגע, וגליל פילם, כדי לצלם תמונה אחרי תמונה", "תריס"),
+ (34.3, 37.0, "אחר כך מחליפים את הפילם ברשת של דליי אור זעירים", "דליי"),
+ (37.5, 40.9, "כל אחד סופר את האור שפוגע בו והופך אותו למספר", "למספר"),
+ (41.2, 44.6, "מניחים מעליהם פילטרים אדום, ירוק וכחול, ועכשיו למספרים יש צבע", "צבע"),
+ (45.0, 49.4, "מכווצים הכול לגודל כיס, ומזל טוב, בנית מצלמה", "מזל"),
+]
 FONTP = ["/tmp/Heebo.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
 def font(sz):
     for p in FONTP:
@@ -46,16 +49,11 @@ def paste_c(base, im, cx, cy, scale=1.0, alpha=1.0, rot=0):
     if alpha < 1.0:
         a = im.getchannel("A").point(lambda v: int(v * alpha)); im = im.copy(); im.putalpha(a)
     base.alpha_composite(im, (int(cx - im.width / 2), int(cy - im.height / 2)))
-def pages(words, times_t0, t1):
-    """split into pages of 2-4 words; time proportional to characters"""
-    P, i = [], 0
-    while i < len(words):
-        n = 3 if len(words) - i != 4 else 2
-        if len(words) - i == 1 and P: P[-1].append(words[i]); break
-        P.append(words[i:i + n]); i += n
-    wts = [sum(len(w) + 2 for w in p) for p in P]; tot = sum(wts); out = []; t = times_t0
-    for p, w in zip(P, wts):
-        d = (t1 - times_t0) * w / tot; out.append((t, t + d, p)); t += d
+def words_timed(t0, t1, text, key):
+    ws = [w.strip(".,") for w in text.split()]
+    wts = [len(w) + 3 for w in ws]; tot = sum(wts); out = []; t = t0
+    for w, wt in zip(ws, wts):
+        d = (t1 - t0) * wt / tot; out.append((t, t + d, w, w == key)); t += d
     return out
 S, total = film2.starts()
 beat_t0, beat_t1 = {}, {}
@@ -63,27 +61,13 @@ for b, n, a, k in S:
     beat_t0.setdefault(b, a / FPS); beat_t1[b] = (a + k) / FPS
 seg_t = {n: (a / FPS, (a + k) / FPS) for b, n, a, k in S}
 CAPS = []
-for b in range(1, 10):
-    CAPS += pages(BEATS[b - 1].replace("—", "").split(), beat_t0[b] + 0.05, beat_t1[b] - 0.15)
-CAPS.insert(0, (0.0, beat_t1[0], HOOK.split()))
-def keyword(page, b):
-    k = KEYS.get(b)
-    for w in page:
-        if k and w.strip(".,!?").replace("ב-", "") in (k, k.split()[0]): return w
-    cand = [w for w in page if len(w.strip(".,")) >= 5]
-    return max(cand, key=len) if cand else None
-def beat_of(t):
-    for b in beat_t0:
-        if beat_t0[b] <= t < beat_t1[b] + 1e-6: return b
-    return 9
+for t0, t1, tx, kw in PH: CAPS += words_timed(t0, t1, tx, kw)
 def counter(t):
-    if "plateA" in seg_t:
-        a, _ = seg_t["plateA"]
-        if a + 0.3 <= t <= a + 2.7:
-            u = min(1.0, (t - a - 0.3) / 1.3); return "{:d}".format(int(1000 + 826 * (1 - (1 - u) ** 3)))
-    a, _ = seg_t["senA"]
-    if a + 0.3 <= t <= a + 4.2:
-        u = min(1.0, (t - a - 0.3) / 2.4); return "{:,}".format(int(12_000_000 * (1 - (1 - u) ** 3)))
+    if 18.6 <= t <= 22.0:
+        u = min(1.0, (t - 18.6) / 1.6); return "{:d}".format(int(1000 + 826 * (1 - (1 - u) ** 3)))
+    a, _ = seg_t["macro_grid"]
+    if a + 0.2 <= t <= a + 3.4:
+        u = min(1.0, (t - a - 0.2) / 2.4); return "{:,}".format(int(12_000_000 * (1 - (1 - u) ** 3)))
     return None
 fcache = {}
 def word_img(w, key, sz=92):
@@ -97,42 +81,40 @@ def word_img(w, key, sz=92):
     else:
         out = tdraw(w, sz, (255, 255, 255, 255), stroke=max(5, sz // 10))
     fcache[k] = out; return out
+SCANS = (1.0, 12.0, 36.0)
+LABELS = {"outside": "האור נכנס דרך החור", "inside": "התמונה על הקיר — הפוכה", "lens": "עדשה", "plate": "1826 · הצילום הראשון", "shutter": "תריס", "film": "גליל פילם", "swap": "חיישן", "macro_grid": "דליי אור שסופרים", "macro_color": "פילטרים: אדום · ירוק · כחול", "phone": "מצלמה!"}
 def overlay(frame_i):
     t = frame_i / FPS
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    # captions: word by word, RTL, pop-in (5 frames, 3-frame stagger)
-    for (a, b_, page) in CAPS:
+    d = ImageDraw.Draw(ov)
+    for (a, b_, w, key) in CAPS:
         if a <= t < b_:
-            b = beat_of(t); kw = keyword(page, b)
-            sz = 92
-            while True:
-                ims = [word_img(w, w == kw, sz) for w in page]
-                gap = 22; tw = sum(i.width for i in ims) + gap * (len(ims) - 1)
-                if tw <= 940 or sz <= 50: break
-                sz -= 8
-            x = W / 2 + tw / 2
-            for j, (w, im) in enumerate(zip(page, ims)):
-                age = (t - a) * FPS - j * 3
-                if age < 0: x -= im.width + gap; continue
-                p = min(1.0, age / 5.0); sc = 1.0 + 0.35 * (1 - p) ** 2; al = min(1.0, age / 3.0)
-                paste_c(ov, im, x - im.width / 2, 1380, sc, al)
-                x -= im.width + gap
-            break
-    # label chip (top)
+            sz = 150 if len(w) <= 6 else 120
+            im = word_img(w, key, sz)
+            age = (t - a) * FPS; p = min(1.0, age / 4.0); sc = 1.0 + 0.30 * (1 - p) ** 2; al = min(1.0, age / 2.0)
+            paste_c(ov, im, W / 2, 1400, sc, al); break
     for n, lab in LABELS.items():
         a, b_ = seg_t[n]
-        if a <= t < b_ + (2.0 if n in ("plateA", "shutA", "senA", "colA") else 0):
-            ch = fcache.get(("L", lab)) or tdraw(lab, 46, (20, 20, 20, 255))
-            fcache[("L", lab)] = ch
+        if a <= t < b_:
+            ch = fcache.get(("L", lab)) or tdraw(lab, 46, (20, 20, 20, 255)); fcache[("L", lab)] = ch
             pill = Image.new("RGBA", (ch.width + 48, ch.height + 22), (0, 0, 0, 0))
             ImageDraw.Draw(pill).rounded_rectangle((0, 0, pill.width - 1, pill.height - 1), radius=24, fill=(255, 207, 51, 235)); pill.alpha_composite(ch, (24, 11))
-            al = min(1.0, (t - a) * FPS / 5) if t < b_ else max(0.0, 1 - (t - b_) / 0.3)
+            al = min(1.0, (t - a) * FPS / 5) if t < b_ - 0.3 else max(0.0, (b_ - t) / 0.3)
             paste_c(ov, pill, W / 2, 270, 1.0, max(0.0, al)); break
     c = counter(t)
-    if c:
-        paste_c(ov, tdraw(c, 130, (255, 207, 51, 255), stroke=10), W / 2, 520)
+    if c: paste_c(ov, tdraw(c, 130, (255, 207, 51, 255), stroke=10), W / 2, 560)
+    for s0 in SCANS:
+        if s0 <= t < s0 + 0.28:
+            y = int(H * (t - s0) / 0.28); d.rectangle((0, y - 5, W, y + 5), fill=(255, 207, 51, 255)); d.rectangle((0, max(0, y - 60), W, y - 5), fill=(255, 207, 51, 50))
+    es = film2.TOTAL / FPS - 2.7
+    if t >= es:
+        u = min(1.0, (t - es) / 0.4); ov.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, int(150 * u))))
+        pill = tdraw("✓ עוקב", 90, (20, 20, 20, 255)); pl = Image.new("RGBA", (pill.width + 90, pill.height + 40), (0, 0, 0, 0))
+        ImageDraw.Draw(pl).rounded_rectangle((0, 0, pl.width - 1, pl.height - 1), radius=44, fill=(255, 207, 51, 255)); pl.alpha_composite(pill, (45, 20))
+        paste_c(ov, pl, W / 2, 900, 1.0 + 0.25 * (1 - min(1, (t - es) / 0.3)) ** 2, u)
+        paste_c(ov, tdraw("לבנייה הבאה", 80, (255, 255, 255, 255), stroke=7), W / 2, 1060, 1.0, u)
     mk = fcache.get("mark") or tdraw("מחוץ לקופסה", 38, (255, 255, 255, 255), stroke=4)
-    fcache["mark"] = mk; paste_c(ov, mk, W - 60 - mk.width / 2 - 100, 200, 1.0, 0.7)
+    fcache["mark"] = mk; paste_c(ov, mk, W - 160 - mk.width / 2, 200, 1.0, 0.7)
     return ov
 if __name__ == "__main__":
     fd, out = sys.argv[1], sys.argv[2]
