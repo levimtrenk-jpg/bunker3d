@@ -1,0 +1,23 @@
+name: blender-join
+on: { workflow_dispatch: {}, push: { paths: ['.github/workflows/blender-join.yml'], branches: [main] } }
+env: { RUN_ID: '46678227460' }
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/frames, pattern: 'frames-*', merge-multiple: true, run-id: '${{ env.RUN_ID }}', github-token: '${{ github.token }}' }
+      - name: encode
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          ls /tmp/frames | wc -l
+          mkdir -p /tmp/o
+          ffmpeg -v error -y -framerate 30 -i /tmp/frames/f_%04d.png -vf "scale=1080:1920:flags=lanczos,colorchannelmixer=rr=1.07:bb=0.91,eq=contrast=1.12:saturation=1.05,vignette=PI/5,noise=alls=6:allf=t" -c:v libx264 -crf 17 -pix_fmt yuv420p -movflags +faststart /tmp/o/sample10.mp4
+          for f in 0020 0100 0190 0270; do cp /tmp/frames/f_$f.png /tmp/o/; done
+          ls -la /tmp/o
+      - name: publish
+        run: |
+          git config user.name film-bot && git config user.email bot@users.noreply.github.com
+          git checkout --orphan film-out && git rm -rf . -q && git clean -fdxq && cp /tmp/o/* . && git add . && git commit -qm "film render" && git push -f origin film-out
