@@ -1,9 +1,6 @@
 name: blender-film
 on:
   workflow_dispatch:
-  push:
-    paths: ['blender/**', '.github/workflows/blender-film.yml']
-    branches: [main]
 concurrency: { group: blender-film, cancel-in-progress: true }
 env:
   FRAMES: '1800'
