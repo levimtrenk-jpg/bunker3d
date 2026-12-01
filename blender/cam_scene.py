@@ -661,7 +661,7 @@ def add_camera(pos, look, lens=32, fstop=None, focus=None, roll=0.0):
     cams=os.environ.get('CAMS')
     if cams:
         P0,P1,L0,L1=[tuple(float(v) for v in q.split(',')) for q in cams.split('|')]
-        u=T*T*(3-2*T)
+        u=T
         pos=tuple(a+(b-a)*u for a,b in zip(P0,P1)); look=tuple(a+(b-a)*u for a,b in zip(L0,L1))
     elif T:
         t=T*T*(3-2*T)
@@ -813,13 +813,13 @@ BX, BY = -1.2, 0.5          # box centre (x,y)
 BSZ = (0.62, 0.6, 0.5)
 BIKE = (-0.9, -2.1, 0.0)
 
-def common_scene(bike=True, open_face=None, closed=True, stamp=True):
+def common_scene(bike=True, open_face=None, closed=True, stamp=True, pinhole=True):
     sky_world(0.30, 30, 95)
     add_sun(21, -88, 11.0, (1.0, 0.78, 0.55))
     build_room()
     build_plant_and_frame()
     build_workshop()
-    objs, info = build_box((BX, BY, 0.0), BSZ, closed=closed, open_face=open_face, stamp=stamp)
+    objs, info = build_box((BX, BY, 0.0), BSZ, closed=closed, open_face=open_face, stamp=stamp, pinhole=pinhole)
     b = build_bike(BIKE) if bike else None
     # soft fill through the window: a big area light just inside the opening
     ld = bpy.data.lights.new("fill", 'AREA')
@@ -925,7 +925,7 @@ elif MODE == "film":
     lerp = lambda a, b, u: tuple(p + (q - p) * u for p, q in zip(a, b))
     setup_render()
     if shot < 2:
-        objs, info, bike = common_scene(open_face=None, closed=True, stamp=True)
+        objs, info, bike = common_scene(open_face=None, closed=True, stamp=True, pinhole=(shot == 0 or t >= 0.58))
     else:
         objs, info, bike = common_scene(open_face="+x", closed=False, stamp=False)
     x, y, z0, sx, sy, sz = info
@@ -934,14 +934,12 @@ elif MODE == "film":
     hole = Vector((x, y - sy / 2, zc + 0.02))
     if shot == 0:
         dust_volume((-2.5, -0.8, 1.45), (5.2, 3.9, 2.9), 0.012, 0.7)
-        u = ease(t)
+        u = t
         add_camera(lerp((-2.9, -3.3, 0.36), (-2.0, -1.05, 0.28), u), lerp((-1.2, -0.7, 0.25), (x, y - 0.25, 0.30), u), lens=28, fstop=2.8, focus=max(0.6, 3.2 - 2.0 * u))
     elif shot == 1:
         ywall = y - sy / 2
         # patch of cardboard in the hole until the pencil goes through
         card = mat_cardboard()
-        if t < 0.56:
-            cyl("patch", (hole.x, ywall - 0.0006, hole.z), (hole.x, ywall + 0.006, hole.z), 0.0058, card, 20)
         # pencil along +y; tip distance d from the wall face (negative = in front)
         def d_of(t):
             if t < 0.12: return -0.20
@@ -971,7 +969,7 @@ elif MODE == "film":
         if t >= 0.6:
             gl = new_mat("glow", (1, 0.95, 0.8), 1.0, Emission_Color=(1.0, 0.93, 0.78), Emission_Strength=60.0 * ease(min(1, (t - 0.6) / 0.15)))
             cyl("glow", (hole.x, ywall + 0.0045, hole.z), (hole.x, ywall + 0.0055, hole.z), 0.0042, gl, 16)
-        u = ease(t)
+        u = t
         add_camera(lerp((x - 0.26, ywall - 0.34, hole.z + 0.06), (x - 0.15, ywall - 0.24, hole.z + 0.035), u), (hole.x, ywall - 0.02 + d * 0.3, hole.z), lens=62, fstop=2.8, focus=0.40 - 0.1 * u)
     else:
         yb = y + sy / 2 - tw
@@ -1015,7 +1013,7 @@ elif MODE == "film":
             tgt = Vector((hole.x - (P0.x - hole.x) * m, yb - 0.001, hole.z - (P0.z - hole.z) * m))
             if shot == 3 or shot == 4: cyl("beam1", P0, hole, br, beam, 6)
             cyl("beam2", hole, tgt, br, beam, 6)
-        u = ease(t)
+        u = t
         if shot == 4 and LENSF > 0.001:
             gl_ = new_mat("lensglass", (1, 1, 1), 0.02, 0.0, Transmission_Weight=1.0, IOR=1.52, Specular_IOR_Level=0.9)
             uvsphere("lens", (hole.x, hole.y + 0.035, hole.z), 0.032, gl_, scale=(LENSF, 0.38 * LENSF, LENSF), seg=48, rings=24)
@@ -1038,48 +1036,90 @@ elif MODE == "film":
     bpy.ops.render.render(write_still=True)
 
 elif MODE == "f_shutter":
-    # macro: leaf shutter flashes open three times, then the camera pans to a film strip that advances one frame per flash
+    # shutter (XZ plane) -> light flashes through -> film strip pushed through a gate, advancing one frame per flash
     setup_render()
     t = float(os.environ.get("T", "0"))
     ease = lambda u: u * u * (3 - 2 * u)
+    clamp = lambda v: max(0.0, min(1.0, v))
+    from PIL import Image, ImageDraw, ImageFilter
+    import numpy as np
     w = bpy.data.worlds.new("w"); S.world = w; w.use_nodes = True
-    w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.012, 0.012, 0.016, 1)
+    w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.02, 0.02, 0.025, 1)
     w.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
-    # open amount: three quick pulses in the first 55% of the shot
     def pulse(c, wd): return max(0.0, 1 - abs(t - c) / wd)
-    op = ease(min(1, pulse(0.12, 0.07) + pulse(0.28, 0.07) + pulse(0.44, 0.07)))
-    steel = new_mat("blade", (0.30, 0.31, 0.34), 0.28, 1.0)
+    PUL = (0.18, 0.38, 0.58)
+    op = ease(min(1, sum(pulse(c, 0.06) for c in PUL)))
+    # --- shutter: 6 steel blades + ring, ring plane = XZ
+    steel = new_mat("blade", (0.34, 0.35, 0.38), 0.25, 1.0)
     add_bump_noise(steel, scale=500, strength=0.03)
-    ringm = new_mat("sring", (0.08, 0.08, 0.09), 0.4, 1.0)
+    ringm = new_mat("sring", (0.10, 0.10, 0.11), 0.35, 1.0)
     for i in range(6):
         th = i * math.pi / 3
-        r = 0.04 + 0.30 * op
-        b = box("sb%d" % i, (0.46, 0.13, 0.006), (r * math.cos(th), r * math.sin(th), 0.004 * i), steel, 0.001)
-        b.rotation_euler = (0, 0, th + math.pi / 2)
-    torus("shouter", (0, 0, 0.0), 0.62, 0.06, ringm, maj=64, mnr=16)
-    # light behind the shutter: bright disc, flashes with the opening
-    lm = new_mat("backlight", (1, 0.95, 0.85), 1.0, Emission_Color=(1.0, 0.95, 0.85), Emission_Strength=40.0)
-    cyl("blight", (0, 0, -0.12), (0, 0, -0.125), 0.58, lm, 64)
-    # film strip, to the right, advancing one frame per flash
-    adv = 0.42 * min(3.0, 3 * ease(min(1.0, t / 0.5)))
-    filmb = new_mat("filmbase", (0.03, 0.03, 0.035), 0.35)
-    box("film", (4.0, 0.62, 0.006), (2.4, 0, -0.30), filmb, 0.0008)
-    holem = new_mat("sprocket", (0.9, 0.9, 0.85), 0.5, Emission_Color=(0.9, 0.9, 0.85), Emission_Strength=6.0)
-    palette = [(0.85, 0.35, 0.15), (0.2, 0.55, 0.85), (0.35, 0.7, 0.3), (0.9, 0.75, 0.2), (0.7, 0.25, 0.5), (0.3, 0.8, 0.8), (0.95, 0.5, 0.3), (0.25, 0.4, 0.8), (0.6, 0.8, 0.25), (0.85, 0.3, 0.3)]
-    for k in range(10):
-        xk = 0.6 + k * 0.42 - adv
-        cm = new_mat("fr%d" % k, palette[k], 0.5, Emission_Color=palette[k], Emission_Strength=1.2)
-        box("fr%d" % k, (0.33, 0.0, 0.0) if False else (0.33, 0.30, 0.004), (xk, 0, -0.296), cm, 0.001)
-    for k in range(24):
-        xk = 0.5 + k * 0.21 - (adv % 0.21 if False else adv)
-        for yy in (0.255, -0.255):
-            box("sp", (0.07, 0.045, 0.008), (xk, yy, -0.296), holem, 0.001)
-    for nm, loc, en, col in (("key", (-0.9, -1.0, 1.6), 600, (1, 0.96, 0.9)), ("rim", (1.2, 1.0, 1.2), 300, (0.7, 0.8, 1.0))):
-        ld = bpy.data.lights.new(nm, 'AREA'); ld.shape = 'RECTANGLE'; ld.size = 1.6; ld.size_y = 1.6; ld.energy = en; ld.color = col
+        r = 0.06 + 0.22 * op
+        bb = box("sb%d" % i, (0.30, 0.006, 0.10), (r * math.cos(th), 0.004 * i, r * math.sin(th)), steel, 0.001)
+        bb.rotation_euler = (0, -(th + math.pi / 2), 0)
+    torus("shouter", (0, 0.012, 0.0), 0.40, 0.04, ringm, rot=(math.pi / 2, 0, 0), maj=64, mnr=16)
+    # --- film strip texture (35 mm look: orange-brown base, perforations, real photos, edge numbers)
+    PITCH, NF, HPX = 420, 14, 620
+    strip = Image.new("RGBA", (PITCH * NF, HPX), (58, 34, 18, 255))
+    dr = ImageDraw.Draw(strip)
+    src = Image.open(os.path.join(HERE, "bike_tex.png")).convert("RGBA")
+    sky = Image.new("RGBA", src.size, (150, 170, 195, 255)); sky.alpha_composite(src); sky = sky.convert("RGB")
+    tints = [(1.0, 1.0, 1.0), (1.1, 0.95, 0.8), (0.85, 0.95, 1.1), (1.05, 1.0, 0.85)]
+    for k in range(NF):
+        fx0, fy0, fx1, fy1 = k * PITCH + 24, 120, k * PITCH + PITCH - 24, HPX - 120
+        cw, ch = fx1 - fx0, fy1 - fy0
+        sw, sh = sky.size
+        zoom = 1.0 + 0.12 * (k % 3)
+        cwid = int(sw / zoom); chei = int(cwid * ch / cw)
+        cx0 = (sw - cwid) // 2 + (k % 4 - 1) * 20; cy0 = max(0, (sh - chei) // 2)
+        crop = sky.crop((cx0, cy0, cx0 + cwid, min(sh, cy0 + chei))).resize((cw, ch))
+        arr = np.asarray(crop).astype(np.float32) * np.array(tints[k % 4])
+        strip.paste(Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)), (fx0, fy0))
+    for k in range(NF * 4):                      # perforations are real holes (alpha 0)
+        for yc in (50, HPX - 50):
+            x0 = k * (PITCH // 4) + 38
+            dr.rounded_rectangle((x0, yc - 17, x0 + 44, yc + 17), radius=8, fill=(0, 0, 0, 0))
+    from PIL import ImageFont
+    try: fnt = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 22)
+    except Exception: fnt = ImageFont.load_default()
+    for k in range(NF):
+        dr.text((k * PITCH + 150, 96), "%d  \u25b6" % (k + 1), fill=(232, 160, 40, 255), font=fnt)
+        dr.text((k * PITCH + 150, HPX - 124), "%dA" % (k + 1), fill=(232, 160, 40, 255), font=fnt)
+    p = os.path.join(HERE, "strip_tex.png"); strip.save(p)
+    img = bpy.data.images.load(p)
+    fm = bpy.data.materials.new("filmstrip"); fm.use_nodes = True
+    nn, ll = nodes_of(fm)
+    for k_ in list(nn): nn.remove(k_)
+    out_ = nn.new("ShaderNodeOutputMaterial"); ti = nn.new("ShaderNodeTexImage"); ti.image = img
+    bs = nn.new("ShaderNodeBsdfPrincipled"); tr_ = nn.new("ShaderNodeBsdfTransparent"); mx = nn.new("ShaderNodeMixShader")
+    bs.inputs["Roughness"].default_value = 0.35
+    ll.new(ti.outputs["Color"], bs.inputs["Base Color"]); ll.new(ti.outputs["Alpha"], mx.inputs["Fac"])
+    ll.new(tr_.outputs[0], mx.inputs[1]); ll.new(bs.outputs[0], mx.inputs[2]); ll.new(mx.outputs[0], out_.inputs["Surface"])
+    SL, SH = 5.88, 0.62
+    bm = bmesh.new(); uv = bm.loops.layers.uv.new()
+    vs = [bm.verts.new(v) for v in ((-SL / 2, 0, -SH / 2), (SL / 2, 0, -SH / 2), (SL / 2, 0, SH / 2), (-SL / 2, 0, SH / 2))]
+    f = bm.faces.new(vs)
+    for lp, uvv in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))): lp[uv].uv = uvv
+    sobj = obj_from_bm("strip", bm, fm, smooth=False)
+    adv = 0.42 * sum(ease(clamp((t - c - 0.02) / 0.09)) for c in PUL)
+    sobj.location = (-0.7 + 0.42 * 3 / 2 - adv, 0.30, 0.0)
+    # --- gate plate in front of the strip with a window, pressure plate behind
+    gate = new_mat("gate", (0.07, 0.07, 0.08), 0.4, 1.0)
+    add_bump_noise(gate, scale=300, strength=0.03)
+    hx, hz, OX, OZ = 0.21, 0.165, 0.62, 0.52
+    box("g_top", (2 * OX, 0.025, OZ - hz), (0, 0.255, hz + (OZ - hz) / 2), gate, 0.003)
+    box("g_bot", (2 * OX, 0.025, OZ - hz), (0, 0.255, -hz - (OZ - hz) / 2), gate, 0.003)
+    box("g_l", (OX - hx, 0.025, 2 * hz), (-hx - (OX - hx) / 2, 0.255, 0), gate, 0.003)
+    box("g_r", (OX - hx, 0.025, 2 * hz), (hx + (OX - hx) / 2, 0.255, 0), gate, 0.003)
+    box("g_back", (2 * OX, 0.02, 2 * OZ), (0, 0.36, 0), gate, 0.003)
+    # --- lights: low constant kicker + a flash through the open shutter onto the film
+    for nm, loc, en, col in (("key", (-1.2, -1.4, 1.0), 120, (1, 0.96, 0.9)), ("rim", (1.4, -0.6, 1.0), 80, (0.7, 0.8, 1.0)), ("flash", (0, -1.8, 0.1), 700 * op, (1, 0.97, 0.9))):
+        ld = bpy.data.lights.new(nm, 'AREA'); ld.shape = 'RECTANGLE'; ld.size = 1.2; ld.size_y = 1.2; ld.energy = en; ld.color = col
         o = bpy.data.objects.new(nm, ld); S.collection.objects.link(o); o.location = loc
-        o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = (Vector((0, 0, 0)) - Vector(loc)).to_track_quat('-Z', 'Y')
-    pan = ease(min(1.0, max(0.0, (t - 0.55) / 0.35)))
-    add_camera((0.0 + 1.55 * pan + 0.25 * (1 - pan) * (1 - t), -0.55 - 0.05 * t, 1.25 - 0.25 * pan), (0.0 + 1.55 * pan, 0.0, -0.1), lens=44, fstop=2.8, focus=1.35)
+        o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = (Vector((0, 0.25, 0)) - Vector(loc)).to_track_quat('-Z', 'Y')
+    # one steady move: slide right along the strip while orbiting slightly
+    add_camera((-0.75 + 1.2 * t, -1.75, 0.35 - 0.1 * t), (-0.05 + 0.55 * t, 0.28, 0.0), lens=42, fstop=4.0, focus=1.95)
     S.render.filepath = OUT
     bpy.ops.render.render(write_still=True)
 

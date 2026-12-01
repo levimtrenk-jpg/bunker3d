@@ -13,7 +13,7 @@ SEGS = [
  ("plate",  8.4, "film", lambda t: dict(SHOT=5, T=t, F=ease(t), BL=2, SEPIA=1)),
  ("shutter",5.8, "f_shutter", lambda t: dict(T=t)),
  ("sensor", 5.8, "s3", lambda t: dict(TT=t, COLORF=0, FOCUS=1.6, CAMS="0.55,-2.05,0.82|0.15,-1.0,0.35|0,0.05,0.02|0,0.1,0.02")),
- ("colour", 3.6, "s3", lambda t: dict(TT=t, COLORF=ease(t), FOCUS=1.9, CAMS="0.15,-1.0,0.35|1.2,-2.6,1.4|0,0.1,0.02|0,0.0,0.02")),
+ ("colour", 3.6, "s3", lambda t: dict(TT=t, COLORF=ease(t), FOCUS=1.9, CAMS="0.15,-1.0,0.35|0.0,-0.7,0.25|0,0.1,0.02|0,0.1,0.02")),
  ("phone",  4.0, "s4", lambda t: dict(TT=t, FOCUS=1.0, CAMS="-0.555,-1.67,0.085|-0.1,-2.9,0.6|-0.604,-1.337,0.012|-0.6,-1.4,0.0")),
 ]
 TOTAL = sum(int(round(d * FPS)) for _, d, _, _ in SEGS)

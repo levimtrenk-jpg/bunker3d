@@ -55,7 +55,9 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           ls frames | wc -l
-          ffmpeg -v error -y -framerate 20 -i frames/f_%04d.png -vf "scale=1080:1920:flags=lanczos,colorchannelmixer=rr=1.07:bb=0.91,eq=contrast=1.12:saturation=1.05,vignette=PI/5" -r 20 -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -movflags +faststart film_lowq.mp4
+          pip install python-bidi pillow
+          ffmpeg -v error -y -framerate 20 -i frames/f_%04d.png -vf "scale=1080:1920:flags=lanczos,colorchannelmixer=rr=1.07:bb=0.91,eq=contrast=1.12:saturation=1.05,vignette=PI/5" -r 20 -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -movflags +faststart film_raw.mp4
+          python3 blender/captions.py film_raw.mp4 film_lowq.mp4
           mkdir -p /tmp/o && cp film_lowq.mp4 /tmp/o/
           python3 - <<'PY'
           L=[(0,4.4,"קח קופסת קרטון, חורר בה חור קטן אחד. זהו — יש לך תמונה."),(4.4,9.6,"האור מהאופניים נכנס דרך החור ומצייר אותן על הקיר שבפנים. הפוך."),(9.6,15.2,"קוראים לזה קמרה אובסקורה — חדר חשוך. אבל התמונה עמומה. אז מוסיפים עדשה."),(15.2,18.4,"היא אוספת הרבה יותר אור — ועכשיו זה חד."),(18.4,26.8,"ב-1826 מישהו שם לוח מתכת עם ציפוי שמתקשה באור. הציפוי הקשיח היכן שהאור פגע — והתמונה נשארה. התמונה הראשונה בהיסטוריה."),(26.8,32.6,"רק שזה לקח שעות ארוכות. אז מוסיפים תריס, וגליל פילם — כדי לצלם עוד ועוד."),(32.6,38.4,"מחליפים את הפילם ברשת של מיליוני דליים קטנטנים. כל אחד סופר אור והופך אותו למספר."),(38.4,42.0,"מעליהם פילטרים — אדום, ירוק וכחול — ופתאום למספרים יש צבע."),(42.0,46.0,"מכווצים הכול לגודל של כיס. מזל טוב — בנית מצלמה. מקרטון.")]
