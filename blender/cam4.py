@@ -840,7 +840,7 @@ def mat_teal():
 
 
 BC = (0.0, 1.0)                      # box centre x,y
-EX, EY, EZ = 0.56, 0.46, 0.40        # world extents (hole wall at +x, open face at -y, image on the +y wall)
+EX, EY, EZ = 0.50, 0.50, 0.40        # world extents (hole wall at +x, open face at -y, image on the +y wall)
 BS = (EY, EX, EZ)                    # build_box frame (rotated 90 deg afterwards)
 TW = 0.006
 XW = BC[0] + EX / 2                  # outer face of the hole wall
@@ -848,9 +848,22 @@ HOLE = Vector((XW, BC[1], 0.22))
 YIN = BC[1] + EY / 2 - TW            # inner face of the image wall
 BK = (1.80, 1.0, 0.0)                # bike origin (side view, length along y)
 SCR_Y = YIN - 0.009
-IMG_W, IMG_H = 0.50, 0.30
+IMG_W, IMG_H = 0.38, 0.28
 IMG_C = (BC[0], 0.17)
 BIKE_ROT = math.pi / 2
+
+
+def R(p):
+    d = Vector(p) - Vector((BC[0], BC[1], 0)); return Vector((BC[0] - d.y, BC[1] + d.x, d.z))
+
+
+def finalize_wall():
+    em2 = bpy.data.objects.new("imgwall", None); S.collection.objects.link(em2); em2.location = (BC[0], BC[1], 0.0); bpy.context.view_layer.update()
+    inv = em2.matrix_world.inverted()
+    for o in list(bpy.data.objects):
+        if o.parent is None and o.name.startswith(("screen", "plate", "spool", "hub", "strip", "pcb", "pin", "sens")):
+            o.parent = em2; o.matrix_parent_inverse = inv
+    em2.rotation_euler = (0, 0, math.pi / 2)
 
 
 def bike_pt(lx, lz):
@@ -933,7 +946,7 @@ def light_cone(alpha=0.10):
     bm = bmesh.new()
     h = bm.verts.new(HOLE - Vector((0.004, 0, 0)))
     cx, cz = IMG_C
-    cs = [bm.verts.new(Vector((cx + sx * IMG_W / 2, SCR_Y, cz + sz * IMG_H / 2))) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    cs = [bm.verts.new(R(Vector((cx + sx * IMG_W / 2, SCR_Y, cz + sz * IMG_H / 2)))) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
     for i in range(4): bm.faces.new((h, cs[i], cs[(i + 1) % 4]))
     o = obj_from_bm("cone", bm, m, smooth=False); o.visible_shadow = False
 
@@ -943,12 +956,12 @@ def rays(thick=0.0007, outside=True, inside=True):
     for (lx, lz) in [(-0.2, 0.95), (0.55, 0.0), (-0.84, 0.34), (0.84, 0.34)]:
         P0 = bike_pt(lx, lz)
         if outside: cyl("beam1", P0, HOLE, thick, beam, 6)
-        if inside: cyl("beam2", HOLE, screen_pt(lx, lz), thick, beam, 6)
+        if inside: cyl("beam2", HOLE, R(screen_pt(lx, lz)), thick, beam, 6)
 
 
 def make_box(open_=False, hole=True, lens=0.0, stamp=True, scale=1.0, tape=True):
     sz = tuple(v * scale for v in BS)
-    objs, info = build_box((BC[0], BC[1], 0.0), sz, closed=not open_, open_face=("-x" if open_ else None), stamp=stamp and scale == 1.0, pinhole=hole, tape=tape)
+    objs, info = build_box((BC[0], BC[1], 0.0), sz, closed=not open_, open_face=("-x" if open_ else None), stamp=stamp and scale == 1.0, pinhole=False, tape=tape)
     em = bpy.data.objects.new("boxroot", None); S.collection.objects.link(em); em.location = (BC[0], BC[1], 0.0); bpy.context.view_layer.update()
     for o in objs:
         o.parent = em; o.matrix_parent_inverse = em.matrix_world.inverted()
@@ -956,6 +969,9 @@ def make_box(open_=False, hole=True, lens=0.0, stamp=True, scale=1.0, tape=True)
         if o.name.startswith("hole") and o.parent is None and o.type == 'MESH':
             o.parent = em; o.matrix_parent_inverse = em.matrix_world.inverted()
     em.rotation_euler = (0, 0, math.pi / 2)
+    if hole:
+        blk = new_mat("holeblk", (0.01, 0.008, 0.006), 0.5)
+        cyl("holedisc", (BC[0] + EX / 2 * scale - 0.003, BC[1], 0.22 * scale), (BC[0] + EX / 2 * scale + 0.0009, BC[1], 0.22 * scale), 0.0065 * scale, blk, 16)
     if lens > 0:
         brass = new_mat("brass", (0.78, 0.55, 0.22), 0.28, 1.0)
         add_bump_noise(brass, scale=300, strength=0.03)
@@ -1199,5 +1215,6 @@ else:
         else: cam((0.02, py - 0.26, 0.06), (0.0, py - 0.24, 0.058), (0.0, py, 0.05), (0.0, py, 0.05), lens=34, fstop=2.2, f0=0.27, f1=0.25)
     S.render.film_transparent = False
 
+if SH not in ("macro_grid", "macro_color", "phone", "end"): finalize_wall()
 S.render.filepath = OUT
 bpy.ops.render.render(write_still=True)
