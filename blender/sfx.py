@@ -63,6 +63,52 @@ def chime():
     return sum(np.sin(2 * np.pi * f * t) * np.exp(-t * 4) for f in (1047, 1319, 1568)) * 0.22
 def down_whoosh(d=0.6):
     w = whoosh(d); return w * np.linspace(1, 0.2, len(w))
+def bp(x, lo, hi):
+    X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR); X[(f < lo) | (f > hi)] = 0; return np.fft.irfft(X, len(x))
+def nz(d): return rng.standard_normal(int(d * SR))
+def click():            # soft mechanical click: filtered noise + tiny body knock
+    n = int(0.05 * SR); t = np.arange(n) / SR
+    x = bp(nz(0.05), 1500, 6000) * np.exp(-t * 110) * 0.9 + np.sin(2 * np.pi * 220 * t) * np.exp(-t * 70) * 0.3
+    return x * 0.8
+def tick(f=1800, d=0.025):
+    n = int(0.018 * SR); t = np.arange(n) / SR
+    return bp(nz(0.018), 2500, 7000) * np.exp(-t * 220) * 0.55
+def whoosh(d=0.45):
+    n = int(d * SR); x = bp(nz(d), 300, 3500); e = np.sin(np.linspace(0, np.pi, n)) ** 3
+    return x / (np.abs(x).max() + 1e-9) * e * 0.5
+def pop():
+    n = int(0.1 * SR); t = np.arange(n) / SR
+    return np.sin(2 * np.pi * (520 - 700 * t) * t) * np.exp(-t * 38) * 0.7
+def riser(d):
+    n = int(d * SR); x = bp(nz(d), 500, 5000); e = np.linspace(0.05, 1, n) ** 2.2
+    return x / (np.abs(x).max() + 1e-9) * e * 0.45
+def ding():
+    n = int(1.2 * SR); t = np.arange(n) / SR
+    return (np.sin(2 * np.pi * 1318 * t) + 0.35 * np.sin(2 * np.pi * 2637 * t)) * np.exp(-t * 4.5) * 0.28
+def chime():
+    n = int(1.4 * SR); t = np.arange(n) / SR
+    return sum(np.sin(2 * np.pi * f * t) * np.exp(-t * 3.5) for f in (784, 988, 1175)) * 0.16
+def glass_clink():
+    n = int(0.8 * SR); t = np.arange(n) / SR
+    return (np.sin(2 * np.pi * 2960 * t) + 0.4 * np.sin(2 * np.pi * 4470 * t)) * np.exp(-t * 7) * 0.3
+def thud():
+    n = int(0.55 * SR); t = np.arange(n) / SR
+    low = np.sin(2 * np.pi * (70 - 25 * t) * t) * np.exp(-t * 9)
+    ring = sum(np.sin(2 * np.pi * f * t) * np.exp(-t * k) * a for f, k, a in ((410, 16, 0.22), (980, 24, 0.12)))
+    return (low + ring + bp(nz(0.55), 200, 2500) * np.exp(-t * 60) * 0.4) * 0.8
+def pierce():
+    n = int(0.1 * SR); t = np.arange(n) / SR
+    return bp(nz(0.1), 1200, 6000) * np.exp(-t * 60) * 0.7
+def swell(d, f=500):
+    n = int(d * SR); x = bp(nz(d), 200, 1800)
+    return x / (np.abs(x).max() + 1e-9) * np.sin(np.linspace(0, np.pi, n)) ** 2 * 0.22
+def focus_whirr(d):
+    n = int(d * SR); t = np.arange(n) / SR
+    ph = 2 * np.pi * np.cumsum(500 + 600 * (t / d)) / SR
+    return np.sin(ph) * 0.07 * np.sin(np.linspace(0, np.pi, n))
+def shutter_click():
+    a = click(); b = np.zeros(int(0.08 * SR)); c = click() * 0.7
+    return np.concatenate([a, b, c])
 st = {n: a / FPS for b, n, a, k in S}
 # every sound is tied to something visible at that moment
 for t0 in (1.0, 12.0, 36.0): add(t0, whoosh(0.3), 0.6)            # yellow scan lines
@@ -80,13 +126,19 @@ add(st["burn"] + 0.3, riser(1.5), 0.3)                            # image burns 
 for c in (0.20, 0.55): add(st["shutter"] + c * 3.7 - 0.05, shutter_click(), 0.9)   # two shutter openings
 for tt in np.arange(st["film"] + 0.3, st["film"] + 3.0, 0.2): add(tt, tick(900, 0.02), 0.45)   # film ratchet
 add(st["swap"] + 0.2, whoosh(0.5), 0.5)                           # film slides out
-add(st["swap"] + 1.9, thud(), 0.5)                                # board slots in
+add(st["swap"] + 1.9, pop(), 0.5)                                # sensor grid appears
 for i, tt in enumerate(np.linspace(st["macro_grid"] + 0.2, st["macro_grid"] + 2.6, 40)): add(tt, tick(1500 + 40 * i, 0.015), 0.35)   # numbers counting
 add(st["macro_grid"] + 0.2, riser(2.4), 0.35)
 add(st["macro_color"] + 0.35, chime(), 0.7)                       # colours appear
 add(st["shrink"] + 0.1, down_whoosh(0.7), 0.7)                    # shrinking
 add(st["phone"] + 1.2, shutter_click(), 0.9); add(st["phone"] + 1.6, ding(), 0.4)   # phone takes a photo
-add(st["end"] + 0.25, pop(), 0.8)                                 # follow card
-buf = buf / max(1e-9, np.abs(buf).max()) * 0.7
+ir_n = int(0.45 * SR); ir = rng.standard_normal(ir_n) * np.exp(-np.arange(ir_n) / SR * 9); ir[0] = 0
+from numpy.fft import rfft, irfft
+nfft = 1 << int(np.ceil(np.log2(len(buf) + ir_n)))
+wet = irfft(rfft(buf, nfft) * rfft(ir, nfft), nfft)[:len(buf)]
+wet = wet / (np.abs(wet).max() + 1e-9) * np.abs(buf).max()
+buf = buf + 0.22 * wet
+buf = bp(buf, 60, 11000)
+buf = buf / max(1e-9, np.abs(buf).max()) * 0.6
 with wave.open(sys.argv[1], "w") as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((buf * 32767).astype("<i2").tobytes())

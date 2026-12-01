@@ -879,6 +879,12 @@ def lights_and_room():
     add_sun(21, -88, 12.0, (1.0, 0.80, 0.58))
     build_room()
     build_plant_and_frame()
+    rug = new_mat("rug", (0.30, 0.20, 0.18), 0.95); add_bump_noise(rug, scale=900, strength=0.15)
+    box("rug", (1.1, 0.80, 0.008), (0.05, 1.0, 0.004), rug, 0.003)
+    rug2 = new_mat("rug2", (0.16, 0.36, 0.40), 0.95)
+    for k, (cc, ww, dd, hh) in enumerate((((0.75, 0.18, 0.14), 0.24, 0.17, 0.035), ((0.18, 0.30, 0.45), 0.22, 0.16, 0.03), ((0.85, 0.65, 0.12), 0.21, 0.15, 0.028))):
+        bk = new_mat("book%d" % k, cc, 0.55); z0 = 0.0 + sum(h for h in (0.035, 0.03, 0.028)[:k]) + hh / 2
+        o = box("book", (ww, dd, hh), (-0.62 + 0.01 * k, 1.62, z0), bk, 0.002); o.rotation_euler = (0, 0, math.radians(8 * k - 6))
     ld = bpy.data.lights.new("fill", 'AREA'); ld.shape = 'RECTANGLE'; ld.size = 3.4; ld.size_y = 1.6; ld.energy = 300; ld.color = (0.80, 0.88, 1.0)
     fo = bpy.data.objects.new("fill", ld); S.collection.objects.link(fo); fo.location = (-4.7, -0.85, 1.55); fo.rotation_euler = (0, math.radians(-90), 0)
     k = bpy.data.lights.new("key", 'AREA'); k.shape = 'RECTANGLE'; k.size = 1.2; k.size_y = 1.2; k.energy = 90; k.color = (1.0, 0.92, 0.82)
@@ -1076,15 +1082,15 @@ if SH in ("macro_grid", "macro_color"):
     w = bpy.data.worlds.new("w"); S.world = w; w.use_nodes = True
     w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.01, 0.012, 0.016, 1)
     if SH == "macro_grid":
-        pth = grid_png(ease(T), 0.0, (10, 16), (1000, 1600), "grid_%d.png")
+        pth = grid_png(ease(T), 0.0, (14, 22), (1400, 2200), "grid_%d.png")
     else:
-        pth = grid_png(1.0, ease(clamp(T * 1.6)), (10, 16), (1000, 1600), "grid_%d.png")
-    textured_plane("grid", pth, (0.50, 0.80), (0, 0, 0), (math.radians(90 - 50), 0, 0), 1.0 if SH == "macro_grid" else 1.3)
+        pth = grid_png(1.0, ease(clamp(T * 1.6)), (14, 22), (1400, 2200), "grid_%d.png")
+    textured_plane("grid", pth, (0.80, 1.26), (0, 0.0, 0.0), (0, 0, 0), 1.0 if SH == "macro_grid" else 1.3)
     for nm, loc, en in (("k1", (-0.5, -0.7, 0.8), 160), ("k2", (0.5, -0.9, 0.5), 90)):
         ld = bpy.data.lights.new(nm, 'AREA'); ld.size = 0.7; ld.energy = en
         o = bpy.data.objects.new(nm, ld); S.collection.objects.link(o); o.location = loc
         o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = (Vector((0, 0, 0)) - Vector(loc)).to_track_quat('-Z', 'Y')
-    cam((0.06, -0.50, 0.30), (-0.04, -0.40, 0.26), (0.0, 0.0, 0.0), (-0.01, 0.0, 0.0), lens=38, fstop=4.0, f0=0.58, f1=0.50)
+    cam((-0.10, -0.52, 0.10), (0.10, -0.40, -0.06), (-0.02, 0.0, 0.02), (0.04, 0.0, -0.02), lens=38, fstop=4.0, f0=0.52, f1=0.40)
 else:
     lights_and_room()
     if SH == "wide":
@@ -1168,15 +1174,13 @@ else:
         cam((0.70, -0.05, 0.28), (0.52, 0.12, 0.26), (0.0, 1.0, 0.20), (0.0, 1.0, 0.20), lens=28, fstop=3.2, f0=1.05, f1=0.8)
     elif SH == "swap":
         make_box(True, True, lens=1.0)
-        u = ease(T)
+        u = ease(clamp((T - 0.15) / 0.55))
         steel = new_mat("spool", (0.10, 0.10, 0.11), 0.4, 0.8)
         for sx in (-0.20, 0.20): cyl("spool", (sx, YIN - 0.03, 0.20 + 0.7 * u), (sx, YIN - 0.08, 0.20 + 0.7 * u), 0.050, steel, 36)
-        pcb = new_mat("pcb", (0.02, 0.18, 0.08), 0.35, 0.2)
-        zc = 0.20 + 0.7 * (1 - u)
-        box("pcb", (0.50, 0.010, 0.36), (0, YIN - 0.012, zc), pcb, 0.002)
-        gold = new_mat("gold", (0.85, 0.65, 0.2), 0.25, 1.0)
-        for k in range(16): box("pin", (0.014, 0.004, 0.012), (-0.21 + k * 0.028, YIN - 0.018, zc + 0.16), gold, 0.001)
-        pth = grid_png(0.0, 0.0, (28, 20), (1400, 1000), "gridfull_%d.png"); textured_plane("sens", pth, (0.44, 0.30), (0, YIN - 0.019, zc - 0.01), (math.pi / 2, 0, 0), 0.7)
+        sp = strip_png(); imgf = bpy.data.images.load(sp)
+        pth = grid_png(0.6, 0.0, (14, 10), (1400, 1000), "gridfull_%d.png")
+        zc = 0.20
+        textured_plane("sens", pth, (0.46, 0.33), (0, YIN - 0.012 - 0.7 * (1 - u) * 0, zc), (0, 0, 0), 0.8)
         cam((0.70, -0.05, 0.30), (0.54, 0.12, 0.27), (0.0, 1.0, 0.22), (0.0, 1.0, 0.20), lens=28, fstop=3.2, f0=0.95, f1=0.8)
     elif SH == "sensorbox":
         make_box(True, True, lens=1.0)
