@@ -1,0 +1,33 @@
+name: blender-remix
+on: { workflow_dispatch: {} }
+jobs:
+  remix:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: main }
+      - uses: actions/checkout@v4
+        with: { ref: film-out, path: fo }
+      - name: voice
+        run: |
+          mkdir -p /tmp/vo
+          while IFS='|' read -r n u; do curl -fsSL -m 60 -o "/tmp/vo/v${n}.mp3" "$u" || { echo "FAILED $n"; exit 1; }; done < main/blender/voice_urls.txt
+          ls /tmp/vo | wc -l
+      - name: encode
+        working-directory: main/blender
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install pillow numpy python-bidi
+          curl -fsSL -o /tmp/Heebo.ttf "https://github.com/google/fonts/raw/main/ofl/heebo/Heebo%5Bwght%5D.ttf" || echo "no Heebo"
+          ls ../../fo/frames | wc -l
+          python3 compose.py ../../fo/frames /tmp/video.mp4
+          python3 sfx.py /tmp/sfx.wav /tmp/voice.wav
+          mkdir -p /tmp/o
+          ffmpeg -v error -y -i /tmp/video.mp4 -i /tmp/voice.wav -i /tmp/sfx.wav -filter_complex "[2:a]volume=0.55[s];[s][1:a]sidechaincompress=threshold=0.015:ratio=10:attack=5:release=300[sd];[1:a][sd]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -ar 48000 -movflags +faststart /tmp/o/film_final.mp4
+          ffprobe -v error -show_entries stream=codec_name,width,height,duration -of csv=p=0 /tmp/o/film_final.mp4
+      - name: publish
+        working-directory: fo
+        run: |
+          git config user.name film-bot && git config user.email bot@users.noreply.github.com
+          cp /tmp/o/film_final.mp4 . && git add film_final.mp4 && git commit -qm "remix new voice" && git push origin HEAD:film-out
