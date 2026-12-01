@@ -1,0 +1,46 @@
+Selecting previously unselected package libegl-mesa0:amd64.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 214389 files and directories currently installed.)
+Preparing to unpack .../libegl-mesa0_26.0.8-1ubuntu0.3_amd64v3.deb ...
+Unpacking libegl-mesa0:amd64 (26.0.8-1ubuntu0.3) ...
+Preparing to unpack .../libxi6_2%3a1.8.2-2ubuntu0.26.04.1_amd64v3.deb ...
+Unpacking libxi6:amd64 (2:1.8.2-2ubuntu0.26.04.1) over (2:1.8.2-2) ...
+Preparing to unpack .../libxrender1_1%3a0.9.12-1ubuntu0.26.04.1_amd64v3.deb ...
+Unpacking libxrender1:amd64 (1:0.9.12-1ubuntu0.26.04.1) over (1:0.9.12-1build1) ...
+Selecting previously unselected package libegl1:amd64.
+Preparing to unpack .../libegl1_1.7.0-3_amd64v3.deb ...
+Unpacking libegl1:amd64 (1.7.0-3) ...
+Setting up libxi6:amd64 (2:1.8.2-2ubuntu0.26.04.1) ...
+Setting up libxrender1:amd64 (1:0.9.12-1ubuntu0.26.04.1) ...
+Setting up libegl-mesa0:amd64 (26.0.8-1ubuntu0.3) ...
+Setting up libegl1:amd64 (1.7.0-3) ...
+Processing triggers for libc-bin (2.43-2ubuntu2.7) ...
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+4
+               total        used        free      shared  buff/cache   available
+Mem:           15983         991       13923          45        1404       14991
+Installing collected packages: zstandard, urllib3, typing-extensions, pillow, numpy, idna, cython, charset_normalizer, certifi, attrs, requests, cattrs, bpy
+
+Successfully installed attrs-26.1.0 bpy-5.3.0 cattrs-26.2.1 certifi-2026.11.20 charset_normalizer-3.5.3 cython-3.3.2 idna-3.20 numpy-2.5.5 pillow-13.0.0 requests-2.34.2 typing-extensions-4.16.0 urllib3-2.8.0 zstandard-0.25.0
+BPY 5.3.0
+/home/runner/work/bunker3d/bunker3d/blender/cam_scene.py:631: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  w.use_nodes = True
+/home/runner/work/bunker3d/bunker3d/blender/cam_scene.py:18: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m.use_nodes = True
+01:59.452  render           | Saved: '/tmp/t.png'
+
+real	1m59.733s
+user	7m26.216s
+sys	0m13.351s
+-rw-r--r-- 1 runner runner 1297793 Dec  1 16:29 /tmp/t.png
