@@ -105,7 +105,8 @@ def overlay(frame_i):
     if c: paste_c(ov, tdraw(c, 130, (255, 207, 51, 255), stroke=10), W / 2, 560)
     for s0 in SCANS:
         if s0 <= t < s0 + 0.28:
-            y = int(H * (t - s0) / 0.28); d.rectangle((0, y - 5, W, y + 5), fill=(255, 207, 51, 255)); d.rectangle((0, max(0, y - 60), W, y - 5), fill=(255, 207, 51, 50))
+            y = int(H * (t - s0) / 0.28); d.rectangle((0, max(0, y - 5), W, y + 5), fill=(255, 207, 51, 255))
+            if y - 5 > 0: d.rectangle((0, max(0, y - 60), W, y - 5), fill=(255, 207, 51, 50))
     es = film2.TOTAL / FPS - 2.7
     if t >= es:
         u = min(1.0, (t - es) / 0.4); ov.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, int(150 * u))))
