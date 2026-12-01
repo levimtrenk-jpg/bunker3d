@@ -1028,7 +1028,13 @@ elif MODE == "film":
         elif shot == 4:
             add_camera(lerp((x + 0.50, y + 0.08, 0.30), (x + 0.40, y + 0.02, 0.29), u), lerp((x - 0.02, y - 0.30, 0.27), (x - 0.03, y - 0.25, 0.26), u), lens=24, fstop=5.6, focus=0.55)
         elif shot == 5:
-            add_camera(lerp((x + 0.45, y - 0.12, 0.30), (x + 0.28, y + 0.04, 0.26), u), (x - 0.12, y + 0.3, 0.2), lens=22, fstop=5.6, focus=0.55)
+            cv = int(os.environ.get("CAMV", "0")); ul = float(os.environ.get("UL", t)); sl = scr.location
+            if cv == 0:
+                add_camera(lerp((x + 0.45, y - 0.12, 0.30), (x + 0.28, y + 0.04, 0.26), ul), (x - 0.12, y + 0.3, 0.2), lens=22, fstop=5.6, focus=0.55)
+            elif cv == 1:
+                add_camera(lerp((sl.x + 0.34, yb - 0.22, sl.z + 0.03), (sl.x + 0.20, yb - 0.17, sl.z + 0.01), ul), (sl.x - 0.05, yb, sl.z), lens=40, fstop=4.0, focus=0.3)
+            else:
+                add_camera(lerp((sl.x - 0.12, yb - 0.60, sl.z + 0.06), (sl.x - 0.02, yb - 0.40, sl.z + 0.02), ul), (sl.x, yb, sl.z), lens=34, fstop=5.6, focus=0.5)
         else:
             dust_volume((-2.5, -0.8, 0.0), (5.2, 3.9, 2.9), 0.006, 0.7)
             add_camera(lerp((x + 2.1, y - 1.5, 0.62), (x + 1.35, y - 0.8, 0.45), u), lerp((x - 0.3, y - 1.35, 0.34), (x - 0.15, y - 0.6, 0.28), u), lens=21, fstop=8.0, focus=2.2)
@@ -1036,6 +1042,7 @@ elif MODE == "film":
     bpy.ops.render.render(write_still=True)
 
 elif MODE == "f_shutter":
+    lerp3 = lambda a, b, u: tuple(p + (q - p) * u for p, q in zip(a, b))
     # shutter (XZ plane) -> light flashes through -> film strip pushed through a gate, advancing one frame per flash
     setup_render()
     t = float(os.environ.get("T", "0"))
@@ -1119,7 +1126,11 @@ elif MODE == "f_shutter":
         o = bpy.data.objects.new(nm, ld); S.collection.objects.link(o); o.location = loc
         o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = (Vector((0, 0.25, 0)) - Vector(loc)).to_track_quat('-Z', 'Y')
     # one steady move: slide right along the strip while orbiting slightly
-    add_camera((-0.75 + 1.2 * t, -1.75, 0.35 - 0.1 * t), (-0.05 + 0.55 * t, 0.28, 0.0), lens=42, fstop=4.0, focus=1.95)
+    cv = int(os.environ.get("CAMV", "0")); ul = float(os.environ.get("UL", t))
+    if cv == 0:
+        add_camera(lerp3((-0.50, -0.95, 0.16), (-0.12, -0.80, 0.22), ul), lerp3((0.0, 0.1, 0.0), (0.0, 0.1, 0.0), ul), lens=45, fstop=3.2, focus=0.9)
+    else:
+        add_camera(lerp3((0.15, -1.45, 0.30), (0.95, -1.30, 0.22), ul), lerp3((0.15, 0.28, 0.0), (0.55, 0.28, 0.0), ul), lens=40, fstop=4.0, focus=1.5)
     S.render.filepath = OUT
     bpy.ops.render.render(write_still=True)
 
@@ -1176,12 +1187,12 @@ elif MODE == "s3":
     # photons: thin bright shafts falling into a few pixels
     beam = new_mat("ph", (1, 1, 1), 1.0, Emission_Color=(1.0, 0.95, 0.8), Emission_Strength=14.0)
     random.seed(3)
-    for _ in range(18):
+    for _ in range(14):
         i = random.randrange(4, cols - 4)
         j = random.randrange(6, rows - 6)
         x_ = (i - cols / 2 + 0.5) * pitch
         y_ = (j - rows / 2 + 0.5) * pitch
-        cyl("photon", (x_ + 0.0, y_ - 0.35, 1.6), (x_, y_, 0.06), 0.0016, beam, 6)
+        cyl("photon", (x_ + 0.0, y_ - 0.35, 1.6), (x_, y_, 0.06), 0.0006, beam, 6)
     # lights: big soft top light + warm rim
     for nm, loc, en, col, sz in (("top", (0, -0.6, 3.2), 900, (1, 0.97, 0.92), 3.0), ("rim", (-2.2, 1.6, 1.0), 400, (0.7, 0.8, 1.0), 1.5)):
         ld = bpy.data.lights.new(nm, 'AREA')

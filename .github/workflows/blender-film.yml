@@ -6,7 +6,7 @@ on:
     branches: [main]
 concurrency: { group: blender-film, cancel-in-progress: true }
 env:
-  FRAMES: '920'
+  FRAMES: '1410'
   SEGS: '20'
   RES: '25'
   SMP: '8'
@@ -38,7 +38,7 @@ jobs:
           mkdir -p out
           PER=$(( (FRAMES + SEGS - 1) / SEGS ))
           nproc
-          for F in $(seq ${{ matrix.seg }} $SEGS $(( FRAMES - 1 ))); do
+          for F in $(seq $(( 2 * ${{ matrix.seg }} )) $(( 2 * SEGS )) $(( FRAMES - 1 ))); do
             python3 film2.py $F out/f_$(printf %04d $F).png $RES $SMP; [ -f out/f_$(printf %04d $F).png ] || { echo MISSING $F; exit 1; }
           done
       - uses: actions/upload-artifact@v4
@@ -52,18 +52,17 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: frames, pattern: 'frames-*', merge-multiple: true }
       - name: encode
+        working-directory: blender
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          ls frames | wc -l
-          pip install python-bidi pillow
-          ffmpeg -v error -y -framerate 20 -i frames/f_%04d.png -vf "scale=1080:1920:flags=lanczos,colorchannelmixer=rr=1.07:bb=0.91,eq=contrast=1.12:saturation=1.05,vignette=PI/5" -r 20 -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -movflags +faststart film_raw.mp4
-          python3 blender/captions.py film_raw.mp4 film_lowq.mp4
-          mkdir -p /tmp/o && cp film_lowq.mp4 /tmp/o/
-          python3 - <<'PY'
-          L=[(0,4.4,"קח קופסת קרטון, חורר בה חור קטן אחד. זהו — יש לך תמונה."),(4.4,9.6,"האור מהאופניים נכנס דרך החור ומצייר אותן על הקיר שבפנים. הפוך."),(9.6,15.2,"קוראים לזה קמרה אובסקורה — חדר חשוך. אבל התמונה עמומה. אז מוסיפים עדשה."),(15.2,18.4,"היא אוספת הרבה יותר אור — ועכשיו זה חד."),(18.4,26.8,"ב-1826 מישהו שם לוח מתכת עם ציפוי שמתקשה באור. הציפוי הקשיח היכן שהאור פגע — והתמונה נשארה. התמונה הראשונה בהיסטוריה."),(26.8,32.6,"רק שזה לקח שעות ארוכות. אז מוסיפים תריס, וגליל פילם — כדי לצלם עוד ועוד."),(32.6,38.4,"מחליפים את הפילם ברשת של מיליוני דליים קטנטנים. כל אחד סופר אור והופך אותו למספר."),(38.4,42.0,"מעליהם פילטרים — אדום, ירוק וכחול — ופתאום למספרים יש צבע."),(42.0,46.0,"מכווצים הכול לגודל של כיס. מזל טוב — בנית מצלמה. מקרטון.")]
-          f=lambda t:"%02d:%02d:%02d,%03d"%(t//3600,t%3600//60,t%60,int((t%1)*1000))
-          open('/tmp/o/film.srt','w',encoding='utf-8').write("\n".join("%d\n%s --> %s\n%s\n"%(i+1,f(a),f(b),x) for i,(a,b,x) in enumerate(L)))
-          PY
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install pillow numpy python-bidi
+          curl -fsSL -o /tmp/Heebo.ttf "https://github.com/google/fonts/raw/main/ofl/heebo/Heebo%5Bwght%5D.ttf" || echo "no Heebo, falling back to DejaVu"
+          ls ../frames | wc -l
+          python3 compose.py ../frames /tmp/video.mp4
+          python3 sfx.py /tmp/sfx.wav
+          mkdir -p /tmp/o
+          ffmpeg -v error -y -i /tmp/video.mp4 -i /tmp/sfx.wav -af loudnorm=I=-18:TP=-1.5:LRA=11 -c:v copy -c:a aac -b:a 192k -ar 48000 -shortest -movflags +faststart /tmp/o/film_lowq.mp4
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,duration -of csv=p=0 /tmp/o/film_lowq.mp4
       - name: publish to branch film-out
         run: |
           git config user.name film-bot && git config user.email bot@users.noreply.github.com
