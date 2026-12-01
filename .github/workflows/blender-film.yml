@@ -1,0 +1,59 @@
+name: blender-film
+on:
+  workflow_dispatch:
+  push:
+    paths: ['blender/**', '.github/workflows/blender-film.yml']
+    branches: [main]
+env:
+  FRAMES: '300'
+  SEGS: '18'
+  RES: '50'
+  SMP: '32'
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { matrix: '${{ steps.m.outputs.matrix }}' }
+    steps:
+      - id: m
+        run: echo "matrix=$(python3 -c "print([i for i in range(${SEGS})])")" >> $GITHUB_OUTPUT
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { seg: '${{ fromJson(needs.plan.outputs.matrix) }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: pip install bpy==5.3.0 pillow numpy
+      - name: render this slice
+        working-directory: blender
+        run: |
+          mkdir -p out
+          PER=$(( (FRAMES + SEGS - 1) / SEGS ))
+          A=$(( ${{ matrix.seg }} * PER )); B=$(( A + PER - 1 )); [ $B -ge $FRAMES ] && B=$(( FRAMES - 1 ))
+          nproc
+          for F in $(seq $A $B); do
+            FRAME=$F python3 cam_scene.py film out/f_$(printf %04d $F).png $RES $SMP 2>&1 | grep -i -E "error|Traceback|Saved" || true
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: 'frames-${{ matrix.seg }}', path: 'blender/out/*.png', retention-days: 2 }
+  join:
+    needs: render
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: frames, pattern: 'frames-*', merge-multiple: true }
+      - name: encode
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          ls frames | wc -l
+          ffmpeg -v error -y -framerate 30 -i frames/f_%04d.png -vf "scale=1080:1920:flags=lanczos,colorchannelmixer=rr=1.07:bb=0.91,eq=contrast=1.12:saturation=1.05,vignette=PI/5,noise=alls=6:allf=t" -c:v libx264 -crf 17 -pix_fmt yuv420p -movflags +faststart sample10.mp4
+          mkdir -p /tmp/o && cp sample10.mp4 /tmp/o/ && cp frames/f_0020.png frames/f_0100.png frames/f_0190.png frames/f_0270.png /tmp/o/ || true
+      - name: publish to branch film-out
+        run: |
+          git config user.name film-bot && git config user.email bot@users.noreply.github.com
+          git checkout --orphan film-out && git rm -rf . -q && cp /tmp/o/* . && git add . && git commit -qm "film render" && git push -f origin film-out
