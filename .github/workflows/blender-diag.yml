@@ -1,0 +1,23 @@
+name: blender-diag
+on: { workflow_dispatch: {}, push: { paths: ['.github/workflows/blender-diag.yml'], branches: [main] } }
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: smoke
+        continue-on-error: true
+        run: |
+          { sudo apt-get update -qq; sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0; nproc; free -m | head -2
+            pip install bpy==5.3.0 pillow numpy 2>&1 | tail -3
+            python3 -c "import bpy; print('BPY', bpy.app.version_string)"
+            cd blender && time (FRAME=100 python3 cam_scene.py film /tmp/t.png 50 32 2>&1 | tail -15); ls -la /tmp/t.png; } > /tmp/diag.log 2>&1
+      - name: publish log
+        if: always()
+        run: |
+          git config user.name film-bot && git config user.email bot@users.noreply.github.com
+          mkdir -p /tmp/o && cp /tmp/diag.log /tmp/o/ ; cp /tmp/t.png /tmp/o/ 2>/dev/null || true
+          git checkout --orphan film-diag && git rm -rf . -q && cp /tmp/o/* . && git add . && git commit -qm diag && git push -f origin film-diag
