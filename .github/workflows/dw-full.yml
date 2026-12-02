@@ -7,6 +7,7 @@ on:
       step: { description: 'frame step (2 = every other frame)', default: '2' }
       voice_url: { description: 'narration mp3 url (leave empty to use branch dw-assets)', default: '' }
       tag: { description: 'output name', default: 'dw_lowq' }
+      fl_max: { description: 'render only frames below this number (with frames_run: patch just those)', default: '' }
       frames_run: { description: 'reuse frames from this run id (skip render)', default: '' }
 concurrency: { group: dw-full, cancel-in-progress: false }
 env:
@@ -15,7 +16,7 @@ env:
   SEGS: '20'
 jobs:
   render:
-    if: ${{ inputs.frames_run == '' }}
+    if: ${{ inputs.frames_run == '' || inputs.fl_max != '' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -32,7 +33,7 @@ jobs:
         working-directory: dw
         run: |
           export STEP=${{ inputs.step }}
-          FL=$(python3 -c "print(','.join(str(f) for f in range(${{ matrix.seg }}*$STEP, $NF, $STEP*$SEGS)))")
+          FL=$(python3 -c "print(','.join(str(f) for f in range(${{ matrix.seg }}*$STEP, int('${{ inputs.fl_max }}' or $NF), $STEP*$SEGS)))")
           echo "frames: $FL"
           FPS=30 NF=1338 RES=${{ inputs.res }} SMP=${{ inputs.smp }} FL=$FL python3 full.py 2>&1 | grep -E "FRAME|DONE|rror|Traceback" | tail -60
           n=$(ls frames/*.png | wc -l); echo rendered $n; [ "$n" -gt 0 ]
@@ -47,8 +48,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.13' }
-      - uses: actions/download-artifact@v4
-        with: { path: dw/frames, pattern: 'dwframes-*', merge-multiple: true, run-id: '${{ inputs.frames_run || github.run_id }}', github-token: '${{ github.token }}' }
+      - name: old frames (previous full render)
+        if: ${{ inputs.frames_run != '' }}
+        uses: actions/download-artifact@v4
+        with: { path: dw/frames, pattern: 'dwframes-*', merge-multiple: true, run-id: '${{ inputs.frames_run }}', github-token: '${{ github.token }}' }
+      - name: new frames (overwrite old ones)
+        if: ${{ needs.render.result == 'success' }}
+        uses: actions/download-artifact@v4
+        with: { path: dw/frames, pattern: 'dwframes-*', merge-multiple: true }
       - name: narration
         working-directory: dw
         run: |
