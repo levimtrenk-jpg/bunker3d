@@ -24,7 +24,7 @@ async def main():
     for c in spec:
         audio, words = await gen(c["text"], "+0%")
         factor = words[-1][2] / (0.96 * c["slot"])
-        pct = int(max(-28, min(30, round((factor - 1) * 100))))
+        pct = int(max(-12, min(25, round((factor - 1) * 100))))
         audio, words = await gen(c["text"], "%+d%%" % pct)
         raw = os.path.join(out, "r%s.mp3" % c["id"]); p = os.path.join(out, "v%s.mp3" % c["id"])
         open(raw, "wb").write(audio); end = words[-1][2]

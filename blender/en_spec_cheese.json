@@ -3,7 +3,7 @@
   "id": "01",
   "start": 0.3,
   "slot": 8.87,
-  "text": "How do you know you're not made of cheese? Think about it. You've never seen the inside of your body. Not even once.",
+  "text": "How do you know that you're not made of cheese? Think about it for a second. You've never actually seen the inside of your own body. Not even once.",
   "keys": [
    "cheese",
    "once"
@@ -25,7 +25,7 @@
   "id": "08",
   "start": 15.2,
   "slot": 4.82,
-  "text": "And you too. You're made mostly of water, fat and protein.",
+  "text": "And you too. You're also made mostly of water, fat and protein.",
   "keys": [
    "water",
    "fat",
@@ -36,7 +36,7 @@
   "id": "03",
   "start": 20.1,
   "slot": 7.32,
-  "text": "Cheese is made with bacteria. And inside you live about thirty-eight trillion bacteria.",
+  "text": "Cheese is made with the help of bacteria. And right now, inside you, live about thirty-eight trillion bacteria.",
   "keys": [
    "bacteria",
    "trillion"
@@ -56,7 +56,7 @@
   "id": "05",
   "start": 35.9,
   "slot": 7.82,
-  "text": "Scientists once swabbed armpits and toes, and made real cheese from them. And it worked.",
+  "text": "A few scientists once took samples from armpits and toes of real people, and made real cheese out of them. And it actually worked.",
   "keys": [
    "real",
    "worked"
@@ -66,7 +66,7 @@
   "id": "06",
   "start": 43.8,
   "slot": 9.52,
-  "text": "And if you're not cheese, how do you know everyone else isn't? You've never seen inside them either. Your teacher. Your dentist. Your mom.",
+  "text": "And if you're not cheese, how do you know that everyone else isn't? You've never seen inside them either. Not your teacher. Not your dentist. Not your mom.",
   "keys": [
    "cheese",
    "teacher",
@@ -78,7 +78,7 @@
   "id": "07",
   "start": 53.4,
   "slot": 3.72,
-  "text": "Send this to someone who looks a bit like cheese.",
+  "text": "Send this to someone who looks like they might be cheese.",
   "keys": [
    "cheese"
   ]
