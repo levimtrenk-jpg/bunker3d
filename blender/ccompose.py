@@ -24,7 +24,7 @@ def font(sz):
         else: _fc[sz]=ImageFont.load_default()
     return _fc[sz]
 def tdraw(txt,sz,fill,stroke=0,sfill=(0,0,0,255)):
-    f=font(sz); t=fix(txt); tmp=ImageDraw.Draw(Image.new("RGBA",(4,4)))
+    f=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',sz) if txt=='?' else font(sz); t=fix(txt); tmp=ImageDraw.Draw(Image.new("RGBA",(4,4)))
     l,tp,r,b=tmp.textbbox((0,0),t,font=f,stroke_width=stroke)
     im=Image.new("RGBA",(r-l+2*stroke+10,b-tp+2*stroke+10),(0,0,0,0))
     ImageDraw.Draw(im).text((5+stroke-l,5+stroke-tp),t,font=f,fill=fill,stroke_width=stroke,stroke_fill=sfill); return im
@@ -59,15 +59,28 @@ LABELS=[("מים",12.61,(86,164,255,255),WHT),("שומן",13.13,YEL,INK),("חל�
 def overlay(f,meta):
     t=f/FPS; im=Image.new("RGBA",(W,H),(0,0,0,0))
     # question marks
-    if 3.0<=t<9.6:
+    if 3.0<=t<6.0:
         hx,hy=meta["head"]; u=clamp((t-3.0)/0.45)
-        if t<6.0:
-            q=cached(("q",1),lambda:tdraw("?",260,YEL,stroke=14))
-            paste_c(im,q,hx*W+140,hy*H-30+8*math.sin(t*5),pop(u),1.0)
-        elif t<9.6:
-            cx,cy=meta["chest"]; u2=clamp((t-6.3)/0.5)
-            q=cached(("q",2),lambda:tdraw("?",420,(255,255,255,235),stroke=16,sfill=(40,60,90,255)))
-            paste_c(im,q,cx*W,cy*H+10*math.sin(t*4),pop(u2),clamp((9.6-t)/0.4))
+        q=cached(("q",1),lambda:tdraw("?",200,YEL,stroke=12))
+        paste_c(im,q,hx*W+120,hy*H-30+8*math.sin(t*5),pop(u),1.0)
+    for (t0,t1) in ((6.3,9.4),(17.3,22.2)):
+        if t0<=t<t1:
+            bx,by=meta["belly"]; u2=clamp((t-t0)/0.5)
+            q=cached(("q",2),lambda:tdraw("?",150,(255,255,255,235),stroke=10,sfill=(40,60,90,255)))
+            paste_c(im,q,bx*W,by*H+6*math.sin(t*4),pop(u2),clamp((t1-t)/0.4))
+    if 39.8<=t<48.3:
+        for i,(px,py) in enumerate(meta["crowd"]):
+            u=clamp((t-39.8-0.12*i)/0.4)
+            if u>0:
+                q=cached(("q",3),lambda:tdraw("?",110,YEL,stroke=8))
+                paste_c(im,q,px*W,py*H-60+5*math.sin(t*5+i),pop(u),clamp((48.3-t)/0.4))
+    if 19.0<=t<22.6:
+        v=int(38e12*min(1,(t-19.0)/2.2)**2.2)
+        txt="{:,}".format(v); n=cached(("n",txt),lambda:tdraw(txt,90,(190,255,90,255),stroke=8))
+        paste_c(im,n,W//2,430,1.0,clamp((22.6-t)/0.4))
+    if t>=50.0:
+        e=cached(("end",),lambda:tdraw("שלח למישהו גבינה",110,YEL,stroke=9))
+        paste_c(im,e,W//2,520,pop(clamp((t-50.0)/0.5)),1.0)
     # label pills over the cheese
     cx,cy=meta["cheese"]
     for i,(txt,t0,bg,fg) in enumerate(LABELS):
@@ -83,7 +96,7 @@ def overlay(f,meta):
         a,w,key=cur; u=clamp((t-a)/0.16); sc=0.55+0.45*pop(u,0.22)
         sz=100
         c=cached(("w",w,key),lambda:letters(w,key,sz))
-        paste_c(im,c,W//2,1290,sc,1.0)
+        paste_c(im,c,W//2,1385,sc,1.0)
     return im
 def grade(arr):
     # soft vignette

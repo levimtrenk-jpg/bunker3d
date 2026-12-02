@@ -23,4 +23,12 @@ for c,o in cvo.OFFS.items():
 for t in (12.61,13.13,13.65): put(fx,pop(),t-0.02,0.7)
 put(fx,boing(),3.0,0.5); put(fx,boing(),6.3,0.45)
 put(fx,whoosh(),5.8,0.6); put(fx,whoosh(0.7),9.3,0.6)
+def riser(d=2.2):
+    t=np.arange(int(SR*d))/SR; n=np.random.RandomState(5).randn(len(t)); k=np.ones(12)/12
+    return np.convolve(n,k,"same")*(t/d)**2*0.5+np.sin(2*np.pi*(200+900*(t/d)**2)*t)*0.2*(t/d)
+put(fx,riser(),19.0,0.55); put(fx,pop(1200),21.4,0.8)
+for t in (15.3,23.0,30.9,38.6,47.9): put(fx,whoosh(0.7),t,0.5)
+put(fx,boing(),34.0,0.5); put(fx,pop(700),35.2,0.7)
+for i in range(9): put(fx,pop(700+60*i),39.6+i*0.12,0.45)
+put(fx,boing(),49.1,0.6)
 save(fx,sys.argv[2]); save(voice,sys.argv[3])
