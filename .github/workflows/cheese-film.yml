@@ -17,10 +17,11 @@ jobs:
         with: { ref: cheese-wip }
       - id: m
         run: echo "matrix=$(python3 -c "print([i for i in range(${SEGS})])")" >> $GITHUB_OUTPUT
-      - name: download narration now (signed links expire)
+      - name: reuse narration from the first full run (links expired)
+        env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           mkdir -p vo
-          while IFS='|' read -r n u; do curl -fsSL -m 60 -o "vo/v${n}.mp3" "$u" || { echo "FAILED $n"; exit 1; }; done < blender/cvoice_urls.txt
+          gh run download 46926723930 -n cvoice -D vo
           ls -la vo
       - uses: actions/upload-artifact@v4
         with: { name: cvoice, path: vo/*.mp3, retention-days: 2, if-no-files-found: error }
