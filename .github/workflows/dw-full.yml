@@ -79,6 +79,6 @@ jobs:
           cp /tmp/o/* . && git add . && git commit -qm "dw ${{ inputs.tag }}"
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
           git push -f origin dw-out
-          rm -rf /tmp/pub2 && mkdir /tmp/pub2 && cd /tmp/pub2 && git init -q -b dw-assets && cp /tmp/voice.mp3 . && git add . && git commit -qm voice
+          rm -rf /tmp/pub2 && mkdir /tmp/pub2 && cd /tmp/pub2 && git init -q -b dw-assets && git config user.name film-bot && git config user.email bot@users.noreply.github.com && cp /tmp/voice.mp3 . && git add . && git commit -qm voice
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
           git push -f origin dw-assets
