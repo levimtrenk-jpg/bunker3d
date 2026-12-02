@@ -1,0 +1,86 @@
+[
+ {
+  "id": "01",
+  "start": 0.3,
+  "slot": 8.87,
+  "text": "How do you know you're not made of cheese? Think about it. You've never seen the inside of your body. Not even once.",
+  "keys": [
+   "cheese",
+   "once"
+  ]
+ },
+ {
+  "id": "02",
+  "start": 9.25,
+  "slot": 5.87,
+  "text": "And the evidence? It's not nothing. Cheese is mostly water, fat and protein.",
+  "keys": [
+   "nothing",
+   "water",
+   "fat",
+   "protein"
+  ]
+ },
+ {
+  "id": "08",
+  "start": 15.2,
+  "slot": 4.82,
+  "text": "And you too. You're made mostly of water, fat and protein.",
+  "keys": [
+   "water",
+   "fat",
+   "protein"
+  ]
+ },
+ {
+  "id": "03",
+  "start": 20.1,
+  "slot": 7.32,
+  "text": "Cheese is made with bacteria. And inside you live about thirty-eight trillion bacteria.",
+  "keys": [
+   "bacteria",
+   "trillion"
+  ]
+ },
+ {
+  "id": "04",
+  "start": 27.5,
+  "slot": 8.32,
+  "text": "Right now, Limburger cheese smells exactly like feet, because it's made with the same kind of bacteria that live on your feet.",
+  "keys": [
+   "feet",
+   "bacteria"
+  ]
+ },
+ {
+  "id": "05",
+  "start": 35.9,
+  "slot": 7.82,
+  "text": "Scientists once swabbed armpits and toes, and made real cheese from them. And it worked.",
+  "keys": [
+   "real",
+   "worked"
+  ]
+ },
+ {
+  "id": "06",
+  "start": 43.8,
+  "slot": 9.52,
+  "text": "And if you're not cheese, how do you know everyone else isn't? You've never seen inside them either. Your teacher. Your dentist. Your mom.",
+  "keys": [
+   "cheese",
+   "teacher",
+   "dentist",
+   "mom"
+  ]
+ },
+ {
+  "id": "07",
+  "start": 53.4,
+  "slot": 3.72,
+  "text": "Send this to someone who looks a bit like cheese.",
+  "keys": [
+   "cheese"
+  ]
+ }
+]

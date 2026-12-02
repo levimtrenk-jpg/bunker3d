@@ -22,7 +22,7 @@ voice=np.zeros(N,np.float32); fx=np.zeros(N,np.float32)
 for c,o in cvo.OFFS.items():
     p=os.path.join(sys.argv[1],"v%02d.mp3"%c)
     if os.path.exists(p): put(voice,load(p),o)
-for t in (12.61,13.13,13.65): fxput(fx,pop(),t-0.02,0.7)
+for t in cvo.PILL1: fxput(fx,pop(),t-0.02,0.7)
 fxput(fx,boing(),3.0,0.5); fxput(fx,boing(),6.3,0.45)
 fxput(fx,whoosh(),5.8,0.6)
 def riser(d=2.2):
@@ -33,5 +33,5 @@ for t in (9.15,15.45,22.85,31.15,34.95,39.15,48.75): fxput(fx,whoosh(0.6),t,0.55
 fxput(fx,pop(700),35.4,0.7)
 for i in range(9): fxput(fx,pop(700+60*i),39.6+i*0.12,0.45)
 fxput(fx,boing(),49.1,0.6)
-put(fx,pop(),17.48,0.7); put(fx,pop(850),18.16,0.7); put(fx,pop(1000),18.72,0.7)
+put(fx,pop(),cvo.PILL2[0],0.7); put(fx,pop(850),cvo.PILL2[1],0.7); put(fx,pop(1000),cvo.PILL2[2],0.7)
 save(fx,sys.argv[2]); save(voice,sys.argv[3])

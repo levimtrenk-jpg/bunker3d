@@ -24,3 +24,23 @@ def words():
         for w, a, b in ws:
             out.append((OFFS[c] + a, OFFS[c] + b, w.strip(".,?"), w in KEYS))
     return out
+
+PILL1 = (12.61, 13.13, 13.65)      # water / fat / protein pills over the cheese
+PILL2 = (17.48, 18.16, 18.72)      # the same three pills over the person (inserted scene)
+if os.environ.get("EN"):           # English narration: word times come from edge-tts (VODIR/w<id>.json)
+    import json
+    _vd = os.environ.get("VODIR", "/tmp/vo")
+    def words():
+        out = []
+        for c in OFFS:
+            for w, a, b, k in json.load(open(os.path.join(_vd, "w%02d.json" % c))):
+                out.append((OFFS[c] + a, OFFS[c] + b, w, bool(k)))
+        out.sort()
+        return out
+    def _pills(c, lo, hi):
+        ws = json.load(open(os.path.join(_vd, "w%02d.json" % c))); t = []
+        for name in ("water", "fat", "protein"):
+            x = [OFFS[c] + a for w, a, b, k in ws if w.lower() == name]
+            t.append(x[-1])
+        return tuple(min(max(v, lo + 0.1 * i), hi) for i, v in enumerate(t))
+    PILL1 = _pills(2, 9.5, 14.9); PILL2 = _pills(8, 15.3, 19.3)

@@ -1,0 +1,106 @@
+[
+ {
+  "id": "01",
+  "start": 0.0,
+  "slot": 5.24,
+  "text": "Washing dishes by hand, with the tap running, can take almost a hundred liters.",
+  "keys": [
+   "hundred",
+   "liters"
+  ]
+ },
+ {
+  "id": "02",
+  "start": 5.32,
+  "slot": 3.44,
+  "text": "A dishwasher does the same job with about thirteen.",
+  "keys": [
+   "thirteen"
+  ]
+ },
+ {
+  "id": "03",
+  "start": 8.84,
+  "slot": 0.84,
+  "text": "How?",
+  "keys": []
+ },
+ {
+  "id": "04",
+  "start": 9.76,
+  "slot": 2.72,
+  "text": "The secret is that the water never leaves.",
+  "keys": [
+   "never"
+  ]
+ },
+ {
+  "id": "05",
+  "start": 12.56,
+  "slot": 6.56,
+  "text": "It sits in a pool at the bottom, a pump pushes it up, it sprays the dishes, and falls back down.",
+  "keys": [
+   "pool",
+   "pump"
+  ]
+ },
+ {
+  "id": "06",
+  "start": 19.2,
+  "slot": 2.56,
+  "text": "The same liters, again and again.",
+  "keys": [
+   "again"
+  ]
+ },
+ {
+  "id": "07",
+  "start": 21.84,
+  "slot": 7.92,
+  "text": "On the way back it passes a filter that catches leftovers, and the heater warms it to sixty-eight degrees, to melt grease.",
+  "keys": [
+   "filter",
+   "sixty-eight",
+   "grease"
+  ]
+ },
+ {
+  "id": "08",
+  "start": 29.84,
+  "slot": 1.12,
+  "text": "And the soap?",
+  "keys": [
+   "soap"
+  ]
+ },
+ {
+  "id": "09",
+  "start": 31.04,
+  "slot": 6.32,
+  "text": "It waits in the door and opens only when the water is hot, otherwise the first rinse would wash it away.",
+  "keys": [
+   "door",
+   "hot"
+  ]
+ },
+ {
+  "id": "10",
+  "start": 37.44,
+  "slot": 3.56,
+  "text": "So thirteen liters do the work of a hundred.",
+  "keys": [
+   "thirteen",
+   "hundred"
+  ]
+ },
+ {
+  "id": "11",
+  "start": 41.08,
+  "slot": 2.62,
+  "text": "One water, working again and again.",
+  "keys": [
+   "water",
+   "again"
+  ]
+ }
+]

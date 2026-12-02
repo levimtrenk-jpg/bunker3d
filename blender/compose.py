@@ -12,7 +12,7 @@ except Exception:
     _gd = lambda x: x
 fix = (lambda x: x) if RAQM else _gd
 W, H = 1080, 1920
-import vo as VOMOD
+VOMOD = __import__('vo_en' if os.environ.get('EN') else 'vo')
 FONTP = ["/tmp/Heebo.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
 def font(sz):
     for p in FONTP:
@@ -73,7 +73,10 @@ def word_img(w, key, sz=92):
         out = tdraw(w, sz, (255, 255, 255, 255), stroke=max(5, sz // 10))
     fcache[k] = out; return out
 SCANS = (1.0, seg_t['dim'][0], seg_t['swap'][0])
-LABELS = {"outside": "האור נכנס דרך החור", "inside": "התמונה על הקיר — הפוכה", "lens": "עדשה", "plate": "1826 · הצילום הראשון", "shutter": "תריס", "film": "גליל פילם", "swap": "חיישן", "macro_grid": "דליי אור שסופרים", "macro_color": "פילטרים: אדום · ירוק · כחול", "phone": "מצלמה!"}
+LABELS_HE = {"outside": "האור נכנס דרך החור", "inside": "התמונה על הקיר — הפוכה", "lens": "עדשה", "plate": "1826 · הצילום הראשון", "shutter": "תריס", "film": "גליל פילם", "swap": "חיישן", "macro_grid": "דליי אור שסופרים", "macro_color": "פילטרים: אדום · ירוק · כחול", "phone": "מצלמה!"}
+LABELS_EN = {"outside": "Light enters through the hole", "inside": "The picture on the wall: upside down", "lens": "Lens", "plate": "1826 \u00b7 The first photograph", "shutter": "Shutter", "film": "Film roll", "swap": "Sensor", "macro_grid": "Light buckets that count", "macro_color": "Filters: red \u00b7 green \u00b7 blue", "phone": "Camera!"}
+LABELS = LABELS_EN if os.environ.get('EN') else LABELS_HE
+MARK = "Outside the Box" if os.environ.get('EN') else "\u05de\u05d7\u05d5\u05e5 \u05dc\u05e7\u05d5\u05e4\u05e1\u05d4"
 _G = Image.new("RGBA", (W, H), (0, 0, 0, 0))
 _gp = _G.load()
 for _y in range(int(H * 0.60), H):
@@ -85,7 +88,7 @@ def overlay(frame_i):
     d = ImageDraw.Draw(ov)
     for (a, b_, w, key) in CAPS:
         if a <= t < b_:
-            sz = 150 if len(w) <= 6 else 120
+            sz = 150 if len(w) <= 6 else (120 if len(w) <= 9 else 92)
             im = word_img(w, key, sz)
             age = (t - a) * FPS; p = min(1.0, age / 4.0); sc = 1.0 + 0.30 * (1 - p) ** 2; al = min(1.0, age / 2.0)
             paste_c(ov, im, W / 2, 1400, sc, al); break
@@ -103,7 +106,7 @@ def overlay(frame_i):
         if s0 <= t < s0 + 0.28:
             y = int(H * (t - s0) / 0.28); d.rectangle((0, max(0, y - 5), W, y + 5), fill=(255, 207, 51, 255))
             if y - 5 > 0: d.rectangle((0, max(0, y - 60), W, y - 5), fill=(255, 207, 51, 50))
-    mk = fcache.get("mark") or tdraw("מחוץ לקופסה", 38, (255, 255, 255, 255), stroke=4)
+    mk = fcache.get("mark") or tdraw(MARK, 38, (255, 255, 255, 255), stroke=4)
     fcache["mark"] = mk; paste_c(ov, mk, W - 160 - mk.width / 2, 200, 1.0, 0.7)
     return ov
 if __name__ == "__main__":

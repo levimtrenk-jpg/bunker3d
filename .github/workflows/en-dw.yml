@@ -1,0 +1,44 @@
+name: en-dw
+on: { workflow_dispatch: {} }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: base frames (full render)
+        uses: actions/download-artifact@v4
+        with: { path: dw/frames, pattern: 'dwframes-*', merge-multiple: true, run-id: '46961085487', github-token: '${{ github.token }}' }
+      - name: patched frames (sink shots)
+        uses: actions/download-artifact@v4
+        with: { path: dw/frames, pattern: 'dwframes-*', merge-multiple: true, run-id: '46990098527', github-token: '${{ github.token }}' }
+      - name: English narration (free edge-tts) and compose
+        working-directory: dw
+        run: |
+          pip install pillow numpy edge-tts
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libraqm0
+          mkdir -p /tmp/fnt && (cd /tmp/fnt && npm pack @fontsource/heebo >/dev/null && tar xzf *.tgz)
+          python3 ../blender/entts.py en_spec.json /tmp/vo
+          python3 en_voice.py en_spec.json /tmp/vo voice.wav words_en.json 44.6
+          ls frames | wc -l
+          python3 sfx_full.py
+          FPS=30 NF=1338 STEP=2 python3 compose_full_en.py
+          ffmpeg -v error -y -framerate 30 -i out/c%04d.png -c:v libx264 -crf 18 -preset veryfast -pix_fmt yuv420p /tmp/v.mp4
+          mkdir -p /tmp/o
+          ffmpeg -v error -y -i /tmp/v.mp4 -i voice.wav -i sfx.wav -filter_complex "[2:a]volume=0.55[s];[s][1:a]sidechaincompress=threshold=0.015:ratio=10:attack=5:release=300[sd];[1:a][sd]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -ar 48000 -movflags +faststart /tmp/o/dishwasher_en.mp4
+          ffprobe -v error -show_entries stream=codec_name,width,height,duration -of csv=p=0 /tmp/o/dishwasher_en.mp4
+          python3 - <<'PY'
+          from PIL import Image
+          fr=[10,100,260,420,560,700,900,1100,1250]
+          ims=[Image.open('out/c%04d.png'%f).convert('RGB').resize((270,480)) for f in fr]
+          s=Image.new('RGB',(270*len(ims),480)); [s.paste(im,(i*270,0)) for i,im in enumerate(ims)]; s.save('/tmp/o/sheet.png')
+          PY
+      - name: publish
+        run: |
+          rm -rf /tmp/pub && mkdir /tmp/pub && cd /tmp/pub && git init -q -b en-dw
+          git config user.name film-bot && git config user.email bot@users.noreply.github.com
+          cp /tmp/o/* . && git add . && git commit -qm "dishwasher en"
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git push -f origin en-dw

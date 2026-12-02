@@ -140,7 +140,8 @@ wet = wet / (np.abs(wet).max() + 1e-9) * np.abs(buf).max()
 buf = buf + 0.22 * wet
 buf = bp(buf, 60, 11000)
 buf = buf / max(1e-9, np.abs(buf).max()) * 0.6
-import vo as VOMOD
+import os
+VOMOD = __import__('vo_en' if os.environ.get('EN') else 'vo')
 vbuf = np.zeros(len(buf))
 for idx, st0, txt, kw in VOMOD.VO:
     x = VOMOD.load(idx)

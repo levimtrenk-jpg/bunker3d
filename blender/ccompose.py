@@ -55,7 +55,8 @@ def pop(u,over=0.3):
     if u>=1: return 1.0
     return 1+over*math.sin(math.pi*u)*(1-u)**0.5 if u>0.45 else (3*(u/0.45)**2-2*(u/0.45)**3)*(1+over)
 WS=cvo.words()
-LABELS=[("מים",12.61,(86,164,255,255),WHT),("שומן",13.13,YEL,INK),("חלבון",13.65,(236,68,92,255),WHT)]
+EN=bool(os.environ.get("EN"))
+LABELS=[(("WATER" if EN else "מים"),cvo.PILL1[0],(86,164,255,255),WHT),(("FAT" if EN else "שומן"),cvo.PILL1[1],YEL,INK),(("PROTEIN" if EN else "חלבון"),cvo.PILL1[2],(236,68,92,255),WHT)]
 def overlay(f,meta,to=None):
     tw=f/FPS; t=tw if to is None else to; im=Image.new("RGBA",(W,H),(0,0,0,0))
     # question marks
@@ -79,7 +80,7 @@ def overlay(f,meta,to=None):
         txt="{:,}".format(v); n=cached(("n",txt),lambda:tdraw(txt,74,(190,255,90,255),stroke=7))
         paste_c(im,n,W//2,330,1.0,clamp((22.6-t)/0.4))
     if t>=50.0:
-        e=cached(("end",),lambda:tdraw("שלח למישהו גבינה",84,YEL,stroke=8))
+        e=cached(("end",),lambda:tdraw(("SEND SOMEONE CHEESE" if EN else "שלח למישהו גבינה"),84,YEL,stroke=8))
         paste_c(im,e,W//2,300,pop(clamp((t-50.0)/0.5)),1.0)
     # label pills over the cheese
     cx,cy=meta["cheese"]
@@ -90,7 +91,7 @@ def overlay(f,meta,to=None):
     if to is not None and to<0 and 15.2<=tw<20.0:
         hx,hy=meta["head"]
         for i,(txt,_,bg,fg) in enumerate(LABELS):
-            t0=(17.48,18.16,18.72)[i]
+            t0=cvo.PILL2[i]
             if tw>=t0:
                 u=clamp((tw-t0)/0.34); p=cached(("L",txt),lambda:pill(txt,84,bg,fg,rot=-2+2*i))
                 paste_c(im,p,hx*W+(-10+10*i),hy*H-60-i*105,pop(u,0.35),1.0)
@@ -101,7 +102,7 @@ def overlay(f,meta,to=None):
         if a-0.02<=tw<max(b+0.18,min(nxt,b+0.6)): cur=(a,w,key)
     if cur:
         a,w,key=cur; u=clamp((tw-a)/0.08); sc=0.8+0.2*pop(u,0.22)
-        sz=100
+        sz=100 if len(w)<=8 else 84
         c=cached(("w",w,key),lambda:letters(w,key,sz))
         paste_c(im,c,W//2,1385,sc,1.0)
     for tc in (9.2,15.5,22.9,31.2,35.0,39.2,48.8):
