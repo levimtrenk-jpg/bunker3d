@@ -34,10 +34,9 @@ jobs:
           pip install bpy==5.3.0 pillow numpy
       - name: render inserted scene frames
         working-directory: blender
-        env: { INS: '1' }
         run: |
           mkdir -p cnew
-          python3 cloop.py cnew 56 12 $(seq $(( 466 + 2 * ${{ matrix.seg }} )) 24 598)
+          python3 cloop.py cnew 56 12 $(seq $(( 180 + 2 * ${{ matrix.seg }} )) 24 278)
       - uses: actions/upload-artifact@v4
         with:
           name: 'cnew-${{ matrix.seg }}'
@@ -61,6 +60,12 @@ jobs:
           ls old | wc -l
       - uses: actions/download-artifact@v4
         with: { path: new, pattern: 'cnew-*', merge-multiple: true }
+      - name: previously rendered inserted-scene frames
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p ins_raw && gh run download 46945280731 -p 'cnew-*' -D ins_raw
+          find ins_raw -type f -exec cp {} new/ \;
+          ls new | wc -l
       - uses: actions/download-artifact@v4
         with: { name: cvoice2, path: /tmp/vo }
       - name: encode
