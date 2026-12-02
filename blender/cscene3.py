@@ -198,8 +198,8 @@ def addlight(kind,loc,tgt,e,col,size=1.0,spot=0.8):
     if kind=='SPOT': L.spot_size=spot; L.spot_blend=0.5
     if kind=='POINT': L.shadow_soft_size=0.15
     o=bpy.data.objects.new("x%d"%len(light_extra),L); S.collection.objects.link(o); o.location=loc; o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); light_extra.append(o)
-KX={"studio":0.0,"cellar":-0.65,"micro":0.0,"locker":-0.75,"lab":-0.75,"stage":-1.0,"class":0.0}[LOC]
-CHP={"studio":(0.46,0.05,0.025),"cellar":(0.95,0.15,0.83),"micro":(0.95,0.1,0.03),"locker":(0.95,0.5,0.43)}
+KX={"studio":0.0,"cellar":-0.40,"micro":0.0,"locker":-0.75,"lab":-0.75,"stage":-1.0,"class":0.0}[LOC]
+CHP={"studio":(0.46,0.05,0.025),"cellar":(0.95,0.15,0.455),"micro":(0.95,0.1,0.03),"locker":(0.95,0.5,0.43)}
 if LOC=="cellar":
     room((0.36,0.32,0.28),(0.30,0.22,0.15),"n",25,0.9,"n",30,0.4)
     for zz in (0.55,1.15,1.75):
@@ -216,16 +216,16 @@ if LOC=="cellar":
     for k in range(3): cyl("bar%d"%k,(-2.3+k*0.0,1.7,0.0),(-2.3,1.7,0.8),0.26,wood) if k==0 else None
     addlight('POINT',(0.6,-0.6,1.7),(0.9,0.15,0.8),160,(1.0,0.62,0.30))
 if LOC=="micro":
-    darkdome((0.02,0.18,0.20),0.9)
-    dm=bpy.data.materials.new("dish"); dm.use_nodes=True; db=dm.node_tree.nodes["Principled BSDF"]; db.inputs["Base Color"].default_value=(0.55,0.85,0.9,1); db.inputs["Roughness"].default_value=0.08; db.inputs["Transmission Weight"].default_value=0.7
+    darkdome((0.02,0.18,0.20),0.30)
+    dm=bpy.data.materials.new("dish"); dm.use_nodes=True; db=dm.node_tree.nodes["Principled BSDF"]; db.inputs["Base Color"].default_value=(0.20,0.45,0.50,1); db.inputs["Roughness"].default_value=0.08; db.inputs["Transmission Weight"].default_value=0.7
     bpy.ops.mesh.primitive_cylinder_add(location=(0,0.2,0.02),radius=1.8,depth=0.04,vertices=96); d=bpy.context.object; d.name="dish"; fin(d,dm,0)
-    addlight('POINT',(-1.5,-2.5,2.2),(0,0.3,0.8),260,(0.35,1.0,0.55))
-    k=ease(seg(LS,LS+1.0)); rs=random.Random(11); gm=glow("bac",(0.50,1.0,0.20),5.0)
+    addlight('POINT',(-1.5,-2.5,2.2),(0,0.3,0.8),90,(0.35,1.0,0.55))
+    k=ease(seg(LS,LS+1.0)); rs=random.Random(11); gm=glow("bac",(0.50,1.0,0.20),2.2)
     for i in range(170):
-        x=rs.uniform(-2.2,2.2); y=rs.uniform(-1.5,2.2); z=rs.uniform(0.1,2.6); ph=rs.uniform(0,6.28); rr=rs.uniform(0.018,0.045)*(2.2 if i<12 else 1)
+        x=rs.uniform(-2.2,2.2); y=rs.uniform(-1.5,2.2); z=rs.uniform(0.1,2.6); ph=rs.uniform(0,6.28); rr=rs.uniform(0.010,0.026)*(1.7 if i<12 else 1)
         o=sph("bm%d"%i,(x+0.10*math.sin(T*0.9+ph),y+0.08*math.cos(T*0.7+ph),z+0.12*math.sin(T*0.6+ph*2)),rr*k,gm,(1,1,2.4),rot=(rs.random()*3,rs.random()*3,rs.random()*3))
 if LOC=="locker":
-    room((0.55,0.72,0.74),(0.62,0.62,0.60),"n",60,0.3,"n",50,0.2)
+    room((0.40,0.58,0.60),(0.42,0.42,0.40),"n",60,0.3,"n",50,0.2)
     lc=[cmat("lk0",(0.20,0.48,0.62),"n",0.4,60,0.2),cmat("lk1",(0.85,0.45,0.18),"n",0.4,60,0.2)]
     for i in range(9):
         x=-2.2+i*0.55; slab("lk%d"%i,(x,2.1,1.0),(0.5,0.45,2.0),lc[i%2],0.012)
@@ -235,9 +235,9 @@ if LOC=="locker":
     for dx in (-0.65,0.65): slab("bl%d"%dx,(0.95+dx,0.5,0.2),(0.06,0.36,0.4),steel)
     sm=cmat("sock",(0.92,0.92,0.85),"knit",0.9,200,0.6)
     for i,(sx,sy) in enumerate(((0.3,-0.9),(1.5,-0.5),(-1.7,0.6))): sph("sock%d"%i,(sx,sy,0.04),0.07,sm,(1.6,0.7,0.55),rot=(0,0,i))
-    addlight('AREA',(0,-2,3.2),(0,0.5,0.5),420,(0.9,1.0,0.95),3.0)
+    addlight('AREA',(0,-2,3.2),(0,0.5,0.5),170,(0.9,1.0,0.95),3.0)
 if LOC=="lab":
-    room((0.92,0.94,0.95),(0.60,0.64,0.66),"n",80,0.12,"n",40,0.12)
+    room((0.70,0.78,0.80),(0.42,0.46,0.48),"n",80,0.12,"n",40,0.12)
     slab("bench",(0.6,1.8,0.45),(4.2,0.8,0.9),cmat("benchm",(0.85,0.87,0.88),"n",0.4,30,0.1)); slab("btop",(0.6,1.8,0.915),(4.3,0.85,0.04),pants)
     gl=mat("agar",(0.95,0.85,0.50),0.2,0,0.6); gr=glow("colony",(0.4,0.9,0.2),1.5)
     for i in range(6):
@@ -246,12 +246,12 @@ if LOC=="lab":
         for j in range(5): sph("col%d_%d"%(i,j),(x+rs.uniform(-0.06,0.06),1.7+rs.uniform(-0.06,0.06),0.953),0.012,gr,(1,1,0.4))
     for i in range(5): cyl("tt%d"%i,(1.7+i*0.07,1.7,0.94),(1.7+i*0.07,1.7,1.12),0.025,mat("tb%d"%i,(0.8,0.9,1.0),0.1,0,0.5))
     slab("mic1",(2.3,1.8,0.98),(0.2,0.22,0.1),steel); cyl("mic2",(2.3,1.8,0.98),(2.3,1.72,1.3),0.04,steel)
-    addlight('AREA',(0,-2,3.4),(0,0.5,0.8),450,(1.0,1.0,1.0),3.0)
+    addlight('AREA',(0,-2,3.4),(0,0.5,0.8),130,(1.0,1.0,1.0),3.0)
 if LOC=="stage":
     darkdome((0.04,0.03,0.08),0.5)
     sf=mat("stagef",(0.10,0.08,0.14),0.18,0,0.8); bpy.ops.mesh.primitive_cylinder_add(location=(0,0.3,0.0),radius=3.4,depth=0.06,vertices=96); st=bpy.context.object; st.name="stage"; fin(st,sf,0)
-    pm=cmat("podium",(0.93,0.93,0.96),"n",0.4,200,0.1); cyl("pod",(0.6,0.3,0.0),(0.6,0.3,0.46),0.27,pm)
-    cyl("whr",(0.6,0.3,0.46),(0.6,0.3,0.62),0.235,rind); cyl("wht",(0.6,0.3,0.46),(0.6,0.3,0.6225),0.215,cheesem)
+    pm=mat("podium",(0.10,0.12,0.30),0.35,0,0.5); cyl("pod",(0.6,0.3,0.0),(0.6,0.3,0.46),0.27,pm)
+    cyl("whr",(0.6,0.3,0.46),(0.6,0.3,0.68),0.30,rind); cyl("wht",(0.6,0.3,0.46),(0.6,0.3,0.6825),0.28,cheesem)
     addlight('SPOT',(0.6,-1.0,4.0),(0.2,0.3,0.6),2400,(1.0,0.95,0.85),1,0.65); addlight('SPOT',(-1.4,-1.5,4.0),(-0.9,0,0.9),1200,(0.6,0.7,1.0),1,0.6)
     rs=random.Random(4); cols=[(0.95,0.2,0.3),(0.2,0.6,0.95),(0.95,0.8,0.2),(0.3,0.85,0.4),(0.8,0.3,0.9)]
     tt=T-35.4
@@ -305,7 +305,7 @@ if g>0.02:
     o3=sph("o_li",(KX-0.06,-0.012,0.90),0.055,org("oli",(0.70,0.22,0.15),2.2),(1.2,0.7,0.8)); p_(o3)
     o4=sph("o_ht",(KX+0.02,-0.015,1.0),0.032,org("oht",(1.0,0.2,0.3),3.5),(1,0.8,1.1)); p_(o4)
 if LOC=="micro" and 17.4<=T<=22.8:
-    rs=random.Random(5); bm_=glow("bbel",(0.50,1.0,0.20),5.0); k=clamp(min(T-17.4,22.8-T)/0.5)
+    rs=random.Random(5); bm_=glow("bbel",(0.50,1.0,0.20),3.0); k=clamp(min(T-17.4,22.8-T)/0.5)
     for i in range(110):
         x=KX+rs.uniform(-1,1)*0.10; y=-0.02+rs.uniform(-1,1)*0.045; z=0.86+rs.uniform(-1,1)*0.17; ph=rs.random()
         o=sph("bd%d"%i,(x+0.010*math.sin(T*3+i),y,z+0.008*math.cos(T*2.5+i)),0.012*(0.7+0.6*ph)*k,bm_,(1,1,1.8),rot=(rs.random()*3,rs.random()*3,0)); o.parent=bodyE; o.matrix_parent_inverse=bodyE.matrix_world.inverted()
@@ -319,7 +319,7 @@ sci=None
 if LOC in ("lab","stage"):
     wc=cmat("labcoat",(0.94,0.95,0.96),"n",0.7,600,0.2); sp=cmat("sci_pants",(0.22,0.24,0.30),"n",0.85,900,0.4)
     scihair=mat("scihr",(0.62,0.62,0.66),0.5,0,0.1); sk2=mat("sci_skin",(0.62,0.40,0.28),0.45,0.4,0.1,(1.0,0.35,0.2))
-    SX=0.35 if LOC=="lab" else -0.25
+    SX=0.45 if LOC=="lab" else -0.25
     k=1.0 if LOC=="stage" else ease(seg(LS,LS+0.5))
     sci=person("s_",SX,0,max(k,0.001),wc,sp,scihair,sk2,glasses=True,coat=True)
     sci["head"].rotation_euler=(0,0.05*math.sin(T*2),0)
@@ -337,7 +337,7 @@ if LOC=="class":
     cols=[(0.30,0.65,0.45),(0.35,0.45,0.85),(0.95,0.75,0.25),(0.75,0.40,0.75),(0.95,0.55,0.25),(0.25,0.7,0.8),(0.85,0.35,0.5),(0.5,0.6,0.3),(0.4,0.4,0.75)]
     hcols=[(0.1,0.06,0.04),(0.55,0.38,0.15),(0.8,0.6,0.25),(0.18,0.1,0.06),(0.62,0.62,0.66),(0.08,0.05,0.04)]
     scols=[(0.93,0.62,0.46),(0.75,0.5,0.36),(0.55,0.36,0.26),(0.97,0.72,0.58)]
-    pos=[(-0.75,0.3),(-0.25,0.3),(0.25,0.3),(0.75,0.3),(-1.0,1.2),(-0.5,1.2),(0.0,1.2),(0.5,1.2),(1.0,1.2)]
+    pos=[(-1.05,0.3),(-0.35,0.3),(0.35,0.3),(1.05,0.3),(-1.3,1.3),(-0.65,1.3),(0.0,1.3),(0.65,1.3),(1.3,1.3)]
     for i,(px,py) in enumerate(pos):
         kk=clamp(ease(seg(LS,LS+0.4+0.04*i)))
         sw_=cmat("cw%d"%i,cols[i],"knit",0.9,260,0.8); pn_=cmat("cp%d"%i,(0.25,0.28,0.4),"n",0.85,900,0.4)
@@ -351,9 +351,9 @@ if LOC=="studio" and T>=48.8:
     for f in ((0,1,4),(3,5,2),(0,4,5,3),(1,2,5,4),(0,3,2,1)): bm_.faces.new([v[i] for i in f])
     bmesh.ops.recalc_face_normals(bm_,faces=bm_.faces[:]); me=bpy.data.meshes.new("hat"); bm_.to_mesh(me); bm_.free(); hat=bpy.data.objects.new("hat",me); S.collection.objects.link(hat)
     bv=hat.modifiers.new("b",'BEVEL'); bv.width=0.02; bv.segments=4; fin(hat,cheesem,1)
-    hat.location=(0,0,1.60+0.02*math.sin(T*3)); hat.rotation_euler=(0,0,0.15); hat.scale=(max(k,0.001),)*3
+    hat.location=(0,0,1.53+0.02*math.sin(T*3)); hat.rotation_euler=(0,0,0.15); hat.scale=(max(k,0.001),)*3
     hat.parent=headE; hat.matrix_parent_inverse=headE.matrix_world.inverted()
-    for hx_,hz_ in ((-0.05,0.07),(0.06,0.12),(0.0,0.05)): sph("hh%d"%int(hx_*100),(hx_,-d_-0.002,1.60+hz_),0.022*k+0.0005,inner,(1,0.3,1))
+    for hx_,hz_ in ((-0.05,0.07),(0.06,0.12),(0.0,0.05)): sph("hh%d"%int(hx_*100),(hx_,-d_-0.002,1.53+hz_),0.022*k+0.0005,inner,(1,0.3,1))
 # ================================================================ lights
 def area(n,loc,tgt,e,size,col):
     L=bpy.data.lights.new(n,'AREA'); L.energy=e; L.size=size; L.color=col; o=bpy.data.objects.new(n,L); S.collection.objects.link(o); o.location=loc
@@ -362,7 +362,7 @@ sc_=1.0 if LOC in("studio",) else (0.55 if LOC in("cellar","locker","lab","class
 area("key",(-2.6,-3.2,3.0),(0,0,0.8),330*sc_,2.2,(1.0,0.90,0.76)); area("rim",(2.8,2.6,2.4),(0,0,0.9),260*sc_,2.0,(0.62,0.80,1.0)); area("fill",(1.6,-3.6,1.0),(0,0,0.7),70*sc_,4.0,(0.85,0.90,1.0))
 # ================================================================ camera (each location has its own path; hard cut between them)
 CAMK={"studio":[(0.0,(-0.5,-5.3,1.05),(-0.05,0,0.80)),(3.0,(0.2,-4.8,0.95),(0.0,0,0.80)),(6.0,(0.6,-4.9,0.85),(-0.1,0,0.85)),(9.2,(-0.1,-4.8,1.10),(-0.05,0,0.85))],
- "cellar":[(9.2,(-1.3,-4.6,1.15),(0.1,0.3,0.95)),(12.3,(0.0,-4.4,1.10),(0.2,0.3,0.95)),(15.5,(0.9,-4.2,1.15),(0.35,0.3,0.95))],
+ "cellar":[(9.2,(-0.9,-4.6,1.15),(0.2,0.3,0.95)),(12.3,(-0.1,-4.4,1.10),(0.25,0.3,0.95)),(15.5,(0.4,-4.2,1.15),(0.35,0.3,0.95))],
  "micro":[(15.5,(0.0,-4.5,0.80),(0.0,0.3,0.75)),(19.0,(0.3,-4.2,0.90),(0.0,0.3,0.85)),(22.9,(-0.2,-3.8,0.95),(0.0,0.3,0.85))],
  "locker":[(22.9,(-1.0,-4.8,0.90),(-0.1,0.5,0.80)),(27.0,(0.0,-4.6,0.80),(0.1,0.5,0.75)),(31.2,(0.8,-4.7,0.90),(0.2,0.5,0.80))],
  "lab":[(31.2,(-0.6,-4.6,1.10),(-0.1,0.4,0.85)),(35.0,(0.0,-4.4,1.00),(0.0,0.4,0.85))],
@@ -390,6 +390,6 @@ def scr(v):
     p=w2c(S,cam,Vector(v)); return [p.x,1-p.y]
 chp=ch.location
 meta={"loc":LOC,"head":scr((KX,0,1.62)),"cheese":scr((chp[0],chp[1],chp[2]+0.35)),"belly":scr(BC),
-      "crowd":([scr((px,py,1.62*0.9+0.12)) for px,py in [(-0.75,0.3),(-0.25,0.3),(0.25,0.3),(0.75,0.3),(-1.0,1.2),(-0.5,1.2),(0.0,1.2),(0.5,1.2),(1.0,1.2)]] if LOC=="class" else [])}
+      "crowd":([scr((px,py,1.62*0.9+0.12)) for px,py in [(-1.05,0.3),(-0.35,0.3),(0.35,0.3),(1.05,0.3),(-1.3,1.3),(-0.65,1.3),(0.0,1.3),(0.65,1.3),(1.3,1.3)]] if LOC=="class" else [])}
 json.dump(meta,open(OUT.replace(".png",".json"),"w"))
 bpy.ops.render.render(write_still=True)
