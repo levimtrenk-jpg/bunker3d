@@ -1,0 +1,92 @@
+"""frames + json -> grade + word captions + label pills + question marks -> mp4 (video only).
+usage: ccompose.py FRAMES_DIR OUT.mp4"""
+import sys, os, json, math, subprocess
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont, features
+import cvo, cfilm
+W, H, FPS = 1080, 1920, cfilm.FPS
+try:
+    from bidi.algorithm import get_display as _gd
+except Exception:
+    _gd = lambda x: x
+fix = (lambda x: x) if features.check("raqm") else _gd
+YEL=(255,207,51,255); WHT=(255,255,255,255); INK=(18,18,20,255)
+FONTP=["/tmp/Heebo.ttf","/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
+_fc={}; _ic={}
+def font(sz):
+    if sz not in _fc:
+        for p in FONTP:
+            if os.path.exists(p):
+                f=ImageFont.truetype(p,sz)
+                try: f.set_variation_by_name("Black")
+                except Exception: pass
+                _fc[sz]=f; break
+        else: _fc[sz]=ImageFont.load_default()
+    return _fc[sz]
+def tdraw(txt,sz,fill,stroke=0,sfill=(0,0,0,255)):
+    f=font(sz); t=fix(txt); tmp=ImageDraw.Draw(Image.new("RGBA",(4,4)))
+    l,tp,r,b=tmp.textbbox((0,0),t,font=f,stroke_width=stroke)
+    im=Image.new("RGBA",(r-l+2*stroke+10,b-tp+2*stroke+10),(0,0,0,0))
+    ImageDraw.Draw(im).text((5+stroke-l,5+stroke-tp),t,font=f,fill=fill,stroke_width=stroke,stroke_fill=sfill); return im
+def pill(txt,sz,bg,fg=INK,pad=(40,18),radius=30,rot=0):
+    ch=tdraw(txt,sz,fg); p=Image.new("RGBA",(ch.width+2*pad[0],ch.height+2*pad[1]),(0,0,0,0))
+    sh=Image.new("RGBA",p.size,(0,0,0,0)); ImageDraw.Draw(sh).rounded_rectangle((0,0,p.width-1,p.height-1),radius=radius,fill=(0,0,0,70))
+    ImageDraw.Draw(p).rounded_rectangle((0,0,p.width-1,p.height-1),radius=radius,fill=bg); p.alpha_composite(ch,(pad[0],pad[1]))
+    return p.rotate(rot,expand=True,resample=Image.BICUBIC) if rot else p
+def cached(k,fn):
+    if k not in _ic: _ic[k]=fn()
+    return _ic[k]
+def paste_c(base,im,cx,cy,scale=1.0,alpha=1.0):
+    if scale!=1.0: im=im.resize((max(1,int(im.width*scale)),max(1,int(im.height*scale))),Image.LANCZOS)
+    if alpha<1.0:
+        a=im.getchannel("A").point(lambda v:int(v*alpha)); im=im.copy(); im.putalpha(a)
+    base.alpha_composite(im,(int(cx-im.width/2),int(cy-im.height/2)))
+def clamp(v,a=0.0,b=1.0): return max(a,min(b,v))
+def pop(u,over=0.3):
+    if u<=0: return 0.0
+    if u>=1: return 1.0
+    return 1+over*math.sin(math.pi*u)*(1-u)**0.5 if u>0.45 else (3*(u/0.45)**2-2*(u/0.45)**3)*(1+over)
+WS=cvo.words()
+LABELS=[("מים",12.61,(86,164,255,255),WHT),("שומן",13.13,YEL,INK),("חלבון",13.65,(236,68,92,255),WHT)]
+def overlay(f,meta):
+    t=f/FPS; im=Image.new("RGBA",(W,H),(0,0,0,0))
+    # question marks
+    if 3.0<=t<9.6:
+        hx,hy=meta["head"]; u=clamp((t-3.0)/0.45)
+        if t<6.0:
+            q=cached(("q",1),lambda:tdraw("?",260,YEL,stroke=14))
+            paste_c(im,q,hx*W+140,hy*H-30+8*math.sin(t*5),pop(u),1.0)
+        elif t<9.6:
+            cx,cy=meta["chest"]; u2=clamp((t-6.3)/0.5)
+            q=cached(("q",2),lambda:tdraw("?",420,(255,255,255,235),stroke=16,sfill=(40,60,90,255)))
+            paste_c(im,q,cx*W,cy*H+10*math.sin(t*4),pop(u2),clamp((9.6-t)/0.4))
+    # label pills over the cheese
+    cx,cy=meta["cheese"]
+    for i,(txt,t0,bg,fg) in enumerate(LABELS):
+        if t>=t0:
+            u=clamp((t-t0)/0.34); p=cached(("L",txt),lambda:pill(txt,84,bg,fg,rot=-2+2*i))
+            paste_c(im,p,cx*W+(-18+18*i),cy*H-230-i*115,pop(u,0.35),1.0)
+    # word-by-word caption
+    cur=None
+    for i,(a,b,w,key) in enumerate(WS):
+        nxt=WS[i+1][0] if i+1<len(WS) else 99
+        if a-0.02<=t<max(b+0.18,min(nxt,b+0.6)): cur=(a,w,key)
+    if cur:
+        a,w,key=cur; u=clamp((t-a)/0.16); sc=0.55+0.45*pop(u,0.22)
+        sz=150
+        c=cached(("w",w,key),lambda:pill(w,sz,YEL,INK,(52,22),34,rot=3) if key else tdraw(w,sz,WHT,stroke=16))
+        paste_c(im,c,W//2,1430,sc,1.0)
+    return im
+def grade(arr):
+    # soft vignette
+    yy,xx=np.mgrid[0:H,0:W]; d=((xx-W/2)/(W*0.75))**2+((yy-H/2)/(H*0.7))**2
+    v=1-0.28*np.clip(d-0.25,0,1); return (arr*v[...,None]).clip(0,255)
+if __name__=="__main__":
+    fd,out=sys.argv[1],sys.argv[2]
+    pr=subprocess.Popen(["ffmpeg","-v","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s","%dx%d"%(W,H),"-r",str(FPS),"-i","-","-c:v","libx264","-preset","veryfast","-crf","17","-pix_fmt","yuv420p","-movflags","+faststart",out],stdin=subprocess.PIPE)
+    for f in range(cfilm.FRAMES):
+        p=os.path.join(fd,"f_%04d.png"%f); meta=json.load(open(p.replace(".png",".json")))
+        base=Image.open(p).convert("RGB").resize((W,H),Image.LANCZOS)
+        arr=grade(np.asarray(base,dtype=np.float32)); base=Image.fromarray(arr.astype(np.uint8)).convert("RGBA")
+        base.alpha_composite(overlay(f,meta)); pr.stdin.write(np.asarray(base.convert("RGB")).tobytes())
+    pr.stdin.close(); pr.wait()
