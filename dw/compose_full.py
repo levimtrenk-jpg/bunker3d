@@ -1,14 +1,14 @@
 import json, os, re
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-W,H=1080,1920; FPS=24; NF=int(os.environ.get('NF','1070'))
+W,H=1080,1920; FPS=int(os.environ.get('FPS','24')); NF=int(os.environ.get('NF','1070')); STEP=int(os.environ.get('STEP','2'))
 FD='/tmp/fnt/package/files/'
-FH=ImageFont.truetype(FD+'heebo-hebrew-900-normal.woff',110)
-FHs=ImageFont.truetype(FD+'heebo-hebrew-900-normal.woff',58)
-FL=ImageFont.truetype(FD+'heebo-latin-900-normal.woff',130)
+FH=ImageFont.truetype(FD+'heebo-hebrew-900-normal.woff',130)
+FHs=ImageFont.truetype(FD+'heebo-hebrew-900-normal.woff',78)
+FL=ImageFont.truetype(FD+'heebo-latin-900-normal.woff',180)
 FLs=ImageFont.truetype(FD+'heebo-latin-900-normal.woff',64)
 WORDS=json.load(open('words.json'))
 KEYS={'מאה','ליטר.','עשר.','בבריכה','משאבה','פילטר','שישים','ושמונה','מעלות,','והסבון?','חמים,','מים','בדלת','שוב','ושוב.','לא','שומן.','מאה.','עשר','החוצה.'}
-LABELS=[(12.5,15.5,"בריכה בתחתית"),(15.5,18.5,"משאבה + זרועות התזה"),(18.5,21.7,"אותם מים, שוב ושוב"),(21.7,25.3,"פילטר"),(25.3,29.7,"חימום"),(29.7,37.4,"תא סבון בדלת")]
+LABELS=[(12.5,15.5,"בריכה בתחתית"),(15.5,18.5,"משאבה וזרועות התזה"),(18.5,21.7,"אותם מים, שוב ושוב"),(21.7,25.3,"פילטר"),(25.3,29.7,"חימום"),(29.7,37.4,"תא סבון בדלת")]
 def sh(d,xy,t,f,fill,anchor=None,rtl=True):
     x,y=xy
     for dx,dy,a in [(0,10,90),(0,6,120),(4,6,120),(-4,6,120)]:
@@ -25,14 +25,14 @@ def overlay(t):
     # tap counter 0..100
     if t<9.6 or t>=37.4:
         v=100 if (t>=5.3) else min(100,t/4.3*100)
-        counter(d,70,330,v,"ברז פתוח",(255,120,90),255)
+        counter(d,70,380,v,"ברז פתוח",(255,120,90),255)
     if 7.6<=t<9.6 or t>=37.4:
         u=ease(min(1,(t-7.6)/1.0)) if t<37.4 else ease(min(1,(t-37.4)/1.0))
-        counter(d,70,560,13*u,"מדיח",(120,255,160),255)
+        counter(d,70,650,13*u,"מדיח",(120,255,160),255)
     if 25.3<=t<29.7:
         v=20+48*ease(min(1,(t-25.3)/3.6))
-        sh(d,(W-70,330),str(int(v)),FL,(255,160,60,255),anchor='rm',rtl=False)
-        sh(d,(W-70,235),"מעלות",FHs,(255,255,255,255),anchor='rm')
+        sh(d,(W-70,380),str(int(v)),FL,(255,160,60,255),anchor='rm',rtl=False)
+        sh(d,(W-70,270),"מעלות",FHs,(255,255,255,255),anchor='rm')
     for a,b,tx in LABELS:
         if a<=t<b:
             al=int(255*min(1,(t-a)/0.25))
@@ -50,7 +50,7 @@ def caption(d,t):
 os.makedirs('out',exist_ok=True)
 cache={}
 for i in range(NF):
-    t=i/FPS; src=(i//2)*2
+    t=i/FPS; src=(i//STEP)*STEP
     if src not in cache:
         cache={src:Image.open(f'frames/f{src:04d}.png').convert('RGB').resize((W,H),Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=2,percent=70,threshold=2))}
     im=cache[src].copy().convert('RGBA')

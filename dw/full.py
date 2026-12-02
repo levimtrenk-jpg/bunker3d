@@ -339,7 +339,7 @@ def path_at(u):
     return PATH[0],(PATH[1]-PATH[0]).normalized()
 
 # ---------- animation ----------
-FPS=24; DUR=float(os.environ.get('DUR','44.6'))
+FPS=int(os.environ.get('FPS','24')); DUR=float(os.environ.get('DUR','44.6'))
 emps=[]
 for zc,objs in ARMS:
     e=bpy.data.objects.new('arm_e',None); e.location=(0,0,zc); link(e); emps.append(e); bpy.context.view_layer.update()
@@ -350,7 +350,7 @@ def L(a,b,u): return a+(b-a)*u
 V=Vector
 # (t0,t1, cam0, cam1, tgt0, tgt1, lens)
 SHOTS=[
- (0.0,5.3, V((-0.15,-0.75,1.05)),V((-0.35,-0.6,1.0)), V((-0.62,0.0,0.98)),V((-0.62,0.0,0.98)),50),
+ (0.0,5.3, V((-0.3,-0.55,1.12)),V((-0.5,-0.4,1.05)), V((-0.62,0.0,1.0)),V((-0.62,0.0,0.98)),55),
  (5.3,9.6, V((0.5,-1.4,1.0)),V((0.15,-1.0,0.75)), V((0,-0.1,0.45)),V((0,-0.1,0.45)),38),
  (9.6,12.5, V((0.1,-0.5,0.2)),V((0.05,-0.35,0.13)), V((0,0.05,0.06)),V((0,0.05,0.06)),35),
  (12.5,15.5, V((0.35,-0.45,0.25)),V((-0.1,-0.45,0.3)), V((0,0.0,0.12)),V((0,0.0,0.14)),35),

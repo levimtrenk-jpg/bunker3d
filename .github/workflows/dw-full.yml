@@ -9,7 +9,8 @@ on:
       tag: { description: 'output name', default: 'dw_lowq' }
 concurrency: { group: dw-full, cancel-in-progress: false }
 env:
-  NF: '1070'
+  NF: '1338'
+  FPS: '30'
   SEGS: '20'
 jobs:
   render:
@@ -31,7 +32,7 @@ jobs:
           export STEP=${{ inputs.step }}
           FL=$(python3 -c "print(','.join(str(f) for f in range(${{ matrix.seg }}*$STEP, $NF, $STEP*$SEGS)))")
           echo "frames: $FL"
-          RES=${{ inputs.res }} SMP=${{ inputs.smp }} FL=$FL python3 full.py 2>&1 | grep -E "FRAME|DONE|rror|Traceback" | tail -60
+          FPS=30 NF=1338 RES=${{ inputs.res }} SMP=${{ inputs.smp }} FL=$FL python3 full.py 2>&1 | grep -E "FRAME|DONE|rror|Traceback" | tail -60
           n=$(ls frames/*.png | wc -l); echo rendered $n; [ "$n" -gt 0 ]
       - uses: actions/upload-artifact@v4
         with: { name: 'dwframes-${{ matrix.seg }}', path: 'dw/frames/*.png', retention-days: 2, if-no-files-found: error }
@@ -58,9 +59,9 @@ jobs:
           mkdir -p /tmp/fnt && (cd /tmp/fnt && npm pack @fontsource/heebo >/dev/null && tar xzf *.tgz)
           ls frames | wc -l
           python3 sfx_full.py
-          python3 compose_full.py
+          STEP=${{ inputs.step }} python3 compose_full.py
           ffmpeg -v error -y -i voice.mp3 -ar 48000 -ac 1 voice.wav
-          ffmpeg -v error -y -framerate 24 -i out/c%04d.png -c:v libx264 -crf 18 -preset veryfast -pix_fmt yuv420p /tmp/v.mp4
+          ffmpeg -v error -y -framerate 30 -i out/c%04d.png -c:v libx264 -crf 18 -preset veryfast -pix_fmt yuv420p /tmp/v.mp4
           mkdir -p /tmp/o
           ffmpeg -v error -y -i /tmp/v.mp4 -i voice.wav -i sfx.wav -filter_complex "[2:a]volume=0.55[s];[s][1:a]sidechaincompress=threshold=0.015:ratio=10:attack=5:release=300[sd];[1:a][sd]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -ar 48000 -movflags +faststart /tmp/o/${{ inputs.tag }}.mp4
           ffprobe -v error -show_entries stream=codec_name,width,height,duration -of csv=p=0 /tmp/o/${{ inputs.tag }}.mp4
