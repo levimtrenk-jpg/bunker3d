@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { f: [60,200,330,440,520,640,760,880,990,1100,1250,1400,1520] }
+      matrix: { f: [200,230,250,270] }
     steps:
       - uses: actions/checkout@v4
         with: { ref: cheese-wip }

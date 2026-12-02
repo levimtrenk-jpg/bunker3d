@@ -295,7 +295,10 @@ for sd in (-1,1):
 if LOC=="lab": kid["arm"][-1].rotation_euler.y=0.0
 g=ease(seg(6.0,6.7))*(1-ease(seg(8.6,9.2))) if LOC=="studio" and T<9.2 else (ease(seg(17.0,17.7))*(1-ease(seg(21.9,22.7))) if LOC=="micro" else 0.0)
 BC=(KX,0.0,0.86)
-for m in (sweater,belt): belly_alpha(m,BC,0.95*g,0.05,0.22)
+if LOC=="studio": 
+    for m in (sweater,belt): belly_alpha(m,(KX,0.0,0.84),1.0*g,0.16,0.34)
+else:
+    for m in (sweater,belt): belly_alpha(m,BC,0.95*g,0.05,0.22)
 if g>0.02:
     def org(n,c,em):
         m=mat(n,c,0.3,0.4,0.6); b=m.node_tree.nodes["Principled BSDF"]; b.inputs["Emission Color"].default_value=(*c,1); b.inputs["Emission Strength"].default_value=em*g; return m
