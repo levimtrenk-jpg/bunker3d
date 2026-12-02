@@ -33,10 +33,10 @@ def pill(txt,sz,bg,fg=INK,pad=(40,18),radius=30,rot=0):
     sh=Image.new("RGBA",p.size,(0,0,0,0)); ImageDraw.Draw(sh).rounded_rectangle((0,0,p.width-1,p.height-1),radius=radius,fill=(0,0,0,70))
     ImageDraw.Draw(p).rounded_rectangle((0,0,p.width-1,p.height-1),radius=radius,fill=bg); p.alpha_composite(ch,(pad[0],pad[1]))
     return p.rotate(rot,expand=True,resample=Image.BICUBIC) if rot else p
-def letters(w,key,sz=150):
+def letters(w,key,sz=100):
     """plain big letters, no box: white (key word yellow), thin dark outline and a soft drop shadow"""
     col=YEL if key else WHT
-    t=tdraw(w,sz,col,stroke=7,sfill=(15,25,40,255))
+    t=tdraw(w,sz,col,stroke=4,sfill=(15,25,40,255))
     pad=40; im=Image.new("RGBA",(t.width+2*pad,t.height+2*pad),(0,0,0,0))
     sh=Image.new("RGBA",im.size,(0,0,0,0)); a=t.getchannel("A").point(lambda v:int(v*0.65))
     blk=Image.new("RGBA",t.size,(0,0,0,255)); blk.putalpha(a); sh.alpha_composite(blk,(pad,pad+10))
@@ -81,9 +81,9 @@ def overlay(f,meta):
         if a-0.02<=t<max(b+0.18,min(nxt,b+0.6)): cur=(a,w,key)
     if cur:
         a,w,key=cur; u=clamp((t-a)/0.16); sc=0.55+0.45*pop(u,0.22)
-        sz=150
+        sz=100
         c=cached(("w",w,key),lambda:letters(w,key,sz))
-        paste_c(im,c,W//2,1430,sc,1.0)
+        paste_c(im,c,W//2,1290,sc,1.0)
     return im
 def grade(arr):
     # soft vignette
