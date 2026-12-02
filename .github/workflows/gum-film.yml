@@ -1,0 +1,100 @@
+name: gum-film
+on:
+  workflow_dispatch:
+concurrency: { group: gum-film, cancel-in-progress: true }
+env:
+  FRAMES: '1878'
+  SEGS: '20'
+  RES: '45'
+  SMP: '10'
+  STEP: '1'
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { matrix: '${{ steps.m.outputs.matrix }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        run: echo "matrix=$(python3 -c "print([i for i in range(${SEGS})])")" >> $GITHUB_OUTPUT
+      - name: download narration now (signed links expire)
+        run: |
+          mkdir -p vo
+          while IFS='|' read -r n u; do curl -fsSL -m 60 -o "vo/v${n}.mp3" "$u" || { echo "FAILED $n"; exit 1; }; done < blender/gvoice_urls.txt
+          ls -la vo
+      - uses: actions/upload-artifact@v4
+        with: { name: gvoice, path: vo/*.mp3, retention-days: 2, if-no-files-found: error }
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { seg: '${{ fromJson(needs.plan.outputs.matrix) }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0
+          pip install bpy==5.3.0 pillow numpy
+      - name: render this slice
+        working-directory: blender
+        run: |
+          mkdir -p gout
+          for F in $(seq ${{ matrix.seg }} $SEGS $(( FRAMES - 1 ))); do
+            python3 gfilm.py $F gout/f_$(printf %04d $F).png $RES $SMP; [ -f gout/f_$(printf %04d $F).png ] || { echo MISSING $F; exit 1; }
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: 'gframes-${{ matrix.seg }}', path: 'blender/gout/*.png', retention-days: 2, if-no-files-found: error }
+  join:
+    needs: render
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: gframes, pattern: 'gframes-*', merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { name: gvoice, path: /tmp/vo }
+      - name: encode
+        working-directory: blender
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install pillow numpy python-bidi
+          curl -fsSL -o /tmp/Heebo.ttf "https://github.com/google/fonts/raw/main/ofl/heebo/Heebo%5Bwght%5D.ttf" || echo "no Heebo, falling back to DejaVu"
+          ls ../gframes | wc -l
+          python3 gcompose.py ../gframes /tmp/video.mp4
+          python3 gsfx.py /tmp/sfx.wav /tmp/voice.wav
+          mkdir -p /tmp/o
+          ffmpeg -v error -y -i /tmp/video.mp4 -i /tmp/voice.wav -i /tmp/sfx.wav -filter_complex "[2:a]volume=0.55[s];[s][1:a]sidechaincompress=threshold=0.015:ratio=10:attack=5:release=300[sd];[1:a][sd]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -ar 48000 -movflags +faststart /tmp/o/gum_final.mp4
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,duration -of csv=p=0 /tmp/o/gum_final.mp4
+      - name: contact sheet, one frame per scene
+        working-directory: blender
+        run: |
+          python3 - <<'PY'
+          from PIL import Image
+          import gfilm, gcompose as gc, os
+          acc, mid = 0, {}
+          for sc, n, k, m in gfilm.SEGS:
+              mid.setdefault(sc, []).append((acc, k, m, n))
+              acc += k
+          cols = []
+          for sc in sorted(mid):
+              segs = mid[sc]
+              a0 = segs[0][0]; tot = sum(s[1] for s in segs)
+              f = a0 + tot // 2
+              name, shot, _t, _g = gfilm.locate(f)
+              p = os.path.join('../gframes', 'f_%04d.png' % f)
+              im = Image.open(p).convert('RGB').resize((gc.W, gc.H), Image.LANCZOS).convert('RGBA')
+              im.alpha_composite(gc.overlay(f, name, shot))
+              cols.append((sc, im.convert('RGB')))
+          cw = 300; ch = int(cw * gc.H / gc.W)
+          sheet = Image.new('RGB', (cw * len(cols), ch), (12, 12, 14))
+          for i, (sc, im) in enumerate(cols): sheet.paste(im.resize((cw, ch)), (cw * i, 0))
+          sheet.save('/tmp/o/contact_sheet.png')
+          print('scenes on sheet:', [c[0] for c in cols])
+          PY
+      - name: publish to branch gum-out
+        run: |
+          git config user.name film-bot && git config user.email bot@users.noreply.github.com
+          git checkout --orphan gum-out && git rm -rf . -q && cp /tmp/o/* . && git add . && git commit -qm "gum render" && git push -f origin gum-out
