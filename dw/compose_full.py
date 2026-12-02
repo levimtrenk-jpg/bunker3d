@@ -48,13 +48,13 @@ def caption(d,t):
         w=cur; col=(255,214,0,255) if w in KEYS else (255,255,255,255)
         sh(d,(W//2,1400),w.strip('.,?'),FH,col,anchor='mm')
 os.makedirs('out',exist_ok=True)
-cache={}
-for i in range(NF):
+from multiprocessing import Pool
+def work(i):
     t=i/FPS; src=(i//STEP)*STEP
-    if src not in cache:
-        cache={src:Image.open(f'frames/f{src:04d}.png').convert('RGB').resize((W,H),Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=2,percent=70,threshold=2))}
-    im=cache[src].copy().convert('RGBA')
+    im=Image.open(f'frames/f{src:04d}.png').convert('RGB').resize((W,H),Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=2,percent=70,threshold=2)).convert('RGBA')
     im=Image.alpha_composite(im,overlay(t))
-    d=ImageDraw.Draw(im); caption(d,t)
-    im.convert('RGB').save(f'out/c{i:04d}.png')
-print('COMPOSED',NF)
+    caption(ImageDraw.Draw(im),t)
+    im.convert('RGB').save(f'out/c{i:04d}.png',compress_level=1)
+if __name__=='__main__':
+    with Pool(os.cpu_count()) as p: p.map(work,range(NF),chunksize=20)
+    print('COMPOSED',NF)
