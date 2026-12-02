@@ -41,5 +41,5 @@ jobs:
               ims=[Image.open(f).convert('RGB').resize((432,768)) for f in fs[k:k+5]]
               s=Image.new('RGB',(432*len(ims),768)); [s.paste(im,(i*432,0)) for i,im in enumerate(ims)]; s.save('tf/sheet_%d.png'%(k//5))
           PY
-          git config user.name film-bot && git config user.email bot@users.noreply.github.com
+          git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
           cd tf && git init -q -b cheese-test && git add . && git commit -qm test && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" cheese-test
