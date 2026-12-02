@@ -14,6 +14,7 @@ jobs:
     outputs: { matrix: '${{ steps.m.outputs.matrix }}' }
     steps:
       - uses: actions/checkout@v4
+        with: { ref: cheese-wip }
       - id: m
         run: echo "matrix=$(python3 -c "print([i for i in range(${SEGS})])")" >> $GITHUB_OUTPUT
       - name: download narration now (signed links expire)
@@ -31,6 +32,7 @@ jobs:
       matrix: { seg: '${{ fromJson(needs.plan.outputs.matrix) }}' }
     steps:
       - uses: actions/checkout@v4
+        with: { ref: cheese-wip }
       - uses: actions/setup-python@v5
         with: { python-version: '3.13' }
       - run: |
@@ -45,15 +47,20 @@ jobs:
             python3 cscene.py $F cout/f_$(printf %04d $F).png $RES $SMP; [ -f cout/f_$(printf %04d $F).png ] || { echo MISSING $F; exit 1; }
           done
       - uses: actions/upload-artifact@v4
-        with: { name: 'cframes-${{ matrix.seg }}', path: |
+        with:
+          name: 'cframes-${{ matrix.seg }}'
+          path: |
             blender/cout/*.png
-            blender/cout/*.json, retention-days: 2, if-no-files-found: error }
+            blender/cout/*.json
+          retention-days: 2
+          if-no-files-found: error
   join:
     needs: render
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
+        with: { ref: cheese-wip }
       - uses: actions/download-artifact@v4
         with: { path: cframes, pattern: 'cframes-*', merge-multiple: true }
       - uses: actions/download-artifact@v4
