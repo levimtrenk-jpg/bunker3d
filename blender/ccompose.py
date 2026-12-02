@@ -2,7 +2,7 @@
 usage: ccompose.py FRAMES_DIR OUT.mp4"""
 import sys, os, json, math, subprocess
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont, features
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, features
 import cvo, cfilm
 W, H, FPS = 1080, 1920, cfilm.FPS
 try:
@@ -33,6 +33,14 @@ def pill(txt,sz,bg,fg=INK,pad=(40,18),radius=30,rot=0):
     sh=Image.new("RGBA",p.size,(0,0,0,0)); ImageDraw.Draw(sh).rounded_rectangle((0,0,p.width-1,p.height-1),radius=radius,fill=(0,0,0,70))
     ImageDraw.Draw(p).rounded_rectangle((0,0,p.width-1,p.height-1),radius=radius,fill=bg); p.alpha_composite(ch,(pad[0],pad[1]))
     return p.rotate(rot,expand=True,resample=Image.BICUBIC) if rot else p
+def letters(w,key,sz=150):
+    """plain big letters, no box: white (key word yellow), thin dark outline and a soft drop shadow"""
+    col=YEL if key else WHT
+    t=tdraw(w,sz,col,stroke=7,sfill=(15,25,40,255))
+    pad=40; im=Image.new("RGBA",(t.width+2*pad,t.height+2*pad),(0,0,0,0))
+    sh=Image.new("RGBA",im.size,(0,0,0,0)); a=t.getchannel("A").point(lambda v:int(v*0.65))
+    blk=Image.new("RGBA",t.size,(0,0,0,255)); blk.putalpha(a); sh.alpha_composite(blk,(pad,pad+10))
+    sh=sh.filter(ImageFilter.GaussianBlur(9)); im.alpha_composite(sh); im.alpha_composite(t,(pad,pad)); return im
 def cached(k,fn):
     if k not in _ic: _ic[k]=fn()
     return _ic[k]
@@ -74,7 +82,7 @@ def overlay(f,meta):
     if cur:
         a,w,key=cur; u=clamp((t-a)/0.16); sc=0.55+0.45*pop(u,0.22)
         sz=150
-        c=cached(("w",w,key),lambda:pill(w,sz,YEL,INK,(52,22),34,rot=3) if key else tdraw(w,sz,WHT,stroke=16))
+        c=cached(("w",w,key),lambda:letters(w,key,sz))
         paste_c(im,c,W//2,1430,sc,1.0)
     return im
 def grade(arr):
