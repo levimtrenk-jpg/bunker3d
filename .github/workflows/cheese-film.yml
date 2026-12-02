@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
 concurrency: { group: cheese-film, cancel-in-progress: true }
 env:
-  FRAMES: '456'
+  FRAMES: '1584'
   SEGS: '20'
   RES: '56'
   SMP: '20'
@@ -44,7 +44,7 @@ jobs:
         run: |
           mkdir -p cout
           for F in $(seq ${{ matrix.seg }} $SEGS $(( FRAMES - 1 ))); do
-            python3 cscene.py $F cout/f_$(printf %04d $F).png $RES $SMP; [ -f cout/f_$(printf %04d $F).png ] || { echo MISSING $F; exit 1; }
+            python3 cscene2.py $F cout/f_$(printf %04d $F).png $RES $SMP; [ -f cout/f_$(printf %04d $F).png ] || { echo MISSING $F; exit 1; }
           done
       - uses: actions/upload-artifact@v4
         with:
@@ -82,7 +82,7 @@ jobs:
           pip install pillow -q
           python3 - <<'PY'
           from PIL import Image
-          fr=[10,100,190,280,340,420]
+          fr=[10,120,300,480,650,800,980,1130,1280,1450]
           ims=[Image.open('cframes/f_%04d.png'%f).convert('RGB') for f in fr]
           w,h=ims[0].size; s=Image.new('RGB',(w*len(ims),h))
           [s.paste(im,(i*w,0)) for i,im in enumerate(ims)]; s.save('/tmp/o/contact_sheet.png')
