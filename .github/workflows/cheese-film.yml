@@ -6,7 +6,7 @@ env:
   FRAMES: '1584'
   SEGS: '20'
   RES: '56'
-  SMP: '20'
+  SMP: '12'
   STEP: '1'
 jobs:
   plan:
@@ -43,9 +43,7 @@ jobs:
         working-directory: blender
         run: |
           mkdir -p cout
-          for F in $(seq ${{ matrix.seg }} $SEGS $(( FRAMES - 1 ))); do
-            python3 cscene2.py $F cout/f_$(printf %04d $F).png $RES $SMP; [ -f cout/f_$(printf %04d $F).png ] || { echo MISSING $F; exit 1; }
-          done
+          python3 cloop.py cout $RES $SMP $(seq $(( 2 * ${{ matrix.seg }} )) $(( 2 * SEGS )) $(( FRAMES - 1 )))
       - uses: actions/upload-artifact@v4
         with:
           name: 'cframes-${{ matrix.seg }}'

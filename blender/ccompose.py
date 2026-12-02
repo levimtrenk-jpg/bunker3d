@@ -106,7 +106,7 @@ if __name__=="__main__":
     fd,out=sys.argv[1],sys.argv[2]
     pr=subprocess.Popen(["ffmpeg","-v","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s","%dx%d"%(W,H),"-r",str(FPS),"-i","-","-c:v","libx264","-preset","veryfast","-crf","17","-pix_fmt","yuv420p","-movflags","+faststart",out],stdin=subprocess.PIPE)
     for f in range(cfilm.FRAMES):
-        p=os.path.join(fd,"f_%04d.png"%f); meta=json.load(open(p.replace(".png",".json")))
+        g=min(f//2*2,(cfilm.FRAMES-1)//2*2); p=os.path.join(fd,"f_%04d.png"%g); meta=json.load(open(p.replace(".png",".json")))
         base=Image.open(p).convert("RGB").resize((W,H),Image.LANCZOS)
         arr=grade(np.asarray(base,dtype=np.float32)); base=Image.fromarray(arr.astype(np.uint8)).convert("RGBA")
         base.alpha_composite(overlay(f,meta)); pr.stdin.write(np.asarray(base.convert("RGB")).tobytes())

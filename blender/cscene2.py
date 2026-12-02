@@ -286,7 +286,7 @@ loc,tgt=sample(T)
 bpy.ops.object.camera_add(location=loc); cam=bpy.context.object; S.camera=cam
 cam.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); cam.data.lens=40
 cam.data.dof.use_dof=True; cam.data.dof.focus_distance=(Vector(tgt)-Vector(loc)).length; cam.data.dof.aperture_fstop=4.5
-S.render.engine='CYCLES'; S.cycles.samples=SMP; S.cycles.use_denoising=True; S.cycles.max_bounces=6
+S.render.engine='CYCLES'; S.cycles.samples=SMP; S.cycles.use_denoising=True; S.cycles.denoiser="OPENIMAGEDENOISE"; S.cycles.denoising_prefilter="ACCURATE"; S.cycles.max_bounces=6
 S.render.resolution_x=1080; S.render.resolution_y=1920; S.render.resolution_percentage=RES
 S.view_settings.view_transform='Khronos PBR Neutral'; S.view_settings.exposure=-0.35
 S.render.filepath=OUT
