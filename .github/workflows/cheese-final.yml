@@ -18,7 +18,7 @@ jobs:
         with: { ref: cheese-wip }
       - id: m
         run: echo "matrix=$(python3 -c "print([i for i in range(${SEGS})])")" >> $GITHUB_OUTPUT
-      - name: narration: all 8 clips from the cheese-insert v3 run (one set, already approved)
+      - name: narration from cheese-insert v3 run
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           mkdir -p vo
