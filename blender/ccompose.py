@@ -63,7 +63,7 @@ def overlay(f,meta):
         hx,hy=meta["head"]; u=clamp((t-3.0)/0.45)
         q=cached(("q",1),lambda:tdraw("?",200,YEL,stroke=12))
         paste_c(im,q,hx*W+120,hy*H-30+8*math.sin(t*5),pop(u),1.0)
-    for (t0,t1) in ((6.3,9.4),(17.3,22.2)):
+    for (t0,t1) in ((6.3,9.0),(17.3,22.2)):
         if t0<=t<t1:
             bx,by=meta["belly"]; u2=clamp((t-t0)/0.5)
             q=cached(("q",2),lambda:tdraw("?",150,(255,255,255,235),stroke=10,sfill=(40,60,90,255)))
@@ -76,27 +76,30 @@ def overlay(f,meta):
                 paste_c(im,q,px*W,py*H-60+5*math.sin(t*5+i),pop(u),clamp((48.3-t)/0.4))
     if 19.0<=t<22.6:
         v=int(38e12*min(1,(t-19.0)/2.2)**2.2)
-        txt="{:,}".format(v); n=cached(("n",txt),lambda:tdraw(txt,90,(190,255,90,255),stroke=8))
-        paste_c(im,n,W//2,430,1.0,clamp((22.6-t)/0.4))
+        txt="{:,}".format(v); n=cached(("n",txt),lambda:tdraw(txt,74,(190,255,90,255),stroke=7))
+        paste_c(im,n,W//2,330,1.0,clamp((22.6-t)/0.4))
     if t>=50.0:
-        e=cached(("end",),lambda:tdraw("שלח למישהו גבינה",110,YEL,stroke=9))
-        paste_c(im,e,W//2,520,pop(clamp((t-50.0)/0.5)),1.0)
+        e=cached(("end",),lambda:tdraw("שלח למישהו גבינה",84,YEL,stroke=8))
+        paste_c(im,e,W//2,300,pop(clamp((t-50.0)/0.5)),1.0)
     # label pills over the cheese
     cx,cy=meta["cheese"]
     for i,(txt,t0,bg,fg) in enumerate(LABELS):
-        if t>=t0:
+        if t>=t0 and t<15.4:
             u=clamp((t-t0)/0.34); p=cached(("L",txt),lambda:pill(txt,84,bg,fg,rot=-2+2*i))
-            paste_c(im,p,cx*W+(-18+18*i),cy*H-230-i*115,pop(u,0.35),1.0)
+            paste_c(im,p,cx*W+(-18+18*i),cy*H-150-i*105,pop(u,0.35),clamp((15.4-t)/0.3))
     # word-by-word caption
     cur=None
     for i,(a,b,w,key) in enumerate(WS):
         nxt=WS[i+1][0] if i+1<len(WS) else 99
         if a-0.02<=t<max(b+0.18,min(nxt,b+0.6)): cur=(a,w,key)
     if cur:
-        a,w,key=cur; u=clamp((t-a)/0.16); sc=0.55+0.45*pop(u,0.22)
+        a,w,key=cur; u=clamp((t-a)/0.08); sc=0.8+0.2*pop(u,0.22)
         sz=100
         c=cached(("w",w,key),lambda:letters(w,key,sz))
         paste_c(im,c,W//2,1385,sc,1.0)
+    for tc in (9.2,15.5,22.9,31.2,35.0,39.2,48.8):
+        d=t-tc
+        if 0<=d<0.12: im.alpha_composite(Image.new('RGBA',(W,H),(255,255,255,int(150*(1-d/0.12)))))
     return im
 def grade(arr):
     # soft vignette
