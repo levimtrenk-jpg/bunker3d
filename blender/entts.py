@@ -5,14 +5,21 @@ import asyncio, json, os, subprocess, sys
 import edge_tts
 spec = json.load(open(sys.argv[1])); out = sys.argv[2]; os.makedirs(out, exist_ok=True)
 VOICE = os.environ.get("VOICE", "en-US-AndrewMultilingualNeural")
-async def gen(text, rate):
-    com = edge_tts.Communicate(text, VOICE, rate=rate, boundary="WordBoundary")
+async def gen1(text, rate, voice):
+    com = edge_tts.Communicate(text, voice, rate=rate, boundary="WordBoundary")
     audio = bytearray(); words = []
     async for ch in com.stream():
         if ch["type"] == "audio": audio += ch["data"]
         elif ch["type"] == "WordBoundary": words.append((ch["text"], ch["offset"] / 1e7, (ch["offset"] + ch["duration"]) / 1e7))
     assert audio and words, "no audio"
     return bytes(audio), words
+async def gen(text, rate):
+    for k in range(5):
+        v = VOICE if k < 3 else "en-US-AndrewNeural"
+        try: return await gen1(text, rate, v)
+        except Exception as e:
+            print("retry", k, v, type(e).__name__, flush=True); await asyncio.sleep(2 + 2 * k)
+    raise RuntimeError("tts failed")
 async def main():
     for c in spec:
         audio, words = await gen(c["text"], "+0%")
