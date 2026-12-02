@@ -56,8 +56,8 @@ def pop(u,over=0.3):
     return 1+over*math.sin(math.pi*u)*(1-u)**0.5 if u>0.45 else (3*(u/0.45)**2-2*(u/0.45)**3)*(1+over)
 WS=cvo.words()
 LABELS=[("מים",12.61,(86,164,255,255),WHT),("שומן",13.13,YEL,INK),("חלבון",13.65,(236,68,92,255),WHT)]
-def overlay(f,meta):
-    t=f/FPS; im=Image.new("RGBA",(W,H),(0,0,0,0))
+def overlay(f,meta,to=None):
+    tw=f/FPS; t=tw if to is None else to; im=Image.new("RGBA",(W,H),(0,0,0,0))
     # question marks
     if 3.0<=t<6.0:
         hx,hy=meta["head"]; u=clamp((t-3.0)/0.45)
@@ -87,13 +87,20 @@ def overlay(f,meta):
         if t>=t0 and t<15.4:
             u=clamp((t-t0)/0.34); p=cached(("L",txt),lambda:pill(txt,84,bg,fg,rot=-2+2*i))
             paste_c(im,p,cx*W+(-18+18*i),cy*H-150-i*105,pop(u,0.35),clamp((15.4-t)/0.3))
+    if to is not None and to<0 and 15.2<=tw<20.0:
+        hx,hy=meta["head"]
+        for i,(txt,_,bg,fg) in enumerate(LABELS):
+            t0=(17.48,18.16,18.72)[i]
+            if tw>=t0:
+                u=clamp((tw-t0)/0.34); p=cached(("L",txt),lambda:pill(txt,84,bg,fg,rot=-2+2*i))
+                paste_c(im,p,hx*W+(-10+10*i),hy*H-60-i*105,pop(u,0.35),1.0)
     # word-by-word caption
     cur=None
     for i,(a,b,w,key) in enumerate(WS):
         nxt=WS[i+1][0] if i+1<len(WS) else 99
-        if a-0.02<=t<max(b+0.18,min(nxt,b+0.6)): cur=(a,w,key)
+        if a-0.02<=tw<max(b+0.18,min(nxt,b+0.6)): cur=(a,w,key)
     if cur:
-        a,w,key=cur; u=clamp((t-a)/0.08); sc=0.8+0.2*pop(u,0.22)
+        a,w,key=cur; u=clamp((tw-a)/0.08); sc=0.8+0.2*pop(u,0.22)
         sz=100
         c=cached(("w",w,key),lambda:letters(w,key,sz))
         paste_c(im,c,W//2,1385,sc,1.0)
