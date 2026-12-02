@@ -318,8 +318,34 @@ FX,FY=-0.62,0.2
 cyl((FX,FY,0.86),(FX,FY,1.12),0.016,chrome,verts=16)
 tube([(FX,FY,1.12),(FX,FY-0.03,1.2),(FX,FY-0.12,1.2),(FX,FY-0.19,1.15),(FX,FY-0.2,1.1)],0.014,chrome)
 box("tap_knob",(0.02,0.02,0.07),(FX+0.04,FY,0.93),chrome,bevel=0.004)
-STREAM=cyl((FX,FY-0.2,1.1),(FX,FY-0.2,0.9),0.009,water_jet,verts=12)
-lathe("sinkplate",[(0.0,0.0),(0.09,0.0),(0.12,0.02),(0.14,0.03),(0.0,0.02)],ceramic,loc=(FX,FY-0.2,0.865),seg=48)
+# --- real sink: boolean-cut the left countertop + cabinet, steel basin inside ---
+SXc,SYc=-0.62,0.0
+cutter=box("sinkcut",(0.38,0.30,0.30),(SXc,SYc,0.76),steel,bevel=0.0); cutter.hide_render=True; cutter.hide_viewport=True
+for nm in ("countertop-1","cab-1"):
+    ob=bpy.data.objects[nm]; md=ob.modifiers.new("hole","BOOLEAN"); md.operation='DIFFERENCE'; md.object=cutter
+sk=principled("sinksteel",(0.8,0.82,0.85,1),0.22,1.0); add_noise_bump(sk,90,0.04,(1,60,1))
+FLOOR=0.63
+box("basin_floor",(0.38,0.30,0.012),(SXc,SYc,FLOOR),sk,bevel=0.002)
+for nm,sz,loc in [("bw_l",(0.012,0.30,0.25),(SXc-0.185,SYc,FLOOR+0.12)),("bw_r",(0.012,0.30,0.25),(SXc+0.185,SYc,FLOOR+0.12)),
+                  ("bw_f",(0.38,0.012,0.25),(SXc,SYc-0.145,FLOOR+0.12)),("bw_b",(0.38,0.012,0.25),(SXc,SYc+0.145,FLOOR+0.12))]:
+    box(nm,sz,loc,sk,bevel=0.002)
+for nm,sz,loc in [("rim_l",(0.03,0.34,0.012),(SXc-0.205,SYc,0.866)),("rim_r",(0.03,0.34,0.012),(SXc+0.205,SYc,0.866)),
+                  ("rim_f",(0.44,0.03,0.012),(SXc,SYc-0.165,0.866)),("rim_b",(0.44,0.03,0.012),(SXc,SYc+0.165,0.866))]:
+    box(nm,sz,loc,chrome,bevel=0.004)
+cyl((SXc,SYc+0.06,FLOOR+0.007),(SXc,SYc+0.06,FLOOR+0.012),0.03,black_rubber,verts=24)
+SINKW=box("sinkwater",(0.36,0.28,0.3),(SXc,SYc,FLOOR+0.157),water_pool,bevel=0.0)   # scaled in z over time
+# dirty dishes waiting in the sink
+for k in range(4):
+    lathe(f"sdish{k}",plate_prof,ceramic,loc=(SXc-0.05+0.03*k,SYc+0.0,FLOOR+0.02+0.012*k),rot=(0.08*k,0.05*k,0),seg=48)
+lathe("sglass",glass_prof,glass,loc=(SXc+0.1,SYc-0.05,FLOOR+0.014),seg=32,solid=0.0025)
+# soap pump + sponge beside the sink
+lathe("soapb",[(0.0,0.0),(0.032,0.0),(0.036,0.02),(0.036,0.13),(0.02,0.16),(0.0,0.16)],principled("soapm",(0.2,0.6,0.9,1),0.25,coat=0.5),loc=(SXc+0.3,0.12,0.86),seg=32)
+cyl((SXc+0.3,0.12,1.02),(SXc+0.3,0.12,1.06),0.006,chrome,verts=10); cyl((SXc+0.3,0.12,1.06),(SXc+0.27,0.12,1.06),0.005,chrome,verts=10)
+box("sponge",(0.09,0.06,0.03),(SXc+0.27,-0.1,0.875),principled("spongem",(0.95,0.8,0.2,1),0.9),bevel=0.008)
+box("spongeg",(0.09,0.06,0.012),(SXc+0.27,-0.1,0.866),principled("spongeg",(0.1,0.5,0.2,1),0.9),bevel=0.004)
+STREAM=cyl((FX,SYc,1.1),(FX,SYc,FLOOR+0.12),0.009,water_jet,verts=12)
+# the plant (jar + leaves) steps aside while the sink is on screen
+PLANT=[(o,o.location.copy()) for o in bpy.data.objects if o.name.startswith(("jar","leaf"))]
 SPL=[]
 for k in range(26):
     me=bpy.data.meshes.new("sp"); bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=8,v_segments=5,radius=random.uniform(0.003,0.006)); bm.to_mesh(me); bm.free()
@@ -350,7 +376,7 @@ def L(a,b,u): return a+(b-a)*u
 V=Vector
 # (t0,t1, cam0, cam1, tgt0, tgt1, lens)
 SHOTS=[
- (0.0,5.3, V((-0.3,-0.55,1.12)),V((-0.5,-0.4,1.05)), V((-0.62,0.0,1.0)),V((-0.62,0.0,0.98)),55),
+ (0.0,5.3, V((-0.25,-0.6,1.2)),V((-0.48,-0.42,1.12)), V((-0.62,0.02,0.9)),V((-0.62,0.0,0.88)),45),
  (5.3,9.6, V((0.5,-1.4,1.0)),V((0.15,-1.0,0.75)), V((0,-0.1,0.45)),V((0,-0.1,0.45)),38),
  (9.6,12.5, V((0.1,-0.5,0.2)),V((0.05,-0.35,0.13)), V((0,0.05,0.06)),V((0,0.05,0.06)),35),
  (12.5,15.5, V((0.35,-0.45,0.25)),V((-0.1,-0.45,0.3)), V((0,0.0,0.12)),V((0,0.0,0.14)),35),
@@ -371,10 +397,12 @@ def pose(f):
     # faucet stream wobble + splashes
     on = 1.0 if t<5.4 else 0.0
     STREAM.hide_render = not on
+    SINKW.scale.z = 0.2+0.6*min(1,t/5.3); SINKW.location.z = FLOOR+0.007+0.15*SINKW.scale.z
+    for o,l0 in PLANT: o.location = l0+(Vector((-0.23,0.1,0)) if t<5.35 else Vector((0,0,0)))
     for o,ph,r in SPL:
         o.hide_render = not on
         k=(t*3+ph)%1.0
-        o.location=(FX+math.cos(ph*5+t*20)*r*(0.4+k),FY-0.2+math.sin(ph*7+t*20)*r*(0.4+k),0.89+0.1*math.sin(k*math.pi))
+        o.location=(FX+math.cos(ph*5+t*20)*r*(0.4+k),SYc+math.sin(ph*7+t*20)*r*(0.4+k),0.70+0.1*math.sin(k*math.pi))
     # flow arrows only in explainer shot
     show = 12.4<=t<21.7
     for i,o in enumerate(ARR):
