@@ -16,7 +16,7 @@ jobs:
           pip install bpy==5.3.0 pillow numpy
       - working-directory: toilet
         run: |
-          mkdir -p out && python3 tscene.py ${{ matrix.f }} out/f_$(printf %04d ${{ matrix.f }}).png 100 48
+          mkdir -p out && python3 tscene.py ${{ matrix.f }} out/f_$(printf %04d ${{ matrix.f }}).png 100 64
       - uses: actions/upload-artifact@v4
         with: { name: 'hq-${{ matrix.f }}', path: 'toilet/out/*.png', retention-days: 2, if-no-files-found: error }
   collect:

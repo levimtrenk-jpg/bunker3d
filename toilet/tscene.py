@@ -250,7 +250,8 @@ UB=uat(PP3,(1.00,0.10)); UF=uat(PP3,(1.24,0.37)); UC=uat(PP3,(1.07,0.04)); UH=ua
 LP=plen(PP3)
 if BOWL_ON and PIPE_GROW>0.01:
     tube(PP3,0.075,pipeg,0,PIPE_GROW)
-    tube([(4.3,0,-1.5),(8.4,0,-1.5)],0.2,pipeg,0,PIPE_GROW)
+    tube([(3.2,0,-1.5),(8.6,0,-1.5)],0.2,pipeg,0,PIPE_GROW)
+    sph((3.2,0,-1.5),0.205,pvc,(0.25,1,1)); sph((3.5,0,-1.45),0.21,pvc,(0.3,1,1))
     cyl((6.2,0.0,-1.34),(6.2,0.0,0.0),0.12,pipeg) if False else None
 # water inside the pipes
 ws,we=0.0,0.0
@@ -520,6 +521,52 @@ for i in range(6): box((3.2,2.0+0.0,0.2+i*0.05),(0.0,0.0,0.0),metal) if False el
 for i in range(8): box((-0.2+0.0,0.4+i*0.25,1.2),(0.02,0.1,0.02),metal) if False else None
 box((HX1-0.06,1.3,1.3),(0.03,0.5,0.7),wood,0.02); box((HX1-0.07,1.3,1.3),(0.02,0.42,0.62),glassw)
 for i in range(3): box((HX0+0.08,0.5+i*0.5,1.8),(0.02,0.35,0.28),[stripe,yel,red][i],0.01)
+
+# ===== PASS 5: windows with views, door panels, toilet hardware, tree detail, soil life =====
+skyv=mat("skyv",(0.7,0.85,1.0),1.0,emit=((0.65,0.82,1.0),1.4)); hill=mat("hill",(0.3,0.6,0.25),1.0,emit=((0.3,0.6,0.22),0.9))
+glassR=mat("glassR",(0.8,0.9,1.0),0.02,coat=1.0,alpha=0.18,spec=1.0)
+def window(cx,cz,w,h,y=2.35):
+    box((cx,y-0.001,cz),(w,0.003,h),skyv,0.0); box((cx,y-0.002,cz-h*0.32),(w,0.003,h*0.32),hill,0.0)
+    sph((cx+w*0.2,y-0.004,cz-h*0.12),h*0.16,leaf,(1,0.03,1)); cloud=sph((cx-w*0.15,y-0.004,cz+h*0.22),h*0.1,paintW,(2,0.03,0.9))
+    fw=0.05
+    box((cx,y-0.03,cz+h/2),(w+0.1,0.06,fw),frame,0.012); box((cx,y-0.03,cz-h/2),(w+0.1,0.06,fw),frame,0.012)
+    box((cx-w/2,y-0.03,cz),(fw,0.06,h+0.05),frame,0.012); box((cx+w/2,y-0.03,cz),(fw,0.06,h+0.05),frame,0.012)
+    box((cx,y-0.035,cz),(0.03,0.04,h),frame,0.008); box((cx,y-0.035,cz),(w,0.04,0.03),frame,0.008)
+    box((cx,y-0.04,cz),(w,0.004,h),glassR,0.0)
+    box((cx,y-0.09,cz-h/2-0.03),(w+0.2,0.16,0.04),wood2,0.012)
+window(2.4,1.5,0.7,0.7)
+window(0.55,1.55,0.45,0.6,2.35) if False else None
+# outhouse door panels + ridge + roof nails
+if OH>0.95:
+    ox=0.5*(PX0+PX1)
+    box((ox,-0.07,1.35),(0.62,0.012,0.66),wood,0.02); box((ox,-0.07,0.55),(0.62,0.012,0.7),wood,0.02)
+    box((ox,-0.1,1.0),(0.72,0.02,0.05),wood2,0.01); box((ox+0.22,-0.1,0.9),(0.045,0.03,0.2),metal,0.01)
+    box((ox,0.45,roz+0.2),(1.2,0.04,0.04),metal,0.0,rot=(0,0,0))
+    for i in range(10): box((ox-0.5+i*0.11,0.45-0.05,roz+0.14),(0.012,0.03,0.012),metal,0.0)
+# toilet hardware: supply pipe, valve, flush button, hinges
+if T>=45.9 and TANK>0.9:
+    cyl((BX+0.2,2.3,0.45),(BX+0.2,0.4,0.45),0.012,copper) if False else None
+    cyl((BX+0.2,2.3,0.45),(BX+0.2,2.3,0.45),0.001,copper) if False else None
+    cyl((BX+0.2,2.28,0.05),(BX+0.2,2.28,0.6),0.014,copper); cyl((BX+0.2,2.28,0.6),(BX+0.2,0.55,0.6),0.014,copper) if False else None
+    cyl((BX+0.2,2.28,0.6),(BX+0.2,0.95,0.6),0.014,copper)
+    sph((BX+0.2,2.28,0.33),0.03,copper); cyl((BX+0.2,2.28,0.33),(BX+0.26,2.28,0.33),0.012,metal); sph((BX+0.27,2.28,0.33),0.022,red)
+    cyl((BX,0.57,0.62+0.62*TANK+0.04),(BX,0.57,0.62+0.62*TANK+0.07),0.03,metal)
+# tree detail: branches + instanced leaves
+for tx,ty,s_ in [(-6.5,4.0,1.0),(-1.0,7.5,1.3),(5.5,8.5,1.2),(8.5,6.0,1.0)]:
+    for a_ in (0.6,2.1,3.7):
+        cyl((tx,ty,1.4*s_),(tx+0.5*s_*math.cos(a_),ty+0.5*s_*math.sin(a_),2.2*s_),0.04*s_,trunk,6)
+    for i in range(45):
+        a_=random.random()*6.28; r_=random.random()*1.1*s_
+        inst('sph',(tx+r_*math.cos(a_),ty+r_*math.sin(a_)*0.6,(2.2+random.random()*1.3)*s_),(0.18*s_,0.18*s_,0.12*s_),(random.random(),random.random(),0),leaf)
+# life in the soil: more pebbles, roots, worms, bones-free
+for i in range(120):
+    x=random.choice([random.uniform(-6.9,-3.1),random.uniform(-2.1,3.2),random.uniform(3.4,8.5)]); z=-random.uniform(0.1,1.45)
+    if -3.05<x<-2.15 and z>-D-0.02: continue
+    if 3.2<x<8.7 and abs(z+1.5)<0.26: continue
+    inst('sph',(x,-0.004,z),(random.uniform(0.01,0.035),0.008,random.uniform(0.008,0.025)),(0,0,random.random()*3),stone)
+for i in range(10):
+    x0=random.uniform(-6.8,-3.2); z0=-random.uniform(0.2,1.2)
+    cyl((x0,-0.01,z0),(x0+random.uniform(0.15,0.4),-0.01,z0-random.uniform(-0.1,0.2)),0.006,mat("worm%d"%i,(0.75,0.45,0.4),0.5),6)
 
 # ------------------------------------------------------------------ camera
 SHOTS=[(0,3.25,[((-1.0,-4.6,1.0),(-2.6,0,0.6)),((-2.3,-4.2,1.0),(-2.6,0,0.5)),((-2.1,-3.8,0.9),(-2.6,0,0.4))]),
