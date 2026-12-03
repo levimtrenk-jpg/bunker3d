@@ -42,8 +42,8 @@ def bump(m,kind,scale,strength,dist=0.01,color=None,rot=None,detail=8,**kw):
     bp=n.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=strength; bp.inputs["Distance"].default_value=dist
     l.new(h,bp.inputs["Height"]); l.new(bp.outputs["Normal"],b.inputs["Normal"]); return m
 grass=bump(mat("grass",(0.3,0.55,0.15),0.8,sss=0.15),"noise",350,1.2,0.02,color=((0.18,0.42,0.08),(0.45,0.7,0.22)))
-soil=bump(mat("soil",(0.3,0.17,0.08),0.95),"voronoi",14,0.9,0.03,color=((0.16,0.08,0.035),(0.42,0.26,0.13),0.15))
-soil2=bump(mat("soil2",(0.3,0.17,0.08),0.95),"noise",40,1.0,0.03,color=((0.2,0.1,0.04),(0.38,0.22,0.1)))
+soil=bump(mat("soil",(0.3,0.17,0.08),0.95),"voronoi",14,0.9,0.03,color=((0.12,0.06,0.025),(0.5,0.32,0.15),0.2))
+soil2=bump(mat("soil2",(0.3,0.17,0.08),0.95),"noise",55,1.4,0.04,color=((0.15,0.07,0.03),(0.46,0.28,0.12)))
 conc=bump(mat("conc",(0.62,0.62,0.6),0.9),"noise",60,0.5,0.01,color=((0.5,0.5,0.49),(0.72,0.72,0.7)))
 asph=bump(mat("asph",(0.12,0.12,0.13),0.85),"noise",200,0.8,0.01,color=((0.07,0.07,0.08),(0.2,0.2,0.21)))
 wood=bump(mat("wood",(0.5,0.32,0.16),0.7),"wave",9,0.6,0.01,color=((0.32,0.18,0.08),(0.62,0.4,0.2)),dir='X',distort=3.5)
@@ -74,10 +74,10 @@ def fin(o,m,smooth=True):
     if smooth:
         for p in o.data.polygons: p.use_smooth=True
     return o
-def box(loc,sz,m,bev=0.0,rot=(0,0,0)):
+def box(loc,sz,m,bev=0.012,rot=(0,0,0)):
     bpy.ops.mesh.primitive_cube_add(location=loc); o=bpy.context.object; o.scale=(sz[0]/2,sz[1]/2,sz[2]/2); o.rotation_euler=rot
     bpy.ops.object.transform_apply(scale=True)
-    if bev: b=o.modifiers.new("b",'BEVEL'); b.width=bev; b.segments=3
+    if bev: b=o.modifiers.new("b",'BEVEL'); b.width=min(bev,min(sz)/2.5); b.segments=3
     return fin(o,m,False)
 def cyl(a,b_,r,m,v=32):
     a=Vector(a); b_=Vector(b_); d=b_-a; bpy.ops.mesh.primitive_cylinder_add(location=(a+b_)/2,radius=r,depth=d.length,vertices=v)
@@ -126,8 +126,13 @@ w=S.world=bpy.data.worlds.new("w"); w.use_nodes=True; wn=w.node_tree.nodes; wl=w
 tc=wn.new("ShaderNodeTexCoord"); sp_=wn.new("ShaderNodeSeparateXYZ"); rp=wn.new("ShaderNodeValToRGB")
 rp.color_ramp.elements[0].color=(0.85,0.92,1.0,1); rp.color_ramp.elements[1].color=(0.3,0.55,0.95,1); rp.color_ramp.elements[0].position=0.45; rp.color_ramp.elements[1].position=0.75
 wl.new(tc.outputs["Generated"],sp_.inputs[0]); wl.new(sp_.outputs["Z"],rp.inputs["Fac"]); wl.new(rp.outputs["Color"],bg.inputs[0]); bg.inputs[1].default_value=0.9
-bpy.ops.object.light_add(type='SUN',rotation=(math.radians(58),0,math.radians(-28))); sun=bpy.context.object; sun.data.energy=4.2; sun.data.angle=math.radians(2.5); sun.data.color=(1.0,0.95,0.85)
-bpy.ops.object.light_add(type='AREA',location=(1.4,-3.5,2.2),rotation=(math.radians(80),0,0)); fl=bpy.context.object; fl.data.energy=260; fl.data.size=5; fl.data.color=(1.0,0.97,0.92)
+bpy.ops.object.light_add(type='SUN',rotation=(math.radians(50),math.radians(8),math.radians(-35))); sun=bpy.context.object; sun.data.energy=5.0; sun.data.angle=math.radians(1.8); sun.data.color=(1.0,0.92,0.78)
+bpy.ops.object.light_add(type='AREA',location=(1.4,-4.5,2.6),rotation=(math.radians(78),0,0)); fl=bpy.context.object; fl.data.energy=420; fl.data.size=6; fl.data.color=(1.0,0.96,0.9)
+bpy.ops.object.light_add(type='AREA',location=(-6,-3,3),rotation=(math.radians(70),0,math.radians(-60))); rl=bpy.context.object; rl.data.energy=160; rl.data.size=4; rl.data.color=(0.7,0.82,1.0)
+bpy.ops.object.light_add(type='POINT',location=(1.5,1.2,2.4)); pl=bpy.context.object; pl.data.energy=180; pl.data.color=(1.0,0.9,0.7); pl.data.shadow_soft_size=0.3
+for cx,cy,cz,sc in [(-6,18,7,3.0),(2,20,8,3.6),(9,17,6.5,2.6),(-12,16,9,2.8)]:
+    for dx,dz,rr in [(0,0,1.0),(1.1,0.1,0.8),(-1.1,-0.05,0.8),(0.4,0.5,0.7)]:
+        sph((cx+dx*sc,cy,cz+dz*sc),rr*sc,mat("cl",(1,1,1),1.0,emit=((1,1,1),0.6)),(1.4,0.4,0.6))
 # ------------------------------------------------------------------ states
 D=1.7*seg(0.05,1.5)                         # pit depth
 OH=seg(1.35,2.7)                           # outhouse built
@@ -157,6 +162,8 @@ box((5.95,3,-0.06),(5.4,6,0.12),asph)
 box((3.65,1.4,0.04),(0.7,2.8,0.1),conc)                              # sidewalk
 box((3.3,2.8,0.1),(0.12,6,0.2),conc)                                # curb
 cyl((6.2,1.8,-0.0),(6.2,1.8,0.012),0.28,blk); cyl((6.2,1.8,0.012),(6.2,1.8,0.016),0.2,metal)  # manhole
+box((1.5,3,-4.0),(40,8,3.2),soil2)
+box((-10,3,-2.0),(10,8,4.2),soil2)
 # dirt pile and shovel next to the hole
 pile=sph((-3.6,0.55,0.0),0.5,soil2,(1.0,0.7,0.6)); pile.scale=(0.5+0.35*seg(0.1,1.5),0.4+0.25*seg(0.1,1.5),0.3*seg(0.1,1.5)+0.02)
 for i in range(6): sph((-3.2-0.12*i+0.05*(i%2),0.2+0.22*(i%3),0.03),0.045,soil2,(1,1,0.7))
@@ -179,7 +186,12 @@ if OH>0.01:
 for tx,ty,s in [(-6.5,4.0,1.0),(-1.0,7.5,1.3),(5.5,8.5,1.2),(8.5,6.0,1.0)]:
     cyl((tx,ty,0),(tx,ty,1.8*s),0.14*s,trunk)
     for dx,dz,rr in [(0,2.3,1.0),(0.6,1.9,0.8),(-0.6,1.9,0.8),(0.1,2.9,0.7)]: sph((tx+dx*s,ty,dz*s+0.4),rr*s,leaf,(1,1,0.85))
-for i in range(14): box((-6.5+i*0.5,4.2,0.45),(0.42,0.04,0.9),wood2)
+for i in range(26):
+    hh_=0.85+0.1*random.random(); box((-6.9+i*0.28,4.2,hh_/2),(0.22,0.035,hh_),[wood,wood2][i%2],0.008)
+    sph((-6.9+i*0.28,4.2,hh_),0.0,wood) if False else None
+    box((-6.9+i*0.28,4.2,hh_+0.02),(0.22,0.035,0.04),wood,0.015,rot=(0,0,0))
+for zr in (0.25,0.65): box((-3.4,4.16,zr),(7.4,0.03,0.07),wood)
+for px in range(-7,1,2): box((px*1.0-0.0+0.1,4.14,0.55),(0.1,0.1,1.1),wood,0.02)
 for bx,by,bw,bh,cc in [(-5,12,4,3,siding),(2,13,5,3.4,siding),(8,12,4,2.8,siding)]:
     box((bx,by,bh/2),(bw,3,bh),cc); box((bx,by,bh+0.4),(bw+0.4,3.2,0.8),roofm,0.0,rot=(0,0,0))
 # ------------------------------------------------------------------ house (cut-away) at x -0.3 .. 3.3
@@ -370,7 +382,7 @@ cyl((1.95,1.6,0),(1.95,1.6,0.3),0.06,metal); cyl((1.95,1.6,0.3),(1.95,1.6,0.75),
 # ================= EXTRA DETAIL PASS =================
 random.seed(11)
 grassd=mat("grassd",(0.14,0.4,0.07),0.8,sss=0.2); flw=[mat("fl%d"%i,c,0.5) for i,c in enumerate([(1,0.9,0.2),(0.95,0.95,0.95),(0.9,0.3,0.5)])]
-stone=bump(mat("stone",(0.5,0.49,0.47),0.9),"noise",25,1.0,0.02,color=((0.35,0.34,0.33),(0.6,0.58,0.55)))
+stone=bump(mat("stone",(0.5,0.49,0.47),0.9),"noise",25,1.0,0.02,color=((0.22,0.2,0.18),(0.45,0.42,0.38)))
 def tuft(x,y,sc=1.0):
     for k in range(5):
         a_=k*1.26+random.random(); h=(0.09+0.07*random.random())*sc
@@ -392,7 +404,7 @@ for i in range(46):
     z=-random.uniform(0.08,1.45)
     if -3.05<x<-2.15 and z>-D-0.02: continue
     if 4.2<x<8.5 and abs(z+1.5)<0.25: continue
-    sph((x,-0.005,z),random.uniform(0.025,0.07),stone,(1,0.25,0.8))
+    sph((x,-0.005,z),random.uniform(0.015,0.04),stone,(1,0.25,0.8))
 for i in range(8):
     x0=random.uniform(-6.5,-3.6); cyl((x0,-0.008,-0.08),(x0+random.uniform(-0.3,0.3),-0.008,-random.uniform(0.3,0.6)),0.008,trunk,6)
 box((-5.05,-0.004,-0.35),(4.0,0.004,0.012),darkw); box((1.5,-0.004,-0.35),(3.6,0.004,0.012),darkw); box((-5.05,-0.004,-0.9),(4.0,0.004,0.01),darkw)
@@ -412,8 +424,9 @@ if OH>0.95:
     cyl((ox-0.4,-0.01,0.0),(ox-0.4,-0.01,1.95),0.015,wood)
 # bathroom extras
 box((HC,2.34,0.03),(HX1-HX0-0.1,0.03,0.07),frame)                     # baseboard
-box((1.0,2.35,1.55),(0.55,0.03,0.7),frame); box((1.0,2.33,1.55),(0.5,0.02,0.65),metal)   # mirror above basin axis
-box((0.25,2.33,1.5),(0.5,0.02,0.65),glassw)
+box((1.0,2.35,1.6),(0.6,0.03,0.78),wood2,0.02); box((1.0,2.33,1.6),(0.5,0.02,0.68),metal)
+box((1.9,2.33,1.7),(0.32,0.02,0.42),wood,0.02); box((1.9,2.32,1.7),(0.26,0.015,0.36),stripe); sph((1.9,2.31,1.72),0.07,yel,(1,0.2,1))   # mirror above basin axis
+
 box((2.95,2.33,1.3),(0.1,0.02,0.16),frame); box((2.95,2.32,1.33),(0.02,0.01,0.04),blk)  # switch
 cyl((0.0,2.3,1.0),(0.5,2.3,1.0),0.012,metal); box((0.25,2.28,0.75),(0.4,0.03,0.5),stripe)   # towel
 cyl((1.95,0.0,0),(1.95,0.0,0),0.001,blk) if False else None
@@ -436,6 +449,38 @@ if BOWL_ON and PIPE_GROW>0.95:
         zz=-1.16-(x-1.55)*0.115; cyl((x,-0.06,zz),(x,0.06,zz),0.075,pvc); 
     for x in (5.0,6.0,7.0,8.0): cyl((x,-0.18,-1.5),(x,0.18,-1.5),0.19,pvc)
     cyl((8.4,-0.2,-1.5),(8.4,0.2,-1.5),0.2,metal)
+
+# ================= PASS 3: richer detail =================
+random.seed(5)
+for i in range(260):
+    x=random.choice([random.uniform(-6.95,-3.2),random.uniform(-1.9,-0.4),random.uniform(-6.9,-3.0)]); y=random.uniform(0.1,4.0)
+    if -3.9<x<-3.2 and y<1.1: continue
+    if -3.1<x<-2.1 and y<1.3: continue
+    tuft(x,y,1.0+random.random()*0.8)
+for i in range(5):
+    x=random.uniform(-6.5,-3.5); y=random.uniform(2.5,3.9)
+    for k in range(7): sph((x+0.15*math.cos(k),y+0.15*math.sin(k),0.2+0.05*(k%3)),0.12,leaf,(1,1,0.9))
+# soil strata colour bands on the cut face and pebbles
+for (x0,w) in [(-5.05,4.0),(1.5,3.6),(5.95,5.4)]:
+    for z,c in [(-0.3,soil),(-0.7,soil2),(-1.15,soil)]:
+        box((x0,-0.006,z),(w,0.004,0.22),c,0.0)
+# filled pit: lumpy contents
+if FILL>0.05:
+    xo=0.5*(PX0+PX1)
+    for i in range(40):
+        zz=-D+random.uniform(0.05,1.4*FILL*(D/1.7)); sph((xo+random.uniform(-0.38,0.38),-0.01,zz),random.uniform(0.03,0.09),waste if i%3 else darkw,(1.1,0.3,0.8))
+    for i in range(10): sph((xo+random.uniform(-0.35,0.35),-0.02,-D+0.1*FILL+random.uniform(0,1.3*FILL)),random.uniform(0.025,0.05),yel if i%2 else red,(1,0.3,1))
+# toilet: tank lid, seat hinge bolts, cistern details
+if BOWL_ON:
+    box((BX,0.6,0.62+TANK*0.62+0.03),(0.86,0.52,0.05),ceramS,0.02) if T>=47.5 else None
+# wallpaper stripes
+for i in range(14): box((-0.2+i*0.26,2.345,1.9),(0.05,0.004,1.15),mat("wp%d"%i,(0.62,0.78,0.6),0.85),0.0)
+# door frame + rug + bin + curtain
+box((3.2,1.9,0.9),(0.05,0.6,1.8),wood2); box((3.18,1.9,0.9),(0.03,0.5,1.7),wood)
+sph((3.15,1.7,0.9),0.035,metal)
+cyl((0.45,2.0,0),(0.45,2.0,0.28),0.1,metal); cyl((0.45,2.0,0.28),(0.45,2.0,0.3),0.11,blk)
+box((2.45,2.28,1.5),(0.18,0.03,0.85),stripe,0.01); box((2.0,2.28,1.5),(0.18,0.03,0.85),stripe,0.01)
+box((1.7,0.55,0.012),(1.1,0.65,0.014),red,0.005)
 
 # ------------------------------------------------------------------ camera
 SHOTS=[(0,3.25,[((-1.0,-4.6,1.0),(-2.6,0,0.6)),((-2.3,-4.2,1.0),(-2.6,0,0.5)),((-2.1,-3.8,0.9),(-2.6,0,0.4))]),
