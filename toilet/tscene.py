@@ -142,8 +142,9 @@ VENT=seg(56.9,59.3)
 PX0,PX1=-3.05,-2.15
 box((-5.05,3,-1.5-0.04),(4.0,6,3.0-0.08),soil)                      # left soil
 box((-5.05,3,-0.04),(4.0,6,0.08),grass,0)                           # left grass
-box((-0.5-0.0,3,-1.5-0.04),(3.3,6,3.0-0.08),soil2)                  # middle soil (under outhouse right part to house)
-box((-0.5,3,-0.04),(3.3,6,0.08),grass)
+box((-1.225,3,-1.5-0.04),(1.85,6,3.0-0.08),soil2)                  # middle soil (under outhouse right part to house)
+box((-1.225,3,-0.04),(1.85,6,0.08),grass)
+box((1.5,3,-0.85),(3.6,6,1.3),soil2)
 box((0.5*(PX0+PX1),3,-0.5*(3.0-D)-D-0.0+0.0-1.5+1.5-0.5*(3.0-D)+0.0-0.0),(PX1-PX0,6,0.001),soil) if False else None
 box((0.5*(PX0+PX1),3,-D-(3.0-D)/2),(PX1-PX0,6,3.0-D),soil2)       # plug under the pit (top at -D)
 if D<0.06: box((0.5*(PX0+PX1),3,-0.04),(PX1-PX0,6,0.08),grass)
@@ -392,7 +393,7 @@ ks=SH[2]; n=len(ks); uu=clamp((T-SH[0])/(SH[1]-SH[0]))*(n-1); i=min(int(uu),n-2)
 gk=lambda j: ks[max(0,min(n-1,j))]
 loc=cr(gk(i-1)[0],gk(i)[0],gk(i+1)[0],gk(i+2)[0],u); tgt=cr(gk(i-1)[1],gk(i)[1],gk(i+1)[1],gk(i+2)[1],u)
 bpy.ops.object.camera_add(location=loc); cam=bpy.context.object; S.camera=cam
-cam.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); cam.data.lens=38
+cam.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); cam.data.lens=28
 cam.data.dof.use_dof=True; cam.data.dof.focus_distance=(Vector(tgt)-Vector(loc)).length; cam.data.dof.aperture_fstop=9.0
 S.render.engine='CYCLES'; S.cycles.samples=SMP; S.cycles.use_denoising=True; S.cycles.denoiser="OPENIMAGEDENOISE"; S.cycles.denoising_prefilter="ACCURATE"
 S.cycles.max_bounces=8; S.cycles.transparent_max_bounces=14
