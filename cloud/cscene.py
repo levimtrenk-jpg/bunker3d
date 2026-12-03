@@ -221,7 +221,7 @@ def tree(x,y,sc,R):
         sph((x+rr_*math.cos(a),y+rr_*math.sin(a),(1.7+R.random()*0.7)*sc),(0.75 if i==0 else 0.4+R.random()*0.3)*sc,leafv[(i+int(x))%5],(1,1,0.9))
 leafv=[mat("lv%d"%i,c,0.8,sss=0.2) for i,c in enumerate([(0.3,0.5,0.14),(0.38,0.56,0.16),(0.24,0.42,0.12),(0.46,0.58,0.18),(0.3,0.5,0.2)])]
 trunk=bump(mat("trunk",(0.32,0.2,0.1),0.9),"noise",30,1,0.02)
-def village(R):
+def village(R,trees=True):
     box((0,60,-0.5),(400,300,1.0),crop,0)                                  # base ground
     for (x,y,wx,wy,m) in [(-30,10,24,18,wheat),(-4,18,20,14,crop),(26,12,22,18,plow),(-36,34,28,16,crop),(8,36,26,16,wheat),(38,38,26,14,crop),(-12,56,40,20,wheat),(30,60,40,20,plow)]:
         box((x,y,0.02),(wx,wy,0.06),m,0.0)
@@ -232,7 +232,7 @@ def village(R):
         bpy.ops.mesh.primitive_cone_add(vertices=4,radius1=max(hw,hd)*0.78,radius2=0.0,depth=hh*0.6,location=(hx,hy,hh+hh*0.3),rotation=(0,0,math.radians(45))); r=bpy.context.object; r.scale=(hw/max(hw,hd),hd/max(hw,hd),1); fin(r,roofc,False)
         box((hx+hw*0.25,hy-hd/2-0.01,hh*0.45),(0.6,0.04,hh*0.5),darkw,0.02); box((hx-hw*0.2,hy-hd/2-0.01,hh*0.55),(0.7,0.04,0.7),glassb,0.02)
         box((hx+hw*0.28,hy+0.2,hh+hh*0.55),(0.4,0.4,0.8),wallc,0.02)
-    for i in range(46): tree(R.uniform(-70,70),R.uniform(-4,80),R.uniform(1.3,2.6),R)
+    for i in range(46 if trees else 0): tree(R.uniform(-70,70),R.uniform(-4,80),R.uniform(1.3,2.6),R)
     for k in range(7):
         hx=-30+k*3.1; cyl((hx,22,0),(hx,22,1.0),0.9,wheat,16); sph((hx,22,1.0),0.9,wheat,(1,1,0.6))
     for k in range(40): box((-40+k*2.0,2.4,0.4),(0.12,0.12,0.8),wood,0.01)
@@ -270,9 +270,9 @@ def elephants(c,R,n=100,spread=None):
         for q in range(cols):
             if k>=n: break
             o=bpy.data.objects.new("el",e.data); S.collection.objects.link(o); ph=R.uniform(0,6.28)
-            x=(q-(cols-1)/2)*4.6+(2.2 if r_%2 else 0)+R.uniform(-0.4,0.4); y=r_*4.6+R.uniform(-0.4,0.4)
+            x=(q-(cols-1)/2)*4.4+(2.0 if r_%2 else 0)+R.uniform(-0.3,0.3); y=r_*4.4+R.uniform(-0.3,0.3)
             o.location=(c[0]+x,c[1]+y,c[2]+0.12*abs(math.sin(T*1.4+ph)))
-            o.rotation_euler=(0,0,math.radians(-90)+0.25*math.sin(T*0.5+ph)+R.uniform(-0.3,0.3)+math.radians(90))
+            o.rotation_euler=(0.03*math.sin(T*1.4+ph),0,math.radians(-90)+0.18*math.sin(T*0.5+ph)+R.uniform(-0.2,0.2))
             kk=R.uniform(1.8,2.1); o.scale=(kk,kk,kk); k+=1
 def droplets_cloud(c,box_,n,R,drift,mat_=None,rmin=0.04,rmax=0.1):
     for i in range(n):
@@ -284,14 +284,16 @@ R=rr(5)
 camk=None
 def cam_path(keys,t0,t1): return keys,t0,t1
 if SID in (1,7,8,9,14): village(R); tufts(R,0,-4,260,14) if SID==8 else None
-if SID in (1,2,9,14): cloud((0,60,30),9.0,3,n=1.3)
+if SID in (1,9): cloud((0,60,30),9.0,3)
+if SID in (1,2,9,14):
+    for (fx,fy,fz,fs,sd) in [(-95,230,48,5.0,31),(100,250,60,6.5,32),(-40,300,75,5.5,33)]: cloud((fx,fy,fz),fs,sd)
 if SID==1:
     camk=([(-14,-26,5),(-6,-22,6)],(0,40,26))
 if SID==2:
-    village(rr(2))
-    cloud((0,95,58),16.0,3)
-    elephants((0,46,0.8),rr(9),100)
-    camk=([(-14,-6,2.2),(10,-4,4.0)],(0,52,22))
+    village(rr(2),False)
+    cloud((0,40,34),11.0,3)
+    elephants((0,12,0.0),rr(9),100)
+    camk=([(-17,-9,2.6),(11,-8,4.2)],(0,30,7))
 if SID==3:
     B=(70,0,40); backdrop(B,(0.95,0.72,0.55),(0.3,0.5,0.75),70,1.0); lights_at(B,1100,300); bokeh(B,26,rr(3),[(1,0.85,0.6),(0.7,0.85,1),(1,0.7,0.6)])
     wob=0.06*math.sin(T*3)
@@ -400,8 +402,7 @@ if SID==13:
             if hz>0 and e<0.9: inst('sph',(G[0]+0.5+math.cos(a)*v*e*1.6,G[1]-0.2+math.sin(a)*v*e*1.6,G[2]+0.3+hz),(0.09,0.09,0.09),(0,0,0),drop)
     camk=([(G[0]-4.5,G[1]-7.5,G[2]+1.4),(G[0]-2.6,G[1]-6.2,G[2]+1.0)],(G[0]+0.5,G[1]-0.2,G[2]+0.7))
 if SID==14:
-    cloud((0,60,30),9.0,3,n=1.3)
-    el=elephants((0,60,31),rr(9),24,(8,3,2.5))
+    cloud((0,60,30),9.0,3)
     Rd=rr(100)
     for i in range(160):
         x=Rd.uniform(-30,30); y=Rd.uniform(-5,45); z0=Rd.uniform(0,28); sp=Rd.uniform(9,14)
@@ -421,3 +422,8 @@ S.render.resolution_x=1080; S.render.resolution_y=1920; S.render.resolution_perc
 S.view_settings.view_transform='Khronos PBR Neutral'; S.view_settings.exposure=-0.35
 S.render.filepath=OUT
 if not os.environ.get("NORENDER"): bpy.ops.render.render(write_still=True)
+
+# ---- self-check: report objects far from any plausible support
+if os.environ.get("CHECK"):
+    bad=[o.name for o in S.collection.objects if o.type=='MESH' and o.name.startswith("el") and o.location.z>1.0]
+    print("CHECK floating elephants:",len(bad))
