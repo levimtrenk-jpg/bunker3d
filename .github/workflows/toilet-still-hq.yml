@@ -1,0 +1,46 @@
+name: toilet-still-hq
+on: { workflow_dispatch: {} }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { f: [30,84,180,267,330,387,450,537,645,750,840,930,1020,1110,1215,1335,1470,1620,1755,1830,1980] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0
+          pip install bpy==5.3.0 pillow numpy
+      - working-directory: toilet
+        run: |
+          mkdir -p out && python3 tscene.py ${{ matrix.f }} out/f_$(printf %04d ${{ matrix.f }}).png 100 96
+      - uses: actions/upload-artifact@v4
+        with: { name: 'hq-${{ matrix.f }}', path: 'toilet/out/*.png', retention-days: 2, if-no-files-found: error }
+  collect:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: tf, pattern: 'hq-*', merge-multiple: true }
+      - run: |
+          pip install pillow -q
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw
+          import glob
+          fs=sorted(glob.glob('tf/f_*.png')); print(len(fs))
+          W,H=324,576
+          for k in range(0,len(fs),7):
+              ims=[Image.open(f).convert('RGB').resize((W,H)) for f in fs[k:k+7]]
+              s=Image.new('RGB',(W*len(ims),H))
+              for i,(im,f) in enumerate(zip(ims,fs[k:k+7])):
+                  s.paste(im,(i*W,0)); ImageDraw.Draw(s).text((i*W+6,4),'%.1fs'%(int(f[-8:-4])/30),fill=(255,255,0))
+              s.save('tf/sheet_%d.png'%(k//7))
+          PY
+          git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
+          cd tf && git init -q -b toilet-hq && git add . && git commit -qm still && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" toilet-hq
