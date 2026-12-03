@@ -366,6 +366,77 @@ if T>=63.4:
     yd=sph((1.75,0.4,0.62),0.07,yel,(1.1,1,0.9)); sph((1.78,0.4,0.7),0.045,yel); box((1.84,0.4,0.7),(0.04,0.03,0.015),red)
 # toilet brush stand
 cyl((1.95,1.6,0),(1.95,1.6,0.3),0.06,metal); cyl((1.95,1.6,0.3),(1.95,1.6,0.75),0.012,blk); sph((1.95,1.6,0.78),0.04,blk)
+
+# ================= EXTRA DETAIL PASS =================
+random.seed(11)
+grassd=mat("grassd",(0.14,0.4,0.07),0.8,sss=0.2); flw=[mat("fl%d"%i,c,0.5) for i,c in enumerate([(1,0.9,0.2),(0.95,0.95,0.95),(0.9,0.3,0.5)])]
+stone=bump(mat("stone",(0.5,0.49,0.47),0.9),"noise",25,1.0,0.02,color=((0.35,0.34,0.33),(0.6,0.58,0.55)))
+def tuft(x,y,sc=1.0):
+    for k in range(5):
+        a_=k*1.26+random.random(); h=(0.09+0.07*random.random())*sc
+        bpy.ops.mesh.primitive_cone_add(vertices=5,radius1=0.012*sc,depth=h,location=(x+0.02*math.cos(a_),y+0.02*math.sin(a_),h/2),rotation=(0.25*math.sin(a_),0.25*math.cos(a_),0)); fin(bpy.context.object,grassd)
+for i in range(70):
+    x=random.choice([random.uniform(-6.9,-3.2),random.uniform(-1.9,-0.4)]); y=random.uniform(0.15,3.8)
+    if -3.9<x<-3.2 and y<1.1: continue
+    tuft(x,y)
+for i in range(16):
+    x=random.uniform(-6.8,-3.4); y=random.uniform(0.3,3.5); c=flw[i%3]
+    cyl((x,y,0),(x,y,0.14),0.004,grassd,6); sph((x,y,0.15),0.022,c,(1,1,0.5))
+for i in range(14):
+    x=random.uniform(-6.8,-0.5); y=random.uniform(0.2,3.5)
+    if -3.2<x<-2.1: continue
+    sph((x,y,0.01),random.uniform(0.03,0.07),stone,(1,1,0.6))
+# stones/roots/strata in the soil cut face (y=0 plane, in front of camera)
+for i in range(46):
+    x=random.choice([random.uniform(-6.9,-3.1),random.uniform(-2.1,0.9),random.uniform(1.5,3.2),random.uniform(3.4,8.5)])
+    z=-random.uniform(0.08,1.45)
+    if -3.05<x<-2.15 and z>-D-0.02: continue
+    if 4.2<x<8.5 and abs(z+1.5)<0.25: continue
+    sph((x,-0.005,z),random.uniform(0.025,0.07),stone,(1,0.25,0.8))
+for i in range(8):
+    x0=random.uniform(-6.5,-3.6); cyl((x0,-0.008,-0.08),(x0+random.uniform(-0.3,0.3),-0.008,-random.uniform(0.3,0.6)),0.008,trunk,6)
+box((-5.05,-0.004,-0.35),(4.0,0.004,0.012),darkw); box((1.5,-0.004,-0.35),(3.6,0.004,0.012),darkw); box((-5.05,-0.004,-0.9),(4.0,0.004,0.01),darkw)
+# street details: lane dashes, lamp, hydrant, grate
+for i in range(7): box((4.4+i*0.0,1.0+i*0.8,0.002),(0.05,0.35,0.004),yel) if False else None
+for i in range(5): box((6.8,0.4+i*1.2,0.003),(0.08,0.55,0.004),frame)
+cyl((3.5,0.2,0),(3.5,0.2,2.0),0.03,metal); box((3.5,0.2,2.0),(0.5,0.12,0.06),metal); sph((3.28,0.2,1.96),0.07,yel)
+cyl((3.65,2.2,0),(3.65,2.2,0.3),0.07,red); sph((3.65,2.2,0.32),0.075,red); cyl((3.58,2.2,0.2),(3.72,2.2,0.2),0.03,red)
+for i in range(6): box((5.0,0.3+i*0.1,0.003),(0.4,0.02,0.004),blk)
+# outhouse extras: gaps between planks, nails, hinges, handle, step stone
+if OH>0.95:
+    ox=0.5*(PX0+PX1)
+    for i in range(1,5): box((ox-0.37+i*0.148,-0.012,1.0),(0.006,0.01,1.95),darkw)
+    for i in range(5): box((ox-0.37+i*0.185,-0.075,1.82),(0.02,0.01,0.02),metal)
+    for z in (0.45,1.5): box((ox-0.33,-0.07,z),(0.12,0.01,0.05),blk)
+    box((ox,-0.35,0.03),(0.8,0.5,0.06),stone,0.01)
+    cyl((ox-0.4,-0.01,0.0),(ox-0.4,-0.01,1.95),0.015,wood)
+# bathroom extras
+box((HC,2.34,0.03),(HX1-HX0-0.1,0.03,0.07),frame)                     # baseboard
+box((1.0,2.35,1.55),(0.55,0.03,0.7),frame); box((1.0,2.33,1.55),(0.5,0.02,0.65),metal)   # mirror above basin axis
+box((0.25,2.33,1.5),(0.5,0.02,0.65),glassw)
+box((2.95,2.33,1.3),(0.1,0.02,0.16),frame); box((2.95,2.32,1.33),(0.02,0.01,0.04),blk)  # switch
+cyl((0.0,2.3,1.0),(0.5,2.3,1.0),0.012,metal); box((0.25,2.28,0.75),(0.4,0.03,0.5),stripe)   # towel
+cyl((1.95,0.0,0),(1.95,0.0,0),0.001,blk) if False else None
+cyl((0.0,1.7,1.0),(0.0,1.5,1.0),0.012,metal); cyl((-0.02,1.58,1.0),(0.1,1.58,1.0),0.05,paintW)   # paper holder + roll
+sph((HC,1.2,2.35),0.1,paintW,(1,1,0.6)); cyl((HC,1.2,2.5),(HC,1.2,2.4),0.012,metal)           # ceiling lamp
+box((1.2,0.35,0.0),(0.45,0.55,0.01),floorm) if False else None
+for i in range(3): box((2.7,1.9,0.12+i*0.2),(0.5,0.3,0.03),wood2); 
+sph((2.6,1.9,0.18),0.06,frame,(1,1,0.8)); sph((2.8,1.9,0.18),0.05,red,(1,1,1.2)); box((2.7,1.9,0.4),(0.18,0.12,0.12),yel)
+# toilet extras
+if BOWL_ON:
+    bz=BDROP
+    bpy.ops.mesh.primitive_torus_add(location=(BX,0.0,0.51+bz),major_radius=0.31,minor_radius=0.014,major_segments=48,minor_segments=10); r_=bpy.context.object; r_.scale=(1,1.25,1); fin(r_,ceramS)
+    for dx in (-0.2,0.2): sph((BX+dx,-0.05,0.215+bz),0.022,metal,(1,1,0.6)); sph((BX+dx,-0.05,0.215+bz),0.012,ceramS)
+    cyl((BX,-0.34,0.02+bz),(BX,-0.34,0.05+bz),0.045,metal)
+# pipe couplings and clamps
+if BOWL_ON and PIPE_GROW>0.95:
+    for u in (0.4,0.47,0.62,0.7,0.8):
+        p=ppos(PP3,u,LP); sph(p,0.075,pvc,(1,0.4,1)) if False else None
+    for x in (1.7,2.4,3.1,3.8): 
+        zz=-1.16-(x-1.55)*0.115; cyl((x,-0.06,zz),(x,0.06,zz),0.075,pvc); 
+    for x in (5.0,6.0,7.0,8.0): cyl((x,-0.18,-1.5),(x,0.18,-1.5),0.19,pvc)
+    cyl((8.4,-0.2,-1.5),(8.4,0.2,-1.5),0.2,metal)
+
 # ------------------------------------------------------------------ camera
 SHOTS=[(0,3.25,[((-1.0,-4.6,1.0),(-2.6,0,0.6)),((-2.3,-4.2,1.0),(-2.6,0,0.5)),((-2.1,-3.8,0.9),(-2.6,0,0.4))]),
  (3.25,4.65,[((-2.9,-2.9,1.2),(-2.6,0,1.0)),((-2.65,-2.3,1.3),(-2.6,0,1.15))]),
