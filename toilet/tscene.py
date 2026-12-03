@@ -386,25 +386,16 @@ grassd=mat("grassd",(0.14,0.4,0.07),0.8,sss=0.2); flw=[mat("fl%d"%i,c,0.5) for i
 stone=bump(mat("stone",(0.5,0.49,0.47),0.9),"noise",25,1.0,0.02,color=((0.22,0.2,0.18),(0.45,0.42,0.38)))
 
 _cone=None; _sph=None
+_cache={}
 def inst(kind,loc,sc,rot,m):
-    global _cone,_sph
-    if kind=='cone':
-        if _cone is None:
-            bpy.ops.mesh.primitive_cone_add(vertices=5,radius1=0.012,depth=1.0,location=(0,0,-50)); o=bpy.context.object; _cone=o.data; bpy.data.objects.remove(o)
-        d=_cone
-    else:
-        if _sph is None:
-            bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=1.0,location=(0,0,-50)); o=bpy.context.object; _sph=o.data; bpy.data.objects.remove(o)
-            for p in _sph.polygons: p.use_smooth=True
-        d=_sph
-    o=bpy.data.objects.new("i",d); S.collection.objects.link(o); o.location=loc; o.scale=sc; o.rotation_euler=rot
-    o.data=d; o.active_material=m if False else None
-    o.material_slots and None
-    o.data.materials.clear() if False else None
-    o.modifiers and None
-    o["m"]=m.name
-    o.data  # shared
-    o.active_material=m
+    key=(kind,m.name)
+    if key not in _cache:
+        if kind=='cone': bpy.ops.mesh.primitive_cone_add(vertices=5,radius1=0.012,depth=1.0,location=(0,0,-50))
+        else: bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=1.0,location=(0,0,-50))
+        o=bpy.context.object; d=o.data; bpy.data.objects.remove(o)
+        for p in d.polygons: p.use_smooth=True
+        d.materials.append(m); _cache[key]=d
+    o=bpy.data.objects.new("i",_cache[key]); S.collection.objects.link(o); o.location=loc; o.scale=sc; o.rotation_euler=rot
     return o
 def tuft_old(x,y,sc=1.0):
     for k in range(5):
