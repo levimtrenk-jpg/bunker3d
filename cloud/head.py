@@ -41,7 +41,7 @@ def bump(m,kind,scale,strength,dist=0.01,color=None,rot=None,detail=8,**kw):
         l.new(h,cr.inputs["Fac"]); l.new(cr.outputs["Color"],b.inputs["Base Color"])
     bp=n.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=strength; bp.inputs["Distance"].default_value=dist
     l.new(h,bp.inputs["Height"]); l.new(bp.outputs["Normal"],b.inputs["Normal"]); return m
-grass=bump(mat("grass",(0.3,0.55,0.15),0.8,sss=0.15),"noise",350,1.2,0.02,color=((0.18,0.42,0.08),(0.45,0.7,0.22)))
+grass=bump(mat("grass",(0.42,0.46,0.12),0.8,sss=0.15),"noise",350,1.2,0.02,color=((0.24,0.3,0.06),(0.62,0.58,0.2)))
 soil=bump(mat("soil",(0.3,0.17,0.08),0.95),"voronoi",14,0.9,0.03,color=((0.12,0.06,0.025),(0.5,0.32,0.15),0.2))
 soil2=bump(mat("soil2",(0.3,0.17,0.08),0.95),"noise",55,1.4,0.04,color=((0.15,0.07,0.03),(0.46,0.28,0.12)))
 conc=bump(mat("conc",(0.62,0.62,0.6),0.9),"noise",60,0.5,0.01,color=((0.5,0.5,0.49),(0.72,0.72,0.7)))

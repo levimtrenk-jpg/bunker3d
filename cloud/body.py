@@ -21,22 +21,24 @@ ghost=mat("ghost",(0.8,0.75,0.95),0.6,alpha=0.3,emit=((0.7,0.62,0.9),0.9))
 roofc=bump(mat("roofc",(0.72,0.3,0.2),0.7),"noise",30,0.8,0.01,color=((0.55,0.2,0.12),(0.82,0.4,0.25)))
 wallc=bump(mat("wallc",(0.95,0.88,0.75),0.85),"noise",90,0.5,0.004,color=((0.86,0.77,0.62),(0.97,0.9,0.78)))
 wheat=bump(mat("wheat",(0.85,0.65,0.25),0.8,sss=0.1),"wave",40,0.8,0.02,dir='X',distort=0.6,color=((0.7,0.48,0.14),(0.95,0.78,0.34)))
-crop=bump(mat("crop",(0.4,0.6,0.2),0.8,sss=0.15),"wave",34,0.8,0.02,dir='Y',distort=0.6,color=((0.22,0.45,0.1),(0.5,0.72,0.26)))
+crop=bump(mat("crop",(0.46,0.46,0.14),0.85,sss=0.15),"wave",34,0.8,0.02,dir='Y',distort=0.6,color=((0.26,0.3,0.07),(0.6,0.55,0.18)))
 plow=bump(mat("plow",(0.4,0.22,0.1),0.9),"wave",30,1.0,0.03,dir='X',distort=0.4,color=((0.25,0.12,0.05),(0.5,0.3,0.14)))
 riverm=mat("river",(0.2,0.55,0.62),0.05,coat=1.0); roadm=mat("road",(0.82,0.72,0.55),0.9)
-blade=mat("blade",(0.42,0.62,0.2),0.7,sss=0.3); leafgold=mat("leafg",(0.5,0.75,0.25),0.5,sss=0.4)
-leafM=bump(mat("leafM",(0.16,0.4,0.1),0.45,sss=0.35,coat=0.5),"noise",6,0.9,0.015,color=((0.1,0.3,0.06),(0.3,0.6,0.16)))
+blade=mat("blade",(0.5,0.5,0.14),0.7,sss=0.3); leafgold=mat("leafg",(0.72,0.6,0.2),0.5,sss=0.4)
+leafM=bump(mat("leafM",(0.3,0.36,0.08),0.45,sss=0.35,coat=0.5),"noise",6,0.9,0.015,color=((0.2,0.26,0.05),(0.5,0.5,0.14)))
 def cloudmats(cd):
-    cb=mix3((0.78,0.7,0.84),(0.3,0.31,0.38),cd); cm=mix3((0.98,0.92,0.88),(0.45,0.46,0.54),cd); ct=mix3((1,0.97,0.9),(0.6,0.6,0.68),cd)
+    cb=mix3((0.55,0.5,0.66),(0.3,0.31,0.38),cd); cm=mix3((0.97,0.88,0.8),(0.45,0.46,0.54),cd); ct=mix3((1,0.94,0.8),(0.6,0.6,0.68),cd)
     mk=lambda n,c,e: bump(mat(n,c,1.0,sss=0.25,emit=(c,e)),"noise",3.2,0.5,0.1,detail=10)
-    return mk("cb",cb,0.25*(1-cd)+0.05),mk("cm",cm,0.4*(1-cd)+0.08),mk("ct",ct,0.55*(1-cd)+0.1)
+    return mk("cb",cb,0.08*(1-cd)+0.03),mk("cm",cm,0.16*(1-cd)+0.05),mk("ct",ct,0.28*(1-cd)+0.08)
 CB,CM,CT=cloudmats(CD)
 # ---- world
 w=S.world=bpy.data.worlds.new("w"); w.use_nodes=True; wn=w.node_tree.nodes; wl=w.node_tree.links; bg=wn["Background"]
 tc=wn.new("ShaderNodeTexCoord"); sp_=wn.new("ShaderNodeSeparateXYZ"); rp=wn.new("ShaderNodeValToRGB")
-rp.color_ramp.elements[0].color=(*mix3((1.0,0.8,0.6),(0.55,0.58,0.65),CD),1); rp.color_ramp.elements[1].color=(*mix3((0.25,0.55,0.8),(0.25,0.3,0.4),CD),1)
-rp.color_ramp.elements[0].position=0.47; rp.color_ramp.elements[1].position=0.72
+rp.color_ramp.elements[0].color=(*mix3((1.0,0.68,0.4),(0.55,0.58,0.65),CD),1); rp.color_ramp.elements[1].color=(*mix3((0.1,0.32,0.68),(0.25,0.3,0.4),CD),1)
+rp.color_ramp.elements[0].position=0.47; rp.color_ramp.elements[1].position=0.82
 wl.new(tc.outputs["Generated"],sp_.inputs[0]); wl.new(sp_.outputs["Z"],rp.inputs["Fac"]); wl.new(rp.outputs["Color"],bg.inputs[0]); bg.inputs[1].default_value=0.75
+if SID in (1,2,9,14):
+    vs=wn.new("ShaderNodeVolumeScatter"); vs.inputs["Density"].default_value=0.0035; vs.inputs["Color"].default_value=(1.0,0.82,0.6,1); wl.new(vs.outputs["Volume"],wn["World Output"].inputs["Volume"])
 bpy.ops.object.light_add(type='SUN',rotation=(math.radians(62),math.radians(10),math.radians(-30))); sun=bpy.context.object
 sun.data.energy=lerp(3.4,1.2,CD); sun.data.angle=math.radians(3); sun.data.color=(1.0,0.82,0.58)
 def area(loc,rot,en,size,col):
@@ -79,7 +81,7 @@ def tree(x,y,sc,R):
     for i in range(17):
         a_=i*0.97+R.random(); rr_=(0 if i<2 else 0.3+R.random()*0.65)*sc; zz=(1.55+0.9*R.random()+(0.25 if i<2 else 0))*sc
         sph((x+rr_*math.cos(a_),y+rr_*math.sin(a_),zz),(0.68 if i<2 else 0.34+R.random()*0.3)*sc,leafv[(i+int(x))%5],(1,1,0.88))
-leafv=[bump(mat("lv%d"%i,c,0.8,sss=0.25),"noise",25,1.2,0.03) for i,c in enumerate([(0.3,0.5,0.14),(0.38,0.56,0.16),(0.24,0.42,0.12),(0.46,0.58,0.18),(0.3,0.5,0.2)])]
+leafv=[bump(mat("lv%d"%i,c,0.8,sss=0.25),"noise",25,1.2,0.03) for i,c in enumerate([(0.4,0.42,0.1),(0.52,0.46,0.12),(0.32,0.38,0.09),(0.66,0.46,0.12),(0.38,0.44,0.14)])]
 trunk=bump(mat("trunk",(0.32,0.2,0.1),0.9),"noise",30,1,0.02)
 def village(R,trees=True):
     box((0,60,-0.5),(400,300,1.0),crop,0)                                  # base ground
@@ -92,7 +94,8 @@ def village(R,trees=True):
         bpy.ops.mesh.primitive_cone_add(vertices=4,radius1=max(hw,hd)*0.78,radius2=0.0,depth=hh*0.6,location=(hx,hy,hh+hh*0.3),rotation=(0,0,math.radians(45))); r=bpy.context.object; r.scale=(hw/max(hw,hd),hd/max(hw,hd),1); fin(r,roofc,False)
         box((hx+hw*0.25,hy-hd/2-0.01,hh*0.45),(0.6,0.04,hh*0.5),darkw,0.02); box((hx-hw*0.2,hy-hd/2-0.01,hh*0.55),(0.7,0.04,0.7),glassb,0.02)
         box((hx+hw*0.28,hy+0.2,hh+hh*0.55),(0.4,0.4,0.8),wallc,0.02)
-    for i in range(46 if trees else 0): tree(R.uniform(-70,70),R.uniform(-4,80),R.uniform(1.3,2.6),R)
+    for i in range(80 if trees else 0): tree(R.uniform(-70,70),R.uniform(-4,90),R.uniform(1.3,2.6),R)
+    for i in range(70 if trees else 0): tree(R.uniform(-120,120),R.uniform(95,150),R.uniform(2.5,4.0),R)
     for k in range(7):
         hx=-30+k*3.1; cyl((hx,22,0),(hx,22,1.0),0.9,wheat,16); sph((hx,22,1.0),0.9,wheat,(1,1,0.6))
     for k in range(40): box((-40+k*2.0,2.4,0.4),(0.12,0.12,0.8),wood,0.01)
@@ -101,7 +104,7 @@ def village(R,trees=True):
     for q in range(4):
         aq=q*math.pi/2+T*0.35; cyl((24,-6.9,6.0),(24+4.2*math.cos(aq),-6.9,6.0+4.2*math.sin(aq)),0.08,wood2,6); box((24+2.4*math.cos(aq),-6.95,6.0+2.4*math.sin(aq)),(0.9,0.05,0.9),paintW,0.0,rot=(0,-aq,0))
     for (x,y,rx,ry,h_) in [(-90,160,80,40,26),(30,200,100,50,34),(110,150,70,40,24),(-30,260,120,50,40)]:
-        s_=sph((x,y,-2),1.0,mat("hill%d"%int(x),mix3((0.38,0.52,0.22),(0.55,0.5,0.3),R.random()),0.9),(rx,ry,h_))
+        s_=sph((x,y,-2),1.0,mat("hill%d"%int(x),mix3((0.46,0.46,0.18),(0.62,0.48,0.26),R.random()),0.9),(rx,ry,h_))
 def tufts(R,cx,cy,n,rad,h=0.4):
     for i in range(n):
         a=R.random()*6.28; r_=R.random()**0.6*rad
@@ -115,8 +118,8 @@ def make_elephant():
     A(sph((0.98,0,0.96),0.35,eleph,(1.05,0.92,1.0)))         # head
     A(sph((1.02,0,1.14),0.28,eleph,(1.0,0.9,0.9)))           # forehead
     for sd in (-1,1):
-        A(sph((0.8,sd*0.4,1.0),0.4,eleph,(0.1,0.85,1.0)))    # ear
-        A(sph((0.81,sd*0.42,1.0),0.33,earin,(0.09,0.66,0.82)))
+        A(sph((0.78,sd*0.42,1.0),0.46,eleph,(0.17,0.9,1.0)))    # ear
+        A(sph((0.78,sd*0.46,1.0),0.38,earin,(0.1,0.74,0.86)))
         A(cyl((1.14,sd*0.15,0.8),(1.42,sd*0.2,0.64),0.04,tusk,10)); A(sph((1.43,sd*0.2,0.64),0.045,tusk))
         A(sph((1.2,sd*0.2,1.02),0.035,blk))                   # eye
     tp=[(1.22,0.88,0.17),(1.32,0.74,0.155),(1.38,0.6,0.14),(1.4,0.46,0.125),(1.39,0.33,0.11),(1.36,0.21,0.1),(1.4,0.12,0.085),(1.48,0.08,0.07)]
@@ -155,15 +158,23 @@ def cam_path(keys,t0,t1): return keys,t0,t1
 if SID in (1,7,8,9,14): village(R); tufts(R,0,-4,260,14) if SID==8 else None
 if SID in (1,9): cloud((0,60,30),9.0,3)
 def sun_disc():
-    m=mat("sunm",(1.0,0.9,0.6),0.5,emit=((1.0,0.88,0.55),9.0)); o=sph((70,330,125),15,m); o.visible_shadow=False
-    m2=mat("sunh",(1.0,0.85,0.55),0.5,alpha=0.25,emit=((1.0,0.8,0.5),2.0)); o=sph((70,330,125),32,m2); o.visible_shadow=False
-FLM=[mat("fl%d"%i,c,0.6) for i,c in enumerate([(1,0.9,0.3),(1,1,1),(0.95,0.45,0.5),(0.7,0.55,0.95)])]
+    P=(150,330,105)
+    for i,(r_,al,en) in enumerate([(13,1.0,14.0),(20,0.35,3.0),(30,0.16,1.6),(44,0.08,1.0),(62,0.04,0.7),(85,0.02,0.5)]):
+        o=sph(P,r_,mat("sun%d"%i,(1.0,0.86,0.55),0.5,alpha=al,emit=((1.0,0.84,0.5),en))); o.visible_shadow=False
+def bushes(R,n):
+    for i in range(n):
+        x=R.uniform(-60,60); y=R.uniform(0,90); r_=R.uniform(0.5,1.1)
+        for k in range(5): inst('sph',(x+R.uniform(-0.6,0.6),y+R.uniform(-0.5,0.5),0.45*r_+R.uniform(0,0.4)),(r_*0.7,r_*0.7,r_*0.6),(0,0,0),leafv[(i+k)%5])
+def rocks(R,n):
+    rm=bump(mat("rockm",(0.45,0.4,0.34),0.9),"noise",8,1.4,0.05,color=((0.3,0.26,0.22),(0.58,0.52,0.44)))
+    for i in range(n):
+        r_=R.uniform(0.25,0.8); inst('sph',(R.uniform(-60,60),R.uniform(0,90),r_*0.3),(r_,r_*R.uniform(0.7,1.2),r_*0.6),(0,0,R.random()*3),rm)
 def flowers(R,n,rad,cy):
     for i in range(n):
         a=R.random()*6.28; r_=R.random()**0.7*rad; c=[(1,0.9,0.3),(1,1,1),(0.95,0.45,0.5),(0.7,0.55,0.95)][i%4]
         inst('sph',(r_*math.cos(a),cy+r_*math.sin(a)*0.8,0.12),(0.09,0.09,0.09),(0,0,0),FLM[i%4])
 if SID in (1,2,9,14):
-    sun_disc(); tufts(rr(41),0,12,700,38,0.5); flowers(rr(42),160,34,12)
+    sun_disc(); tufts(rr(41),0,12,2200,45,0.55); tufts(rr(43),0,60,1400,60,0.7); flowers(rr(42),260,40,14); bushes(rr(44),50); rocks(rr(45),40)
     for (fx,fy,fz,fs,sd) in [(-95,230,48,5.0,31),(100,250,60,6.5,32),(-40,300,75,5.5,33),(-150,280,40,4.0,34),(150,330,85,6.0,35)]: cloud((fx,fy,fz),fs,sd)
 if SID==1:
     camk=([(-14,-26,5),(-6,-22,6)],(0,40,26))
@@ -173,7 +184,7 @@ if SID==2:
     elephants((0,14,0.0),rr(9),100)
     camk=([(-17,-10,3.4),(11,-9,5.0)],(0,32,14))
 if SID==3:
-    B=(70,0,40); backdrop(B,(0.95,0.72,0.55),(0.3,0.5,0.75),70,1.0); lights_at(B,1100,300); bokeh(B,26,rr(3),[(1,0.85,0.6),(0.7,0.85,1),(1,0.7,0.6)])
+    B=(70,0,40); backdrop(B,(0.95,0.7,0.5),(0.5,0.48,0.7),70,1.0); lights_at(B,1100,300); bokeh(B,26,rr(3),[(1,0.85,0.6),(0.7,0.85,1),(1,0.7,0.6)])
     wob=0.06*math.sin(T*3)
     burst=seg(8.6,9.7); Rb=2.2*(1-seg(8.6,8.9))
     if Rb>0.05: sph(B,Rb*(1+wob),dropBig,(1,1,1.04))
@@ -229,7 +240,7 @@ if SID==8:
 if SID==9:
     camk=([(0,-30,8),(0,-38,10)],(0,60,24))
 if SID==10:
-    C=(-70,-70,40); backdrop(C,(0.5,0.58,0.72),(0.35,0.4,0.55),70,0.9); lights_at(C,900,260); bokeh(C,26,rr(7),[(0.7,0.78,0.95),(0.6,0.7,0.9),(0.9,0.85,0.95)])
+    C=(-70,-70,40); backdrop(C,(0.66,0.52,0.56),(0.42,0.32,0.42),70,0.9); lights_at(C,900,260); bokeh(C,26,rr(7),[(0.7,0.78,0.95),(0.6,0.7,0.9),(0.9,0.85,0.95)])
     Rd=rr(70); NP=16
     for i in range(NP):
         a=Rd.uniform(0,6.28); b=Rd.uniform(-1,1); ctr=(C[0]+Rd.uniform(-5,5),C[1]+Rd.uniform(-1.5,1.5),C[2]+Rd.uniform(-5,5)); r_=Rd.uniform(0.35,0.55); tm=34.4+Rd.uniform(0,1.4)
@@ -242,7 +253,7 @@ if SID==10:
     droplets_cloud(C,(9,3,7),80,rr(72),(0.0,0,0),None,0.05,0.1)
     camk=([(C[0]-5,C[1]-9,C[2]-1),(C[0]+2,C[1]-8,C[2]+0.5)],(C[0],C[1],C[2]))
 if SID==11:
-    C=(0,-70,-40); backdrop(C,(0.5,0.58,0.72),(0.38,0.42,0.58),70,0.9); lights_at(C,900,260); bokeh(C,26,rr(8),[(0.7,0.78,0.95),(0.6,0.7,0.9),(0.95,0.8,0.8)])
+    C=(0,-70,-40); backdrop(C,(0.66,0.52,0.56),(0.44,0.34,0.44),70,0.9); lights_at(C,900,260); bokeh(C,26,rr(8),[(0.7,0.78,0.95),(0.6,0.7,0.9),(0.95,0.8,0.8)])
     Rb=0.7+1.7*seg(36.6,40.3); sph(C,Rb,dropBig,(1,1,1.0))
     Rd=rr(80)
     for i in range(520):
@@ -252,7 +263,7 @@ if SID==11:
             e_=pr*pr; dd=lerp(d0,Rb,e_); inst('sph',(C[0]+d.x*dd,C[1]+d.y*dd,C[2]+d.z*dd),(r_*(1-0.3*e_),)*3,(0,0,0),drop)
     camk=([(C[0]-9,C[1]-11,C[2]+1),(C[0]-5,C[1]-9,C[2]+2.2)],C)
 if SID==12:
-    C=(70,-70,-40); backdrop(C,(0.42,0.5,0.7),(0.3,0.34,0.5),70,0.9); lights_at(C,900,260); bokeh(C,26,rr(9),[(0.6,0.7,0.95),(0.8,0.75,0.95)])
+    C=(70,-70,-40); backdrop(C,(0.6,0.48,0.54),(0.4,0.3,0.4),70,0.9); lights_at(C,900,260); bokeh(C,26,rr(9),[(0.6,0.7,0.95),(0.8,0.75,0.95)])
     t_=T-40.6; zz=C[2]+9-1.4*t_-1.8*t_*t_*0.5
     sph((C[0],C[1],zz),2.4,dropBig)
     for i,x in enumerate((-7,-4,4,7)):
@@ -263,7 +274,7 @@ if SID==12:
         inst('sph',(C[0]+x+0.3*math.sin(T+ph),C[1]+y,zz+((z0+0.9*T*6)%28)-14),(r_,r_,r_),(0,0,0),drop)
     camk=([(C[0]-9,C[1]-12,zz+1.2),(C[0]-8,C[1]-11,zz+0.6)],(C[0],C[1],zz-0.2))
 if SID==13:
-    G=(0,-120,40); backdrop(G,(1.0,0.9,0.7),(0.4,0.55,0.25),70,1.0); lights_at(G,1100,320); bokeh(G,34,rr(10),[(0.95,0.9,0.5),(0.5,0.75,0.3),(1,0.8,0.5)],18,45)
+    G=(0,-120,40); backdrop(G,(1.0,0.85,0.6),(0.5,0.5,0.2),70,1.0); lights_at(G,1100,320); bokeh(G,34,rr(10),[(0.95,0.9,0.5),(0.5,0.75,0.3),(1,0.8,0.5)],18,45)
     pts=[(G[0]-8,G[1],G[2]-2.5),(G[0]-3,G[1],G[2]-0.6),(G[0]+3,G[1],G[2]-0.8),(G[0]+9,G[1],G[2]-3.4)]
     lf=sph(G,5.2,leafM,(1.5,0.9,0.1)); lf.rotation_euler=(0.1,-0.12,0.1)
     for k in range(-3,4): cyl((G[0]-6.5,G[1],G[2]-0.02),(G[0]+6.5,G[1]+k*1.2,G[2]-0.02+0.02),0.03,leafgold,6)
