@@ -68,6 +68,26 @@ blk=mat("blk",(0.03,0.03,0.035),0.4); metal=mat("metal",(0.7,0.72,0.75),0.3,meta
 glassw=mat("glassw",(0.6,0.82,1.0),0.03,coat=1.0,alpha=0.35); frame=mat("frame",(0.95,0.95,0.93),0.5)
 yel=mat("yel",(1.0,0.82,0.1),0.35,coat=0.6); stripe=mat("stripe",(0.2,0.75,0.78),0.9)
 leaf=mat("leaf",(0.15,0.5,0.15),0.6,sss=0.2); trunk=bump(mat("trunk",(0.3,0.2,0.1),0.9),"noise",30,1,0.02)
+def trans(m,w=1.0,ior=1.45,rough=0.05,col=None):
+    b=m.node_tree.nodes["Principled BSDF"]; b.inputs["Transmission Weight"].default_value=w; b.inputs["IOR"].default_value=ior; b.inputs["Roughness"].default_value=rough; b.inputs["Alpha"].default_value=1.0
+    if col: b.inputs["Base Color"].default_value=(*col,1)
+trans(pipeg,0.92,1.45,0.08,(0.8,0.88,0.92)); trans(water,1.0,1.33,0.02,(0.45,0.75,1.0)); trans(glassw,1.0,1.5,0.02,(0.9,0.96,1.0)); trans(glassb,1.0,1.5,0.02,(0.85,0.93,1.0)); trans(ceram,0.75,1.45,0.1,(0.97,0.96,0.92))
+waste=bump(mat("waste2",(0.2,0.09,0.03),0.3,coat=0.7,sss=0.25),"noise",90,1.2,0.012,color=((0.12,0.05,0.015),(0.3,0.15,0.06)))
+cloudb=mat("cloudb",(0.72,0.77,0.85),1.0,emit=((0.62,0.68,0.78),0.35)); cloudm=mat("cloudm",(0.93,0.95,0.98),1.0,emit=((0.85,0.89,0.94),0.45)); cloudt=mat("cloudt",(1,1,1),1.0,emit=((1.0,0.96,0.9),0.55))
+leafv=[mat("lv%d"%i,c,0.8,sss=0.2) for i,c in enumerate([(0.2,0.4,0.12),(0.26,0.5,0.14),(0.16,0.34,0.1),(0.3,0.52,0.16),(0.22,0.44,0.2)])]
+chrome=bump(mat("chrome",(0.9,0.9,0.92),0.14,metal=1.0),"wave",70,0.8,0.004,dir='X',distort=0.0)
+_cache={}
+def inst(kind,loc,sc,rot,m):
+    key=(kind,m.name)
+    if key not in _cache:
+        if kind=='cone': bpy.ops.mesh.primitive_cone_add(vertices=5,radius1=0.012,depth=1.0,location=(0,0,-50))
+        else: bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=1.0,location=(0,0,-50))
+        o=bpy.context.object; d=o.data; bpy.data.objects.remove(o)
+        for p in d.polygons: p.use_smooth=True
+        d.materials.append(m); _cache[key]=d
+    o=bpy.data.objects.new("i",_cache[key]); S.collection.objects.link(o); o.location=loc; o.scale=sc; o.rotation_euler=rot
+    return o
+
 # ------------------------------------------------------------------ geometry helpers
 def fin(o,m,smooth=True):
     o.data.materials.append(m)
@@ -130,9 +150,12 @@ bpy.ops.object.light_add(type='SUN',rotation=(math.radians(50),math.radians(8),m
 bpy.ops.object.light_add(type='AREA',location=(1.4,-4.5,2.6),rotation=(math.radians(78),0,0)); fl=bpy.context.object; fl.data.energy=200; fl.data.size=6; fl.data.color=(1.0,0.96,0.9)
 bpy.ops.object.light_add(type='AREA',location=(-6,-3,3),rotation=(math.radians(70),0,math.radians(-60))); rl=bpy.context.object; rl.data.energy=110; rl.data.size=4; rl.data.color=(0.7,0.82,1.0)
 bpy.ops.object.light_add(type='POINT',location=(1.5,1.2,2.4)); pl=bpy.context.object; pl.data.energy=22; pl.data.color=(1.0,0.9,0.7); pl.data.shadow_soft_size=0.3
-for cx,cy,cz,sc in [(-6,18,7,3.0),(2,20,8,3.6),(9,17,6.5,2.6),(-12,16,9,2.8)]:
-    for dx,dz,rr in [(0,0,1.0),(1.1,0.1,0.8),(-1.1,-0.05,0.8),(0.4,0.5,0.7)]:
-        sph((cx+dx*sc,cy,cz+dz*sc),rr*sc,mat("cl",(1,1,1),1.0,emit=((1,1,1),0.6)),(1.4,0.4,0.6))
+random.seed(21)
+for cx,cy,cz,sc in [(-9,22,7,2.4),(0,24,9,3.0),(10,21,6.5,2.2),(-16,20,9,2.6),(18,24,8,2.8),(4,19,12,2.0)]:
+    wide=3+int(random.random()*3)
+    for k in range(wide): sph((cx+(k-wide/2)*sc*1.1,cy,cz),sc*(0.9+random.random()*0.4),cloudb,(1,0.55,0.32))
+    for k in range(wide+1): sph((cx+(k-wide/2)*sc*0.95,cy-0.2,cz+sc*0.35+random.random()*sc*0.3),sc*(0.75+random.random()*0.45),cloudm,(1,0.65,0.7))
+    for k in range(3+int(random.random()*3)): sph((cx+(random.random()-0.5)*sc*wide*0.8,cy-0.4,cz+sc*(0.75+random.random()*0.4)),sc*(0.6+random.random()*0.4),cloudt,(1,0.7,0.85))
 # ------------------------------------------------------------------ states
 D=1.7*seg(0.05,1.5)                         # pit depth
 OH=seg(1.35,2.7)                           # outhouse built
@@ -183,9 +206,18 @@ if OH>0.01:
     box((ox,0.45,roz+0.12),(1.15,1.2,0.05),tin,0.0,rot=(math.radians(-14),0,0))
     box((ox-0.62,0.45,roz+0.06),(0.04,1.1,0.25),wood,0.0)
 # trees, fence, background houses
-for tx,ty,s in [(-6.5,4.0,1.0),(-1.0,7.5,1.3),(5.5,8.5,1.2),(8.5,6.0,1.0)]:
-    cyl((tx,ty,0),(tx,ty,1.8*s),0.14*s,trunk)
-    for dx,dz,rr in [(0,2.3,1.0),(0.6,1.9,0.8),(-0.6,1.9,0.8),(0.1,2.9,0.7)]: sph((tx+dx*s,ty,dz*s+0.4),rr*s,leaf,(1,1,0.85))
+for tx,ty,s_ in [(-6.5,4.0,1.0),(-1.0,7.5,1.3),(5.5,8.5,1.2),(8.5,6.0,1.0),(-4.0,9.5,1.5),(2.0,10.5,1.4)]:
+    lean=(random.random()-0.5)*0.25
+    cyl((tx,ty,0),(tx+lean,ty,2.0*s_),0.17*s_,trunk,10); cyl((tx+lean,ty,2.0*s_),(tx+lean*2,ty,3.0*s_),0.1*s_,trunk,8)
+    for bb in range(5):
+        a_=bb*1.25+random.random(); ln=(0.9+random.random()*0.7)*s_
+        cyl((tx+lean*2,ty,2.6*s_),(tx+lean*2+ln*math.cos(a_),ty+ln*math.sin(a_)*0.6,(3.0+0.4*random.random())*s_),0.05*s_,trunk,6)
+    for i in range(9):
+        a_=i/9*6.28+random.random()*0.5; rr=(0 if i==0 else 0.8+random.random()*1.0)*s_
+        sph((tx+lean*2+rr*math.cos(a_),ty+rr*math.sin(a_)*0.6,(3.2+random.random()*0.9)*s_),(1.3 if i==0 else 0.7+random.random()*0.6)*s_,leafv[(i+bb)%5],(1,1,0.85))
+    for i in range(30):
+        a_=random.random()*6.28; r_=random.random()*1.5*s_
+        inst('sph',(tx+lean*2+r_*math.cos(a_),ty+r_*math.sin(a_)*0.6,(3.0+random.random()*1.4)*s_),(0.17*s_,0.17*s_,0.12*s_),(random.random(),random.random(),0),leafv[i%5])
 for i in range(26):
     hh_=0.85+0.1*random.random(); box((-6.9+i*0.28,4.2,hh_/2),(0.22,0.035,hh_),[wood,wood2][i%2],0.008)
     sph((-6.9+i*0.28,4.2,hh_),0.0,wood) if False else None
@@ -210,6 +242,7 @@ box((0.55,0.5,0.0),(1.0,0.7,0.012),stripe)                             # striped
 for i in range(5): box((0.55,0.5,0.008),(1.0,0.06,0.004),frame) if False else None
 # washbasin on the left
 cyl((0.25,1.8,0),(0.25,1.8,0.7),0.09,ceramS); sph((0.25,1.8,0.78),0.2,ceramS,(1.2,0.9,0.5)); cyl((0.25,2.0,0.82),(0.25,2.0,0.95),0.015,metal)
+cyl((0.25,2.0,0.95),(0.25,2.0,1.02),0.022,chrome); cyl((0.25,2.0,1.02),(0.25,1.88,1.06),0.016,chrome); sph((0.25,1.88,1.06),0.02,chrome); box((0.33,2.0,1.0),(0.03,0.03,0.04),chrome,0.008)
 # vent stack (white pvc) at the back-right, grows from the drain up to the roof
 STX,STY=1.72,0.45
 # roof (gable, ridge along y)
@@ -267,10 +300,14 @@ if 52.3<=T<56.4 and VENT<0.01: ws,we=UB+(UH-UB)*seg(53.6,55.6),UF+(UH-UF)*seg(53
 if 62.0<=T: ws,we=UB,UF
 if 56.4<=T<62.0: ws,we=0,0
 if we-ws>0.003 and BOWL_ON: tube(PP3,0.058,water,ws,we)
+def poop(p,sc=1.0,rot=0.0):
+    x,y,z=p
+    for r,h,k in [(0.05,0.0,1.0),(0.04,0.032,0.95),(0.029,0.06,0.9),(0.018,0.083,0.8)]:
+        inst('sph',(x+0.004*math.sin(h*40+rot),y,z+h*sc*0.8),(r*sc,r*sc,r*sc*0.58),(0,0,rot),waste)
+    inst('cone',(x+0.008,y,z+0.104*sc),(0.9*sc,0.9*sc,0.05*sc*1.4),(0,0.3,rot),waste)
 # waste blob moves along the pipe
 def blob(u,sc=1.0):
-    p=ppos(PP3,u,LP)
-    for k in range(3): sph((p[0],p[1],p[2]+0.025*k*sc),0.04*sc*(1-0.22*k),waste,(1.1,1.0,0.8))
+    p=ppos(PP3,u,LP); poop((p[0],p[1],p[2]-0.03*sc),0.85*sc,u*20)
 if 13.8<=T<16.5 and PIPE_GROW>0.9: blob(0.33)
 if 16.5<=T<19.8: blob(0.33+(0.99-0.33)*seg(17.2,19.2))
 if 29.8<=T<32.6 and SM>0.9: blob(UB+0.012,0.8) if T<32.4 else None
@@ -386,17 +423,6 @@ grassd=mat("grassd",(0.14,0.4,0.07),0.8,sss=0.2); flw=[mat("fl%d"%i,c,0.5) for i
 stone=bump(mat("stone",(0.5,0.49,0.47),0.9),"noise",25,1.0,0.02,color=((0.22,0.2,0.18),(0.45,0.42,0.38)))
 
 _cone=None; _sph=None
-_cache={}
-def inst(kind,loc,sc,rot,m):
-    key=(kind,m.name)
-    if key not in _cache:
-        if kind=='cone': bpy.ops.mesh.primitive_cone_add(vertices=5,radius1=0.012,depth=1.0,location=(0,0,-50))
-        else: bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=1.0,location=(0,0,-50))
-        o=bpy.context.object; d=o.data; bpy.data.objects.remove(o)
-        for p in d.polygons: p.use_smooth=True
-        d.materials.append(m); _cache[key]=d
-    o=bpy.data.objects.new("i",_cache[key]); S.collection.objects.link(o); o.location=loc; o.scale=sc; o.rotation_euler=rot
-    return o
 def tuft_old(x,y,sc=1.0):
     for k in range(5):
         a_=k*1.26+random.random(); h=(0.09+0.07*random.random())*sc
@@ -479,6 +505,9 @@ for i in range(5):
     x=random.uniform(-6.5,-3.5); y=random.uniform(2.5,3.9)
     for k in range(7): sph((x+0.15*math.cos(k),y+0.15*math.sin(k),0.2+0.05*(k%3)),0.12,leaf,(1,1,0.9))
 # soil strata colour bands on the cut face and pebbles
+if FILL>0.05:
+    xo=0.5*(PX0+PX1)
+    for i in range(14): poop((xo+random.uniform(-0.3,0.3),-0.03,-D+0.05+random.uniform(0,1.2*FILL*(D/1.7))),random.uniform(0.9,1.6),i)
 # filled pit: lumpy contents
 if FILL>0.05:
     xo=0.5*(PX0+PX1)
@@ -515,7 +544,7 @@ for i in range(3): box((HX0+0.08,0.5+i*0.5,1.8),(0.02,0.35,0.28),[stripe,yel,red
 
 # ===== PASS 5: windows with views, door panels, toilet hardware, tree detail, soil life =====
 skyv=mat("skyv",(0.7,0.85,1.0),1.0,emit=((0.65,0.82,1.0),1.4)); hill=mat("hill",(0.3,0.6,0.25),1.0,emit=((0.3,0.6,0.22),0.9))
-glassR=mat("glassR",(0.8,0.9,1.0),0.02,coat=1.0,alpha=0.18,spec=1.0)
+glassR=mat("glassR",(0.8,0.9,1.0),0.02,coat=1.0,alpha=0.18,spec=1.0); trans(glassR,1.0,1.5,0.02,(0.92,0.97,1.0))
 def window(cx,cz,w,h,y=2.35):
     box((cx,y-0.001,cz),(w,0.003,h),skyv,0.0); box((cx,y-0.002,cz-h*0.32),(w,0.003,h*0.32),hill,0.0)
     sph((cx+w*0.2,y-0.004,cz-h*0.12),h*0.16,leaf,(1,0.03,1)); cloud=sph((cx-w*0.15,y-0.004,cz+h*0.22),h*0.1,paintW,(2,0.03,0.9))
@@ -542,13 +571,6 @@ if T>=45.9 and TANK>0.9:
     cyl((BX+0.2,2.28,0.6),(BX+0.2,0.95,0.6),0.014,copper)
     sph((BX+0.2,2.28,0.33),0.03,copper); cyl((BX+0.2,2.28,0.33),(BX+0.26,2.28,0.33),0.012,metal); sph((BX+0.27,2.28,0.33),0.022,red)
     cyl((BX,0.57,0.62+0.62*TANK+0.04),(BX,0.57,0.62+0.62*TANK+0.07),0.03,metal)
-# tree detail: branches + instanced leaves
-for tx,ty,s_ in [(-6.5,4.0,1.0),(-1.0,7.5,1.3),(5.5,8.5,1.2),(8.5,6.0,1.0)]:
-    for a_ in (0.6,2.1,3.7):
-        cyl((tx,ty,1.4*s_),(tx+0.5*s_*math.cos(a_),ty+0.5*s_*math.sin(a_),2.2*s_),0.04*s_,trunk,6)
-    for i in range(45):
-        a_=random.random()*6.28; r_=random.random()*1.1*s_
-        inst('sph',(tx+r_*math.cos(a_),ty+r_*math.sin(a_)*0.6,(2.2+random.random()*1.3)*s_),(0.18*s_,0.18*s_,0.12*s_),(random.random(),random.random(),0),leaf)
 # life in the soil: more pebbles, roots, worms, bones-free
 for i in range(120):
     x=random.choice([random.uniform(-6.9,-3.1),random.uniform(-2.1,3.2),random.uniform(3.4,8.5)]); z=-random.uniform(0.1,1.45)
