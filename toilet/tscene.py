@@ -311,12 +311,12 @@ def poop(p,sc=1.0,rot=0.0,d=None):
     for k,r in enumerate(rads):
         c=V(p)+dv*((k-n/2.0+0.5)*0.05*sc)+side*(0.008*math.sin(k*1.9+rot)*sc)
         inst('sph',tuple(c),(r*sc,r*sc*0.92,r*sc),(0,0,0),waste)
-    tip=V(p)+dv*(0.17*sc)
-    o=inst('sph',tuple(tip),(0.012*sc,0.012*sc,0.03*sc),dv.to_track_quat('Z','Y').to_euler(),waste)
+    tip=V(p)+dv*(0.135*sc)
+    o=inst('sph',tuple(tip),(0.011*sc,0.011*sc,0.02*sc),dv.to_track_quat('Z','Y').to_euler(),waste)
 # waste blob moves along the pipe
 def blob(u,sc=1.0):
     q=ppos(PP3,u,LP); q2=ppos(PP3,clamp(u+0.01),LP); q0=ppos(PP3,clamp(u-0.01),LP)
-    d=(q2[0]-q0[0],q2[1]-q0[1],q2[2]-q0[2]); poop((q[0],q[1],q[2]-0.03),min(sc,1.0)*1.3,u*20,d)
+    d=(q2[0]-q0[0],q2[1]-q0[1],q2[2]-q0[2]); poop((q[0],q[1],q[2]-0.03),min(sc,1.0)*1.4,u*20,d)
 if 13.8<=T<16.5 and PIPE_GROW>0.9: blob(0.33)
 if 16.5<=T<19.8: blob(0.33+(0.99-0.33)*seg(17.2,19.2))
 if 29.8<=T<32.6 and SM>0.9: blob(UB+0.012,0.8) if T<32.4 else None
