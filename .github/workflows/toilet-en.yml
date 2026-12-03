@@ -1,0 +1,34 @@
+name: toilet-en
+on: workflow_dispatch
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: toilet-assets, path: assets }
+      - uses: actions/download-artifact@v4
+        with: { path: fr, pattern: 'tf-*', merge-multiple: true, run-id: 47157175180, github-token: '${{ github.token }}' }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libraqm0
+          pip install pillow fonttools brotli
+          python3 - <<'PY'
+          from fontTools.ttLib import TTFont
+          f=TTFont('fonts/rubik-la-900.woff2'); f.flavor=None; f.save('rubik.ttf')
+          PY
+          ls fr | wc -l
+          mkdir seq; last=""
+          for k in $(seq 0 810); do f=$(python3 -c "print('fr/f_%05d.png'%round($k*2.5))"); if [ -f "$f" ]; then cp "$f" seq/$(printf %04d $k).png; last=seq/$(printf %04d $k).png; else echo "MISSING $k"; [ -n "$last" ] && cp "$last" seq/$(printf %04d $k).png; fi; done
+          curl -fsS -o voice_en.mp3 'https://elevenlabsusercontent.com/database/workspace/f2aee75a260f486b86a81400eb468c60/content_generation/sKgN04eE51K00pcS5bmR/n2zgvT7VdrDGSscFX6T9/content.mp3?Expires=1796338800&KeyName=assets-cdn-key-1&Signature=SDsPxKJYoR-kNXtA07iV4x1dWmk='
+          curl -fsS -o words_en.json 'https://elevenlabsusercontent.com/database/workspace/f2aee75a260f486b86a81400eb468c60/content_generation/rn5lHixdEIrPAJyAg35w/T5PHwEEAhp8gOizifSCj/words.json?response-content-disposition=attachment%3B%20filename%3D%22transcript-T5PHwEEAhp8gOizifSCj-words.json%22&Expires=1796338800&KeyName=assets-cdn-key-1&Signature=YmVFCN5nNzSdNwYcNKqYRhPNo-g='
+          ffprobe -v error -show_entries format=duration -of csv=p=0 voice_en.mp3
+          python3 toilet/captions_en.py words_en.json cap rubik.ttf 67.44 1.0166
+          ffmpeg -y -framerate 12 -i seq/%04d.png -f concat -safe 0 -i cap/list.txt -i voice_en.mp3 \
+            -filter_complex "[0:v]scale=1080:1920:flags=lanczos,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:vsbmc=1,format=yuv420p[a];[1:v]format=rgba,fps=30[c];[a][c]overlay=0:0:shortest=0[v]" \
+            -map "[v]" -map 2:a -af atempo=1.0166,apad -t 67.44 -c:v libx264 -preset veryfast -crf 23 -maxrate 9M -bufsize 18M -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -movflags +faststart final.mp4
+          ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,duration -of csv=p=0 final.mp4
+          ffmpeg -i final.mp4 -af loudnorm=print_format=summary -f null - 2>&1 | grep -E "Input Integrated|Input True Peak"
+          mkdir pub; cp final.mp4 pub/; for t in 3 10 22 36 50 60; do ffmpeg -y -ss $t -i final.mp4 -frames:v 1 pub/t$t.png -v error; done
+          cd pub && git init -q -b toilet-en && git config user.name bot && git config user.email b@x.y && git add . && git commit -qm full && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" toilet-en
