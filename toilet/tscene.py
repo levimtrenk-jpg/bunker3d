@@ -72,7 +72,7 @@ def trans(m,w=1.0,ior=1.45,rough=0.05,col=None):
     b=m.node_tree.nodes["Principled BSDF"]; b.inputs["Transmission Weight"].default_value=w; b.inputs["IOR"].default_value=ior; b.inputs["Roughness"].default_value=rough; b.inputs["Alpha"].default_value=1.0
     if col: b.inputs["Base Color"].default_value=(*col,1)
 trans(pipeg,1.0,1.45,0.03,(0.92,0.96,0.98)); trans(water,0.95,1.33,0.015,(0.35,0.7,1.0)); trans(glassw,1.0,1.5,0.02,(0.9,0.96,1.0)); trans(glassb,1.0,1.5,0.02,(0.85,0.93,1.0)); trans(ceram,0.75,1.45,0.1,(0.97,0.96,0.92))
-waste=bump(mat("waste2",(0.34,0.17,0.06),0.16,coat=1.0,sss=0.3),"noise",28,2.6,0.03,color=((0.2,0.09,0.03),(0.5,0.28,0.11)))
+waste=bump(mat("waste2",(0.3,0.145,0.05),0.34,coat=0.55,sss=0.25),"noise",45,2.2,0.02,color=((0.2,0.09,0.03),(0.5,0.28,0.11)))
 cloudb=mat("cloudb",(0.72,0.77,0.85),1.0,emit=((0.62,0.68,0.78),0.35)); cloudm=mat("cloudm",(0.93,0.95,0.98),1.0,emit=((0.85,0.89,0.94),0.45)); cloudt=mat("cloudt",(1,1,1),1.0,emit=((1.0,0.96,0.9),0.55))
 leafv=[mat("lv%d"%i,c,0.8,sss=0.2) for i,c in enumerate([(0.2,0.4,0.12),(0.26,0.5,0.14),(0.16,0.34,0.1),(0.3,0.52,0.16),(0.22,0.44,0.2)])]
 chrome=bump(mat("chrome",(0.9,0.9,0.92),0.14,metal=1.0),"wave",70,0.8,0.004,dir='X',distort=0.0)
@@ -302,27 +302,29 @@ if 52.3<=T<56.4 and VENT<0.01: ws,we=UB+(UH-UB)*seg(53.6,55.6),UF+(UH-UF)*seg(53
 if 62.0<=T: ws,we=UB,UF
 if 56.4<=T<62.0: ws,we=0,0
 if we-ws>0.003 and BOWL_ON: tube(PPall,0.093,water,ws*KK,we*KK)
-def poop(p,sc=1.0,rot=0.0):
-    x,y,z=p; rr=random.Random(int(abs(rot*7))+3)
-    fl=z-0.045  # approximate pipe floor level when used inside the pipe
-    # soft melted base smeared on the floor
-    inst('sph',(x,y,z-0.035*sc),(0.06*sc*(1.0+0.15*rr.random()),0.05*sc,0.02*sc),(0,0,rot*0.3),waste)
-    for k in range(3):
-        inst('sph',(x+0.045*sc*(k-1)+0.01*rr.random(),y+0.01*rr.random(),z-0.04*sc),(0.032*sc,0.03*sc,0.014*sc),(0,0,rr.random()),waste)
-    rows=rr.choice([3,3,4]); h=0.0
-    for k in range(rows):
-        r=0.045*(1-0.22*k)*(0.9+0.2*rr.random())
-        sag=1.0+0.25*(k==0)
-        inst('sph',(x+0.01*k*math.sin(rot+k*1.7),y,z-0.02*sc+h*sc),(r*sc*sag*1.15,r*sc*sag,r*sc*0.7),(0,0.12*math.sin(k+rot),rot+k*0.5),waste)
-        h+=r*0.8
-    for k in range(3):   # drips running down the pipe wall
-        inst('sph',(x+(k-1)*0.035*sc,y-0.01,z-0.015*sc),(0.007*sc,0.007*sc,(0.018+0.008*k)*sc),(0,0,0),waste)
-    inst('sph',(x+0.004,y,z-0.01*sc+h*sc),(0.014*sc,0.014*sc,0.024*sc),(0,0.5,rot),waste)
+_pn=None
+def poop(p,sc=1.0,rot=0.0,d=None):
+    global _pn
+    if _pn is None:
+        _pn=bpy.data.textures.new("pn",'CLOUDS'); _pn.noise_scale=0.05
+    rr=random.Random(int(abs(rot*7))+3)
+    L=1.0+0.25*rr.random()
+    prof=[(0.001,0.0),(0.032,0.012),(0.047,0.05),(0.05,0.09),(0.047,0.13),(0.038,0.165),(0.024,0.19),(0.012,0.205),(0.001,0.215)]
+    prof=[(r,z*L) for r,z in prof]
+    o=lathe(prof,(0,0,0),waste,steps=28,cut=False)
+    o.scale=(sc*(1.0+0.08*rr.random()),sc*0.92,sc)
+    dm=o.modifiers.new("d",'DISPLACE'); dm.texture=_pn; dm.strength=0.012*sc; dm.mid_level=0.5
+    sb=o.modifiers.new("s",'SUBSURF'); sb.levels=1; sb.render_levels=1
+    from mathutils import Vector as V
+    dv=V(d) if d else V((math.sin(rot)*0.7,math.cos(rot)*0.2,1.0)); dv.normalize()
+    o.rotation_euler=dv.to_track_quat('Z','Y').to_euler()
+    c=V(p)-dv*(0.105*L*sc)   # centre the lump on p
+    o.location=c
+    return o
 # waste blob moves along the pipe
 def blob(u,sc=1.0):
-    p=ppos(PP3,u,LP)
-    for j,(du,sc2) in enumerate([(0,1.5),(-0.03,1.2),(0.03,1.2)]):
-        q=ppos(PP3,clamp(u+du),LP); poop((q[0],q[1],q[2]-0.045),sc2*sc*1.1,u*20+j)
+    q=ppos(PP3,u,LP); q2=ppos(PP3,clamp(u+0.01),LP); q0=ppos(PP3,clamp(u-0.01),LP)
+    d=(q2[0]-q0[0],q2[1]-q0[1],q2[2]-q0[2]); poop((q[0],q[1],q[2]-0.03),min(sc,1.0)*0.95,u*20,d)
 if 13.8<=T<16.5 and PIPE_GROW>0.9: blob(0.33)
 if 16.5<=T<19.8: blob(0.33+(0.99-0.33)*seg(17.2,19.2))
 if 29.8<=T<32.6 and SM>0.9: blob(UB+0.012,0.8) if T<32.4 else None
