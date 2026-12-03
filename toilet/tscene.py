@@ -250,8 +250,8 @@ UB=uat(PP3,(1.00,0.10)); UF=uat(PP3,(1.24,0.37)); UC=uat(PP3,(1.07,0.04)); UH=ua
 LP=plen(PP3)
 if BOWL_ON and PIPE_GROW>0.01:
     tube(PP3,0.075,pipeg,0,PIPE_GROW)
-    tube([(3.2,0,-1.5),(8.6,0,-1.5)],0.2,pipeg,0,PIPE_GROW)
-    sph((3.2,0,-1.5),0.205,pvc,(0.25,1,1)); sph((3.5,0,-1.45),0.21,pvc,(0.3,1,1))
+    tube([(3.2,0,-1.5),(8.6,0,-1.5)],0.2,pipeg,0,clamp((PIPE_GROW-0.8)/0.2))
+    sph((3.2,0,-1.5),0.205,pvc,(0.25,1,1)) if PIPE_GROW>0.8 else None; sph((3.5,0,-1.45),0.21,pvc,(0.3,1,1)) if PIPE_GROW>0.8 else None
     cyl((6.2,0.0,-1.34),(6.2,0.0,0.0),0.12,pipeg) if False else None
 # water inside the pipes
 ws,we=0.0,0.0
