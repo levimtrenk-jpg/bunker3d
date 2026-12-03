@@ -383,10 +383,36 @@ cyl((1.95,1.6,0),(1.95,1.6,0.3),0.06,metal); cyl((1.95,1.6,0.3),(1.95,1.6,0.75),
 random.seed(11)
 grassd=mat("grassd",(0.14,0.4,0.07),0.8,sss=0.2); flw=[mat("fl%d"%i,c,0.5) for i,c in enumerate([(1,0.9,0.2),(0.95,0.95,0.95),(0.9,0.3,0.5)])]
 stone=bump(mat("stone",(0.5,0.49,0.47),0.9),"noise",25,1.0,0.02,color=((0.22,0.2,0.18),(0.45,0.42,0.38)))
-def tuft(x,y,sc=1.0):
+
+_cone=None; _sph=None
+def inst(kind,loc,sc,rot,m):
+    global _cone,_sph
+    if kind=='cone':
+        if _cone is None:
+            bpy.ops.mesh.primitive_cone_add(vertices=5,radius1=0.012,depth=1.0,location=(0,0,-50)); o=bpy.context.object; _cone=o.data; bpy.data.objects.remove(o)
+        d=_cone
+    else:
+        if _sph is None:
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=1.0,location=(0,0,-50)); o=bpy.context.object; _sph=o.data; bpy.data.objects.remove(o)
+            for p in _sph.polygons: p.use_smooth=True
+        d=_sph
+    o=bpy.data.objects.new("i",d); S.collection.objects.link(o); o.location=loc; o.scale=sc; o.rotation_euler=rot
+    o.data=d; o.active_material=m if False else None
+    o.material_slots and None
+    o.data.materials.clear() if False else None
+    o.modifiers and None
+    o["m"]=m.name
+    o.data  # shared
+    o.active_material=m
+    return o
+def tuft_old(x,y,sc=1.0):
     for k in range(5):
         a_=k*1.26+random.random(); h=(0.09+0.07*random.random())*sc
         bpy.ops.mesh.primitive_cone_add(vertices=5,radius1=0.012*sc,depth=h,location=(x+0.02*math.cos(a_),y+0.02*math.sin(a_),h/2),rotation=(0.25*math.sin(a_),0.25*math.cos(a_),0)); fin(bpy.context.object,grassd)
+def tuft(x,y,sc=1.0):
+    for k in range(5):
+        a_=k*1.26+random.random(); h=(0.09+0.07*random.random())*sc
+        inst('cone',(x+0.02*math.cos(a_),y+0.02*math.sin(a_),h/2),(1,1,h),(0.25*math.sin(a_),0.25*math.cos(a_),0),grassd)
 for i in range(70):
     x=random.choice([random.uniform(-6.9,-3.2),random.uniform(-1.9,-0.4)]); y=random.uniform(0.15,3.8)
     if -3.9<x<-3.2 and y<1.1: continue
