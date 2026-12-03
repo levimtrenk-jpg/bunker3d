@@ -18,11 +18,12 @@ def img(w,key):
 blank=Image.new("RGBA",(W,H),(0,0,0,0)); blank.save(out+"/blank.png")
 lst=[]; t=0.0
 for i,(w,a,b) in enumerate(words):
+    w=w.strip('.,!?:;"')
     nxt=words[i+1][1] if i+1<len(words) else dur
     end=min(nxt,b+0.12) if nxt-b<0.35 else b+0.05
     if a>t+0.001: lst.append(("blank.png",a-t))
     start=max(a,t); 
-    p="w%03d.png"%i; img(w,w.strip(".,!?") in KEY).save(out+"/"+p)
+    p="w%03d.png"%i; img(w,w in KEY).save(out+"/"+p)
     lst.append((p,max(0.04,end-start))); t=max(end,start+0.04)
 if t<dur: lst.append(("blank.png",dur-t))
 with open(out+"/list.txt","w") as f:
