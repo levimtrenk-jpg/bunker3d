@@ -1,0 +1,15 @@
+name: toilet-voice
+on: { workflow_dispatch: {} }
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - name: download approved narration (link expires) and keep it
+        run: |
+          mkdir -p /tmp/pub && curl -fsSL -m 90 -o /tmp/pub/voice.mp3 "$(cat wc/voice_url.txt)"
+          cp wc/words.json /tmp/pub/
+          ls -la /tmp/pub; ffprobe -v error -show_entries format=duration -of csv=p=0 /tmp/pub/voice.mp3 || true
+          cd /tmp/pub && git init -q -b toilet-assets && git config user.name film-bot && git config user.email bot@users.noreply.github.com
+          git add . && git commit -qm "approved narration" && git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" && git push -f origin toilet-assets
