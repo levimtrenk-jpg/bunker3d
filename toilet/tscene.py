@@ -306,9 +306,9 @@ def poop(p,sc=1.0,rot=0.0):
     x,y,z=p; rr=random.Random(int(abs(rot*7))+3)
     fl=z-0.045  # approximate pipe floor level when used inside the pipe
     # soft melted base smeared on the floor
-    inst('sph',(x,y,z-0.035*sc),(0.085*sc*(1.0+0.3*rr.random()),0.06*sc,0.022*sc),(0,0,rot*0.3),waste)
+    inst('sph',(x,y,z-0.035*sc),(0.06*sc*(1.0+0.15*rr.random()),0.05*sc,0.02*sc),(0,0,rot*0.3),waste)
     for k in range(3):
-        inst('sph',(x+0.07*sc*(k-1)+0.01*rr.random(),y+0.01*rr.random(),z-0.04*sc),(0.04*sc,0.035*sc,0.016*sc),(0,0,rr.random()),waste)
+        inst('sph',(x+0.045*sc*(k-1)+0.01*rr.random(),y+0.01*rr.random(),z-0.04*sc),(0.032*sc,0.03*sc,0.014*sc),(0,0,rr.random()),waste)
     rows=rr.choice([3,3,4]); h=0.0
     for k in range(rows):
         r=0.045*(1-0.22*k)*(0.9+0.2*rr.random())
@@ -316,7 +316,7 @@ def poop(p,sc=1.0,rot=0.0):
         inst('sph',(x+0.01*k*math.sin(rot+k*1.7),y,z-0.02*sc+h*sc),(r*sc*sag*1.15,r*sc*sag,r*sc*0.7),(0,0.12*math.sin(k+rot),rot+k*0.5),waste)
         h+=r*0.8
     for k in range(3):   # drips running down the pipe wall
-        inst('sph',(x+(k-1)*0.05*sc,y-0.01,z-0.02*sc-0.012*k),(0.008*sc,0.008*sc,(0.035+0.02*k)*sc),(0,0,0),waste)
+        inst('sph',(x+(k-1)*0.035*sc,y-0.01,z-0.015*sc),(0.007*sc,0.007*sc,(0.018+0.008*k)*sc),(0,0,0),waste)
     inst('sph',(x+0.004,y,z-0.01*sc+h*sc),(0.014*sc,0.014*sc,0.024*sc),(0,0.5,rot),waste)
 # waste blob moves along the pipe
 def blob(u,sc=1.0):
