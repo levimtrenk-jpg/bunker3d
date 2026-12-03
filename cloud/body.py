@@ -37,8 +37,6 @@ tc=wn.new("ShaderNodeTexCoord"); sp_=wn.new("ShaderNodeSeparateXYZ"); rp=wn.new(
 rp.color_ramp.elements[0].color=(*mix3((1.0,0.68,0.4),(0.55,0.58,0.65),CD),1); rp.color_ramp.elements[1].color=(*mix3((0.1,0.32,0.68),(0.25,0.3,0.4),CD),1)
 rp.color_ramp.elements[0].position=0.47; rp.color_ramp.elements[1].position=0.82
 wl.new(tc.outputs["Generated"],sp_.inputs[0]); wl.new(sp_.outputs["Z"],rp.inputs["Fac"]); wl.new(rp.outputs["Color"],bg.inputs[0]); bg.inputs[1].default_value=0.75
-if SID in (1,2,9,14):
-    vs=wn.new("ShaderNodeVolumeScatter"); vs.inputs["Density"].default_value=0.0035; vs.inputs["Color"].default_value=(1.0,0.82,0.6,1); wl.new(vs.outputs["Volume"],wn["World Output"].inputs["Volume"])
 bpy.ops.object.light_add(type='SUN',rotation=(math.radians(62),math.radians(10),math.radians(-30))); sun=bpy.context.object
 sun.data.energy=lerp(3.4,1.2,CD); sun.data.angle=math.radians(3); sun.data.color=(1.0,0.82,0.58)
 def area(loc,rot,en,size,col):
@@ -104,7 +102,7 @@ def village(R,trees=True):
     for q in range(4):
         aq=q*math.pi/2+T*0.35; cyl((24,-6.9,6.0),(24+4.2*math.cos(aq),-6.9,6.0+4.2*math.sin(aq)),0.08,wood2,6); box((24+2.4*math.cos(aq),-6.95,6.0+2.4*math.sin(aq)),(0.9,0.05,0.9),paintW,0.0,rot=(0,-aq,0))
     for (x,y,rx,ry,h_) in [(-90,160,80,40,26),(30,200,100,50,34),(110,150,70,40,24),(-30,260,120,50,40)]:
-        s_=sph((x,y,-2),1.0,mat("hill%d"%int(x),mix3((0.46,0.46,0.18),(0.62,0.48,0.26),R.random()),0.9),(rx,ry,h_))
+        s_=sph((x,y,-2),1.0,mat("hill%d"%int(x),mix3((0.62,0.56,0.34),(0.78,0.62,0.45),R.random()),0.9),(rx,ry,h_))
 def tufts(R,cx,cy,n,rad,h=0.4):
     for i in range(n):
         a=R.random()*6.28; r_=R.random()**0.6*rad
@@ -159,8 +157,9 @@ if SID in (1,7,8,9,14): village(R); tufts(R,0,-4,260,14) if SID==8 else None
 if SID in (1,9): cloud((0,60,30),9.0,3)
 def sun_disc():
     P=(150,330,105)
-    for i,(r_,al,en) in enumerate([(13,1.0,14.0),(20,0.35,3.0),(30,0.16,1.6),(44,0.08,1.0),(62,0.04,0.7),(85,0.02,0.5)]):
-        o=sph(P,r_,mat("sun%d"%i,(1.0,0.86,0.55),0.5,alpha=al,emit=((1.0,0.84,0.5),en))); o.visible_shadow=False
+    for i in range(14):
+        r_=12+i*6.5; al=0.03+0.9*math.exp(-i*0.9); en=0.5+12*math.exp(-i*0.55)
+        o=sph(P,r_,mat("sun%d"%i,(1.0,0.86,0.55),0.5,alpha=min(1.0,al),emit=((1.0,0.84,0.5),en))); o.visible_shadow=False
 FLM=[mat("fl%d"%i,c,0.6) for i,c in enumerate([(1,0.9,0.3),(1,1,1),(0.95,0.45,0.5),(0.7,0.55,0.95)])]
 def bushes(R,n):
     for i in range(n):
