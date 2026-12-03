@@ -43,4 +43,4 @@ jobs:
               s.save('tf/sheet_%d.png'%(k//8))
           PY
           git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
-          cd tf && git init -q -b cloud-still && git add . && git commit -qm still && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" toilet-hq
+          cd tf && git init -q -b cloud-still && git add . && git commit -qm still && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" cloud-still
