@@ -72,7 +72,7 @@ def trans(m,w=1.0,ior=1.45,rough=0.05,col=None):
     b=m.node_tree.nodes["Principled BSDF"]; b.inputs["Transmission Weight"].default_value=w; b.inputs["IOR"].default_value=ior; b.inputs["Roughness"].default_value=rough; b.inputs["Alpha"].default_value=1.0
     if col: b.inputs["Base Color"].default_value=(*col,1)
 trans(pipeg,1.0,1.45,0.03,(0.92,0.96,0.98)); trans(water,0.95,1.33,0.015,(0.35,0.7,1.0)); trans(glassw,1.0,1.5,0.02,(0.9,0.96,1.0)); trans(glassb,1.0,1.5,0.02,(0.85,0.93,1.0)); trans(ceram,0.75,1.45,0.1,(0.97,0.96,0.92))
-waste=bump(mat("waste2",(0.5,0.27,0.1),0.22,coat=1.0,sss=0.3,emit=((0.3,0.13,0.04),0.25)),"noise",70,1.4,0.02,color=((0.3,0.14,0.05),(0.62,0.36,0.14)))
+waste=bump(mat("waste2",(0.2,0.09,0.035),0.45,coat=0.45,sss=0.1),"noise",70,1.4,0.02,color=((0.12,0.05,0.02),(0.3,0.15,0.06)))
 cloudb=mat("cloudb",(0.72,0.77,0.85),1.0,emit=((0.62,0.68,0.78),0.35)); cloudm=mat("cloudm",(0.93,0.95,0.98),1.0,emit=((0.85,0.89,0.94),0.45)); cloudt=mat("cloudt",(1,1,1),1.0,emit=((1.0,0.96,0.9),0.55))
 leafv=[mat("lv%d"%i,c,0.8,sss=0.2) for i,c in enumerate([(0.2,0.4,0.12),(0.26,0.5,0.14),(0.16,0.34,0.1),(0.3,0.52,0.16),(0.22,0.44,0.2)])]
 chrome=bump(mat("chrome",(0.9,0.9,0.92),0.14,metal=1.0),"wave",70,0.8,0.004,dir='X',distort=0.0)
@@ -283,10 +283,11 @@ UB=uat(PP3,(1.00,0.10)); UF=uat(PP3,(1.24,0.37)); UC=uat(PP3,(1.07,0.04)); UH=ua
 LP=plen(PP3)
 PPall=PP3+[(5.0,0.0,-1.5),(6.4,0.0,-1.5),(8.6,0.0,-1.5)]
 LA=plen(PPall); KK=LP[-1]/LA[-1]
-sand=bump(mat("sandb",(0.95,0.9,0.78),0.95),"noise",120,0.8,0.01,color=((0.72,0.6,0.4),(0.92,0.82,0.62)))
+sand=bump(mat("sandb",(0.97,0.95,0.88),0.9),"noise",120,0.8,0.01,color=((0.72,0.6,0.4),(0.92,0.82,0.62)))
 if BOWL_ON and PIPE_GROW>0.01:
     tube(PPall,0.11,pipeg,0,PIPE_GROW)
-    tube([(x,y+0.17,z) for x,y,z in PPall],0.17,sand,0,PIPE_GROW)
+    _bk=tube(PPall,0.17,sand,0,PIPE_GROW)
+    if _bk: _bk.scale=(1,0.12,1)
 # water inside the pipes
 ws,we=0.0,0.0
 if 16.6<=T<19.6:
@@ -310,7 +311,7 @@ def poop(p,sc=1.0,rot=0.0):
 def blob(u,sc=1.0):
     p=ppos(PP3,u,LP)
     for j,(du,sc2) in enumerate([(0,1.5),(-0.03,1.2),(0.03,1.2)]):
-        q=ppos(PP3,clamp(u+du),LP); poop((q[0],q[1],q[2]-0.09),sc2*sc*2.0,u*20+j)
+        q=ppos(PP3,clamp(u+du),LP); poop((q[0],q[1],q[2]-0.045),sc2*sc*1.1,u*20+j)
 if 13.8<=T<16.5 and PIPE_GROW>0.9: blob(0.33)
 if 16.5<=T<19.8: blob(0.33+(0.99-0.33)*seg(17.2,19.2))
 if 29.8<=T<32.6 and SM>0.9: blob(UB+0.012,0.8) if T<32.4 else None
