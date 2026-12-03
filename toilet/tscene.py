@@ -72,7 +72,7 @@ def trans(m,w=1.0,ior=1.45,rough=0.05,col=None):
     b=m.node_tree.nodes["Principled BSDF"]; b.inputs["Transmission Weight"].default_value=w; b.inputs["IOR"].default_value=ior; b.inputs["Roughness"].default_value=rough; b.inputs["Alpha"].default_value=1.0
     if col: b.inputs["Base Color"].default_value=(*col,1)
 trans(pipeg,1.0,1.45,0.03,(0.92,0.96,0.98)); trans(water,0.95,1.33,0.015,(0.35,0.7,1.0)); trans(glassw,1.0,1.5,0.02,(0.9,0.96,1.0)); trans(glassb,1.0,1.5,0.02,(0.85,0.93,1.0)); trans(ceram,0.75,1.45,0.1,(0.97,0.96,0.92))
-waste=bump(mat("waste2",(0.2,0.09,0.035),0.45,coat=0.45,sss=0.1),"noise",70,1.4,0.02,color=((0.12,0.05,0.02),(0.3,0.15,0.06)))
+waste=bump(mat("waste2",(0.36,0.18,0.07),0.4,coat=0.5,sss=0.15),"noise",70,1.4,0.02,color=((0.22,0.1,0.035),(0.46,0.25,0.1)))
 cloudb=mat("cloudb",(0.72,0.77,0.85),1.0,emit=((0.62,0.68,0.78),0.35)); cloudm=mat("cloudm",(0.93,0.95,0.98),1.0,emit=((0.85,0.89,0.94),0.45)); cloudt=mat("cloudt",(1,1,1),1.0,emit=((1.0,0.96,0.9),0.55))
 leafv=[mat("lv%d"%i,c,0.8,sss=0.2) for i,c in enumerate([(0.2,0.4,0.12),(0.26,0.5,0.14),(0.16,0.34,0.1),(0.3,0.52,0.16),(0.22,0.44,0.2)])]
 chrome=bump(mat("chrome",(0.9,0.9,0.92),0.14,metal=1.0),"wave",70,0.8,0.004,dir='X',distort=0.0)
@@ -81,7 +81,7 @@ def inst(kind,loc,sc,rot,m):
     key=(kind,m.name)
     if key not in _cache:
         if kind=='cone': bpy.ops.mesh.primitive_cone_add(vertices=5,radius1=0.012,depth=1.0,location=(0,0,-50))
-        else: bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=1.0,location=(0,0,-50))
+        else: bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=14,radius=1.0,location=(0,0,-50))
         o=bpy.context.object; d=o.data; bpy.data.objects.remove(o)
         for p in d.polygons: p.use_smooth=True
         d.materials.append(m); _cache[key]=d
@@ -303,10 +303,14 @@ if 62.0<=T: ws,we=UB,UF
 if 56.4<=T<62.0: ws,we=0,0
 if we-ws>0.003 and BOWL_ON: tube(PPall,0.093,water,ws*KK,we*KK)
 def poop(p,sc=1.0,rot=0.0):
-    x,y,z=p
-    for r,h,k in [(0.05,0.0,1.0),(0.04,0.032,0.95),(0.029,0.06,0.9),(0.018,0.083,0.8)]:
-        inst('sph',(x+0.004*math.sin(h*40+rot),y,z+h*sc*0.8),(r*sc,r*sc,r*sc*0.58),(0,0,rot),waste)
-    inst('cone',(x+0.008,y,z+0.104*sc),(0.9*sc,0.9*sc,0.05*sc*1.4),(0,0.3,rot),waste)
+    x,y,z=p; rr=random.Random(int(abs(rot*7))+3)
+    rows=rr.choice([2,3,3,4]); el=0.85+0.5*rr.random(); tilt=(rr.random()-0.5)*0.5
+    h=0.0
+    for k in range(rows):
+        r=0.05*(1-0.2*k)*(0.9+0.2*rr.random())
+        inst('sph',(x+0.012*k*math.sin(rot+k),y,z+h*sc),(r*sc*el,r*sc,r*sc*0.62),(0,tilt*k*0.4,rot+k*0.35),waste)
+        h+=r*0.95
+    inst('sph',(x+0.01,y,z+h*sc+0.004),(0.013*sc,0.013*sc,0.02*sc),(0,0.4,rot),waste)
 # waste blob moves along the pipe
 def blob(u,sc=1.0):
     p=ppos(PP3,u,LP)
