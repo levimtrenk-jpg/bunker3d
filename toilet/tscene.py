@@ -61,7 +61,7 @@ pipeg=mat("pipeg",(0.78,0.84,0.88),0.15,coat=1.0,alpha=0.62)
 pvc=mat("pvc",(0.9,0.92,0.92),0.3,coat=0.4)
 water=mat("water",(0.25,0.62,0.95),0.03,coat=1.0,alpha=0.78,spec=0.9)
 waste=bump(mat("waste",(0.26,0.12,0.04),0.35,coat=0.5),"noise",60,0.6,0.01)
-fume=mat("fume",(0.55,0.8,0.15),0.4,alpha=0.45,emit=((0.6,0.85,0.1),1.6))
+fume=mat("fume",(0.7,0.85,0.4),0.5,alpha=0.22,emit=((0.7,0.9,0.3),0.5))
 airm=mat("air",(0.9,0.97,1.0),0.2,alpha=0.5,emit=((0.7,0.9,1.0),1.2))
 red=mat("red",(0.85,0.12,0.1),0.4,coat=0.5); copper=mat("copper",(0.85,0.45,0.2),0.25,metal=1.0)
 blk=mat("blk",(0.03,0.03,0.035),0.4); metal=mat("metal",(0.7,0.72,0.75),0.3,metal=1.0); darkw=mat("darkw",(0.08,0.05,0.03),0.9)
@@ -71,8 +71,8 @@ leaf=mat("leaf",(0.15,0.5,0.15),0.6,sss=0.2); trunk=bump(mat("trunk",(0.3,0.2,0.
 def trans(m,w=1.0,ior=1.45,rough=0.05,col=None):
     b=m.node_tree.nodes["Principled BSDF"]; b.inputs["Transmission Weight"].default_value=w; b.inputs["IOR"].default_value=ior; b.inputs["Roughness"].default_value=rough; b.inputs["Alpha"].default_value=1.0
     if col: b.inputs["Base Color"].default_value=(*col,1)
-trans(pipeg,0.92,1.45,0.08,(0.8,0.88,0.92)); trans(water,1.0,1.33,0.02,(0.45,0.75,1.0)); trans(glassw,1.0,1.5,0.02,(0.9,0.96,1.0)); trans(glassb,1.0,1.5,0.02,(0.85,0.93,1.0)); trans(ceram,0.75,1.45,0.1,(0.97,0.96,0.92))
-waste=bump(mat("waste2",(0.2,0.09,0.03),0.3,coat=0.7,sss=0.25),"noise",90,1.2,0.012,color=((0.12,0.05,0.015),(0.3,0.15,0.06)))
+trans(pipeg,0.62,1.45,0.14,(0.93,0.95,0.96)); trans(water,0.95,1.33,0.015,(0.35,0.7,1.0)); trans(glassw,1.0,1.5,0.02,(0.9,0.96,1.0)); trans(glassb,1.0,1.5,0.02,(0.85,0.93,1.0)); trans(ceram,0.75,1.45,0.1,(0.97,0.96,0.92))
+waste=bump(mat("waste2",(0.38,0.19,0.07),0.28,coat=0.8,sss=0.3,emit=((0.35,0.16,0.05),0.35)),"noise",70,1.4,0.015,color=((0.25,0.11,0.04),(0.5,0.27,0.1)))
 cloudb=mat("cloudb",(0.72,0.77,0.85),1.0,emit=((0.62,0.68,0.78),0.35)); cloudm=mat("cloudm",(0.93,0.95,0.98),1.0,emit=((0.85,0.89,0.94),0.45)); cloudt=mat("cloudt",(1,1,1),1.0,emit=((1.0,0.96,0.9),0.55))
 leafv=[mat("lv%d"%i,c,0.8,sss=0.2) for i,c in enumerate([(0.2,0.4,0.12),(0.26,0.5,0.14),(0.16,0.34,0.1),(0.3,0.52,0.16),(0.22,0.44,0.2)])]
 chrome=bump(mat("chrome",(0.9,0.9,0.92),0.14,metal=1.0),"wave",70,0.8,0.004,dir='X',distort=0.0)
@@ -140,7 +140,7 @@ def lathe(prof,loc,m,steps=64,thick=0.0,sy=1.0,cut=True):
     o=bpy.data.objects.new("l",me); S.collection.objects.link(o); o.location=loc; fin(o,m)
     if thick: s=o.modifiers.new("s",'SOLIDIFY'); s.thickness=thick; s.offset=0
     return o
-def puff(loc,r,m=fume): return sph(loc,r,m,(1,0.8,1))
+def puff(loc,r,m=fume): return sph(loc,r*0.6,m,(1,0.8,1))
 # ------------------------------------------------------------------ world (sky, light)
 w=S.world=bpy.data.worlds.new("w"); w.use_nodes=True; wn=w.node_tree.nodes; wl=w.node_tree.links; bg=wn["Background"]
 tc=wn.new("ShaderNodeTexCoord"); sp_=wn.new("ShaderNodeSeparateXYZ"); rp=wn.new("ShaderNodeValToRGB")
@@ -151,7 +151,7 @@ bpy.ops.object.light_add(type='AREA',location=(1.4,-4.5,2.6),rotation=(math.radi
 bpy.ops.object.light_add(type='AREA',location=(-6,-3,3),rotation=(math.radians(70),0,math.radians(-60))); rl=bpy.context.object; rl.data.energy=110; rl.data.size=4; rl.data.color=(0.7,0.82,1.0)
 bpy.ops.object.light_add(type='POINT',location=(1.5,1.2,2.4)); pl=bpy.context.object; pl.data.energy=22; pl.data.color=(1.0,0.9,0.7); pl.data.shadow_soft_size=0.3
 random.seed(21)
-for cx,cy,cz,sc in [(-9,22,7,2.4),(0,24,9,3.0),(10,21,6.5,2.2),(-16,20,9,2.6),(18,24,8,2.8),(4,19,12,2.0)]:
+for cx,cy,cz,sc in [(-4,14,6,1.7),(6,15,5.5,1.9),(-9,22,7,2.4),(0,24,9,3.0),(10,21,6.5,2.2),(-16,20,9,2.6),(18,24,8,2.8),(4,19,12,2.0)]:
     wide=3+int(random.random()*3)
     for k in range(wide): sph((cx+(k-wide/2)*sc*1.1,cy,cz),sc*(0.9+random.random()*0.4),cloudb,(1,0.55,0.32))
     for k in range(wide+1): sph((cx+(k-wide/2)*sc*0.95,cy-0.2,cz+sc*0.35+random.random()*sc*0.3),sc*(0.75+random.random()*0.45),cloudm,(1,0.65,0.7))
@@ -206,7 +206,7 @@ if OH>0.01:
     box((ox,0.45,roz+0.12),(1.15,1.2,0.05),tin,0.0,rot=(math.radians(-14),0,0))
     box((ox-0.62,0.45,roz+0.06),(0.04,1.1,0.25),wood,0.0)
 # trees, fence, background houses
-for tx,ty,s_ in [(-6.5,4.0,1.0),(-1.0,7.5,1.3),(5.5,8.5,1.2),(8.5,6.0,1.0),(-4.0,9.5,1.5),(2.0,10.5,1.4)]:
+for tx,ty,s_ in [(-6.5,4.0,1.0),(-1.0,7.5,1.3),(5.5,8.5,1.2),(8.5,6.0,1.0),(-4.0,15.5,1.7),(2.0,17.5,1.6)]:
     lean=(random.random()-0.5)*0.25
     cyl((tx,ty,0),(tx+lean,ty,2.0*s_),0.17*s_,trunk,10); cyl((tx+lean,ty,2.0*s_),(tx+lean*2,ty,3.0*s_),0.1*s_,trunk,8)
     for bb in range(5):
@@ -230,12 +230,12 @@ for bx,by,bw,bh,cc in [(-5,12,4,3,siding),(2,13,5,3.4,siding),(8,12,4,2.8,siding
 HX0,HX1=-0.3,3.3; HC=(HX0+HX1)/2
 box((HC,1.2,-0.1),(HX1-HX0,2.4,0.2),conc)                              # floor slab
 box((HC,1.2,0.005),(HX1-HX0-0.05,2.35,0.012),floorm)
-box((HC,2.4,0.65),(HX1-HX0,0.1,1.3),tilew); box((HC,2.4,1.32),(HX1-HX0,0.1,0.04),stripe)
-box((HC,2.4,1.9),(HX1-HX0,0.1,1.2),paint)
+wallT=box((HC,2.4,0.65),(HX1-HX0,0.1,1.3),tilew); box((HC,2.4,1.32),(HX1-HX0,0.1,0.04),stripe)
+wallP=box((HC,2.4,1.9),(HX1-HX0,0.1,1.2),paint)
 box((HX0,1.2,1.25),(0.1,2.4,2.5),paint); box((HX1,1.2,1.25),(0.1,2.4,2.5),paint)
 box((HC,1.2,2.55),(HX1-HX0+0.2,2.6,0.08),paintW)                       # ceiling
 box((HX0+0.05,1.2,0.65),(0.02,2.4,1.3),tilew)
-box((2.4,2.33,1.5),(0.8,0.04,0.8),frame); box((2.4,2.31,1.5),(0.7,0.02,0.7),glassw); box((2.4,2.30,1.5),(0.04,0.03,0.7),frame); box((2.4,2.30,1.5),(0.7,0.03,0.04),frame)
+
 box((2.4,2.15,1.08),(0.9,0.3,0.05),wood2)
 cyl((2.3,2.15,1.1),(2.3,2.15,1.27),0.06,red); sph((2.3,2.15,1.38),0.1,leaf,(1,1,1.1)); sph((2.36,2.15,1.45),0.07,leaf)
 box((0.55,0.5,0.0),(1.0,0.7,0.012),stripe)                             # striped bath mat
@@ -299,7 +299,7 @@ if 32.4<=T<39.0:
 if 52.3<=T<56.4 and VENT<0.01: ws,we=UB+(UH-UB)*seg(53.6,55.6),UF+(UH-UF)*seg(53.6,55.6)
 if 62.0<=T: ws,we=UB,UF
 if 56.4<=T<62.0: ws,we=0,0
-if we-ws>0.003 and BOWL_ON: tube(PP3,0.058,water,ws,we)
+if we-ws>0.003 and BOWL_ON: tube(PP3,0.07,water,ws,we)
 def poop(p,sc=1.0,rot=0.0):
     x,y,z=p
     for r,h,k in [(0.05,0.0,1.0),(0.04,0.032,0.95),(0.029,0.06,0.9),(0.018,0.083,0.8)]:
@@ -307,7 +307,9 @@ def poop(p,sc=1.0,rot=0.0):
     inst('cone',(x+0.008,y,z+0.104*sc),(0.9*sc,0.9*sc,0.05*sc*1.4),(0,0.3,rot),waste)
 # waste blob moves along the pipe
 def blob(u,sc=1.0):
-    p=ppos(PP3,u,LP); poop((p[0],p[1],p[2]-0.03*sc),0.85*sc,u*20)
+    p=ppos(PP3,u,LP)
+    for j,(du,sc2) in enumerate([(0,1.5),(-0.03,1.2),(0.03,1.2)]):
+        q=ppos(PP3,clamp(u+du),LP); poop((q[0],q[1],q[2]-0.05*sc),sc2*sc,u*20+j)
 if 13.8<=T<16.5 and PIPE_GROW>0.9: blob(0.33)
 if 16.5<=T<19.8: blob(0.33+(0.99-0.33)*seg(17.2,19.2))
 if 29.8<=T<32.6 and SM>0.9: blob(UB+0.012,0.8) if T<32.4 else None
@@ -327,7 +329,11 @@ def bucket(loc,tilt,sc=1.0):
 if 16.5<=T<19.4:
     tilt=-100*seg(16.7,17.4)+100*seg(18.6,19.3)
     bucket((BX-0.55+0.1*seg(16.5,17.2)-0.1*seg(18.7,19.3),0,0.78+0.25*seg(16.5,17.2)-0.25*seg(18.7,19.3)),tilt)
-    if 17.0<T<18.9: tube([(BX-0.35,0,0.9),(BX-0.2,0,0.7),(BX-0.02,0,0.42)],0.018,water)
+    if 17.0<T<18.9:
+        tube([(BX-0.35,0,0.9),(BX-0.2,0,0.7),(BX-0.02,0,0.42)],0.03,water)
+        for i in range(14):
+            ph=(T*3+i/14)%1.0; inst('sph',(BX-0.35+0.33*ph+0.02*math.sin(i*5),0.015*math.sin(i*3),0.9-0.48*ph*ph-0.0),(0.014,0.014,0.014),(0,0,0),water)
+        for i in range(10): inst('sph',(BX+0.12*math.cos(i*0.9+T*8),0.12*math.sin(i*0.9+T*8)*1.2,0.42+0.05*abs(math.sin(T*10+i))),(0.015,0.015,0.015),(0,0,0),water)
 if 32.4<=T<35.2:
     tilt=-120*seg(32.5,33.0)+120*seg(34.4,35.1)
     bucket((BX-0.55,0,0.9+0.2*seg(32.4,33.0)-0.2*seg(34.4,35.1)),tilt,1.5)
@@ -342,14 +348,12 @@ def pufflist(T_):
     if 19.6<=T_<23.6 and PIPE_GROW>0.9:
         fr=seg(19.8,22.4)
         for k in range(10):
-            u=1.0-fr*1.0+k*0.04
-            if u>1.0: continue
-            p=ppos(PP3,u,LP); out.append(((p[0],p[1],p[2]),0.05))
+            pass
         if T_>22.3:
             for k in range(10): ph=(T_*0.7+k/10.0)%1.0; out.append(((BX+0.15*math.sin(ph*8+k),0.0,0.42+0.9*ph*seg(22.3,23.2)),0.05+0.05*ph))
     if 26.0<=T_<29.8 and SM>0.9:
         for k in range(9):
-            ph=(T_*0.8+k/9.0)%1.0; u=1.0-(1.0-UF*0.98)*ph; p=ppos(PP3,u,LP); out.append((p,0.045))
+            pass
     if 55.8<=T_<59.4:
         for k in range(10): ph=(T_*0.7+k/10.0)%1.0; out.append(((BX+0.15*math.sin(ph*8+k),0.0,0.42+0.8*ph),0.05+0.04*ph))
     return out
@@ -507,7 +511,7 @@ for i in range(5):
 # soil strata colour bands on the cut face and pebbles
 if FILL>0.05:
     xo=0.5*(PX0+PX1)
-    for i in range(14): poop((xo+random.uniform(-0.3,0.3),-0.03,-D+0.05+random.uniform(0,1.2*FILL*(D/1.7))),random.uniform(0.9,1.6),i)
+    for i in range(34): poop((xo+random.uniform(-0.33,0.33),-0.04,-D+0.06+random.uniform(0,1.3*FILL*(D/1.7))),random.uniform(1.5,2.6),i)
 # filled pit: lumpy contents
 if FILL>0.05:
     xo=0.5*(PX0+PX1)
@@ -545,15 +549,27 @@ for i in range(3): box((HX0+0.08,0.5+i*0.5,1.8),(0.02,0.35,0.28),[stripe,yel,red
 # ===== PASS 5: windows with views, door panels, toilet hardware, tree detail, soil life =====
 skyv=mat("skyv",(0.7,0.85,1.0),1.0,emit=((0.65,0.82,1.0),1.4)); hill=mat("hill",(0.3,0.6,0.25),1.0,emit=((0.3,0.6,0.22),0.9))
 glassR=mat("glassR",(0.8,0.9,1.0),0.02,coat=1.0,alpha=0.18,spec=1.0); trans(glassR,1.0,1.5,0.02,(0.92,0.97,1.0))
+curt=bump(mat("curtain",(0.8,0.35,0.25),0.9,sss=0.1),"wave",40,0.9,0.02,dir='X',distort=0.3,color=((0.55,0.2,0.14),(0.85,0.45,0.3)))
 def window(cx,cz,w,h,y=2.35):
-    box((cx,y-0.001,cz),(w,0.003,h),skyv,0.0); box((cx,y-0.002,cz-h*0.32),(w,0.003,h*0.32),hill,0.0)
-    sph((cx+w*0.2,y-0.004,cz-h*0.12),h*0.16,leaf,(1,0.03,1)); cloud=sph((cx-w*0.15,y-0.004,cz+h*0.22),h*0.1,paintW,(2,0.03,0.9))
-    fw=0.05
-    box((cx,y-0.03,cz+h/2),(w+0.1,0.06,fw),frame,0.012); box((cx,y-0.03,cz-h/2),(w+0.1,0.06,fw),frame,0.012)
-    box((cx-w/2,y-0.03,cz),(fw,0.06,h+0.05),frame,0.012); box((cx+w/2,y-0.03,cz),(fw,0.06,h+0.05),frame,0.012)
-    box((cx,y-0.035,cz),(0.03,0.04,h),frame,0.008); box((cx,y-0.035,cz),(w,0.04,0.03),frame,0.008)
-    box((cx,y-0.04,cz),(w,0.004,h),glassR,0.0)
-    box((cx,y-0.09,cz-h/2-0.03),(w+0.2,0.16,0.04),wood2,0.012)
+    cut=box((cx,2.4,cz),(w,0.5,h),frame,0.0); cut.hide_render=True; cut.hide_viewport=True
+    for wl in (wallT,wallP):
+        md=wl.modifiers.new("hole","BOOLEAN"); md.operation='DIFFERENCE'; md.object=cut; md.solver='EXACT'
+    fw=0.06
+    box((cx,2.36,cz+h/2+fw/2),(w+0.14,0.14,fw),frame,0.012); box((cx,2.36,cz-h/2-fw/2),(w+0.14,0.14,fw),frame,0.012)
+    box((cx-w/2-fw/2,2.36,cz),(fw,0.14,h+0.12),frame,0.012); box((cx+w/2+fw/2,2.36,cz),(fw,0.14,h+0.12),frame,0.012)
+    box((cx,2.38,cz),(0.035,0.05,h),frame,0.01); box((cx,2.38,cz),(w,0.05,0.035),frame,0.01)
+    box((cx,2.36,cz),(w,0.012,h),glassR,0.0)
+    box((cx,2.22,cz-h/2-0.09),(w+0.28,0.3,0.05),wood2,0.015)
+    # curtains with folds + rod
+    cyl((cx-w/2-0.2,2.28,cz+h/2+0.12),(cx+w/2+0.2,2.28,cz+h/2+0.12),0.015,chrome)
+    for side in (-1,1):
+        for k in range(6):
+            xx=cx+side*(w/2+0.02+k*0.045); box((xx,2.26,cz+0.02),(0.05,0.04+0.02*(k%2),h+0.28),curt,0.015)
+    # shutters
+    for side in (-1,1): box((cx+side*(w/2+0.12),2.34,cz),(0.18,0.03,h+0.1),mat("shut",(0.2,0.65,0.68),0.7),0.01)
+    # real outside: trees, hills, clouds, lit by an outside light
+    sph((cx+0.3,3.4,cz-0.2),0.55,leafv[0],(1,1,1.1)); sph((cx-0.25,3.9,cz+0.1),0.7,leafv[2],(1,1,1)); cyl((cx+0.3,3.4,cz-0.7),(cx+0.3,3.4,cz-0.2),0.07,trunk)
+    bpy.ops.object.light_add(type='AREA',location=(cx,3.6,cz+0.1),rotation=(math.radians(-90),0,0)); ow=bpy.context.object; ow.data.energy=70; ow.data.size=1.4; ow.data.color=(1.0,0.9,0.75)
 window(2.4,1.5,0.7,0.7)
 window(0.55,1.55,0.45,0.6,2.35) if False else None
 # outhouse door panels + ridge + roof nails
