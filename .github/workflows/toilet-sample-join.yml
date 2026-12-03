@@ -1,0 +1,20 @@
+name: toilet-sample-join
+on: { workflow_dispatch: {} }
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: toilet-assets, path: assets }
+      - uses: actions/download-artifact@v4
+        with: { path: fr, pattern: 'sm-*', merge-multiple: true, run-id: 47130290407, github-token: '${{ github.token }}' }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          ls fr | wc -l
+          ls fr/*.png | sort > list.txt
+          i=0; mkdir seq; for f in $(cat list.txt); do cp $f seq/$(printf %04d $i).png; i=$((i+1)); done
+          ffmpeg -y -framerate 15 -i seq/%04d.png -ss 13.7 -t 10 -i assets/voice.mp3 -vf "minterpolate=fps=30:mi_mode=blend,format=yuv420p" -c:v libx264 -crf 18 -c:a aac -b:a 160k -shortest sample.mp4
+          ffprobe -v error -show_entries stream=width,height,r_frame_rate,duration -of csv=p=0 sample.mp4
+          mkdir pub && cp sample.mp4 pub/ && cp seq/0000.png seq/0040.png seq/0075.png seq/0110.png seq/0140.png pub/
+          cd pub && git init -q -b toilet-sample && git config user.name bot && git config user.email b@x.y && git add . && git commit -qm sample && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" toilet-sample
