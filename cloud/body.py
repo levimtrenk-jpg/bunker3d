@@ -15,8 +15,8 @@ hairm=bump(mat("hair",(0.2,0.1,0.05),0.28,coat=0.8),"wave",60,0.8,0.004,dir='X',
 rulerm=mat("ruler",(0.96,0.8,0.32),0.45,coat=0.4); tickm=mat("tick",(0.1,0.07,0.05),0.6)
 vapor=mat("vapor",(1,0.95,0.9),0.5,alpha=0.25,emit=((1,0.9,0.8),0.8))
 heat=mat("heat",(1.0,0.75,0.5),0.5,alpha=0.12,emit=((1.0,0.7,0.4),0.9))
-eleph=bump(mat("eleph",(0.6,0.56,0.7),0.75),"noise",14,0.9,0.03,color=((0.46,0.43,0.55),(0.76,0.72,0.84)))
-earin=mat("earin",(0.9,0.55,0.62),0.7); tusk=mat("tusk",(0.97,0.93,0.82),0.35,coat=0.3)
+eleph=bump(mat("eleph",(0.5,0.44,0.4),0.8,sss=0.1),"noise",60,1.6,0.025,color=((0.34,0.29,0.27),(0.62,0.55,0.5)))
+earin=mat("earin",(0.62,0.4,0.38),0.7); tusk=mat("tusk",(0.97,0.93,0.82),0.35,coat=0.3)
 ghost=mat("ghost",(0.8,0.75,0.95),0.6,alpha=0.3,emit=((0.7,0.62,0.9),0.9))
 roofc=bump(mat("roofc",(0.72,0.3,0.2),0.7),"noise",30,0.8,0.01,color=((0.55,0.2,0.12),(0.82,0.4,0.25)))
 wallc=bump(mat("wallc",(0.95,0.88,0.75),0.85),"noise",90,0.5,0.004,color=((0.86,0.77,0.62),(0.97,0.9,0.78)))
@@ -65,18 +65,21 @@ def cloud(c,s,seed,cd_mats=None,n=1.0):
     for i in range(70):                                   # flat dark base
         x=R.uniform(-1,1)*W; y=R.uniform(-1,1)*s*0.9; r_=s*R.uniform(0.28,0.42)*(1-0.55*abs(x)/W)
         inst('sph',(c[0]+x,c[1]+y,c[2]-s*0.12+R.uniform(-0.05,0.05)*s),(r_,r_,r_*0.5),(0,0,0),CB)
-    for i in range(190):                                  # body and cauliflower top
+    for i in range(330):                                  # body and cauliflower top
         u=R.random(); x=R.uniform(-1,1)*W*(1-0.25*u); y=R.uniform(-1,1)*s*0.8
         dome=1.0-(abs(x)/W)**2; zt=H*dome*(0.15+0.85*u)
-        r_=s*R.uniform(0.18,0.34)*(0.55+0.6*dome)
+        r_=s*R.uniform(0.13,0.3)*(0.55+0.6*dome)
         m=CT if u>0.62 else CM
         inst('sph',(c[0]+x,c[1]+y*(0.5+0.5*dome),c[2]+zt*0.9),(r_,r_,r_*0.9),(0,0,0),m)
 def tree(x,y,sc,R):
-    cyl((x,y,0),(x+0.05,y,1.4*sc),0.1*sc,trunk,8)
-    for i in range(7):
-        a=i*0.9+R.random(); rr_=(0 if i==0 else 0.35+R.random()*0.4)*sc
-        sph((x+rr_*math.cos(a),y+rr_*math.sin(a),(1.7+R.random()*0.7)*sc),(0.75 if i==0 else 0.4+R.random()*0.3)*sc,leafv[(i+int(x))%5],(1,1,0.9))
-leafv=[mat("lv%d"%i,c,0.8,sss=0.2) for i,c in enumerate([(0.3,0.5,0.14),(0.38,0.56,0.16),(0.24,0.42,0.12),(0.46,0.58,0.18),(0.3,0.5,0.2)])]
+    h=1.5*sc
+    cyl((x,y,-0.05),(x+0.04,y,h),0.13*sc,trunk,10); sph((x,y,0.02),0.2*sc,trunk,(1,1,0.45))
+    for k in range(3):
+        a_=R.uniform(0,6.28); cyl((x,y,h*0.7),(x+0.7*sc*math.cos(a_),y+0.7*sc*math.sin(a_),h*1.2),0.05*sc,trunk,6)
+    for i in range(17):
+        a_=i*0.97+R.random(); rr_=(0 if i<2 else 0.3+R.random()*0.65)*sc; zz=(1.55+0.9*R.random()+(0.25 if i<2 else 0))*sc
+        sph((x+rr_*math.cos(a_),y+rr_*math.sin(a_),zz),(0.68 if i<2 else 0.34+R.random()*0.3)*sc,leafv[(i+int(x))%5],(1,1,0.88))
+leafv=[bump(mat("lv%d"%i,c,0.8,sss=0.25),"noise",25,1.2,0.03) for i,c in enumerate([(0.3,0.5,0.14),(0.38,0.56,0.16),(0.24,0.42,0.12),(0.46,0.58,0.18),(0.3,0.5,0.2)])]
 trunk=bump(mat("trunk",(0.32,0.2,0.1),0.9),"noise",30,1,0.02)
 def village(R,trees=True):
     box((0,60,-0.5),(400,300,1.0),crop,0)                                  # base ground
@@ -105,21 +108,30 @@ def tufts(R,cx,cy,n,rad,h=0.4):
         inst('cone',(cx+r_*math.cos(a),cy+r_*math.sin(a),0.0),(2.2,2.2,R.uniform(0.5,1.0)*h/1.0),(R.uniform(-0.25,0.25),R.uniform(-0.25,0.25),0),blade if R.random()<0.7 else leafgold)
 # ---- elephant (one joined mesh, instanced)
 def make_elephant():
-    parts=[]
-    A=parts.append
-    A(sph((0,0,0.75),0.5,eleph,(1.25,0.82,0.82))); A(sph((0.74,0,0.98),0.4,eleph,(1,0.9,0.95)))
+    parts=[]; A=parts.append
+    A(sph((0.0,0,0.8),0.5,eleph,(1.3,0.8,0.82)))             # barrel body
+    A(sph((-0.38,0,0.84),0.44,eleph,(1.0,0.9,0.95)))         # rump
+    A(sph((0.48,0,0.84),0.45,eleph,(1.0,0.9,0.95)))          # chest
+    A(sph((0.98,0,0.96),0.35,eleph,(1.05,0.92,1.0)))         # head
+    A(sph((1.02,0,1.14),0.28,eleph,(1.0,0.9,0.9)))           # forehead
     for sd in (-1,1):
-        A(sph((0.6,sd*0.4,1.02),0.4,eleph,(0.14,0.8,0.95))); A(sph((0.62,sd*0.41,1.02),0.32,earin,(0.12,0.62,0.76)))
-        A(cyl((0.85,sd*0.17,0.82),(1.14,sd*0.21,0.64),0.035,tusk,10)); A(sph((1.15,sd*0.21,0.63),0.04,tusk))
-        A(sph((0.98,sd*0.17,1.08),0.05,blk))
-    for k,(x,z,r) in enumerate([(1.02,0.86,0.19),(1.2,0.7,0.17),(1.34,0.52,0.15),(1.4,0.36,0.13),(1.4,0.22,0.11)]): A(sph((x,0,z),r,eleph))
-    for lx in (-0.42,0.42):
-        for ly in (-0.28,0.28): A(cyl((lx,ly,0.55),(lx,ly,0.1),0.15,eleph,14)); A(sph((lx,ly,0.08),0.16,eleph,(1,1,0.55)))
-    A(cyl((-0.6,0,0.85),(-0.78,0,0.55),0.03,eleph,8)); A(sph((-0.8,0,0.5),0.05,blk))
+        A(sph((0.8,sd*0.4,1.0),0.4,eleph,(0.1,0.85,1.0)))    # ear
+        A(sph((0.81,sd*0.42,1.0),0.33,earin,(0.09,0.66,0.82)))
+        A(cyl((1.14,sd*0.15,0.8),(1.42,sd*0.2,0.64),0.04,tusk,10)); A(sph((1.43,sd*0.2,0.64),0.045,tusk))
+        A(sph((1.2,sd*0.2,1.02),0.035,blk))                   # eye
+    tp=[(1.22,0.88,0.17),(1.32,0.74,0.155),(1.38,0.6,0.14),(1.4,0.46,0.125),(1.39,0.33,0.11),(1.36,0.21,0.1),(1.4,0.12,0.085),(1.48,0.08,0.07)]
+    for (x,z,r) in tp: A(sph((x,0,z),r,eleph))
+    for lx in (-0.45,0.4):
+        for ly in (-0.27,0.27):
+            A(cyl((lx,ly,0.72),(lx,ly,0.1),0.16,eleph,14)); A(sph((lx,ly,0.08),0.175,eleph,(1,1,0.5)))
+            for k in (-1,0,1): A(sph((lx+0.15,ly+k*0.07,0.06),0.032,tusk))
+    A(cyl((-0.7,0,0.95),(-0.8,0,0.5),0.032,eleph,8)); A(sph((-0.8,0,0.45),0.065,blk,(1,1,1.6)))
     bpy.ops.object.select_all(action='DESELECT')
     for o in parts: o.select_set(True)
     bpy.context.view_layer.objects.active=parts[0]; bpy.ops.object.join(); e=bpy.context.object; e.location=(0,0,-500); e.hide_render=True
+    ZMIN[0]=min(v.co.z for v in e.data.vertices)
     return e
+ZMIN=[0.0]
 def elephants(c,R,n=100,spread=None):
     e=make_elephant(); k=0
     cols,rows=10,10
@@ -127,10 +139,10 @@ def elephants(c,R,n=100,spread=None):
         for q in range(cols):
             if k>=n: break
             o=bpy.data.objects.new("el",e.data); S.collection.objects.link(o); ph=R.uniform(0,6.28)
-            x=(q-(cols-1)/2)*4.4+(2.0 if r_%2 else 0)+R.uniform(-0.3,0.3); y=r_*4.4+R.uniform(-0.3,0.3)
-            o.location=(c[0]+x,c[1]+y,c[2]+0.12*abs(math.sin(T*1.4+ph)))
-            o.rotation_euler=(0.03*math.sin(T*1.4+ph),0,math.radians(-50)+0.15*math.sin(T*0.5+ph)+R.uniform(-0.25,0.25))
-            kk=R.uniform(1.8,2.1); o.scale=(kk,kk,kk); k+=1
+            x=(q-(cols-1)/2)*5.4+(2.4 if r_%2 else 0)+R.uniform(-0.3,0.3); y=r_*4.8+R.uniform(-0.3,0.3)
+            o.location=(c[0]+x,c[1]+y,c[2]-ZMIN[0]*2.0+0.04*abs(math.sin(T*1.4+ph)))
+            o.rotation_euler=(0.03*math.sin(T*1.4+ph),0,math.radians(-25)+0.1*math.sin(T*0.5+ph)+R.uniform(-0.2,0.2))
+            kk=R.uniform(1.9,2.1); o.scale=(kk,kk,kk); k+=1
 def droplets_cloud(c,box_,n,R,drift,mat_=None,rmin=0.04,rmax=0.1):
     for i in range(n):
         x=R.uniform(-1,1)*box_[0]; y=R.uniform(-1,1)*box_[1]; z=R.uniform(-1,1)*box_[2]
@@ -142,8 +154,17 @@ camk=None
 def cam_path(keys,t0,t1): return keys,t0,t1
 if SID in (1,7,8,9,14): village(R); tufts(R,0,-4,260,14) if SID==8 else None
 if SID in (1,9): cloud((0,60,30),9.0,3)
+def sun_disc():
+    m=mat("sunm",(1.0,0.9,0.6),0.5,emit=((1.0,0.88,0.55),9.0)); o=sph((70,330,125),15,m); o.visible_shadow=False
+    m2=mat("sunh",(1.0,0.85,0.55),0.5,alpha=0.25,emit=((1.0,0.8,0.5),2.0)); o=sph((70,330,125),32,m2); o.visible_shadow=False
+FLM=[mat("fl%d"%i,c,0.6) for i,c in enumerate([(1,0.9,0.3),(1,1,1),(0.95,0.45,0.5),(0.7,0.55,0.95)])]
+def flowers(R,n,rad,cy):
+    for i in range(n):
+        a=R.random()*6.28; r_=R.random()**0.7*rad; c=[(1,0.9,0.3),(1,1,1),(0.95,0.45,0.5),(0.7,0.55,0.95)][i%4]
+        inst('sph',(r_*math.cos(a),cy+r_*math.sin(a)*0.8,0.12),(0.09,0.09,0.09),(0,0,0),FLM[i%4])
 if SID in (1,2,9,14):
-    for (fx,fy,fz,fs,sd) in [(-95,230,48,5.0,31),(100,250,60,6.5,32),(-40,300,75,5.5,33)]: cloud((fx,fy,fz),fs,sd)
+    sun_disc(); tufts(rr(41),0,12,700,38,0.5); flowers(rr(42),160,34,12)
+    for (fx,fy,fz,fs,sd) in [(-95,230,48,5.0,31),(100,250,60,6.5,32),(-40,300,75,5.5,33),(-150,280,40,4.0,34),(150,330,85,6.0,35)]: cloud((fx,fy,fz),fs,sd)
 if SID==1:
     camk=([(-14,-26,5),(-6,-22,6)],(0,40,26))
 if SID==2:
@@ -283,4 +304,4 @@ if not os.environ.get("NORENDER"): bpy.ops.render.render(write_still=True)
 # ---- self-check: report objects far from any plausible support
 if os.environ.get("CHECK"):
     bad=[o.name for o in S.collection.objects if o.type=='MESH' and o.name.startswith("el") and o.location.z>1.0]
-    print("CHECK floating elephants:",len(bad))
+    print("CHECK floating elephants:",len(bad)," zmin",ZMIN[0]," placed z",[round(o.location.z,2) for o in S.collection.objects if o.name.startswith("el")][:3])
