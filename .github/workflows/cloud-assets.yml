@@ -1,0 +1,18 @@
+name: cloud-assets
+on: workflow_dispatch
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - run: |
+          mkdir pub && cd pub
+          curl -fsS -o voice.mp3 'https://elevenlabsusercontent.com/database/workspace/f2aee75a260f486b86a81400eb468c60/content_generation/hKDjV37FENK6HszHfs2z/d87WzCGYlnrdD1aqK30k/content.mp3?Expires=1796342400&KeyName=assets-cdn-key-1&Signature=lLePO-Mm9nvoDVFcVdrkko3jlTM='
+          curl -fsS -o w.json 'https://elevenlabsusercontent.com/database/workspace/f2aee75a260f486b86a81400eb468c60/content_generation/SO9yQ7b16abB10sjijpH/GU02OKFkNcZ9wmzMdmoa/words.json?response-content-disposition=attachment%3B%20filename%3D%22transcript-GU02OKFkNcZ9wmzMdmoa-words.json%22&Expires=1796342400&KeyName=assets-cdn-key-1&Signature=kMQLjejPQGymos_jUO1TT9R2Lkc='
+          python3 - <<'PY'
+          import json
+          d=json.load(open('w.json')); d=d.get('words',d)
+          json.dump([[w['text'],w['start'],w['end']] for w in d if w.get('type','word')=='word'],open('words.json','w'),ensure_ascii=False)
+          PY
+          rm w.json; ls -la
+          git init -q -b cloud-assets && git config user.name bot && git config user.email b@x.y && git add . && git commit -qm assets && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" cloud-assets
