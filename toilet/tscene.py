@@ -50,14 +50,14 @@ wood=bump(mat("wood",(0.5,0.32,0.16),0.7),"wave",9,0.6,0.01,color=((0.32,0.18,0.
 wood2=bump(mat("wood2",(0.7,0.5,0.28),0.6),"wave",14,0.5,0.01,color=((0.5,0.3,0.14),(0.78,0.58,0.32)),dir='X',distort=3.0)
 tin=bump(mat("tin",(0.55,0.58,0.6),0.35,metal=0.8),"wave",22,1.6,0.03,dir='X',distort=0.0)
 roofm=bump(mat("roof",(0.7,0.3,0.2),0.7),"brick",7,0.6,0.01,rot=(math.pi/2,0,0),off=0.5,c1=(0.72,0.28,0.17),c2=(0.58,0.2,0.12),cm=(0.3,0.12,0.08),mort=0.04,bw=0.35,rh=0.2)
-tilew=bump(mat("tilew",(0.75,0.88,0.88),0.2,coat=0.6),"brick",9,0.8,0.004,rot=(math.pi/2,0,0),off=0.0,c1=(0.78,0.9,0.9),c2=(0.72,0.86,0.88),cm=(0.9,0.93,0.93),mort=0.03,bw=0.5,rh=0.5)
-floorm=bump(mat("floor",(0.8,0.9,0.9),0.25,coat=0.5),"checker",5,0.3,0.003,c1=(0.88,0.94,0.95),c2=(0.62,0.78,0.82))
-paint=mat("paint",(0.72,0.84,0.7),0.85); paintW=mat("paintw",(0.92,0.9,0.84),0.85)
+tilew=bump(mat("tilew",(0.92,0.85,0.74),0.2,coat=0.6),"brick",9,0.8,0.004,rot=(math.pi/2,0,0),off=0.0,c1=(0.95,0.88,0.76),c2=(0.9,0.8,0.68),cm=(0.7,0.62,0.5),mort=0.03,bw=0.5,rh=0.5)
+floorm=bump(mat("floor",(0.8,0.9,0.9),0.25,coat=0.5),"checker",5,0.3,0.003,c1=(0.92,0.84,0.7),c2=(0.7,0.52,0.36))
+paint=bump(mat("paint",(0.86,0.72,0.5),0.85),"noise",120,0.5,0.004,color=((0.78,0.62,0.42),(0.92,0.8,0.58))); paintW=mat("paintw",(0.92,0.9,0.84),0.85)
 siding=bump(mat("siding",(0.78,0.7,0.6),0.8),"wave",11,0.7,0.01,rot=(math.pi/2,0,0),dir='Z',distort=0.4,color=((0.62,0.55,0.46),(0.82,0.74,0.64)))
 glassb=mat("glassb",(0.45,0.65,0.9),0.05,coat=1.0,alpha=0.55)
 ceram=mat("ceram",(0.97,0.97,0.95),0.12,coat=1.0,alpha=0.55)
 ceramS=mat("ceramS",(0.97,0.97,0.95),0.12,coat=1.0)
-pipeg=mat("pipeg",(0.72,0.82,0.86),0.1,coat=1.0,alpha=0.42)
+pipeg=mat("pipeg",(0.78,0.84,0.88),0.15,coat=1.0,alpha=0.62)
 pvc=mat("pvc",(0.9,0.92,0.92),0.3,coat=0.4)
 water=mat("water",(0.25,0.62,0.95),0.03,coat=1.0,alpha=0.78,spec=0.9)
 waste=bump(mat("waste",(0.26,0.12,0.04),0.35,coat=0.5),"noise",60,0.6,0.01)
@@ -125,11 +125,11 @@ def puff(loc,r,m=fume): return sph(loc,r,m,(1,0.8,1))
 w=S.world=bpy.data.worlds.new("w"); w.use_nodes=True; wn=w.node_tree.nodes; wl=w.node_tree.links; bg=wn["Background"]
 tc=wn.new("ShaderNodeTexCoord"); sp_=wn.new("ShaderNodeSeparateXYZ"); rp=wn.new("ShaderNodeValToRGB")
 rp.color_ramp.elements[0].color=(0.85,0.92,1.0,1); rp.color_ramp.elements[1].color=(0.3,0.55,0.95,1); rp.color_ramp.elements[0].position=0.45; rp.color_ramp.elements[1].position=0.75
-wl.new(tc.outputs["Generated"],sp_.inputs[0]); wl.new(sp_.outputs["Z"],rp.inputs["Fac"]); wl.new(rp.outputs["Color"],bg.inputs[0]); bg.inputs[1].default_value=0.9
-bpy.ops.object.light_add(type='SUN',rotation=(math.radians(50),math.radians(8),math.radians(-35))); sun=bpy.context.object; sun.data.energy=5.0; sun.data.angle=math.radians(1.8); sun.data.color=(1.0,0.92,0.78)
-bpy.ops.object.light_add(type='AREA',location=(1.4,-4.5,2.6),rotation=(math.radians(78),0,0)); fl=bpy.context.object; fl.data.energy=420; fl.data.size=6; fl.data.color=(1.0,0.96,0.9)
-bpy.ops.object.light_add(type='AREA',location=(-6,-3,3),rotation=(math.radians(70),0,math.radians(-60))); rl=bpy.context.object; rl.data.energy=160; rl.data.size=4; rl.data.color=(0.7,0.82,1.0)
-bpy.ops.object.light_add(type='POINT',location=(1.5,1.2,2.4)); pl=bpy.context.object; pl.data.energy=180; pl.data.color=(1.0,0.9,0.7); pl.data.shadow_soft_size=0.3
+wl.new(tc.outputs["Generated"],sp_.inputs[0]); wl.new(sp_.outputs["Z"],rp.inputs["Fac"]); wl.new(rp.outputs["Color"],bg.inputs[0]); bg.inputs[1].default_value=0.6
+bpy.ops.object.light_add(type='SUN',rotation=(math.radians(50),math.radians(8),math.radians(-35))); sun=bpy.context.object; sun.data.energy=3.6; sun.data.angle=math.radians(3.0); sun.data.color=(1.0,0.86,0.66)
+bpy.ops.object.light_add(type='AREA',location=(1.4,-4.5,2.6),rotation=(math.radians(78),0,0)); fl=bpy.context.object; fl.data.energy=200; fl.data.size=6; fl.data.color=(1.0,0.96,0.9)
+bpy.ops.object.light_add(type='AREA',location=(-6,-3,3),rotation=(math.radians(70),0,math.radians(-60))); rl=bpy.context.object; rl.data.energy=110; rl.data.size=4; rl.data.color=(0.7,0.82,1.0)
+bpy.ops.object.light_add(type='POINT',location=(1.5,1.2,2.4)); pl=bpy.context.object; pl.data.energy=22; pl.data.color=(1.0,0.9,0.7); pl.data.shadow_soft_size=0.3
 for cx,cy,cz,sc in [(-6,18,7,3.0),(2,20,8,3.6),(9,17,6.5,2.6),(-12,16,9,2.8)]:
     for dx,dz,rr in [(0,0,1.0),(1.1,0.1,0.8),(-1.1,-0.05,0.8),(0.4,0.5,0.7)]:
         sph((cx+dx*sc,cy,cz+dz*sc),rr*sc,mat("cl",(1,1,1),1.0,emit=((1,1,1),0.6)),(1.4,0.4,0.6))
@@ -249,8 +249,8 @@ PP3=chaikin([(x,0.0,z) for x,z in core+rest],2)
 UB=uat(PP3,(1.00,0.10)); UF=uat(PP3,(1.24,0.37)); UC=uat(PP3,(1.07,0.04)); UH=uat(PP3,(1.32,0.05)); UI=uat(PP3,(1.32,-0.20)); UE=uat(PP3,(1.17,0.30)); UEND=1.0
 LP=plen(PP3)
 if BOWL_ON and PIPE_GROW>0.01:
-    tube(PP3,0.055,pipeg,0,PIPE_GROW)
-    tube([(4.3,0,-1.5),(8.4,0,-1.5)],0.16,pipeg,0,PIPE_GROW)
+    tube(PP3,0.075,pipeg,0,PIPE_GROW)
+    tube([(4.3,0,-1.5),(8.4,0,-1.5)],0.2,pipeg,0,PIPE_GROW)
     cyl((6.2,0.0,-1.34),(6.2,0.0,0.0),0.12,pipeg) if False else None
 # water inside the pipes
 ws,we=0.0,0.0
@@ -265,7 +265,7 @@ if 32.4<=T<39.0:
 if 52.3<=T<56.4 and VENT<0.01: ws,we=UB+(UH-UB)*seg(53.6,55.6),UF+(UH-UF)*seg(53.6,55.6)
 if 62.0<=T: ws,we=UB,UF
 if 56.4<=T<62.0: ws,we=0,0
-if we-ws>0.003 and BOWL_ON: tube(PP3,0.04,water,ws,we)
+if we-ws>0.003 and BOWL_ON: tube(PP3,0.058,water,ws,we)
 # waste blob moves along the pipe
 def blob(u,sc=1.0):
     p=ppos(PP3,u,LP)
@@ -487,9 +487,6 @@ for i in range(5):
     x=random.uniform(-6.5,-3.5); y=random.uniform(2.5,3.9)
     for k in range(7): sph((x+0.15*math.cos(k),y+0.15*math.sin(k),0.2+0.05*(k%3)),0.12,leaf,(1,1,0.9))
 # soil strata colour bands on the cut face and pebbles
-for (x0,w) in [(-5.05,4.0),(1.5,3.6),(5.95,5.4)]:
-    for z,c in [(-0.3,soil),(-0.7,soil2),(-1.15,soil)]:
-        box((x0,-0.006,z),(w,0.004,0.22),c,0.0)
 # filled pit: lumpy contents
 if FILL>0.05:
     xo=0.5*(PX0+PX1)
@@ -506,7 +503,23 @@ box((3.2,1.9,0.9),(0.05,0.6,1.8),wood2); box((3.18,1.9,0.9),(0.03,0.5,1.7),wood)
 sph((3.15,1.7,0.9),0.035,metal)
 cyl((0.45,2.0,0),(0.45,2.0,0.28),0.1,metal); cyl((0.45,2.0,0.28),(0.45,2.0,0.3),0.11,blk)
 box((2.45,2.28,1.5),(0.18,0.03,0.85),stripe,0.01); box((2.0,2.28,1.5),(0.18,0.03,0.85),stripe,0.01)
-box((1.7,0.55,0.012),(1.1,0.65,0.014),red,0.005)
+box((1.7,0.55,0.012),(1.1,0.65,0.014),bump(mat('rug',(0.7,0.28,0.16),0.95),'wave',60,1.5,0.01,dir='X',distort=0.5,color=((0.5,0.18,0.1),(0.85,0.4,0.2))),0.005)
+box((1.7,0.2,0.014),(1.1,0.04,0.002),yel,0.0); box((1.7,0.9,0.014),(1.1,0.04,0.002),yel,0.0)
+
+# ===== PASS 4: more detail, warm light, flanges =====
+if BOWL_ON and PIPE_GROW>0.9:
+    for i in range(1,26):
+        p=ppos(PP3,i/26.0,LP); sph(p,0.098,pvc,(1,1,0.35)) if i%2==0 else None
+    for u in (0.35,0.6): 
+        p=ppos(PP3,u,LP); sph(p,0.11,metal,(1,0.5,1))
+bpy.ops.object.light_add(type='POINT',location=(2.6,0.8,0.9)); wl=bpy.context.object; wl.data.energy=14; wl.data.color=(1.0,0.7,0.4); wl.data.shadow_soft_size=0.5
+cyl((2.7,0.5,0),(2.7,0.5,0.26),0.09,red); sph((2.7,0.5,0.4),0.14,leaf,(1,1,1.3)); sph((2.78,0.5,0.48),0.1,leaf); sph((2.62,0.52,0.46),0.09,leaf)
+box((0.2,0.3,0.15),(0.26,0.26,0.3),wood2,0.02); box((0.2,0.3,0.31),(0.2,0.14,0.04),paintW,0.01)
+box((1.4,2.28,0.45),(0.08,0.05,0.9),metal,0.01)
+for i in range(6): box((3.2,2.0+0.0,0.2+i*0.05),(0.0,0.0,0.0),metal) if False else None
+for i in range(8): box((-0.2+0.0,0.4+i*0.25,1.2),(0.02,0.1,0.02),metal) if False else None
+box((HX1-0.06,1.3,1.3),(0.03,0.5,0.7),wood,0.02); box((HX1-0.07,1.3,1.3),(0.02,0.42,0.62),glassw)
+for i in range(3): box((HX0+0.08,0.5+i*0.5,1.8),(0.02,0.35,0.28),[stripe,yel,red][i],0.01)
 
 # ------------------------------------------------------------------ camera
 SHOTS=[(0,3.25,[((-1.0,-4.6,1.0),(-2.6,0,0.6)),((-2.3,-4.2,1.0),(-2.6,0,0.5)),((-2.1,-3.8,0.9),(-2.6,0,0.4))]),
@@ -540,6 +553,6 @@ cam.data.dof.use_dof=True; cam.data.dof.focus_distance=(Vector(tgt)-Vector(loc))
 S.render.engine='CYCLES'; S.cycles.samples=SMP; S.cycles.use_denoising=True; S.cycles.denoiser="OPENIMAGEDENOISE"; S.cycles.denoising_prefilter="ACCURATE"
 S.cycles.max_bounces=8; S.cycles.transparent_max_bounces=14
 S.render.resolution_x=1080; S.render.resolution_y=1920; S.render.resolution_percentage=RES
-S.view_settings.view_transform='Khronos PBR Neutral'; S.view_settings.exposure=-0.2
+S.view_settings.view_transform='Khronos PBR Neutral'; S.view_settings.exposure=-0.55
 S.render.filepath=OUT
 if not os.environ.get("NORENDER"): bpy.ops.render.render(write_still=True)
