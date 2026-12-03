@@ -14,7 +14,7 @@ dropF=mat("dropF",(0.95,0.98,1.0),0.1,alpha=0.35,emit=((0.9,0.95,1.0),0.6))
 hairm=bump(mat("hair",(0.2,0.1,0.05),0.28,coat=0.8),"wave",60,0.8,0.004,dir='X',distort=0.5,color=((0.1,0.05,0.025),(0.38,0.2,0.09)))
 rulerm=mat("ruler",(0.96,0.8,0.32),0.45,coat=0.4); tickm=mat("tick",(0.1,0.07,0.05),0.6)
 vapor=mat("vapor",(1,0.95,0.9),0.5,alpha=0.25,emit=((1,0.9,0.8),0.8))
-heat=mat("heat",(1.0,0.5,0.2),0.5,alpha=0.22,emit=((1.0,0.45,0.12),2.2))
+heat=mat("heat",(1.0,0.75,0.5),0.5,alpha=0.12,emit=((1.0,0.7,0.4),0.9))
 eleph=bump(mat("eleph",(0.6,0.56,0.7),0.75),"noise",14,0.9,0.03,color=((0.46,0.43,0.55),(0.76,0.72,0.84)))
 earin=mat("earin",(0.9,0.55,0.62),0.7); tusk=mat("tusk",(0.97,0.93,0.82),0.35,coat=0.3)
 ghost=mat("ghost",(0.8,0.75,0.95),0.6,alpha=0.3,emit=((0.7,0.62,0.9),0.9))
@@ -25,7 +25,7 @@ crop=bump(mat("crop",(0.4,0.6,0.2),0.8,sss=0.15),"wave",34,0.8,0.02,dir='Y',dist
 plow=bump(mat("plow",(0.4,0.22,0.1),0.9),"wave",30,1.0,0.03,dir='X',distort=0.4,color=((0.25,0.12,0.05),(0.5,0.3,0.14)))
 riverm=mat("river",(0.2,0.55,0.62),0.05,coat=1.0); roadm=mat("road",(0.82,0.72,0.55),0.9)
 blade=mat("blade",(0.42,0.62,0.2),0.7,sss=0.3); leafgold=mat("leafg",(0.5,0.75,0.25),0.5,sss=0.4)
-leafM=bump(mat("leafM",(0.16,0.4,0.1),0.45,sss=0.35,coat=0.5),"wave",10,0.8,0.03,dir='Y',distort=1.4,color=((0.08,0.26,0.05),(0.26,0.55,0.14)))
+leafM=bump(mat("leafM",(0.16,0.4,0.1),0.45,sss=0.35,coat=0.5),"noise",6,0.9,0.015,color=((0.1,0.3,0.06),(0.3,0.6,0.16)))
 def cloudmats(cd):
     cb=mix3((0.78,0.7,0.84),(0.3,0.31,0.38),cd); cm=mix3((0.98,0.92,0.88),(0.45,0.46,0.54),cd); ct=mix3((1,0.97,0.9),(0.6,0.6,0.68),cd)
     mk=lambda n,c,e: bump(mat(n,c,1.0,sss=0.25,emit=(c,e)),"noise",3.2,0.5,0.1,detail=10)
@@ -120,19 +120,17 @@ def make_elephant():
     for o in parts: o.select_set(True)
     bpy.context.view_layer.objects.active=parts[0]; bpy.ops.object.join(); e=bpy.context.object; e.location=(0,0,-500); e.hide_render=True
     return e
-def elephants(c,R,n=100,spread=(9,6,7),ghostm=None):
-    e=make_elephant(); out=[]; k=0
-    cols,rows,deps=10,5,2
-    for d_ in range(deps):
-        for r_ in range(rows):
-            for q in range(cols):
-                if k>=n: break
-                o=bpy.data.objects.new("el",e.data); S.collection.objects.link(o); ph=R.uniform(0,6.28)
-                x=(q-(cols-1)/2)*3.7+(1.8 if r_%2 else 0)+R.uniform(-0.4,0.4)+(1.2 if d_ else 0); y=d_*5.5+R.uniform(-0.5,0.5); z=r_*3.3+R.uniform(-0.3,0.3)
-                o.location=(c[0]+x,c[1]+y,c[2]+z+0.35*math.sin(T*1.2+ph))
-                o.rotation_euler=(0.08*math.sin(T+ph),0.06*math.cos(T*0.8+ph),math.radians(-90)+0.35*math.sin(T*0.5+ph)+R.uniform(-0.3,0.3))
-                kk=R.uniform(1.7,2.0); o.scale=(kk,kk,kk); out.append(o); k+=1
-    return out
+def elephants(c,R,n=100,spread=None):
+    e=make_elephant(); k=0
+    cols,rows=10,10
+    for r_ in range(rows):
+        for q in range(cols):
+            if k>=n: break
+            o=bpy.data.objects.new("el",e.data); S.collection.objects.link(o); ph=R.uniform(0,6.28)
+            x=(q-(cols-1)/2)*4.6+(2.2 if r_%2 else 0)+R.uniform(-0.4,0.4); y=r_*4.6+R.uniform(-0.4,0.4)
+            o.location=(c[0]+x,c[1]+y,c[2]+0.12*abs(math.sin(T*1.4+ph)))
+            o.rotation_euler=(0,0,math.radians(-90)+0.25*math.sin(T*0.5+ph)+R.uniform(-0.3,0.3)+math.radians(90))
+            kk=R.uniform(1.8,2.1); o.scale=(kk,kk,kk); k+=1
 def droplets_cloud(c,box_,n,R,drift,mat_=None,rmin=0.04,rmax=0.1):
     for i in range(n):
         x=R.uniform(-1,1)*box_[0]; y=R.uniform(-1,1)*box_[1]; z=R.uniform(-1,1)*box_[2]
@@ -147,9 +145,10 @@ if SID in (1,2,9,14): cloud((0,60,30),9.0,3,n=1.3)
 if SID==1:
     camk=([(-14,-26,5),(-6,-22,6)],(0,40,26))
 if SID==2:
-    cloud((0,66,40),9.5,3)
-    elephants((0,50,17),rr(9),100)
-    camk=([(-6,-14,3),(6,-12,5)],(0,52,24))
+    village(rr(2))
+    cloud((0,95,58),16.0,3)
+    elephants((0,46,0.8),rr(9),100)
+    camk=([(-14,-6,2.2),(10,-4,4.0)],(0,52,22))
 if SID==3:
     B=(70,0,40); backdrop(B,(0.95,0.72,0.55),(0.3,0.5,0.75),70,1.0); lights_at(B,1100,300); bokeh(B,26,rr(3),[(1,0.85,0.6),(0.7,0.85,1),(1,0.7,0.6)])
     wob=0.06*math.sin(T*3)
@@ -197,7 +196,7 @@ if SID==7:
 if SID==8:
     th=lambda x: [(x+0.4*math.sin(T*1.6+z*0.45+x),-1.0+0.3*math.cos(T*1.2+z*0.4),z) for z in [i*0.8 for i in range(0,18)]]
     for x in [i*0.9-7 for i in range(16)]:
-        tube(chaikin(th(x+0.3*math.sin(x*3)),2),0.05,heat,0.0,1.0,6)
+        tube(chaikin(th(x+0.3*math.sin(x*3)),2),0.035,heat,0.0,1.0,6)
     Rd=rr(60)
     for i in range(70):
         x=Rd.uniform(-9,9); y=Rd.uniform(-2,10); z0=Rd.uniform(2,14); ph=Rd.uniform(0,6.28); r_=Rd.uniform(0.07,0.16)
