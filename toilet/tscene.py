@@ -309,11 +309,16 @@ def poop(p,sc=1.0,rot=0.0,d=None):
         _pn=bpy.data.textures.new("pn",'CLOUDS'); _pn.noise_scale=0.05
     rr=random.Random(int(abs(rot*7))+3)
     L=1.0+0.25*rr.random()
-    prof=[(0.001,0.0),(0.032,0.012),(0.047,0.05),(0.05,0.09),(0.047,0.13),(0.038,0.165),(0.024,0.19),(0.012,0.205),(0.001,0.215)]
-    prof=[(r,z*L) for r,z in prof]
-    o=lathe(prof,(0,0,0),waste,steps=28,cut=False)
+    base=[(0.001,0.0),(0.034,0.012),(0.046,0.05),(0.05,0.09),(0.048,0.13),(0.04,0.165),(0.028,0.19),(0.014,0.205),(0.001,0.215)]
+    prof=[]
+    for i in range(len(base)-1):
+        for k in range(5):
+            t=k/5.0; r=base[i][0]+(base[i+1][0]-base[i][0])*t; z=base[i][1]+(base[i+1][1]-base[i][1])*t
+            prof.append((max(0.001,r*(1.0+0.1*math.sin(z*70+rot)*(1 if r>0.02 else 0))),z*L))
+    prof.append((0.001,0.215*L))
+    o=lathe(prof,(0,0,0),waste,steps=36,cut=False)
     o.scale=(sc*(1.0+0.08*rr.random()),sc*0.92,sc)
-    dm=o.modifiers.new("d",'DISPLACE'); dm.texture=_pn; dm.strength=0.012*sc; dm.mid_level=0.5
+    dm=o.modifiers.new("d",'DISPLACE'); dm.texture=_pn; dm.strength=0.02*sc; dm.mid_level=0.5
     sb=o.modifiers.new("s",'SUBSURF'); sb.levels=1; sb.render_levels=1
     from mathutils import Vector as V
     dv=V(d) if d else V((math.sin(rot)*0.7,math.cos(rot)*0.2,1.0)); dv.normalize()
@@ -324,7 +329,7 @@ def poop(p,sc=1.0,rot=0.0,d=None):
 # waste blob moves along the pipe
 def blob(u,sc=1.0):
     q=ppos(PP3,u,LP); q2=ppos(PP3,clamp(u+0.01),LP); q0=ppos(PP3,clamp(u-0.01),LP)
-    d=(q2[0]-q0[0],q2[1]-q0[1],q2[2]-q0[2]); poop((q[0],q[1],q[2]-0.03),min(sc,1.0)*0.95,u*20,d)
+    d=(q2[0]-q0[0],q2[1]-q0[1],q2[2]-q0[2]); poop((q[0],q[1],q[2]-0.03),min(sc,1.0)*1.3,u*20,d)
 if 13.8<=T<16.5 and PIPE_GROW>0.9: blob(0.33)
 if 16.5<=T<19.8: blob(0.33+(0.99-0.33)*seg(17.2,19.2))
 if 29.8<=T<32.6 and SM>0.9: blob(UB+0.012,0.8) if T<32.4 else None
