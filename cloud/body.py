@@ -112,7 +112,7 @@ def make_elephant():
         A(sph((0.6,sd*0.4,1.02),0.4,eleph,(0.14,0.8,0.95))); A(sph((0.62,sd*0.41,1.02),0.32,earin,(0.12,0.62,0.76)))
         A(cyl((0.85,sd*0.17,0.82),(1.14,sd*0.21,0.64),0.035,tusk,10)); A(sph((1.15,sd*0.21,0.63),0.04,tusk))
         A(sph((0.98,sd*0.17,1.08),0.05,blk))
-    for k,(x,z,r) in enumerate([(1.0,0.86,0.15),(1.12,0.7,0.13),(1.2,0.52,0.11),(1.2,0.36,0.095),(1.14,0.24,0.08)]): A(sph((x,0,z),r,eleph))
+    for k,(x,z,r) in enumerate([(1.02,0.86,0.19),(1.2,0.7,0.17),(1.34,0.52,0.15),(1.4,0.36,0.13),(1.4,0.22,0.11)]): A(sph((x,0,z),r,eleph))
     for lx in (-0.42,0.42):
         for ly in (-0.28,0.28): A(cyl((lx,ly,0.55),(lx,ly,0.1),0.15,eleph,14)); A(sph((lx,ly,0.08),0.16,eleph,(1,1,0.55)))
     A(cyl((-0.6,0,0.85),(-0.78,0,0.55),0.03,eleph,8)); A(sph((-0.8,0,0.5),0.05,blk))
@@ -129,7 +129,7 @@ def elephants(c,R,n=100,spread=None):
             o=bpy.data.objects.new("el",e.data); S.collection.objects.link(o); ph=R.uniform(0,6.28)
             x=(q-(cols-1)/2)*4.4+(2.0 if r_%2 else 0)+R.uniform(-0.3,0.3); y=r_*4.4+R.uniform(-0.3,0.3)
             o.location=(c[0]+x,c[1]+y,c[2]+0.12*abs(math.sin(T*1.4+ph)))
-            o.rotation_euler=(0.03*math.sin(T*1.4+ph),0,math.radians(-90)+0.18*math.sin(T*0.5+ph)+R.uniform(-0.2,0.2))
+            o.rotation_euler=(0.03*math.sin(T*1.4+ph),0,math.radians(-50)+0.15*math.sin(T*0.5+ph)+R.uniform(-0.25,0.25))
             kk=R.uniform(1.8,2.1); o.scale=(kk,kk,kk); k+=1
 def droplets_cloud(c,box_,n,R,drift,mat_=None,rmin=0.04,rmax=0.1):
     for i in range(n):
@@ -148,9 +148,9 @@ if SID==1:
     camk=([(-14,-26,5),(-6,-22,6)],(0,40,26))
 if SID==2:
     village(rr(2),False)
-    cloud((0,40,34),11.0,3)
-    elephants((0,12,0.0),rr(9),100)
-    camk=([(-17,-9,2.6),(11,-8,4.2)],(0,30,7))
+    cloud((0,52,34),9.0,3)
+    elephants((0,14,0.0),rr(9),100)
+    camk=([(-17,-10,3.4),(11,-9,5.0)],(0,32,14))
 if SID==3:
     B=(70,0,40); backdrop(B,(0.95,0.72,0.55),(0.3,0.5,0.75),70,1.0); lights_at(B,1100,300); bokeh(B,26,rr(3),[(1,0.85,0.6),(0.7,0.85,1),(1,0.7,0.6)])
     wob=0.06*math.sin(T*3)
