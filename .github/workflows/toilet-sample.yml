@@ -9,8 +9,8 @@ jobs:
         run: |
           python3 - <<'PY' >> $GITHUB_OUTPUT
           import json
-          fr=[round((13.7+k/15.0)*30) for k in range(150)]
-          sh=[fr[i::20] for i in range(20)]
+          fr=[round((13.7+k/15.0)*30) for k in range(90)]
+          sh=[fr[i::15] for i in range(15)]
           print("m="+json.dumps({"include":[{"i":i,"fr":" ".join(map(str,s))} for i,s in enumerate(sh)]}))
           PY
   render:
@@ -28,7 +28,7 @@ jobs:
       - working-directory: toilet
         run: |
           mkdir -p out
-          for f in ${{ matrix.fr }}; do python3 tscene.py $f out/f_$(printf %05d $f).png 50 24 || true; done
+          for f in ${{ matrix.fr }}; do python3 tscene.py $f out/f_$(printf %05d $f).png 56 24 || true; done
       - uses: actions/upload-artifact@v4
         with: { name: 'sm-${{ matrix.i }}', path: 'toilet/out/*.png', retention-days: 2 }
   join:
@@ -42,9 +42,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: fr, pattern: 'sm-*', merge-multiple: true }
       - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           ls fr | wc -l
           ls fr/*.png | sort > list.txt
           i=0; mkdir seq; for f in $(cat list.txt); do cp $f seq/$(printf %04d $i).png; i=$((i+1)); done
-          ffmpeg -y -framerate 15 -i seq/%04d.png -ss 13.7 -t 10 -i assets/voice.mp3 -vf "minterpolate=fps=30:mi_mode=blend,format=yuv420p" -c:v libx264 -crf 18 -c:a aac -b:a 160k -shortest sample.mp4
-          mkdir pub && cp sample.mp4 pub/ && cp seq/0000.png seq/0075.png seq/0140.png pub/
+          ffmpeg -y -framerate 15 -i seq/%04d.png -ss 13.7 -t 6 -i assets/voice.mp3 -vf "minterpolate=fps=30:mi_mode=blend,format=yuv420p" -c:v libx264 -crf 18 -c:a aac -b:a 160k -shortest sample.mp4
+          mkdir pub && cp sample.mp4 pub/ && cp seq/0000.png seq/0025.png seq/0050.png seq/0075.png pub/
           cd pub && git init -q -b toilet-sample && git config user.name bot && git config user.email b@x.y && git add . && git commit -qm sample && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" toilet-sample

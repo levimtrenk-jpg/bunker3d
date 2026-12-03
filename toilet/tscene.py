@@ -71,8 +71,8 @@ leaf=mat("leaf",(0.15,0.5,0.15),0.6,sss=0.2); trunk=bump(mat("trunk",(0.3,0.2,0.
 def trans(m,w=1.0,ior=1.45,rough=0.05,col=None):
     b=m.node_tree.nodes["Principled BSDF"]; b.inputs["Transmission Weight"].default_value=w; b.inputs["IOR"].default_value=ior; b.inputs["Roughness"].default_value=rough; b.inputs["Alpha"].default_value=1.0
     if col: b.inputs["Base Color"].default_value=(*col,1)
-trans(pipeg,0.62,1.45,0.14,(0.93,0.95,0.96)); trans(water,0.95,1.33,0.015,(0.35,0.7,1.0)); trans(glassw,1.0,1.5,0.02,(0.9,0.96,1.0)); trans(glassb,1.0,1.5,0.02,(0.85,0.93,1.0)); trans(ceram,0.75,1.45,0.1,(0.97,0.96,0.92))
-waste=bump(mat("waste2",(0.38,0.19,0.07),0.28,coat=0.8,sss=0.3,emit=((0.35,0.16,0.05),0.35)),"noise",70,1.4,0.015,color=((0.25,0.11,0.04),(0.5,0.27,0.1)))
+trans(pipeg,1.0,1.45,0.03,(0.92,0.96,0.98)); trans(water,0.95,1.33,0.015,(0.35,0.7,1.0)); trans(glassw,1.0,1.5,0.02,(0.9,0.96,1.0)); trans(glassb,1.0,1.5,0.02,(0.85,0.93,1.0)); trans(ceram,0.75,1.45,0.1,(0.97,0.96,0.92))
+waste=bump(mat("waste2",(0.42,0.21,0.08),0.22,coat=1.0,sss=0.3,emit=((0.3,0.13,0.04),0.25)),"noise",70,1.4,0.02,color=((0.22,0.09,0.03),(0.52,0.28,0.1)))
 cloudb=mat("cloudb",(0.72,0.77,0.85),1.0,emit=((0.62,0.68,0.78),0.35)); cloudm=mat("cloudm",(0.93,0.95,0.98),1.0,emit=((0.85,0.89,0.94),0.45)); cloudt=mat("cloudt",(1,1,1),1.0,emit=((1.0,0.96,0.9),0.55))
 leafv=[mat("lv%d"%i,c,0.8,sss=0.2) for i,c in enumerate([(0.2,0.4,0.12),(0.26,0.5,0.14),(0.16,0.34,0.1),(0.3,0.52,0.16),(0.22,0.44,0.2)])]
 chrome=bump(mat("chrome",(0.9,0.9,0.92),0.14,metal=1.0),"wave",70,0.8,0.004,dir='X',distort=0.0)
@@ -281,11 +281,12 @@ rest=[(1.32,-1.05),(1.55,-1.16),(2.6,-1.32),(3.6,-1.42),(4.3,-1.5)]
 PP3=chaikin([(x,0.0,z) for x,z in core+rest],2)
 UB=uat(PP3,(1.00,0.10)); UF=uat(PP3,(1.24,0.37)); UC=uat(PP3,(1.07,0.04)); UH=uat(PP3,(1.32,0.05)); UI=uat(PP3,(1.32,-0.20)); UE=uat(PP3,(1.17,0.30)); UEND=1.0
 LP=plen(PP3)
+PPall=PP3+[(5.0,0.0,-1.5),(6.4,0.0,-1.5),(8.6,0.0,-1.5)]
+LA=plen(PPall); KK=LP[-1]/LA[-1]
+sand=bump(mat("sandb",(0.86,0.76,0.56),0.95),"noise",120,0.8,0.01,color=((0.72,0.6,0.4),(0.92,0.82,0.62)))
 if BOWL_ON and PIPE_GROW>0.01:
-    tube(PP3,0.075,pipeg,0,PIPE_GROW)
-    tube([(3.2,0,-1.5),(8.6,0,-1.5)],0.2,pipeg,0,clamp((PIPE_GROW-0.8)/0.2))
-    sph((3.2,0,-1.5),0.205,pvc,(0.25,1,1)) if PIPE_GROW>0.8 else None; sph((3.5,0,-1.45),0.21,pvc,(0.3,1,1)) if PIPE_GROW>0.8 else None
-    cyl((6.2,0.0,-1.34),(6.2,0.0,0.0),0.12,pipeg) if False else None
+    tube(PPall,0.11,pipeg,0,PIPE_GROW)
+    tube([(x,y+0.17,z) for x,y,z in PPall],0.13,sand,0,PIPE_GROW)
 # water inside the pipes
 ws,we=0.0,0.0
 if 16.6<=T<19.6:
@@ -299,7 +300,7 @@ if 32.4<=T<39.0:
 if 52.3<=T<56.4 and VENT<0.01: ws,we=UB+(UH-UB)*seg(53.6,55.6),UF+(UH-UF)*seg(53.6,55.6)
 if 62.0<=T: ws,we=UB,UF
 if 56.4<=T<62.0: ws,we=0,0
-if we-ws>0.003 and BOWL_ON: tube(PP3,0.07,water,ws,we)
+if we-ws>0.003 and BOWL_ON: tube(PPall,0.093,water,ws*KK,we*KK)
 def poop(p,sc=1.0,rot=0.0):
     x,y,z=p
     for r,h,k in [(0.05,0.0,1.0),(0.04,0.032,0.95),(0.029,0.06,0.9),(0.018,0.083,0.8)]:
@@ -309,7 +310,7 @@ def poop(p,sc=1.0,rot=0.0):
 def blob(u,sc=1.0):
     p=ppos(PP3,u,LP)
     for j,(du,sc2) in enumerate([(0,1.5),(-0.03,1.2),(0.03,1.2)]):
-        q=ppos(PP3,clamp(u+du),LP); poop((q[0],q[1],q[2]-0.05*sc),sc2*sc,u*20+j)
+        q=ppos(PP3,clamp(u+du),LP); poop((q[0],q[1],q[2]-0.085),sc2*sc*1.3,u*20+j)
 if 13.8<=T<16.5 and PIPE_GROW>0.9: blob(0.33)
 if 16.5<=T<19.8: blob(0.33+(0.99-0.33)*seg(17.2,19.2))
 if 29.8<=T<32.6 and SM>0.9: blob(UB+0.012,0.8) if T<32.4 else None
@@ -489,14 +490,7 @@ if BOWL_ON:
     bpy.ops.mesh.primitive_torus_add(location=(BX,0.0,0.51+bz),major_radius=0.31,minor_radius=0.014,major_segments=48,minor_segments=10); r_=bpy.context.object; r_.scale=(1,1.25,1); fin(r_,ceramS)
     for dx in (-0.2,0.2): sph((BX+dx,-0.05,0.215+bz),0.022,metal,(1,1,0.6)); sph((BX+dx,-0.05,0.215+bz),0.012,ceramS)
     cyl((BX,-0.34,0.02+bz),(BX,-0.34,0.05+bz),0.045,metal)
-# pipe couplings and clamps
-if BOWL_ON and PIPE_GROW>0.95:
-    for u in (0.4,0.47,0.62,0.7,0.8):
-        p=ppos(PP3,u,LP); sph(p,0.075,pvc,(1,0.4,1)) if False else None
-    for x in (1.7,2.4,3.1,3.8): 
-        zz=-1.16-(x-1.55)*0.115; cyl((x,-0.06,zz),(x,0.06,zz),0.075,pvc); 
-    for x in (5.0,6.0,7.0,8.0): cyl((x,-0.18,-1.5),(x,0.18,-1.5),0.19,pvc)
-    cyl((8.4,-0.2,-1.5),(8.4,0.2,-1.5),0.2,metal)
+
 
 # ================= PASS 3: richer detail =================
 random.seed(5)
@@ -532,11 +526,6 @@ box((1.7,0.55,0.012),(1.1,0.65,0.014),bump(mat('rug',(0.7,0.28,0.16),0.95),'wave
 box((1.7,0.2,0.014),(1.1,0.04,0.002),yel,0.0); box((1.7,0.9,0.014),(1.1,0.04,0.002),yel,0.0)
 
 # ===== PASS 4: more detail, warm light, flanges =====
-if BOWL_ON and PIPE_GROW>0.9:
-    for i in range(1,26):
-        p=ppos(PP3,i/26.0,LP); sph(p,0.098,pvc,(1,1,0.35)) if i%2==0 else None
-    for u in (0.35,0.6): 
-        p=ppos(PP3,u,LP); sph(p,0.11,metal,(1,0.5,1))
 bpy.ops.object.light_add(type='POINT',location=(2.6,0.8,0.9)); wl=bpy.context.object; wl.data.energy=14; wl.data.color=(1.0,0.7,0.4); wl.data.shadow_soft_size=0.5
 cyl((2.7,0.5,0),(2.7,0.5,0.26),0.09,red); sph((2.7,0.5,0.4),0.14,leaf,(1,1,1.3)); sph((2.78,0.5,0.48),0.1,leaf); sph((2.62,0.52,0.46),0.09,leaf)
 box((0.2,0.3,0.15),(0.26,0.26,0.3),wood2,0.02); box((0.2,0.3,0.31),(0.2,0.14,0.04),paintW,0.01)
@@ -604,8 +593,8 @@ SHOTS=[(0,3.25,[((-1.0,-4.6,1.0),(-2.6,0,0.6)),((-2.3,-4.2,1.0),(-2.6,0,0.5)),((
  (7.65,9.45,[((-1.6,-3.6,0.1),(-2.6,0,-0.7)),((-2.3,-3.0,-0.3),(-2.6,0,-0.8))]),
  (9.45,11.6,[((0.2,-3.8,1.1),(1.0,0,0.35)),((0.9,-3.2,0.8),(1.0,0,0.3)),((1.2,-3.0,0.5),(1.1,0,0.2))]),
  (11.6,13.7,[((1.5,-3.4,-0.1),(2.0,0,-0.7)),((3.0,-3.8,-0.5),(3.4,0,-1.0)),((4.6,-4.2,-0.6),(5.0,0,-1.2))]),
- (13.7,16.3,[((1.8,-2.4,-0.6),(2.2,0,-1.05)),((2.4,-2.2,-0.7),(2.6,0,-1.2)),((2.9,-2.4,-0.8),(2.9,0,-1.3))]),
- (16.3,19.45,[((0.2,-3.0,1.0),(1.0,0,0.45)),((0.8,-2.6,0.9),(1.1,0,0.4)),((2.4,-3.6,-0.4),(3.0,0,-1.2))]),
+ (13.7,16.3,[((1.9,-1.4,-0.7),(2.3,0,-1.1)),((2.4,-1.3,-0.9),(2.7,0,-1.2)),((2.9,-1.4,-1.0),(3.1,0,-1.3))]),
+ (16.3,19.45,[((0.9,-1.9,0.5),(1.05,0,0.3)),((1.6,-1.5,-0.3),(1.9,0,-0.8)),((2.6,-1.6,-0.8),(3.0,0,-1.25))]),
  (19.45,23.65,[((4.6,-4.0,-0.8),(4.2,0,-1.4)),((2.8,-3.4,-0.4),(2.4,0,-1.3)),((1.2,-3.0,0.2),(1.2,0,0.1)),((0.9,-3.8,0.9),(1.0,0,0.8))]),
  (23.65,25.85,[((0.5,-1.9,0.4),(1.2,0,0.15)),((0.9,-1.6,0.3),(1.2,0,0.12))]),
  (25.85,29.85,[((0.7,-1.7,0.3),(1.2,0,0.15)),((1.4,-1.7,0.2),(1.2,0,0.15)),((1.8,-2.0,0.1),(1.25,0,0.1))]),
