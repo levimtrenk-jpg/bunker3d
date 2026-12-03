@@ -75,12 +75,12 @@ def cloud(c,s,seed,cd_mats=None,n=1.0):
         inst('sph',(c[0]+x,c[1]+y*(0.5+0.5*dome),c[2]+zt*0.9),(r_,r_,r_*0.9),(0,0,0),m)
 def tree(x,y,sc,R):
     h=1.5*sc
-    cyl((x,y,-0.05),(x+0.04,y,h),0.13*sc,trunk,10); sph((x,y,0.02),0.2*sc,trunk,(1,1,0.45))
+    cyl((x,y,-0.05),(x+0.04,y,h),0.13*sc,trunk,10); inst('sph',(x,y,0.02),(0.2*sc,0.2*sc,0.09*sc),(0,0,0),trunk)
     for k in range(3):
         a_=R.uniform(0,6.28); cyl((x,y,h*0.7),(x+0.7*sc*math.cos(a_),y+0.7*sc*math.sin(a_),h*1.2),0.05*sc,trunk,6)
     for i in range(17):
         a_=i*0.97+R.random(); rr_=(0 if i<2 else 0.3+R.random()*0.65)*sc; zz=(1.55+0.9*R.random()+(0.25 if i<2 else 0))*sc
-        sph((x+rr_*math.cos(a_),y+rr_*math.sin(a_),zz),(0.68 if i<2 else 0.34+R.random()*0.3)*sc,leafv[(i+int(x))%5],(1,1,0.88))
+        q_=(0.68 if i<2 else 0.34+R.random()*0.3)*sc; inst('sph',(x+rr_*math.cos(a_),y+rr_*math.sin(a_),zz),(q_,q_,q_*0.88),(0,0,0),leafv[(i+int(x))%5])
 leafv=[bump(mat("lv%d"%i,c,0.8,sss=0.25),"noise",25,1.2,0.03) for i,c in enumerate([(0.4,0.42,0.1),(0.52,0.46,0.12),(0.32,0.38,0.09),(0.66,0.46,0.12),(0.38,0.44,0.14)])]
 trunk=bump(mat("trunk",(0.32,0.2,0.1),0.9),"noise",30,1,0.02)
 def village(R,trees=True):
@@ -161,6 +161,7 @@ def sun_disc():
     P=(150,330,105)
     for i,(r_,al,en) in enumerate([(13,1.0,14.0),(20,0.35,3.0),(30,0.16,1.6),(44,0.08,1.0),(62,0.04,0.7),(85,0.02,0.5)]):
         o=sph(P,r_,mat("sun%d"%i,(1.0,0.86,0.55),0.5,alpha=al,emit=((1.0,0.84,0.5),en))); o.visible_shadow=False
+FLM=[mat("fl%d"%i,c,0.6) for i,c in enumerate([(1,0.9,0.3),(1,1,1),(0.95,0.45,0.5),(0.7,0.55,0.95)])]
 def bushes(R,n):
     for i in range(n):
         x=R.uniform(-60,60); y=R.uniform(0,90); r_=R.uniform(0.5,1.1)
