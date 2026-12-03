@@ -1,0 +1,402 @@
+import bpy, bmesh, math, sys, os, random, json
+from mathutils import Vector
+FRAME=int(sys.argv[1]); OUT=sys.argv[2]; RES=int(sys.argv[3]); SMP=int(sys.argv[4])
+T=FRAME/30.0
+bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
+clamp=lambda v,a=0.0,b=1.0: max(a,min(b,v))
+ease=lambda u: u*u*(3-2*u)
+def seg(t0,t1): return ease(clamp((T-t0)/max(1e-6,t1-t0)))
+def lin(t0,t1): return clamp((T-t0)/max(1e-6,t1-t0))
+# ------------------------------------------------------------------ materials
+def mat(n,c,r=0.5,coat=0.0,alpha=1.0,sss=0.0,emit=None,metal=0.0,spec=0.5):
+    m=bpy.data.materials.new(n); m.use_nodes=True; b=m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value=(*c,1); b.inputs["Roughness"].default_value=r; b.inputs["Metallic"].default_value=metal
+    b.inputs["Coat Weight"].default_value=coat; b.inputs["Coat Roughness"].default_value=0.08; b.inputs["Alpha"].default_value=alpha
+    b.inputs["Subsurface Weight"].default_value=sss; b.inputs["Specular IOR Level"].default_value=spec
+    if emit: b.inputs["Emission Color"].default_value=(*emit[0],1); b.inputs["Emission Strength"].default_value=emit[1]
+    return m
+def nodes(m): return m.node_tree.nodes, m.node_tree.links, m.node_tree.nodes["Principled BSDF"]
+def bump(m,kind,scale,strength,dist=0.01,color=None,rot=None,detail=8,**kw):
+    n,l,b=nodes(m); tc=n.new("ShaderNodeTexCoord"); src=tc.outputs["Object"]
+    if rot is not None:
+        mp=n.new("ShaderNodeMapping"); mp.inputs["Rotation"].default_value=rot; l.new(src,mp.inputs["Vector"]); src=mp.outputs["Vector"]
+    if kind=="noise":
+        t=n.new("ShaderNodeTexNoise"); t.inputs["Scale"].default_value=scale; t.inputs["Detail"].default_value=detail; l.new(src,t.inputs["Vector"]); h=t.outputs["Fac"]
+    elif kind=="voronoi":
+        t=n.new("ShaderNodeTexVoronoi"); t.inputs["Scale"].default_value=scale; l.new(src,t.inputs["Vector"]); h=t.outputs["Distance"]
+    elif kind=="wave":
+        t=n.new("ShaderNodeTexWave"); t.wave_type='BANDS'; t.bands_direction=kw.get("dir",'X'); t.inputs["Scale"].default_value=scale; t.inputs["Distortion"].default_value=kw.get("distort",2.0); t.inputs["Detail"].default_value=4
+        l.new(src,t.inputs["Vector"]); h=t.outputs["Fac"]
+    elif kind=="brick":
+        t=n.new("ShaderNodeTexBrick"); t.offset=kw.get("off",0.5); t.inputs["Scale"].default_value=scale; t.inputs["Mortar Size"].default_value=kw.get("mort",0.03)
+        t.inputs["Brick Width"].default_value=kw.get("bw",0.5); t.inputs["Row Height"].default_value=kw.get("rh",0.25)
+        t.inputs["Color1"].default_value=(*kw.get("c1",(0.7,0.3,0.2)),1); t.inputs["Color2"].default_value=(*kw.get("c2",(0.6,0.25,0.18)),1); t.inputs["Mortar"].default_value=(*kw.get("cm",(0.8,0.8,0.8)),1)
+        l.new(src,t.inputs["Vector"]); h=t.outputs["Fac"]; l.new(t.outputs["Color"],b.inputs["Base Color"])
+    elif kind=="checker":
+        t=n.new("ShaderNodeTexChecker"); t.inputs["Scale"].default_value=scale; t.inputs["Color1"].default_value=(*kw.get("c1",(0.9,0.95,0.95)),1); t.inputs["Color2"].default_value=(*kw.get("c2",(0.55,0.72,0.78)),1)
+        l.new(src,t.inputs["Vector"]); h=t.outputs["Fac"]; l.new(t.outputs["Color"],b.inputs["Base Color"])
+    if color:
+        cr=n.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color=(*color[0],1); cr.color_ramp.elements[1].color=(*color[1],1)
+        if len(color)>2: cr.color_ramp.elements[0].position=color[2]
+        l.new(h,cr.inputs["Fac"]); l.new(cr.outputs["Color"],b.inputs["Base Color"])
+    bp=n.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=strength; bp.inputs["Distance"].default_value=dist
+    l.new(h,bp.inputs["Height"]); l.new(bp.outputs["Normal"],b.inputs["Normal"]); return m
+grass=bump(mat("grass",(0.3,0.55,0.15),0.8,sss=0.15),"noise",350,1.2,0.02,color=((0.18,0.42,0.08),(0.45,0.7,0.22)))
+soil=bump(mat("soil",(0.3,0.17,0.08),0.95),"voronoi",14,0.9,0.03,color=((0.16,0.08,0.035),(0.42,0.26,0.13),0.15))
+soil2=bump(mat("soil2",(0.3,0.17,0.08),0.95),"noise",40,1.0,0.03,color=((0.2,0.1,0.04),(0.38,0.22,0.1)))
+conc=bump(mat("conc",(0.62,0.62,0.6),0.9),"noise",60,0.5,0.01,color=((0.5,0.5,0.49),(0.72,0.72,0.7)))
+asph=bump(mat("asph",(0.12,0.12,0.13),0.85),"noise",200,0.8,0.01,color=((0.07,0.07,0.08),(0.2,0.2,0.21)))
+wood=bump(mat("wood",(0.5,0.32,0.16),0.7),"wave",9,0.6,0.01,color=((0.32,0.18,0.08),(0.62,0.4,0.2)),dir='X',distort=3.5)
+wood2=bump(mat("wood2",(0.7,0.5,0.28),0.6),"wave",14,0.5,0.01,color=((0.5,0.3,0.14),(0.78,0.58,0.32)),dir='X',distort=3.0)
+tin=bump(mat("tin",(0.55,0.58,0.6),0.35,metal=0.8),"wave",22,1.6,0.03,dir='X',distort=0.0)
+roofm=bump(mat("roof",(0.7,0.3,0.2),0.7),"brick",7,0.6,0.01,rot=(math.pi/2,0,0),off=0.5,c1=(0.72,0.28,0.17),c2=(0.58,0.2,0.12),cm=(0.3,0.12,0.08),mort=0.04,bw=0.35,rh=0.2)
+tilew=bump(mat("tilew",(0.75,0.88,0.88),0.2,coat=0.6),"brick",9,0.8,0.004,rot=(math.pi/2,0,0),off=0.0,c1=(0.78,0.9,0.9),c2=(0.72,0.86,0.88),cm=(0.9,0.93,0.93),mort=0.03,bw=0.5,rh=0.5)
+floorm=bump(mat("floor",(0.8,0.9,0.9),0.25,coat=0.5),"checker",5,0.3,0.003,c1=(0.88,0.94,0.95),c2=(0.62,0.78,0.82))
+paint=mat("paint",(0.72,0.84,0.7),0.85); paintW=mat("paintw",(0.92,0.9,0.84),0.85)
+siding=bump(mat("siding",(0.78,0.7,0.6),0.8),"wave",11,0.7,0.01,rot=(math.pi/2,0,0),dir='Z',distort=0.4,color=((0.62,0.55,0.46),(0.82,0.74,0.64)))
+glassb=mat("glassb",(0.45,0.65,0.9),0.05,coat=1.0,alpha=0.55)
+ceram=mat("ceram",(0.97,0.97,0.95),0.12,coat=1.0,alpha=0.55)
+ceramS=mat("ceramS",(0.97,0.97,0.95),0.12,coat=1.0)
+pipeg=mat("pipeg",(0.72,0.82,0.86),0.1,coat=1.0,alpha=0.42)
+pvc=mat("pvc",(0.9,0.92,0.92),0.3,coat=0.4)
+water=mat("water",(0.25,0.62,0.95),0.03,coat=1.0,alpha=0.78,spec=0.9)
+waste=bump(mat("waste",(0.26,0.12,0.04),0.35,coat=0.5),"noise",60,0.6,0.01)
+fume=mat("fume",(0.55,0.8,0.15),0.4,alpha=0.45,emit=((0.6,0.85,0.1),1.6))
+airm=mat("air",(0.9,0.97,1.0),0.2,alpha=0.5,emit=((0.7,0.9,1.0),1.2))
+red=mat("red",(0.85,0.12,0.1),0.4,coat=0.5); copper=mat("copper",(0.85,0.45,0.2),0.25,metal=1.0)
+blk=mat("blk",(0.03,0.03,0.035),0.4); metal=mat("metal",(0.7,0.72,0.75),0.3,metal=1.0); darkw=mat("darkw",(0.08,0.05,0.03),0.9)
+glassw=mat("glassw",(0.6,0.82,1.0),0.03,coat=1.0,alpha=0.35); frame=mat("frame",(0.95,0.95,0.93),0.5)
+yel=mat("yel",(1.0,0.82,0.1),0.35,coat=0.6); stripe=mat("stripe",(0.2,0.75,0.78),0.9)
+leaf=mat("leaf",(0.15,0.5,0.15),0.6,sss=0.2); trunk=bump(mat("trunk",(0.3,0.2,0.1),0.9),"noise",30,1,0.02)
+# ------------------------------------------------------------------ geometry helpers
+def fin(o,m,smooth=True):
+    o.data.materials.append(m)
+    if smooth:
+        for p in o.data.polygons: p.use_smooth=True
+    return o
+def box(loc,sz,m,bev=0.0,rot=(0,0,0)):
+    bpy.ops.mesh.primitive_cube_add(location=loc); o=bpy.context.object; o.scale=(sz[0]/2,sz[1]/2,sz[2]/2); o.rotation_euler=rot
+    bpy.ops.object.transform_apply(scale=True)
+    if bev: b=o.modifiers.new("b",'BEVEL'); b.width=bev; b.segments=3
+    return fin(o,m,False)
+def cyl(a,b_,r,m,v=32):
+    a=Vector(a); b_=Vector(b_); d=b_-a; bpy.ops.mesh.primitive_cylinder_add(location=(a+b_)/2,radius=r,depth=d.length,vertices=v)
+    o=bpy.context.object; o.rotation_euler=d.to_track_quat('Z','Y').to_euler(); return fin(o,m)
+def sph(loc,r,m,sc=(1,1,1)):
+    bpy.ops.mesh.primitive_uv_sphere_add(location=loc,radius=r,segments=32,ring_count=20); o=bpy.context.object; o.scale=sc; return fin(o,m)
+def chaikin(pts,it=2):
+    for _ in range(it):
+        q=[pts[0]]
+        for a,b in zip(pts,pts[1:]):
+            q.append(tuple(0.75*x+0.25*y for x,y in zip(a,b))); q.append(tuple(0.25*x+0.75*y for x,y in zip(a,b)))
+        q.append(pts[-1]); pts=q
+    return pts
+def plen(pts):
+    L=[0.0]
+    for a,b in zip(pts,pts[1:]): L.append(L[-1]+(Vector(b)-Vector(a)).length)
+    return L
+def ppos(pts,u,L=None):
+    L=L or plen(pts); d=clamp(u)*L[-1]
+    for i in range(len(pts)-1):
+        if d<=L[i+1] or i==len(pts)-2:
+            k=(d-L[i])/max(1e-9,L[i+1]-L[i]); return tuple(a+(b-a)*clamp(k) for a,b in zip(pts[i],pts[i+1]))
+def uat(pts,xz):
+    L=plen(pts); best=min(range(len(pts)),key=lambda i:(pts[i][0]-xz[0])**2+(pts[i][2]-xz[1])**2); return L[best]/L[-1]
+def tube(pts,r,m,s=0.0,e=1.0,res=10):
+    if e-s<0.002: return None
+    cu=bpy.data.curves.new("t",'CURVE'); cu.dimensions='3D'; cu.bevel_depth=r; cu.bevel_resolution=res//2; cu.use_fill_caps=True
+    cu.bevel_factor_mapping_start='SPLINE'; cu.bevel_factor_mapping_end='SPLINE'; cu.bevel_factor_start=clamp(s); cu.bevel_factor_end=clamp(e)
+    sp=cu.splines.new('POLY'); sp.points.add(len(pts)-1)
+    for p,v in zip(sp.points,pts): p.co=(v[0],v[1],v[2],1)
+    o=bpy.data.objects.new("t",cu); S.collection.objects.link(o); cu.materials.append(m); return o
+def lathe(prof,loc,m,steps=64,thick=0.0,sy=1.0,cut=True):
+    me=bpy.data.meshes.new("l"); bm=bmesh.new(); vs=[bm.verts.new((r,0,z)) for r,z in prof]
+    es=[bm.edges.new((a,b)) for a,b in zip(vs,vs[1:])]
+    bmesh.ops.spin(bm,geom=vs+es,cent=(0,0,0),axis=(0,0,1),dvec=(0,0,0),angle=2*math.pi,steps=steps,use_merge=True)
+    for v in bm.verts: v.co.y*=sy
+    if cut:
+        g=bm.verts[:]+bm.edges[:]+bm.faces[:]; bmesh.ops.bisect_plane(bm,geom=g,plane_co=(0,0,0),plane_no=(0,1,0),clear_inner=True)
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]); bm.to_mesh(me); bm.free()
+    o=bpy.data.objects.new("l",me); S.collection.objects.link(o); o.location=loc; fin(o,m)
+    if thick: s=o.modifiers.new("s",'SOLIDIFY'); s.thickness=thick; s.offset=0
+    return o
+def puff(loc,r,m=fume): return sph(loc,r,m,(1,0.8,1))
+# ------------------------------------------------------------------ world (sky, light)
+w=S.world=bpy.data.worlds.new("w"); w.use_nodes=True; wn=w.node_tree.nodes; wl=w.node_tree.links; bg=wn["Background"]
+tc=wn.new("ShaderNodeTexCoord"); sp_=wn.new("ShaderNodeSeparateXYZ"); rp=wn.new("ShaderNodeValToRGB")
+rp.color_ramp.elements[0].color=(0.85,0.92,1.0,1); rp.color_ramp.elements[1].color=(0.3,0.55,0.95,1); rp.color_ramp.elements[0].position=0.45; rp.color_ramp.elements[1].position=0.75
+wl.new(tc.outputs["Generated"],sp_.inputs[0]); wl.new(sp_.outputs["Z"],rp.inputs["Fac"]); wl.new(rp.outputs["Color"],bg.inputs[0]); bg.inputs[1].default_value=0.9
+bpy.ops.object.light_add(type='SUN',rotation=(math.radians(58),0,math.radians(-28))); sun=bpy.context.object; sun.data.energy=4.2; sun.data.angle=math.radians(2.5); sun.data.color=(1.0,0.95,0.85)
+bpy.ops.object.light_add(type='AREA',location=(1.4,-3.5,2.2),rotation=(math.radians(80),0,0)); fl=bpy.context.object; fl.data.energy=260; fl.data.size=5; fl.data.color=(1.0,0.97,0.92)
+# ------------------------------------------------------------------ states
+D=1.7*seg(0.05,1.5)                         # pit depth
+OH=seg(1.35,2.7)                           # outhouse built
+FILL=seg(7.7,9.1)                           # pit fills
+FACADE=T<9.4                                # house front wall only in the yard shots
+BOWL_ON=T>=9.9; BDROP=(1-seg(9.9,10.7))*1.3
+PIPE_GROW=seg(11.3,13.2)
+SM=seg(23.8,25.4)                           # straight pipe -> S bend
+TANK=seg(45.9,46.8)
+VENT=seg(56.9,59.3)
+# ------------------------------------------------------------------ yard, soil cross-section, street
+PX0,PX1=-3.05,-2.15
+box((-5.05,3,-1.5-0.04),(4.0,6,3.0-0.08),soil)                      # left soil
+box((-5.05,3,-0.04),(4.0,6,0.08),grass,0)                           # left grass
+box((-0.5-0.0,3,-1.5-0.04),(3.3,6,3.0-0.08),soil2)                  # middle soil (under outhouse right part to house)
+box((-0.5,3,-0.04),(3.3,6,0.08),grass)
+box((0.5*(PX0+PX1),3,-0.5*(3.0-D)-D-0.0+0.0-1.5+1.5-0.5*(3.0-D)+0.0-0.0),(PX1-PX0,6,0.001),soil) if False else None
+box((0.5*(PX0+PX1),3,-D-(3.0-D)/2),(PX1-PX0,6,3.0-D),soil2)       # plug under the pit (top at -D)
+if D<0.06: box((0.5*(PX0+PX1),3,-0.04),(PX1-PX0,6,0.08),grass)
+box((0.5*(PX0+PX1),3.0,-1.5),(PX1-PX0+0.0,0.2,3.0),soil2) if False else None
+box((0.5*(PX0+PX1),6.0,-D/2),(PX1-PX0,0.05,max(D,0.01)),darkw)    # back wall of the pit (dark)
+if FILL>0.01:
+    h=1.45*FILL*(D/1.7); box((0.5*(PX0+PX1),0.55,-D+h/2),(PX1-PX0-0.02,1.1,h),waste,0.03)
+box((5.95,3,-1.5-0.06),(5.4,6,3.0-0.12),soil)                       # street soil
+box((5.95,3,-0.06),(5.4,6,0.12),asph)
+box((3.65,1.4,0.04),(0.7,2.8,0.1),conc)                              # sidewalk
+box((3.3,2.8,0.1),(0.12,6,0.2),conc)                                # curb
+cyl((6.2,1.8,-0.0),(6.2,1.8,0.012),0.28,blk); cyl((6.2,1.8,0.012),(6.2,1.8,0.016),0.2,metal)  # manhole
+# dirt pile and shovel next to the hole
+pile=sph((-3.6,0.55,0.0),0.5,soil2,(1.0,0.7,0.6)); pile.scale=(0.5+0.35*seg(0.1,1.5),0.4+0.25*seg(0.1,1.5),0.3*seg(0.1,1.5)+0.02)
+for i in range(6): sph((-3.2-0.12*i+0.05*(i%2),0.2+0.22*(i%3),0.03),0.045,soil2,(1,1,0.7))
+a=math.radians(18)
+cyl((-3.55,0.5,0.05),(-3.55+0.7*math.sin(a),0.5,0.05+0.7*math.cos(a)),0.018,wood2)
+box((-3.55,0.5,0.0),(0.2,0.015,0.28),metal,0.01,rot=(0,a,0))
+cyl((-3.55+0.7*math.sin(a)-0.07,0.5,0.05+0.7*math.cos(a)),(-3.55+0.7*math.sin(a)+0.07,0.5,0.05+0.7*math.cos(a)),0.02,wood2)
+# outhouse
+if OH>0.01:
+    ox=0.5*(PX0+PX1); hh=2.0*OH
+    box((ox,0.4,hh/2),(0.92,0.9,hh),wood,0.01)
+    box((ox,-0.045,hh/2),(0.74,0.03,hh*0.97),wood2,0.01)                   # door
+    if OH>0.8:
+        box((ox,-0.065,1.35),(0.2,0.01,0.2),darkw); sph((ox+0.03,-0.07,1.35),0.075,wood2,(1,0.3,1))   # crescent moon
+        cyl((ox+0.25,-0.075,1.0),(ox+0.25,-0.075,1.08),0.02,metal)
+    roz=hh+0.02+(1-OH)*2.5
+    box((ox,0.45,roz+0.12),(1.15,1.2,0.05),tin,0.0,rot=(math.radians(-14),0,0))
+    box((ox-0.62,0.45,roz+0.06),(0.04,1.1,0.25),wood,0.0)
+# trees, fence, background houses
+for tx,ty,s in [(-6.5,4.0,1.0),(-1.0,7.5,1.3),(5.5,8.5,1.2),(8.5,6.0,1.0)]:
+    cyl((tx,ty,0),(tx,ty,1.8*s),0.14*s,trunk)
+    for dx,dz,rr in [(0,2.3,1.0),(0.6,1.9,0.8),(-0.6,1.9,0.8),(0.1,2.9,0.7)]: sph((tx+dx*s,ty,dz*s+0.4),rr*s,leaf,(1,1,0.85))
+for i in range(14): box((-6.5+i*0.5,4.2,0.45),(0.42,0.04,0.9),wood2)
+for bx,by,bw,bh,cc in [(-5,12,4,3,siding),(2,13,5,3.4,siding),(8,12,4,2.8,siding)]:
+    box((bx,by,bh/2),(bw,3,bh),cc); box((bx,by,bh+0.4),(bw+0.4,3.2,0.8),roofm,0.0,rot=(0,0,0))
+# ------------------------------------------------------------------ house (cut-away) at x -0.3 .. 3.3
+HX0,HX1=-0.3,3.3; HC=(HX0+HX1)/2
+box((HC,1.2,-0.1),(HX1-HX0,2.4,0.2),conc)                              # floor slab
+box((HC,1.2,0.005),(HX1-HX0-0.05,2.35,0.012),floorm)
+box((HC,2.4,0.65),(HX1-HX0,0.1,1.3),tilew); box((HC,2.4,1.32),(HX1-HX0,0.1,0.04),stripe)
+box((HC,2.4,1.9),(HX1-HX0,0.1,1.2),paint)
+box((HX0,1.2,1.25),(0.1,2.4,2.5),paint); box((HX1,1.2,1.25),(0.1,2.4,2.5),paint)
+box((HC,1.2,2.55),(HX1-HX0+0.2,2.6,0.08),paintW)                       # ceiling
+box((HX0+0.05,1.2,0.65),(0.02,2.4,1.3),tilew)
+box((2.4,2.33,1.5),(0.8,0.04,0.8),frame); box((2.4,2.31,1.5),(0.7,0.02,0.7),glassw); box((2.4,2.30,1.5),(0.04,0.03,0.7),frame); box((2.4,2.30,1.5),(0.7,0.03,0.04),frame)
+box((2.4,2.15,1.08),(0.9,0.3,0.05),wood2)
+cyl((2.3,2.15,1.1),(2.3,2.15,1.27),0.06,red); sph((2.3,2.15,1.38),0.1,leaf,(1,1,1.1)); sph((2.36,2.15,1.45),0.07,leaf)
+box((0.55,0.5,0.0),(1.0,0.7,0.012),stripe)                             # striped bath mat
+for i in range(5): box((0.55,0.5,0.008),(1.0,0.06,0.004),frame) if False else None
+# washbasin on the left
+cyl((0.25,1.8,0),(0.25,1.8,0.7),0.09,ceramS); sph((0.25,1.8,0.78),0.2,ceramS,(1.2,0.9,0.5)); cyl((0.25,2.0,0.82),(0.25,2.0,0.95),0.015,metal)
+# vent stack (white pvc) at the back-right, grows from the drain up to the roof
+STX,STY=1.72,0.45
+# roof (gable, ridge along y)
+for sgn in (-1,1):
+    box((HC+sgn*1.05,1.2,3.0),(2.4,2.8,0.1),roofm,0.0,rot=(0,math.radians(sgn*-24),0))
+box((HC,1.2,2.78),(HX1-HX0,2.4,0.04),paintW)
+FR=(0.0,0.0,0.0)
+if FACADE:
+    box((HC,-0.08,1.25),(HX1-HX0,0.12,2.5),siding)
+    for wx in (0.5,2.5): box((wx,-0.16,1.5),(0.9,0.05,1.0),frame); box((wx,-0.19,1.5),(0.78,0.02,0.88),glassb); box((wx,-0.2,1.5),(0.04,0.03,0.88),frame); box((wx,-0.2,1.5),(0.78,0.03,0.04),frame)
+    box((1.5,-0.16,0.9),(0.8,0.06,1.8),wood2)
+# ------------------------------------------------------------------ the toilet
+BX=1.0
+if BOWL_ON:
+    bz=BDROP
+    prof=[(0.001,0.20),(0.10,0.205),(0.18,0.23),(0.25,0.29),(0.285,0.37),(0.29,0.46),(0.31,0.49),(0.30,0.51)]
+    lathe(prof,(BX,0,bz),ceram,thick=0.012,sy=1.25)
+    lathe([(0.001,0.12),(0.12,0.125),(0.2,0.17),(0.24,0.20),(0.001,0.205)],(BX,0,bz),ceram,thick=0.01,sy=1.2) if False else None
+    cyl((BX-0.06,0.1,0.0+bz),(BX-0.06,0.1,0.21+bz),0.0001,blk) if False else None
+    box((BX+0.0,0.2,0.1+bz),(0.50,0.4,0.2),ceram,0.04)                          # base block under the bowl
+    # water level in the bowl
+    BL=0.36
+    bl=BL
+    if 16.6<=T<19.4: bl=BL+0.07*seg(16.9,17.6)-0.07*seg(18.4,19.3)
+    if 32.4<=T<=39.0: bl=BL+0.09*seg(33.2,34.8)-(BL+0.09-0.215)*seg(36.4,38.4)
+    if 52.3<=T<56.3: bl=BL-0.05*seg(53.5,55.5)
+    br=lambda z: 0.19+(z-0.2)*0.38
+    wp=[(0.001,0.215)]+[(br(z)-0.012,z) for z in [0.22+(bl-0.22)*k/5 for k in range(1,6)]]+[(0.001,bl)]
+    if bl>0.225: lathe(wp,(BX,0,bz),water,sy=1.2)
+# trap + drain pipe path
+A_S=[(1.00,0.22),(1.00,0.10),(1.07,0.04),(1.17,0.10),(1.17,0.30),(1.24,0.37),(1.32,0.30),(1.32,0.05),(1.32,-0.20)]
+A_L=[(1.0,0.22),(1.0,0.14),(1.0,0.06),(1.0,-0.02),(1.0,-0.10),(1.04,-0.17),(1.12,-0.21),(1.22,-0.21),(1.32,-0.20)]
+mixp=lambda a,b,m_: (a[0]+(b[0]-a[0])*m_,a[1]+(b[1]-a[1])*m_)
+core=[mixp(l,s_,SM) for l,s_ in zip(A_L,A_S)]
+rest=[(1.32,-1.05),(1.55,-1.16),(2.6,-1.32),(3.6,-1.42),(4.3,-1.5)]
+PP3=chaikin([(x,0.0,z) for x,z in core+rest],2)
+UB=uat(PP3,(1.00,0.10)); UF=uat(PP3,(1.24,0.37)); UC=uat(PP3,(1.07,0.04)); UH=uat(PP3,(1.32,0.05)); UI=uat(PP3,(1.32,-0.20)); UE=uat(PP3,(1.17,0.30)); UEND=1.0
+LP=plen(PP3)
+if BOWL_ON and PIPE_GROW>0.01:
+    tube(PP3,0.055,pipeg,0,PIPE_GROW)
+    tube([(4.3,0,-1.5),(8.4,0,-1.5)],0.16,pipeg,0,PIPE_GROW)
+    cyl((6.2,0.0,-1.34),(6.2,0.0,0.0),0.12,pipeg) if False else None
+# water inside the pipes
+ws,we=0.0,0.0
+if 16.6<=T<19.6:
+    ws=0.0; we=seg(17.1,19.0)
+if 23.0<=T<31.0 and SM>0.4: ws,we=UB,UF
+if 31.9<T<32.4: ws,we=UB,UF
+if 32.4<=T<39.0:
+    if T<34.9: ws,we=UB,UF
+    elif T<36.5: ws=UB; we=UF+(UEND-UF)*seg(35.1,36.5)*0.6
+    else: ws=UB+(UI-UB)*seg(36.4,38.2); we=UF+(1.0-UF)*seg(36.2,38.0)
+if 52.3<=T<56.4 and VENT<0.01: ws,we=UB+(UH-UB)*seg(53.6,55.6),UF+(UH-UF)*seg(53.6,55.6)
+if 62.0<=T: ws,we=UB,UF
+if 56.4<=T<62.0: ws,we=0,0
+if we-ws>0.003 and BOWL_ON: tube(PP3,0.04,water,ws,we)
+# waste blob moves along the pipe
+def blob(u,sc=1.0):
+    p=ppos(PP3,u,LP)
+    for k in range(3): sph((p[0],p[1],p[2]+0.025*k*sc),0.04*sc*(1-0.22*k),waste,(1.1,1.0,0.8))
+if 13.8<=T<16.5 and PIPE_GROW>0.9: blob(0.33)
+if 16.5<=T<19.8: blob(0.33+(0.99-0.33)*seg(17.2,19.2))
+if 29.8<=T<32.6 and SM>0.9: blob(UB+0.012,0.8) if T<32.4 else None
+if 33.6<=T<38.8:
+    if T<36.4: blob(UB+0.02,0.8)
+    else: blob(UB+(0.99-UB)*seg(36.4,38.5),0.8)
+if 12.6<=T<14.2 and PIPE_GROW>0.8: blob(0.2+0.13*seg(12.8,13.8))
+if 14.0<=T<16.2: sph((BX,0.0,0.30),0.05,waste,(1.1,1.0,0.8)) if False else None
+# bucket + pouring stream
+def bucket(loc,tilt,sc=1.0):
+    ob=bpy.data.objects.new("bk",None); S.collection.objects.link(ob); ob.location=loc; ob.rotation_euler=(0,math.radians(tilt),0)
+    parts=[]
+    c=cyl((0,0,0.0),(0,0,0.26*sc),0.12*sc,wood2,48); parts.append(c)
+    for z in (0.05,0.2): parts.append(cyl((0,0,z*sc),(0,0,(z+0.02)*sc),0.126*sc,metal,48))
+    for p in parts: p.parent=ob
+    return ob
+if 16.5<=T<19.4:
+    tilt=-100*seg(16.7,17.4)+100*seg(18.6,19.3)
+    bucket((BX-0.55+0.1*seg(16.5,17.2)-0.1*seg(18.7,19.3),0,0.78+0.25*seg(16.5,17.2)-0.25*seg(18.7,19.3)),tilt)
+    if 17.0<T<18.9: tube([(BX-0.35,0,0.9),(BX-0.2,0,0.7),(BX-0.02,0,0.42)],0.018,water)
+if 32.4<=T<35.2:
+    tilt=-120*seg(32.5,33.0)+120*seg(34.4,35.1)
+    bucket((BX-0.55,0,0.9+0.2*seg(32.4,33.0)-0.2*seg(34.4,35.1)),tilt,1.5)
+    if 33.0<T<34.5: tube([(BX-0.4,0,1.05),(BX-0.22,0,0.85),(BX-0.02,0,0.5)],0.05,water)
+if 43.3<=T<45.8: bucket((0.45+0.04*math.sin(T*3),0,0.14),0,1.5)
+# smell puffs
+def pufflist(T_):
+    out=[]
+    if 4.7<=T_<9.4:
+        for k in range(14):
+            ph=(T_*0.6+k/14.0)%1.0; out.append(((-2.6+0.18*math.sin(ph*9+k),-0.15,1.4+ph*1.3),0.05+0.05*ph))
+    if 19.6<=T_<23.6 and PIPE_GROW>0.9:
+        fr=seg(19.8,22.4)
+        for k in range(10):
+            u=1.0-fr*1.0+k*0.04
+            if u>1.0: continue
+            p=ppos(PP3,u,LP); out.append(((p[0],p[1],p[2]),0.05))
+        if T_>22.3:
+            for k in range(10): ph=(T_*0.7+k/10.0)%1.0; out.append(((BX+0.15*math.sin(ph*8+k),0.0,0.42+0.9*ph*seg(22.3,23.2)),0.05+0.05*ph))
+    if 26.0<=T_<29.8 and SM>0.9:
+        for k in range(9):
+            ph=(T_*0.8+k/9.0)%1.0; u=1.0-(1.0-UF*0.98)*ph; p=ppos(PP3,u,LP); out.append((p,0.045))
+    if 55.8<=T_<59.4:
+        for k in range(10): ph=(T_*0.7+k/10.0)%1.0; out.append(((BX+0.15*math.sin(ph*8+k),0.0,0.42+0.8*ph),0.05+0.04*ph))
+    return out
+for p_,r_ in pufflist(T): puff(p_,r_)
+# flies around the outhouse
+if 4.6<=T<9.4:
+    for i in range(12):
+        a_=T*5+i*1.7; c=(-2.6+0.55*math.cos(a_*0.7+i),-0.2-0.2*math.sin(a_+i),1.1+0.45*math.sin(a_*0.9+i*2))
+        sph(c,0.014,blk,(1,1,0.8)); sph((c[0]+0.01,c[1],c[2]+0.012),0.012,airm,(1.5,0.2,1))
+# gurgle bubbles
+if 38.4<=T<43.2:
+    for i in range(10):
+        ph=(T*0.9+i*0.1)%1.0; sph((BX-0.08+0.14*math.sin(ph*6+i*2),0.02,0.27+0.04*math.cos(i)+0.0*ph),0.016+0.012*(i%3),airm)
+# air arrows in the vent / drain
+def arrows(path_pts,t0,t1):
+    for k in range(7):
+        ph=(T*0.8+k/7.0)%1.0; p=ppos(path_pts,ph); sph(p,0.022,airm,(1,1,1.6))
+# ------------------------------------------------------------------ tank, vent pipe, seat, lid
+if T>=45.9:
+    tx0,tx1=BX-0.38,BX+0.38; sc_=TANK
+    zt=0.56; th=0.62*sc_
+    box((BX,0.8,zt+th/2),(0.76,0.04,th),ceramS,0.01)                                   # back wall
+    box((tx0,0.57,zt+th/2),(0.03,0.46,th),ceram); box((tx1,0.57,zt+th/2),(0.03,0.46,th),ceram)
+    box((BX,0.57,zt),(0.78,0.46,0.04),ceram)
+    box((BX,0.57,zt+th),(0.82,0.5,0.04),ceramS,0.01) if T<48.0 else None
+    if sc_>0.95:
+        lv=0.30+0.20*seg(50.6,51.7) if T>=46.0 else 0.0
+        if T<50.0: lv=0.30
+        if 51.0<T<51.7: pass
+        box((BX,0.57,zt+0.02+lv/2),(0.72,0.44,lv),water)
+        box((BX,0.57,zt+0.05),(0.12,0.12,0.02),blk)
+        fp=1.0+0.3*seg(48.3,48.7)*(1.0 if 48.3<T<48.9 else 0.0)
+        cyl((BX,0.57,zt+0.06),(BX,0.57,zt+0.12),0.05*fp,red,32)                     # flapper
+        cyl((BX+0.28,0.65,zt+0.04),(BX+0.28,0.65,zt+0.58),0.025,pvc)               # overflow tube
+        cyl((BX+0.2,0.4,zt+0.04),(BX+0.2,0.4,zt+0.36),0.035,metal)                  # fill valve
+        fz=zt+0.02+lv; 
+        cyl((BX+0.2,0.4,zt+0.34),(BX-0.12,0.4,fz+0.02),0.008,metal); sph((BX-0.12,0.4,fz+0.02),0.055*(1.0+0.3*seg(49.6,49.9)*(1.0 if T<50.2 else 0.0)),copper)   # float ball
+        cyl((tx0-0.1,0.57,zt+0.5),(tx0+0.03,0.57,zt+0.5),0.015,metal); cyl((tx0-0.1,0.57,zt+0.5),(tx0-0.1,0.5,zt+0.5),0.015,metal) if False else None
+        box((tx0-0.1,0.57,zt+0.5),(0.02,0.02,0.02),metal)
+        cyl((tx0-0.02,0.57,zt+0.5),(BX-0.02,0.57,zt+0.12),0.004,metal)               # chain
+        cyl((tx0-0.12,0.57,zt+0.5),(tx0+0.0,0.57,zt+0.5),0.012,red)                  # handle lever
+if VENT>0.01:
+    vp=[(1.52,0.2,0.3),(1.72,0.28,0.5),(1.72,0.28,3.6)]; vpp=chaikin(vp,2)
+    tube(vpp,0.045,pvc,0,VENT)
+    tube([(1.32,0,-0.2),(1.32,0.1,0.12),(1.52,0.2,0.3)],0.04,pvc,0,seg(56.8,57.2))
+    if VENT>0.98: cyl((1.72,0.28,3.6),(1.72,0.28,3.62),0.06,pvc); cyl((1.72,0.28,3.5),(1.72,0.28,3.56),0.065,metal)
+    if 59.3<T<63.2:
+        for k in range(8):
+            ph=(T*0.9+k/8.0)%1.0; sph((1.72+0.02*math.sin(ph*9),0.28,3.9-ph*1.3),0.03,airm,(1,1,1.5))
+if T>=63.4:
+    sd=seg(63.4,63.9)
+    ring=[(0.27+0.03*math.cos(a_),0.51+0.03*math.sin(a_)) for a_ in [i*2*math.pi/16 for i in range(17)]]
+    lathe(ring,(BX,0,0.0+(1-sd)*0.8),ceramS,steps=48,sy=1.25)
+    ang=100*(1-seg(64.6,65.6))
+    hz=bpy.data.objects.new("hz",None); S.collection.objects.link(hz); hz.location=(BX,0.35,0.545)
+    hz.rotation_euler=(math.radians(-ang),0,0)
+    lid=lathe([(0.001,0.0),(0.29,0.0),(0.29,0.025),(0.001,0.025)],(0,0,0),ceramS,steps=48,sy=1.25)
+    lid.parent=hz; lid.location=(0,-0.35,0.0)
+    if T>=65.4:
+        random.seed(3)
+        for i in range(40):
+            sx=random.uniform(-1.2,3.2); sz=3.4-((T-65.4)*0.9+random.random()*1.5)%3.4
+            box((sx,random.uniform(0.2,1.8),sz),(0.05,0.03,0.02),[red,yel,stripe,copper][i%4],0.0,rot=(random.random()*3,random.random()*3,random.random()*3))
+    yd=sph((1.75,0.4,0.62),0.07,yel,(1.1,1,0.9)); sph((1.78,0.4,0.7),0.045,yel); box((1.84,0.4,0.7),(0.04,0.03,0.015),red)
+# toilet brush stand
+cyl((1.95,1.6,0),(1.95,1.6,0.3),0.06,metal); cyl((1.95,1.6,0.3),(1.95,1.6,0.75),0.012,blk); sph((1.95,1.6,0.78),0.04,blk)
+# ------------------------------------------------------------------ camera
+SHOTS=[(0,3.25,[((-1.0,-4.6,1.0),(-2.6,0,0.6)),((-2.3,-4.2,1.0),(-2.6,0,0.5)),((-2.1,-3.8,0.9),(-2.6,0,0.4))]),
+ (3.25,4.65,[((-2.9,-2.9,1.2),(-2.6,0,1.0)),((-2.65,-2.3,1.3),(-2.6,0,1.15))]),
+ (4.65,7.65,[((-1.4,-4.4,1.4),(-2.6,0,1.3)),((-2.0,-3.8,1.7),(-2.6,0,1.5)),((-3.0,-3.8,1.8),(-2.6,0,1.4))]),
+ (7.65,9.45,[((-1.6,-3.6,0.1),(-2.6,0,-0.7)),((-2.3,-3.0,-0.3),(-2.6,0,-0.8))]),
+ (9.45,11.6,[((0.2,-3.8,1.1),(1.0,0,0.35)),((0.9,-3.2,0.8),(1.0,0,0.3)),((1.2,-3.0,0.5),(1.1,0,0.2))]),
+ (11.6,13.7,[((1.5,-3.4,-0.1),(2.0,0,-0.7)),((3.0,-3.8,-0.5),(3.4,0,-1.0)),((4.6,-4.2,-0.6),(5.0,0,-1.2))]),
+ (13.7,16.3,[((1.8,-2.4,-0.6),(2.2,0,-1.05)),((2.4,-2.2,-0.7),(2.6,0,-1.2)),((2.9,-2.4,-0.8),(2.9,0,-1.3))]),
+ (16.3,19.45,[((0.2,-3.0,1.0),(1.0,0,0.45)),((0.8,-2.6,0.9),(1.1,0,0.4)),((2.4,-3.6,-0.4),(3.0,0,-1.2))]),
+ (19.45,23.65,[((4.6,-4.0,-0.8),(4.2,0,-1.4)),((2.8,-3.4,-0.4),(2.4,0,-1.3)),((1.2,-3.0,0.2),(1.2,0,0.1)),((0.9,-3.8,0.9),(1.0,0,0.8))]),
+ (23.65,25.85,[((0.5,-1.9,0.4),(1.2,0,0.15)),((0.9,-1.6,0.3),(1.2,0,0.12))]),
+ (25.85,29.85,[((0.7,-1.7,0.3),(1.2,0,0.15)),((1.4,-1.7,0.2),(1.2,0,0.15)),((1.8,-2.0,0.1),(1.25,0,0.1))]),
+ (29.85,32.3,[((1.9,-1.6,0.2),(1.2,0,0.12)),((1.5,-1.4,0.25),(1.15,0,0.12))]),
+ (32.3,38.9,[((0.2,-2.6,0.7),(1.1,0,0.3)),((0.7,-2.2,0.5),(1.2,0,0.2)),((1.8,-2.6,0.4),(1.4,0,0.0)),((2.0,-3.0,-0.2),(1.8,0,-0.6))]),
+ (38.9,43.3,[((0.7,-1.5,0.45),(1.0,0,0.3)),((1.0,-1.2,0.4),(1.0,0,0.25))]),
+ (43.3,45.8,[((0.0,-3.0,0.8),(0.6,0,0.2)),((0.3,-2.5,0.6),(0.6,0,0.15))]),
+ (45.8,52.3,[((0.4,-2.2,1.3),(1.0,0.5,0.9)),((0.9,-1.7,1.05),(1.0,0.5,0.85)),((1.3,-1.6,0.95),(1.0,0.5,0.8))]),
+ (52.3,56.5,[((1.8,-2.4,0.4),(1.3,0,0.0)),((1.4,-2.0,0.1),(1.3,0,0.0)),((1.0,-2.0,0.4),(1.0,0,0.2))]),
+ (56.5,60.0,[((2.2,-2.6,0.4),(1.7,0,0.4)),((2.6,-3.8,1.5),(1.7,0,1.6)),((2.4,-4.4,2.8),(1.7,0,3.0))]),
+ (60.0,63.4,[((2.3,-3.2,3.3),(1.7,0.3,3.5)),((2.4,-4.4,3.0),(1.7,0.3,3.2)),((2.4,-6.5,1.9),(1.4,0,1.3))]),
+ (63.4,67.6,[((0.4,-2.6,0.8),(1.0,0,0.45)),((0.8,-3.2,0.85),(1.1,0,0.55)),((1.4,-6.2,1.2),(1.4,0,1.0))])]
+def cr(p0,p1,p2,p3,u): return tuple(0.5*((2*b)+(-a+c)*u+(2*a-5*b+4*c-d)*u*u+(-a+3*b-3*c+d)*u**3) for a,b,c,d in zip(p0,p1,p2,p3))
+SH=[s_ for s_ in SHOTS if s_[0]<=T<s_[1]]; SH=SH[0] if SH else SHOTS[-1]
+ks=SH[2]; n=len(ks); uu=clamp((T-SH[0])/(SH[1]-SH[0]))*(n-1); i=min(int(uu),n-2); u=uu-i
+gk=lambda j: ks[max(0,min(n-1,j))]
+loc=cr(gk(i-1)[0],gk(i)[0],gk(i+1)[0],gk(i+2)[0],u); tgt=cr(gk(i-1)[1],gk(i)[1],gk(i+1)[1],gk(i+2)[1],u)
+bpy.ops.object.camera_add(location=loc); cam=bpy.context.object; S.camera=cam
+cam.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); cam.data.lens=38
+cam.data.dof.use_dof=True; cam.data.dof.focus_distance=(Vector(tgt)-Vector(loc)).length; cam.data.dof.aperture_fstop=9.0
+S.render.engine='CYCLES'; S.cycles.samples=SMP; S.cycles.use_denoising=True; S.cycles.denoiser="OPENIMAGEDENOISE"; S.cycles.denoising_prefilter="ACCURATE"
+S.cycles.max_bounces=8; S.cycles.transparent_max_bounces=14
+S.render.resolution_x=1080; S.render.resolution_y=1920; S.render.resolution_percentage=RES
+S.view_settings.view_transform='Khronos PBR Neutral'; S.view_settings.exposure=-0.2
+S.render.filepath=OUT
+if not os.environ.get("NORENDER"): bpy.ops.render.render(write_still=True)
