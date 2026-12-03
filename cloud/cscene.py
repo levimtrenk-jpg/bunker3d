@@ -168,7 +168,7 @@ crop=bump(mat("crop",(0.4,0.6,0.2),0.8,sss=0.15),"wave",34,0.8,0.02,dir='Y',dist
 plow=bump(mat("plow",(0.4,0.22,0.1),0.9),"wave",30,1.0,0.03,dir='X',distort=0.4,color=((0.25,0.12,0.05),(0.5,0.3,0.14)))
 riverm=mat("river",(0.2,0.55,0.62),0.05,coat=1.0); roadm=mat("road",(0.82,0.72,0.55),0.9)
 blade=mat("blade",(0.42,0.62,0.2),0.7,sss=0.3); leafgold=mat("leafg",(0.5,0.75,0.25),0.5,sss=0.4)
-leafM=bump(mat("leafM",(0.28,0.6,0.2),0.45,sss=0.35,coat=0.4),"wave",14,0.7,0.02,dir='Y',distort=1.0,color=((0.15,0.4,0.1),(0.4,0.75,0.25)))
+leafM=bump(mat("leafM",(0.16,0.4,0.1),0.45,sss=0.35,coat=0.5),"wave",10,0.8,0.03,dir='Y',distort=1.4,color=((0.08,0.26,0.05),(0.26,0.55,0.14)))
 def cloudmats(cd):
     cb=mix3((0.78,0.7,0.84),(0.3,0.31,0.38),cd); cm=mix3((0.98,0.92,0.88),(0.45,0.46,0.54),cd); ct=mix3((1,0.97,0.9),(0.6,0.6,0.68),cd)
     mk=lambda n,c,e: bump(mat(n,c,1.0,sss=0.25,emit=(c,e)),"noise",3.2,0.5,0.1,detail=10)
@@ -193,22 +193,27 @@ def backdrop(c,top,bot,rad=60,strength=1.0):
     ra.color_ramp.elements[0].color=(*bot,1); ra.color_ramp.elements[1].color=(*top,1); ra.color_ramp.elements[0].position=0.35; ra.color_ramp.elements[1].position=0.7
     l.new(mp.outputs["Vector"],sp.inputs[0]); l.new(sp.outputs["Z"],ra.inputs["Fac"]); l.new(ra.outputs["Color"],em.inputs["Color"]); em.inputs["Strength"].default_value=strength; l.new(em.outputs["Emission"],out.inputs["Surface"])
     o.data.materials.append(m); o.visible_shadow=False; o.visible_glossy=True; return o
+def bokeh(c,n,R,cols,dmin=22,dmax=45):
+    for i in range(n):
+        d=Vector((R.uniform(-1,1),R.uniform(0.2,1),R.uniform(-0.6,1))); d.normalize(); L=R.uniform(dmin,dmax); r_=R.uniform(0.8,3.2)
+        m=mat("bk%d"%(i%6),cols[i%len(cols)],0.9,alpha=0.35,emit=(cols[i%len(cols)],0.7))
+        o=sph((c[0]+d.x*L,c[1]+d.y*L,c[2]+d.z*L),r_,m); o.visible_shadow=False
 def lights_at(c,key=900,fill=250):
     area((c[0]-6,c[1]-8,c[2]+6),(math.radians(55),0,math.radians(-35)),key,6,(1.0,0.85,0.62))
     area((c[0]+8,c[1]-7,c[2]+1),(math.radians(80),0,math.radians(50)),fill,8,(0.7,0.82,1.0))
     area((c[0]+1,c[1]+8,c[2]+4),(math.radians(-110),0,0),fill*1.2,6,(1.0,0.9,0.8))
 # ---- cloud builder
 def cloud(c,s,seed,cd_mats=None,n=1.0):
-    R=rr(seed); wide=int(7*n)+2
-    for k in range(wide):
-        x=(k/(wide-1)-0.5)*2.0*s*1.5; z=0.0
-        sph((c[0]+x,c[1]+R.uniform(-0.5,0.5)*s,c[2]+z+R.uniform(-0.2,0.2)*s),s*(0.55+0.3*R.random()),CB,(1,0.9,0.5))
-    for k in range(wide+2):
-        x=(k/(wide+1)-0.5)*2.0*s*1.4
-        sph((c[0]+x,c[1]-0.1*s,c[2]+s*(0.25+0.3*R.random())),s*(0.5+0.35*R.random()),CM,(1,0.95,0.8))
-    for k in range(int(wide*0.8)+2):
-        x=R.uniform(-1,1)*s*1.15
-        sph((c[0]+x,c[1]-0.2*s,c[2]+s*(0.62+0.5*R.random())*(1.0-0.45*abs(x)/(1.3*s))),s*(0.4+0.3*R.random()),CT,(1,0.95,0.85))
+    R=rr(seed); W=s*1.9; H=s*1.15
+    for i in range(70):                                   # flat dark base
+        x=R.uniform(-1,1)*W; y=R.uniform(-1,1)*s*0.9; r_=s*R.uniform(0.28,0.42)*(1-0.55*abs(x)/W)
+        inst('sph',(c[0]+x,c[1]+y,c[2]-s*0.12+R.uniform(-0.05,0.05)*s),(r_,r_,r_*0.5),(0,0,0),CB)
+    for i in range(190):                                  # body and cauliflower top
+        u=R.random(); x=R.uniform(-1,1)*W*(1-0.25*u); y=R.uniform(-1,1)*s*0.8
+        dome=1.0-(abs(x)/W)**2; zt=H*dome*(0.15+0.85*u)
+        r_=s*R.uniform(0.18,0.34)*(0.55+0.6*dome)
+        m=CT if u>0.62 else CM
+        inst('sph',(c[0]+x,c[1]+y*(0.5+0.5*dome),c[2]+zt*0.9),(r_,r_,r_*0.9),(0,0,0),m)
 def tree(x,y,sc,R):
     cyl((x,y,0),(x+0.05,y,1.4*sc),0.1*sc,trunk,8)
     for i in range(7):
@@ -227,7 +232,14 @@ def village(R):
         bpy.ops.mesh.primitive_cone_add(vertices=4,radius1=max(hw,hd)*0.78,radius2=0.0,depth=hh*0.6,location=(hx,hy,hh+hh*0.3),rotation=(0,0,math.radians(45))); r=bpy.context.object; r.scale=(hw/max(hw,hd),hd/max(hw,hd),1); fin(r,roofc,False)
         box((hx+hw*0.25,hy-hd/2-0.01,hh*0.45),(0.6,0.04,hh*0.5),darkw,0.02); box((hx-hw*0.2,hy-hd/2-0.01,hh*0.55),(0.7,0.04,0.7),glassb,0.02)
         box((hx+hw*0.28,hy+0.2,hh+hh*0.55),(0.4,0.4,0.8),wallc,0.02)
-    for i in range(34): tree(R.uniform(-60,60),R.uniform(-4,70),R.uniform(1.3,2.3),R)
+    for i in range(46): tree(R.uniform(-70,70),R.uniform(-4,80),R.uniform(1.3,2.6),R)
+    for k in range(7):
+        hx=-30+k*3.1; cyl((hx,22,0),(hx,22,1.0),0.9,wheat,16); sph((hx,22,1.0),0.9,wheat,(1,1,0.6))
+    for k in range(40): box((-40+k*2.0,2.4,0.4),(0.12,0.12,0.8),wood,0.01)
+    box((0,2.4,0.65),(80,0.07,0.07),wood,0.0); box((0,2.4,0.35),(80,0.07,0.07),wood,0.0)
+    cyl((24,-6,0),(24,-6,6.5),0.9,wallc,12); bpy.ops.mesh.primitive_cone_add(vertices=12,radius1=1.2,radius2=0.0,depth=1.8,location=(24,-6,7.2)); fin(bpy.context.object,roofc,False)
+    for q in range(4):
+        aq=q*math.pi/2+T*0.35; cyl((24,-6.9,6.0),(24+4.2*math.cos(aq),-6.9,6.0+4.2*math.sin(aq)),0.08,wood2,6); box((24+2.4*math.cos(aq),-6.95,6.0+2.4*math.sin(aq)),(0.9,0.05,0.9),paintW,0.0,rot=(0,-aq,0))
     for (x,y,rx,ry,h_) in [(-90,160,80,40,26),(30,200,100,50,34),(110,150,70,40,24),(-30,260,120,50,40)]:
         s_=sph((x,y,-2),1.0,mat("hill%d"%int(x),mix3((0.38,0.52,0.22),(0.55,0.5,0.3),R.random()),0.9),(rx,ry,h_))
 def tufts(R,cx,cy,n,rad,h=0.4):
@@ -252,15 +264,17 @@ def make_elephant():
     bpy.context.view_layer.objects.active=parts[0]; bpy.ops.object.join(); e=bpy.context.object; e.location=(0,0,-500); e.hide_render=True
     return e
 def elephants(c,R,n=100,spread=(9,6,7),ghostm=None):
-    e=make_elephant(); out=[]
-    for i in range(n):
-        o=bpy.data.objects.new("el",e.data); S.collection.objects.link(o)
-        ph=R.uniform(0,6.28); x=R.uniform(-1,1)*spread[0]; y=R.uniform(-1,1)*spread[1]; z=R.uniform(-1,1)*spread[2]
-        o.location=(c[0]+x,c[1]+y,c[2]+z+0.35*math.sin(T*1.2+ph)); o.rotation_euler=(0.1*math.sin(T+ph),0.08*math.cos(T*0.8+ph),R.uniform(0,6.28)+0.15*T)
-        k=R.uniform(1.6,2.4); o.scale=(k,k,k)
-        if ghostm:
-            for ms in o.material_slots: pass
-        out.append(o)
+    e=make_elephant(); out=[]; k=0
+    cols,rows,deps=10,5,2
+    for d_ in range(deps):
+        for r_ in range(rows):
+            for q in range(cols):
+                if k>=n: break
+                o=bpy.data.objects.new("el",e.data); S.collection.objects.link(o); ph=R.uniform(0,6.28)
+                x=(q-(cols-1)/2)*3.7+(1.8 if r_%2 else 0)+R.uniform(-0.4,0.4)+(1.2 if d_ else 0); y=d_*5.5+R.uniform(-0.5,0.5); z=r_*3.3+R.uniform(-0.3,0.3)
+                o.location=(c[0]+x,c[1]+y,c[2]+z+0.35*math.sin(T*1.2+ph))
+                o.rotation_euler=(0.08*math.sin(T+ph),0.06*math.cos(T*0.8+ph),math.radians(-90)+0.35*math.sin(T*0.5+ph)+R.uniform(-0.3,0.3))
+                kk=R.uniform(1.7,2.0); o.scale=(kk,kk,kk); out.append(o); k+=1
     return out
 def droplets_cloud(c,box_,n,R,drift,mat_=None,rmin=0.04,rmax=0.1):
     for i in range(n):
@@ -276,11 +290,11 @@ if SID in (1,2,9,14): cloud((0,60,30),9.0,3,n=1.3)
 if SID==1:
     camk=([(-14,-26,5),(-6,-22,6)],(0,40,26))
 if SID==2:
-    cloud((0,60,32),9.0,3,n=1.3)
-    elephants((0,45,22),rr(9),100,(9,5,6))
-    camk=([(-2,10,4),(2,14,6)],(0,45,24))
+    cloud((0,66,40),9.5,3)
+    elephants((0,50,17),rr(9),100)
+    camk=([(-6,-14,3),(6,-12,5)],(0,52,24))
 if SID==3:
-    B=(70,0,40); backdrop(B,(0.95,0.72,0.55),(0.3,0.5,0.75),70,1.0); lights_at(B,1100,300)
+    B=(70,0,40); backdrop(B,(0.95,0.72,0.55),(0.3,0.5,0.75),70,1.0); lights_at(B,1100,300); bokeh(B,26,rr(3),[(1,0.85,0.6),(0.7,0.85,1),(1,0.7,0.6)])
     wob=0.06*math.sin(T*3)
     burst=seg(8.6,9.7); Rb=2.2*(1-seg(8.6,8.9))
     if Rb>0.05: sph(B,Rb*(1+wob),dropBig,(1,1,1.04))
@@ -292,11 +306,11 @@ if SID==3:
             if T>8.6: inst('sph',(B[0]+d.x*dist,B[1]+d.y*dist,B[2]+d.z*dist),(r_,r_,r_),(0,0,0),drop)
     camk=([(B[0]-10,B[1]-13,B[2]+0.5),(B[0]-7,B[1]-9,B[2]+1.4)],B)
 if SID==4:
-    C=(-70,0,40); backdrop(C,(1.0,0.93,0.82),(0.86,0.78,0.9),70,1.1); lights_at(C,1000,350)
+    C=(-70,0,40); backdrop(C,(1.0,0.93,0.82),(0.86,0.78,0.9),70,1.1); lights_at(C,1000,350); bokeh(C,40,rr(4),[(1,0.95,0.85),(0.9,0.85,1),(1,0.8,0.7)],10,40)
     droplets_cloud(C,(9,9,6),520,rr(14),(0.0,0.0,0.03))
     camk=([(C[0]-7,C[1]-6,C[2]-1),(C[0]+3,C[1]-3,C[2]+1)],(C[0]+4,C[1]+3,C[2]))
 if SID==5:
-    H=(0,-70,40); backdrop(H,(1.0,0.86,0.7),(0.9,0.68,0.55),70,1.1); lights_at(H,1100,300)
+    H=(0,-70,40); backdrop(H,(1.0,0.86,0.7),(0.9,0.68,0.55),70,1.1); lights_at(H,1100,300); bokeh(H,24,rr(5),[(1,0.8,0.6),(1,0.9,0.75),(0.8,0.7,0.6)])
     pts=[(H[0]-9,H[1]+0.4,H[2]-3.5),(H[0]-3,H[1]+0.5,H[2]-1.2),(H[0]+1,H[1]+0.2,H[2]+0.3),(H[0]+5,H[1]+0.4,H[2]+1.6),(H[0]+10,H[1]+0.3,H[2]+4.5)]
     tube(chaikin(pts,3),0.45,hairm,0,1,16)
     dpos=(H[0]+0.6,H[1]-0.9,H[2]-1.1+0.12*math.sin(T*1.2))
@@ -304,7 +318,7 @@ if SID==5:
     droplets_cloud((H[0]+1,H[1]-6,H[2]),(8,2,5),60,rr(21),(0.0,0.0,0.01),None,0.05,0.14)
     camk=([(H[0]-3.5,H[1]-4.4,H[2]-0.6),(H[0]+1.2,H[1]-4.0,H[2]+0.3)],(H[0]+0.4,H[1],H[2]-0.2))
 if SID==6:
-    Rp=(70,-70,40); backdrop(Rp,(0.78,0.92,0.9),(1.0,0.82,0.62),70,1.0); lights_at(Rp,1100,320)
+    Rp=(70,-70,40); backdrop(Rp,(0.78,0.92,0.9),(1.0,0.82,0.62),70,1.0); lights_at(Rp,1100,320); bokeh(Rp,24,rr(6),[(0.7,0.95,0.9),(1,0.85,0.6),(0.8,0.9,1)])
     box((Rp[0],Rp[1]+1.0,Rp[2]-4.5),(2.2,0.25,19.0),rulerm,0.05)
     for i in range(0,60):
         z=Rp[2]-14+i*1.6/2; L=0.9 if i%2==0 else 0.5
@@ -325,18 +339,18 @@ if SID==7:
     camk=([(6,6,dz+1.6),(5.4,6.6,dz-0.6)],dp)
 if SID==8:
     th=lambda x: [(x+0.4*math.sin(T*1.6+z*0.45+x),-1.0+0.3*math.cos(T*1.2+z*0.4),z) for z in [i*0.8 for i in range(0,18)]]
-    for x in (-5,-2,1,4,7,-8):
-        tube(chaikin(th(x),2),0.22,heat,0,1,8)
+    for x in [i*0.9-7 for i in range(16)]:
+        tube(chaikin(th(x+0.3*math.sin(x*3)),2),0.05,heat,0.0,1.0,6)
     Rd=rr(60)
     for i in range(70):
         x=Rd.uniform(-9,9); y=Rd.uniform(-2,10); z0=Rd.uniform(2,14); ph=Rd.uniform(0,6.28); r_=Rd.uniform(0.07,0.16)
-        inst('sph',(x+0.3*math.sin(T+ph),y,z0+0.6*math.sin(T*0.9+ph)+0.12*(T-26.3)),(r_,r_,r_),(0,0,0),drop)
+        inst('sph',(x+0.3*math.sin(T+ph),y,z0+0.6*math.sin(T*0.9+ph)+0.12*(T-26.3)),(r_*1.4,r_*1.4,r_*1.4),(0,0,0),drop)
     area((6,-6,3),(math.radians(75),0,math.radians(40)),500,5,(1.0,0.6,0.3))
     camk=([(-4,-8,1.0),(-1,-7,2.4)],(0,4,9))
 if SID==9:
     camk=([(0,-30,8),(0,-38,10)],(0,60,24))
 if SID==10:
-    C=(-70,-70,40); backdrop(C,(0.5,0.58,0.72),(0.35,0.4,0.55),70,0.9); lights_at(C,900,260)
+    C=(-70,-70,40); backdrop(C,(0.5,0.58,0.72),(0.35,0.4,0.55),70,0.9); lights_at(C,900,260); bokeh(C,26,rr(7),[(0.7,0.78,0.95),(0.6,0.7,0.9),(0.9,0.85,0.95)])
     Rd=rr(70); NP=16
     for i in range(NP):
         a=Rd.uniform(0,6.28); b=Rd.uniform(-1,1); ctr=(C[0]+Rd.uniform(-5,5),C[1]+Rd.uniform(-1.5,1.5),C[2]+Rd.uniform(-5,5)); r_=Rd.uniform(0.35,0.55); tm=34.4+Rd.uniform(0,1.4)
@@ -349,7 +363,7 @@ if SID==10:
     droplets_cloud(C,(9,3,7),80,rr(72),(0.0,0,0),None,0.05,0.1)
     camk=([(C[0]-5,C[1]-9,C[2]-1),(C[0]+2,C[1]-8,C[2]+0.5)],(C[0],C[1],C[2]))
 if SID==11:
-    C=(0,-70,-40); backdrop(C,(0.5,0.58,0.72),(0.38,0.42,0.58),70,0.9); lights_at(C,900,260)
+    C=(0,-70,-40); backdrop(C,(0.5,0.58,0.72),(0.38,0.42,0.58),70,0.9); lights_at(C,900,260); bokeh(C,26,rr(8),[(0.7,0.78,0.95),(0.6,0.7,0.9),(0.95,0.8,0.8)])
     Rb=0.7+1.7*seg(36.6,40.3); sph(C,Rb,dropBig,(1,1,1.0))
     Rd=rr(80)
     for i in range(520):
@@ -359,7 +373,7 @@ if SID==11:
             e_=pr*pr; dd=lerp(d0,Rb,e_); inst('sph',(C[0]+d.x*dd,C[1]+d.y*dd,C[2]+d.z*dd),(r_*(1-0.3*e_),)*3,(0,0,0),drop)
     camk=([(C[0]-9,C[1]-11,C[2]+1),(C[0]-5,C[1]-9,C[2]+2.2)],C)
 if SID==12:
-    C=(70,-70,-40); backdrop(C,(0.42,0.5,0.7),(0.3,0.34,0.5),70,0.9); lights_at(C,900,260)
+    C=(70,-70,-40); backdrop(C,(0.42,0.5,0.7),(0.3,0.34,0.5),70,0.9); lights_at(C,900,260); bokeh(C,26,rr(9),[(0.6,0.7,0.95),(0.8,0.75,0.95)])
     t_=T-40.6; zz=C[2]+9-1.4*t_-1.8*t_*t_*0.5
     sph((C[0],C[1],zz),2.4,dropBig)
     for i,x in enumerate((-7,-4,4,7)):
@@ -370,22 +384,22 @@ if SID==12:
         inst('sph',(C[0]+x+0.3*math.sin(T+ph),C[1]+y,zz+((z0+0.9*T*6)%28)-14),(r_,r_,r_),(0,0,0),drop)
     camk=([(C[0]-9,C[1]-12,zz+1.2),(C[0]-8,C[1]-11,zz+0.6)],(C[0],C[1],zz-0.2))
 if SID==13:
-    G=(0,-120,40); backdrop(G,(1.0,0.9,0.7),(0.5,0.62,0.35),70,1.0); lights_at(G,1100,320)
+    G=(0,-120,40); backdrop(G,(1.0,0.9,0.7),(0.4,0.55,0.25),70,1.0); lights_at(G,1100,320); bokeh(G,34,rr(10),[(0.95,0.9,0.5),(0.5,0.75,0.3),(1,0.8,0.5)],18,45)
     pts=[(G[0]-8,G[1],G[2]-2.5),(G[0]-3,G[1],G[2]-0.6),(G[0]+3,G[1],G[2]-0.8),(G[0]+9,G[1],G[2]-3.4)]
-    lf=sph(G,5.2,leafM,(1.3,0.8,0.08)); lf.rotation_euler=(0.1,-0.12,0.1)
+    lf=sph(G,5.2,leafM,(1.5,0.9,0.1)); lf.rotation_euler=(0.1,-0.12,0.1)
     for k in range(-3,4): cyl((G[0]-6.5,G[1],G[2]-0.02),(G[0]+6.5,G[1]+k*1.2,G[2]-0.02+0.02),0.03,leafgold,6)
     cyl((G[0]-6.5,G[1],G[2]),(G[0]+6.5,G[1],G[2]),0.08,leafgold,8)
     tp=T-44.0; hit=47.0
     dz=G[2]+0.4+max(0.0,(hit-T)**2*1.3)
-    if T<hit: sph((G[0]+0.5,G[1]-0.2,dz),0.5,dropBig)
+    if T<hit: sph((G[0]+0.5,G[1]-0.2,dz),0.8,dropBig)
     else:
         e=T-hit
-        sph((G[0]+0.5,G[1]-0.2,G[2]+0.25),0.7*(1-0.3*seg(hit,hit+1.2)),dropBig,(1.4,1.4,0.5))
+        sph((G[0]+0.5,G[1]-0.2,G[2]+0.35),1.05*(1-0.3*seg(hit,hit+1.2)),dropBig,(1.4,1.4,0.6))
         Rd=rr(95)
         for i in range(26):
             a=Rd.uniform(0,6.28); v=Rd.uniform(0.8,2.6); hz=v*e*2.2-4.0*e*e
             if hz>0 and e<0.9: inst('sph',(G[0]+0.5+math.cos(a)*v*e*1.6,G[1]-0.2+math.sin(a)*v*e*1.6,G[2]+0.3+hz),(0.09,0.09,0.09),(0,0,0),drop)
-    camk=([(G[0]-5.5,G[1]-9.5,G[2]+2.0),(G[0]-3,G[1]-8.0,G[2]+1.6)],(G[0]+0.5,G[1]-0.2,G[2]+0.6))
+    camk=([(G[0]-4.5,G[1]-7.5,G[2]+1.4),(G[0]-2.6,G[1]-6.2,G[2]+1.0)],(G[0]+0.5,G[1]-0.2,G[2]+0.7))
 if SID==14:
     cloud((0,60,30),9.0,3,n=1.3)
     el=elephants((0,60,31),rr(9),24,(8,3,2.5))
