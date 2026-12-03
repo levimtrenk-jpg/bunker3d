@@ -1,0 +1,25 @@
+name: toilet-cover
+on: workflow_dispatch
+jobs:
+  cover:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: fr, pattern: 'tf-*', merge-multiple: true, run-id: 47157175180, github-token: '${{ github.token }}' }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libraqm0
+          pip install pillow fonttools brotli
+          python3 - <<'PY'
+          from fontTools.ttLib import TTFont
+          for a,b in (('he','rubik'),('la','rubik_la')):
+              f=TTFont(f'fonts/rubik-{a}-900.woff2'); f.flavor=None; f.save(f'{b}.ttf')
+          PY
+          mkdir pub
+          for fr in 1080 450 1650; do
+            python3 toilet/cover.py fr/f_$(printf %05d $fr).png pub/cover_he_$fr.png rubik.ttf 190 1 "איך שירותים" "באמת" "עובדים"
+            python3 toilet/cover.py fr/f_$(printf %05d $fr).png pub/cover_en_$fr.png rubik_la.ttf 190 1 "HOW TOILETS" "REALLY" "WORK"
+            cp fr/f_$(printf %05d $fr).png pub/raw_$fr.png
+          done
+          cd pub && git init -q -b toilet-cover && git config user.name bot && git config user.email b@x.y && git add . && git commit -qm cover && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" toilet-cover
