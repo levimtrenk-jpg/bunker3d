@@ -61,7 +61,7 @@ def bump(m, scale=300, strength=0.1, detail=10, dist=0.003):
     nt.links.new(bm.outputs["Normal"], b.inputs["Normal"])
 
 
-def skin_mat(name, base=(0.96, 0.58, 0.50, 1), tint_attrs=True):
+def skin_mat(name, base=(0.97, 0.52, 0.46, 1), tint_attrs=True):
     m = mat(name, base, rough=0.34, sss=0.35, sss_rad=(1.0, 0.3, 0.15), sss_scale=0.18, coat=0.4,
             coat_rough=0.18, sheen=0.2)
     nt = m.node_tree
@@ -140,14 +140,14 @@ def build_head():
         s += G(sg * 0.14, -0.23, 0.08, 0.06, 0.07)     # nose wings
         s += G(sg * 0.075, -0.27, 0.03, 0.03, -0.05)   # nostril dimples
         s += G(sg * 0.33, 0.03, 0.16, 0.10, -0.06)     # eye sockets
-        s += G(sg * 0.33, 0.115, 0.14, 0.018, -0.03 * W)   # upper eyelid crease
+        s += G(sg * 0.33, 0.115, 0.14, 0.018, -0.012 * W)   # upper eyelid crease
         s += G(sg * 0.33, -0.075, 0.14, 0.04, 0.03 * W)    # under-eye puff
         s += G(sg * 0.58, 0.00, 0.03, 0.07, -0.025 * W)    # crow's feet fold
         s += G(sg * 0.58, 0.03, 0.03, 0.05, -0.02 * W)
         s += G(sg * 0.55, -0.30, 0.30, 0.24, 0.18)     # big cheeks
         s += G(sg * 0.56, -0.54, 0.20, 0.14, 0.11)     # jowls
         s += G(sg * 0.26, -0.31, 0.05, 0.12, -0.035 * W)   # nasolabial fold
-        s += G(sg * 0.30, 0.22, 0.2, 0.05, 0.04)       # brow ridge
+        s += G(sg * 0.30, 0.22, 0.2, 0.05, 0.015)       # brow ridge
     s += G(0, -0.42, 0.12, 0.04, 0.065)             # upper lip
     s += G(0, -0.505, 0.11, 0.05, 0.075)            # lower lip
     s += G(0, -0.457, 0.13, 0.011, -0.045)          # mouth line
@@ -367,7 +367,7 @@ for sg in (-1, 1):
         lid = mesh_obj(b3, f"lid{kind}", SKIN)
         lid.location = pos
         lid.rotation_euler = eb.rotation_euler
-        lid.rotation_euler.x = math.radians(-9 if kind == 'up' else 5)
+        lid.rotation_euler.x = math.radians(-5 if kind == 'up' else 4)
         so = lid.modifiers.new("sol", 'SOLIDIFY'); so.thickness = 0.012
         lid.parent = head_root
         lid.scale = (1.02, 1.02, 1.0)
@@ -430,7 +430,7 @@ if S['finger']:
     # fat upper body, arms, knee (coarser resolution)
     BODY = [((0.0, 0.3, -2.75), 1.1, 2), ((0.0, 0.1, -2.05), 1.0, 2), ((0.0, 0.15, -1.3), 0.52, 2),
             ((1.0, 0.15, -1.95), 0.58, 2), ((-1.0, 0.15, -1.95), 0.58, 2), ((0.0, -0.3, -3.2), 1.0, 2),
-            ((1.5, -0.9, -3.3), 0.62, 2)]
+            ((0.8, -0.5, -3.6), 0.7, 2)]
     BODY += chain([(1.0, 0.15, -1.95), (1.35, -0.65, -2.5), (0.45, -1.35, -1.55)], 0.5, 0.3, 9)
     BODY += chain([(-1.0, 0.15, -1.95), (-1.35, -0.5, -2.6), (-0.5, -0.95, -2.8)], 0.5, 0.3, 8)
     metaball("bodyall", BODY, SKIN, res=0.024)
