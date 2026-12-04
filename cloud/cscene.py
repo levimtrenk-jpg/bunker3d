@@ -158,7 +158,7 @@ hairm=bump(mat("hair",(0.2,0.1,0.05),0.28,coat=0.8),"wave",60,0.8,0.004,dir='X',
 rulerm=mat("ruler",(0.96,0.8,0.32),0.45,coat=0.4); tickm=mat("tick",(0.1,0.07,0.05),0.6)
 vapor=mat("vapor",(1,0.95,0.9),0.5,alpha=0.25,emit=((1,0.9,0.8),0.8))
 heat=mat("heat",(1.0,0.75,0.5),0.5,alpha=0.12,emit=((1.0,0.7,0.4),0.9))
-eleph=bump(mat("eleph",(0.5,0.44,0.4),0.8,sss=0.1),"noise",60,1.6,0.025,color=((0.34,0.29,0.27),(0.62,0.55,0.5)))
+eleph=bump(mat("eleph",(0.58,0.5,0.45),0.8,sss=0.15),"noise",60,1.6,0.025,color=((0.42,0.35,0.31),(0.74,0.65,0.58)))
 earin=mat("earin",(0.62,0.4,0.38),0.7); tusk=mat("tusk",(0.97,0.93,0.82),0.35,coat=0.3)
 ghost=mat("ghost",(0.8,0.75,0.95),0.6,alpha=0.3,emit=((0.7,0.62,0.9),0.9))
 roofc=bump(mat("roofc",(0.72,0.3,0.2),0.7),"noise",30,0.8,0.01,color=((0.55,0.2,0.12),(0.82,0.4,0.25)))
@@ -170,7 +170,7 @@ riverm=mat("river",(0.2,0.55,0.62),0.05,coat=1.0); roadm=mat("road",(0.82,0.72,0
 blade=mat("blade",(0.5,0.5,0.14),0.7,sss=0.3); leafgold=mat("leafg",(0.72,0.6,0.2),0.5,sss=0.4)
 leafM=bump(mat("leafM",(0.3,0.36,0.08),0.45,sss=0.35,coat=0.5),"noise",6,0.9,0.015,color=((0.2,0.26,0.05),(0.5,0.5,0.14)))
 def cloudmats(cd):
-    cb=mix3((0.55,0.5,0.66),(0.3,0.31,0.38),cd); cm=mix3((0.97,0.88,0.8),(0.45,0.46,0.54),cd); ct=mix3((1,0.94,0.8),(0.6,0.6,0.68),cd)
+    cb=mix3((0.74,0.6,0.52),(0.3,0.31,0.38),cd); cm=mix3((0.97,0.88,0.8),(0.45,0.46,0.54),cd); ct=mix3((1,0.94,0.8),(0.6,0.6,0.68),cd)
     mk=lambda n,c,e: bump(mat(n,c,1.0,sss=0.25,emit=(c,e)),"noise",3.2,0.5,0.1,detail=10)
     return mk("cb",cb,0.08*(1-cd)+0.03),mk("cm",cm,0.16*(1-cd)+0.05),mk("ct",ct,0.28*(1-cd)+0.08)
 CB,CM,CT=cloudmats(CD)
@@ -178,8 +178,8 @@ CB,CM,CT=cloudmats(CD)
 w=S.world=bpy.data.worlds.new("w"); w.use_nodes=True; wn=w.node_tree.nodes; wl=w.node_tree.links; bg=wn["Background"]
 tc=wn.new("ShaderNodeTexCoord"); sp_=wn.new("ShaderNodeSeparateXYZ"); rp=wn.new("ShaderNodeValToRGB")
 rp.color_ramp.elements[0].color=(*mix3((1.0,0.8,0.58),(0.55,0.5,0.5),CD),1); rp.color_ramp.elements[1].color=(*mix3((0.1,0.3,0.74),(0.3,0.3,0.4),CD),1)
-rp.color_ramp.elements[0].position=0.47; rp.color_ramp.elements[1].position=0.9
-me=rp.color_ramp.elements.new(0.64); me.color=(*mix3((0.42,0.66,0.95),(0.5,0.5,0.55),CD),1)
+rp.color_ramp.elements[0].position=0.38; rp.color_ramp.elements[1].position=0.72
+me=rp.color_ramp.elements.new(0.5); me.color=(*mix3((0.42,0.66,0.95),(0.5,0.5,0.55),CD),1)
 wl.new(tc.outputs["Generated"],sp_.inputs[0]); wl.new(sp_.outputs["Z"],rp.inputs["Fac"]); wl.new(rp.outputs["Color"],bg.inputs[0]); bg.inputs[1].default_value=0.75
 bpy.ops.object.light_add(type='SUN',rotation=(math.radians(62),math.radians(10),math.radians(-30))); sun=bpy.context.object
 sun.data.energy=lerp(3.4,1.2,CD); sun.data.angle=math.radians(3); sun.data.color=(1.0,0.82,0.58)
@@ -339,7 +339,7 @@ if SID==2:
         for q in range(COLS):
             o=bpy.data.objects.new("el",e_.data); S.collection.objects.link(o); ph=Rq.uniform(0,6.28)
             o.location=((q-(COLS-1)/2)*XS+Rq.uniform(-0.15,0.15),yy+Rq.uniform(-0.3,0.3),zz+0.6-ZMIN[0]*2.0+0.03*abs(math.sin(T*1.4+ph)))
-            o.rotation_euler=(0,0,math.radians(-62)+0.08*math.sin(T*0.6+ph)+Rq.uniform(-0.12,0.12)); kk=Rq.uniform(1.85,2.0); o.scale=(kk,kk,kk)
+            o.rotation_euler=(0,0,math.radians(-40)+0.08*math.sin(T*0.6+ph)+Rq.uniform(-0.12,0.12)); kk=Rq.uniform(1.85,2.0); o.scale=(kk,kk,kk)
     for (fx,fy,fz,fs,sd) in [(-110,160,70,6.0,41),(120,180,95,7.0,42),(0,260,40,8.0,43),(-60,220,120,5.0,44)]: cloud((fx,fy,fz),fs,sd)
     platform((0,45,Z0-12),60,40,600,66)
     camk=([(-4,-48,Z0+10),(4,-36,Z0+16)],(0,22,Z0+14))
