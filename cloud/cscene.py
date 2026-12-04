@@ -178,8 +178,9 @@ CB,CM,CT=cloudmats(CD)
 w=S.world=bpy.data.worlds.new("w"); w.use_nodes=True; wn=w.node_tree.nodes; wl=w.node_tree.links; bg=wn["Background"]
 tc=wn.new("ShaderNodeTexCoord"); sp_=wn.new("ShaderNodeSeparateXYZ"); rp=wn.new("ShaderNodeValToRGB")
 rp.color_ramp.elements[0].color=(*mix3((1.0,0.8,0.58),(0.55,0.5,0.5),CD),1); rp.color_ramp.elements[1].color=(*mix3((0.1,0.3,0.74),(0.3,0.3,0.4),CD),1)
-rp.color_ramp.elements[0].position=0.38; rp.color_ramp.elements[1].position=0.72
-me=rp.color_ramp.elements.new(0.5); me.color=(*mix3((0.42,0.66,0.95),(0.5,0.5,0.55),CD),1)
+rp.color_ramp.elements[0].position=0.26; rp.color_ramp.elements[1].position=0.62
+if SID==2: rp.color_ramp.elements[0].color=(0.8,0.86,0.96,1)
+me=rp.color_ramp.elements.new(0.4); me.color=(*mix3((0.42,0.66,0.95),(0.5,0.5,0.55),CD),1)
 wl.new(tc.outputs["Generated"],sp_.inputs[0]); wl.new(sp_.outputs["Z"],rp.inputs["Fac"]); wl.new(rp.outputs["Color"],bg.inputs[0]); bg.inputs[1].default_value=0.75
 bpy.ops.object.light_add(type='SUN',rotation=(math.radians(62),math.radians(10),math.radians(-30))); sun=bpy.context.object
 sun.data.energy=lerp(3.4,1.2,CD); sun.data.angle=math.radians(3); sun.data.color=(1.0,0.82,0.58)
@@ -204,7 +205,7 @@ def lights_at(c,key=900,fill=250):
     area((c[0]+8,c[1]-7,c[2]+1),(math.radians(80),0,math.radians(50)),fill,8,(0.7,0.82,1.0))
     area((c[0]+1,c[1]+8,c[2]+4),(math.radians(-110),0,0),fill*1.2,6,(1.0,0.9,0.8))
 # ---- cloud builder
-def cloud(c,s,seed,cd_mats=None,n=1.0):
+def cloud_old(c,s,seed,cd_mats=None,n=1.0):
     R=rr(seed); W=s*1.9; H=s*1.15
     for i in range(70):                                   # flat dark base
         x=R.uniform(-1,1)*W; y=R.uniform(-1,1)*s*0.9; r_=s*R.uniform(0.28,0.42)*(1-0.55*abs(x)/W)
@@ -215,6 +216,41 @@ def cloud(c,s,seed,cd_mats=None,n=1.0):
         r_=s*R.uniform(0.13,0.3)*(0.55+0.6*dome)
         m=CT if u>0.62 else CM
         inst('sph',(c[0]+x,c[1]+y*(0.5+0.5*dome),c[2]+zt*0.9),(r_,r_,r_*0.9),(0,0,0),m)
+TXA=bpy.data.textures.new("clA",'CLOUDS'); TXA.noise_scale=0.75; TXA.noise_depth=3
+TXB=bpy.data.textures.new("clB",'CLOUDS'); TXB.noise_scale=0.22; TXB.noise_depth=2
+def cloudmat2(c,s):
+    m=bpy.data.materials.new("cl2"); m.use_nodes=True; n=m.node_tree.nodes; l=m.node_tree.links; b=n["Principled BSDF"]
+    g=n.new("ShaderNodeNewGeometry"); sp=n.new("ShaderNodeSeparateXYZ"); mr=n.new("ShaderNodeMapRange"); cr=n.new("ShaderNodeValToRGB")
+    l.new(g.outputs["Position"],sp.inputs[0]); l.new(sp.outputs["Z"],mr.inputs["Value"])
+    mr.inputs["From Min"].default_value=c[2]-0.3*s; mr.inputs["From Max"].default_value=c[2]+1.2*s
+    l.new(mr.outputs["Result"],cr.inputs["Fac"])
+    e=cr.color_ramp.elements; e[0].position=0.0; e[1].position=1.0; e.new(0.3); e.new(0.6)
+    cols=[mix3((0.66,0.56,0.55),(0.26,0.26,0.32),CD),mix3((0.86,0.78,0.72),(0.36,0.37,0.44),CD),mix3((0.98,0.93,0.85),(0.5,0.5,0.58),CD),mix3((1.0,0.98,0.93),(0.62,0.62,0.7),CD)]
+    for i,col in enumerate(cols): e[i].color=(*col,1)
+    l.new(cr.outputs["Color"],b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value=1.0
+    for k in ("Subsurface Weight",):
+        if k in b.inputs: b.inputs[k].default_value=0.35
+    if "Subsurface Radius" in b.inputs: b.inputs["Subsurface Radius"].default_value=(1.0,0.8,0.6)
+    if "Subsurface Scale" in b.inputs: b.inputs["Subsurface Scale"].default_value=0.4*s
+    if "Emission Color" in b.inputs:
+        l.new(cr.outputs["Color"],b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value=0.12
+    return m
+def lobe2(m,p,rad,R,st):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=96,ring_count=48,location=p); o=bpy.context.object
+    o.scale=rad; o.rotation_euler=(R.uniform(0,6.28),R.uniform(0,6.28),R.uniform(0,6.28))
+    for tx,stg in ((TXA,st),(TXB,st*0.32)):
+        d=o.modifiers.new("d","DISPLACE"); d.texture=tx; d.strength=stg; d.mid_level=0.5
+    for q in o.data.polygons: q.use_smooth=True
+    o.data.materials.append(m); return o
+def cloud(c,s,seed,cd_mats=None,n=1.0):
+    R=rr(seed); m=cloudmat2(c,s)
+    for i in range(7):                                    # flat-ish base band
+        x=(i-3)*s*0.62+R.uniform(-0.1,0.1)*s; r_=s*R.uniform(0.62,0.82)*(1-0.12*abs(i-3))
+        lobe2(m,(c[0]+x,c[1]+R.uniform(-0.3,0.3)*s,c[2]),(r_,r_*0.8,r_*0.5),R,0.5)
+    for i in range(int(11*n)):                            # cauliflower billows
+        u=R.uniform(-1,1); x=u*s*1.7; dome=1-u*u; r_=s*R.uniform(0.38,0.72)*(0.6+0.5*dome)
+        lobe2(m,(c[0]+x,c[1]+R.uniform(-0.35,0.35)*s,c[2]+s*(0.28+0.62*dome*R.uniform(0.5,1.0))),(r_,r_*0.85,r_*0.8),R,0.55)
 def tree(x,y,sc,R):
     h=1.5*sc
     cyl((x,y,-0.05),(x+0.04,y,h),0.13*sc,trunk,10); inst('sph',(x,y,0.02),(0.2*sc,0.2*sc,0.09*sc),(0,0,0),trunk)
@@ -319,7 +355,7 @@ def flowers(R,n,rad,cy):
 if SID in (1,2,9,14):
     sun_disc()
     if SID!=2: tufts(rr(41),0,12,2200,45,0.55); tufts(rr(43),0,60,1400,60,0.7); flowers(rr(42),260,40,14); bushes(rr(44),50); rocks(rr(45),40)
-    for (fx,fy,fz,fs,sd) in [(-95,230,48,5.0,31),(100,250,60,6.5,32),(-40,300,75,5.5,33),(-150,280,40,4.0,34),(150,330,85,6.0,35)]: cloud((fx,fy,fz),fs,sd)
+    for (fx,fy,fz,fs,sd) in [(-95,230,48,5.0,31),(100,250,60,6.5,32),(-40,300,75,5.5,33),(-150,280,40,4.0,34),(150,330,85,6.0,35)]: cloud((fx,fy,fz),fs,sd,None,0.6)
 if SID==1:
     camk=([(-14,-26,5),(-6,-22,6)],(0,40,26))
 def platform(c,W,D,n,seed):
@@ -331,18 +367,19 @@ def platform(c,W,D,n,seed):
         x=R.uniform(-0.9,0.9)*W; y=R.uniform(-0.9,0.9)*D; r_=R.uniform(3,5)
         inst('sph',(c[0]+x,c[1]+y,c[2]-4.5-R.uniform(0,2)),(r_,r_,r_*0.6),(0,0,0),CB)
 if SID==2:
-    NE=int(os.environ.get("N_ELE","100")); COLS=10; ROWS=NE//COLS; Z0=60.0; XS=3.9; YS=3.4; ZS=2.7
-    e_=make_elephant(); Rq=rr(9)
+    Z0=60.0; NE=int(os.environ.get("N_ELE","40")); COLS=5; ROWS=(NE+COLS-1)//COLS
+    cloud((0,40,Z0),6.0,3)
+    e_=make_elephant(); Rq=rr(9); k=0
     for r_ in range(ROWS):
-        yy=10+r_*YS; zz=Z0+r_*ZS
-        platform((0,yy,zz),COLS*XS/2+3,2.6,60,70+r_)
         for q in range(COLS):
-            o=bpy.data.objects.new("el",e_.data); S.collection.objects.link(o); ph=Rq.uniform(0,6.28)
-            o.location=((q-(COLS-1)/2)*XS+Rq.uniform(-0.15,0.15),yy+Rq.uniform(-0.3,0.3),zz+0.6-ZMIN[0]*2.0+0.03*abs(math.sin(T*1.4+ph)))
-            o.rotation_euler=(0,0,math.radians(-40)+0.08*math.sin(T*0.6+ph)+Rq.uniform(-0.12,0.12)); kk=Rq.uniform(1.85,2.0); o.scale=(kk,kk,kk)
-    for (fx,fy,fz,fs,sd) in [(-110,160,70,6.0,41),(120,180,95,7.0,42),(0,260,40,8.0,43),(-60,220,120,5.0,44)]: cloud((fx,fy,fz),fs,sd)
-    platform((0,45,Z0-12),60,40,600,66)
-    camk=([(-4,-48,Z0+10),(4,-36,Z0+16)],(0,22,Z0+14))
+            if k>=NE: break
+            ph=Rq.uniform(0,6.28); pop=seg(2.8+k*0.025,3.15+k*0.025)
+            o=bpy.data.objects.new("el",e_.data); S.collection.objects.link(o)
+            o.location=((q-(COLS-1)/2)*4.6+(1.2 if r_%2 else 0)+Rq.uniform(-0.3,0.3),40+Rq.uniform(-3,3),Z0+9+r_*3.8+0.35*math.sin(T*1.3+ph))
+            o.rotation_euler=(0.06*math.sin(T+ph),0.05*math.cos(T*0.8+ph),math.radians(-35)+0.12*math.sin(T*0.6+ph)+Rq.uniform(-0.15,0.15))
+            kk=2.0*max(0.001,pop); o.scale=(kk,kk,kk); k+=1
+    for (fx,fy,fz,fs,sd) in [(-110,170,Z0+10,5.0,41),(120,190,Z0+35,6.0,42),(-60,240,Z0+55,5.0,44),(70,150,Z0-18,4.5,45)]: cloud((fx,fy,fz),fs,sd,None,0.7)
+    camk=([(-6,-6,Z0+16),(-3,-30,Z0+18)],(0,40,Z0+17))
 if SID==3:
     B=(70,0,40); backdrop(B,(1.0,0.74,0.46),(0.82,0.52,0.42),70,1.0); lights_at(B,1100,300); bokeh(B,26,rr(3),[(1,0.85,0.6),(1,0.8,0.55),(1,0.7,0.6)])
     wob=0.06*math.sin(T*3)
