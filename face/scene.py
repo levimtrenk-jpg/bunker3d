@@ -61,8 +61,8 @@ def bump(m, scale=300, strength=0.1, detail=10, dist=0.003):
     nt.links.new(bm.outputs["Normal"], b.inputs["Normal"])
 
 
-def skin_mat(name, base=(0.97, 0.52, 0.46, 1), tint_attrs=True):
-    m = mat(name, base, rough=0.34, sss=0.35, sss_rad=(1.0, 0.3, 0.15), sss_scale=0.18, coat=0.4,
+def skin_mat(name, base=(0.98, 0.62, 0.56, 1), tint_attrs=True):
+    m = mat(name, base, rough=0.34, sss=0.5, sss_rad=(1.0, 0.3, 0.15), sss_scale=0.26, coat=0.4,
             coat_rough=0.18, sheen=0.2)
     nt = m.node_tree
     b = nt.nodes["Principled BSDF"]
@@ -126,8 +126,7 @@ def add_bump(m, kind, scale, strength, dist, dist_amt=4.0, detail=2.0):
 
 def fat_mat(name, folds_scale, noise_scale):
     m = skin_mat(name, tint_attrs=False)
-    add_bump(m, 'wave', folds_scale, 0.22, 0.05, dist_amt=3.0, detail=1.0)     # baby-fat rolls / skin folds
-    add_bump(m, 'noise', noise_scale, 0.18, 0.04, dist_amt=1.0, detail=2.0)     # soft dimples
+    add_bump(m, 'noise', noise_scale, 0.06, 0.03, dist_amt=1.0, detail=2.0)     # soft dimples
     return m
 
 
@@ -137,11 +136,11 @@ S = {
     1: dict(cam=(0.0, -5.0, -1.0), look=(0, 0, -1.4), lens=50, fs=2.8, yaw=-8, m=1, pieces=False, finger=True, env='womb'),
     2: dict(cam=(0.0, -2.5, -0.30), look=(0, -1.0, -0.40), lens=70, fs=2.0, yaw=0, m=1, pieces=False, finger=True, env='womb'),
     3: dict(cam=(0.0, -4.4, 0.05), look=(0, 0, 0.0), lens=70, fs=4.0, yaw=0, m=1, pieces=False, finger=False, env='blue'),
-    4: dict(cam=(0.5, -4.5, 0.15), look=(0, 0, -0.05), lens=70, fs=4.0, yaw=-18, m=0.0, pieces=True, finger=False, env='blue'),
+    4: dict(cam=(0.5, -4.5, 0.15), look=(0, 0, -0.05), lens=70, fs=4.0, yaw=-18, m=0.0, pieces=True, finger=False, env='blue', pitch=28),
     5: dict(cam=(0.0, -4.4, 0.0), look=(0, 0, 0), lens=60, fs=3.5, yaw=0, m=1, pieces=False, finger=False, env='blue', embryo=True),
-    6: dict(cam=(-3.7, -2.5, 0.2), look=(-0.4, -0.2, 0.1), lens=60, fs=2.8, yaw=-48, m=0.0, pieces=True, finger=False, env='blue'),
-    7: dict(cam=(0.0, -5.2, -0.05), look=(0, 0, -0.1), lens=70, fs=4.0, yaw=0, m=0.3, pieces=True, finger=False, env='blue'),
-    8: dict(cam=(0.0, -5.0, -0.05), look=(0, 0, -0.15), lens=70, fs=4.0, yaw=0, m=0.75, pieces=True, finger=False, env='blue'),
+    6: dict(cam=(-3.7, -2.5, 0.2), look=(-0.4, -0.2, 0.1), lens=60, fs=2.8, yaw=-48, m=0.0, pieces=True, finger=False, env='blue', pitch=12),
+    7: dict(cam=(0.0, -5.2, -0.05), look=(0, 0, -0.1), lens=70, fs=4.0, yaw=0, m=0.3, pieces=True, finger=False, env='blue', pitch=28),
+    8: dict(cam=(0.0, -5.0, -0.05), look=(0, 0, -0.15), lens=70, fs=4.0, yaw=0, m=0.75, pieces=True, finger=False, env='blue', pitch=20),
     9: dict(cam=(0.0, -4.1, -0.25), look=(0, 0, -0.2), lens=70, fs=4.0, yaw=0, m=1, pieces=False, finger=False, env='blue', cleft=True),
     10: dict(cam=(0.0, -3.6, -0.4), look=(0, -0.2, -0.45), lens=70, fs=2.4, yaw=-4, m=1, pieces=False, finger=True, env='womb'),
 }[SCN]
@@ -245,7 +244,7 @@ def mesh_obj(bm, name, material):
 
 head_root = bpy.data.objects.new("headroot", None)
 link(head_root)
-head_root.rotation_euler = (0, 0, math.radians(S['yaw']))
+head_root.rotation_euler = (math.radians(S.get('pitch', 0)), 0, math.radians(S['yaw']))
 
 pieces_info = []
 if not S['pieces']:
@@ -254,7 +253,7 @@ if not S['pieces']:
     sub = h.modifiers.new("s", 'SUBSURF'); sub.levels = 1; sub.render_levels = 1
 else:
     cols = {
-        'front': (1.0, 0.52, 0.22, 1), 'max': (1.0, 0.22, 0.45, 1), 'mand': (0.62, 0.30, 0.95, 1),
+        'front': (1.0, 0.60, 0.38, 1), 'max': (1.0, 0.38, 0.50, 1), 'mand': (0.70, 0.40, 0.98, 1),
     }
     mats = {k: skin_mat(f"p_{k}", v, tint_attrs=False) for k, v in cols.items()}
     for k, mm in mats.items():
@@ -302,8 +301,8 @@ else:
         o = mesh_obj(b2, rname, mats[key])
         o.parent = head_root
         o.location = offs[rname]
-        so = o.modifiers.new("sol", 'SOLIDIFY'); so.thickness = 0.07; so.offset = -1
-        bv = o.modifiers.new("bev", 'BEVEL'); bv.width = 0.010; bv.segments = 2
+        so = o.modifiers.new("sol", 'SOLIDIFY'); so.thickness = 0.14; so.offset = -1
+        bv = o.modifiers.new("bev", 'BEVEL'); bv.width = 0.035; bv.segments = 3
         pieces_info.append(o)
     bm_full.free()
 
@@ -372,6 +371,7 @@ def eye_mat():
 
 
 EYE = eye_mat()
+BEAD = mat('bead', (0.01, 0.01, 0.012, 1), rough=0.12, coat=1.0, coat_rough=0.02)
 mp = min(1.0, max(0.0, (M - 0.15) / 0.65)) if S['pieces'] else 1.0
 for sg in (-1, 1):
     lat = Vector((sg * 0.93, -0.32, 0.10))
@@ -380,9 +380,10 @@ for sg in (-1, 1):
     # eyes ride on the maxillary wing offset while parts are apart
     if S['pieces']:
         pos = pos + Vector((sg * 0.20 * (1 - M), 0, 0))
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.125, segments=64, ring_count=32, location=pos)
+    bead = S['pieces'] and M < 0.55
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=(0.085 if bead else 0.125), segments=64, ring_count=32, location=pos)
     eb = bpy.context.object
-    eb.data.materials.append(EYE)
+    eb.data.materials.append(BEAD if bead else EYE)
     for p in eb.data.polygons:
         p.use_smooth = True
     eb.rotation_euler = (0, 0, sg * math.radians(78 * (1 - mp)) + math.radians(sg * -3))
@@ -392,9 +393,9 @@ for sg in (-1, 1):
         cl = bpy.context.object
         cl.data.materials.append(mat("catch", (1, 1, 1, 1), emis=(1, 1, 1, 1), emis_str=st_))
         cl.parent = eb
-        cl.location = (cx_, -0.121, cz_)
+        cl.location = (cx_ * (0.7 if bead else 1.0), -(0.083 if bead else 0.121), cz_ * (0.7 if bead else 1.0))
     # eyelids (upper, lower) as open shells
-    for kind in ('up', 'lo'):
+    for kind in (() if bead else ('up', 'lo')):
         b3 = bmesh.new()
         bmesh.ops.create_uvsphere(b3, u_segments=48, v_segments=24, radius=0.142)
         kill = [v for v in b3.verts if (v.co.z < 0.02 if kind == 'up' else v.co.z > -0.07)]
