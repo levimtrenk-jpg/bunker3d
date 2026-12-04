@@ -67,6 +67,7 @@ def skin_mat(name, base=(0.90, 0.46, 0.38, 1), tint_attrs=True):
     nt = m.node_tree
     b = nt.nodes["Principled BSDF"]
     bump(m, 420, 0.18, 14, 0.004)
+    bump(m, 22, 0.05, 4, 0.01)
     if tint_attrs:
         def attr(n):
             a = nt.nodes.new("ShaderNodeAttribute")
@@ -87,7 +88,12 @@ def skin_mat(name, base=(0.90, 0.46, 0.38, 1), tint_attrs=True):
         nt.links.new(mix2.outputs[2], mix3.inputs[6])
         mix3.inputs[7].default_value = (0.18, 0.01, 0.02, 1)  # cleft depth
         nt.links.new(attr("cleft"), mix3.inputs[0])
-        nt.links.new(mix3.outputs[2], b.inputs["Base Color"])
+        mix4 = nt.nodes.new("ShaderNodeMix")
+        mix4.data_type = 'RGBA'
+        nt.links.new(mix3.outputs[2], mix4.inputs[6])
+        mix4.inputs[7].default_value = (0.34, 0.16, 0.12, 1)
+        nt.links.new(attr("brow"), mix4.inputs[0])
+        nt.links.new(mix4.outputs[2], b.inputs["Base Color"])
     return m
 
 
@@ -115,6 +121,7 @@ def build_head():
     lay_l = bm.verts.layers.float.new("lip")
     lay_c = bm.verts.layers.float.new("cheek")
     lay_k = bm.verts.layers.float.new("cleft")
+    lay_b = bm.verts.layers.float.new("brow")
     bm.verts.ensure_lookup_table()
     bm.verts.index_update()
     verts = list(bm.verts)
@@ -169,6 +176,7 @@ def build_head():
           np.exp(-((z + 0.585) / 0.06) ** 2 - (x / 0.17) ** 2 - ((y + 1) / 0.5) ** 2)
     cheek = np.clip(np.exp(-(((np.abs(x) - 0.52) / 0.25) ** 2 + ((z + 0.30) / 0.2) ** 2 + ((y + 0.8) / 0.5) ** 2)), 0, 1)
 
+    brow = np.exp(-(((np.abs(x) - 0.32) / 0.15) ** 2 + ((z - 0.19) / 0.028) ** 2 + ((y + 1) / 0.5) ** 2))
     sc_x = 0.95
     taper = np.where(z < -0.3, 1 - 0.10 * np.clip((-0.3 - z) / 0.7, 0, 1), 1.0)
     r = 1 + s
@@ -181,6 +189,7 @@ def build_head():
         v[lay_l] = float(min(1, lip[i]))
         v[lay_c] = float(cheek[i] * 0.8)
         v[lay_k] = float(min(1, cleft_w[i] * 1.4))
+        v[lay_b] = float(min(1, brow[i] * 0.8))
     bm.normal_update()
     return bm, P
 
@@ -269,12 +278,21 @@ if not S['pieces'] or S['yaw'] != 0:
     for sg in (-1, 1):
         bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=48, ring_count=24, location=(sg * 0.9, 0.12, -0.12))
         e = bpy.context.object
-        e.scale = (0.07, 0.17, 0.24)
+        e.scale = (0.09, 0.2, 0.28)
         e.rotation_euler = (0, 0, sg * math.radians(-12))
         e.data.materials.append(SKIN if not S['pieces'] else bpy.data.materials['p_max'])
         for p in e.data.polygons:
             p.use_smooth = True
         e.parent = head_root
+
+# nostril holes
+if not S['pieces'] and not S.get('embryo'):
+    for sg in (-1, 1):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=24, ring_count=12, location=(sg * 0.085, -1.03, -0.305))
+        nh = bpy.context.object
+        nh.scale = (0.035, 0.03, 0.022)
+        nh.data.materials.append(mat("nostril", (0.12, 0.02, 0.02, 1), rough=0.6))
+        nh.parent = head_root
 
 # ---------------- eyes ----------------
 def eye_mat():
