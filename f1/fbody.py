@@ -32,7 +32,7 @@ lane=mat("lane",(0.92,0.9,0.85),0.6); lanes=mat("lanes",(0.9,0.7,0.2),0.6)
 glassd=mat("glassd",(0.02,0.03,0.04),0.05,coat=1.0,metal=0.4)
 sedm=mat("sedm",(0.4,0.58,0.64),0.3,coat=1.0,metal=0.2)
 skin=bump(mat("skin",(0.86,0.6,0.46),0.5,coat=0.1,sss=0.35),"noise",220,0.6,0.002,color=((0.78,0.5,0.38),(0.9,0.68,0.54)))
-darkskin=mat("darkskin",(0.45,0.26,0.2),0.7); veinm=mat("veinm",(0.62,0.62,0.74),0.5,sss=0.2); scratch=mat("scratch",(0.55,0.15,0.12),0.6); hairskin=mat("hairskin",(0.18,0.1,0.06),0.5)
+darkskin=mat("darkskin",(0.45,0.26,0.2),0.7); veinm=mat("veinm",(0.62,0.62,0.74),0.5,sss=0.2); scratch=mat("scratch",(0.55,0.15,0.12),0.6); hairskin=mat("hairskin",(0.4,0.26,0.14),0.5)
 nail=mat("nail",(0.95,0.78,0.72),0.2,coat=0.8)
 cloth=bump(mat("cloth",(0.12,0.22,0.3),0.9),"noise",300,0.5,0.003)
 floorg=mat("floorg",(0.03,0.12,0.13),0.45,coat=0.0)
@@ -288,10 +288,10 @@ if SID==7:                                    # hand out of the car window
     try:
         vg=pm_.vertex_groups.new(name="back")
         for v in pm_.data.vertices:
-            if v.co.z>0.004: vg.add([v.index],1.0,'REPLACE')
+            if v.co.z>0.011: vg.add([v.index],1.0,'REPLACE')
         pm_.data.materials.append(hairskin)
-        ps=pm_.modifiers.new("hair",'PARTICLE_SYSTEM'); st=ps.particle_system.settings; st.type='HAIR'; st.count=700; st.hair_length=0.0075
-        st.child_type='INTERPOLATED'; st.child_percent=4; st.rendered_child_count=5
+        ps=pm_.modifiers.new("hair",'PARTICLE_SYSTEM'); st=ps.particle_system.settings; st.type='HAIR'; st.count=140; st.hair_length=0.0035
+        st.child_type='NONE'
         ps.particle_system.vertex_group_density="back"; st.material=2
     except Exception as ex: print("HAIRFAIL",ex)
     for o in list(S.collection.objects):
@@ -305,7 +305,7 @@ if SID==7:                                    # hand out of the car window
         zz2=zz+(0.04 if zz>0 else -0.03)*near
         inst('sph',(C[0]+d0,yy,zz2),(0.09,0.0025,0.0025),(0,0,0),windm)
     if os.environ.get('HANDCLOSE'): setcam((C[0]+.24,C[1]-.22,C[2]+.2),(C[0]+.22,C[1]-.2,C[2]+.18),(C[0]+.1,C[1],C[2]),(C[0]+.1,C[1],C[2]),60,3.0)
-    else: setcam((C[0]+.6,C[1]-.45,C[2]+.5),(C[0]+.5,C[1]-.35,C[2]+.42),(C[0]+.12,C[1],C[2]-.03),(C[0]+.12,C[1],C[2]-.03),50,5.0)
+    else: setcam((C[0]+.36,C[1]-.3,C[2]+.26),(C[0]+.3,C[1]-.25,C[2]+.22),(C[0]+.1,C[1],C[2]),(C[0]+.1,C[1],C[2]),42,4.0)
 if SID==8:                                    # under the floor, air rushes
     C=(0,-600,0); studio(C,(0.08,0.3,0.34),(0.02,0.09,0.1),1500,400)
     build_f1((C[0],C[1],0),(0,0,math.radians(-8)),T*30/0.36)
