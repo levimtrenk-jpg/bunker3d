@@ -203,9 +203,19 @@ def ry(y,off=0.0): return (y+off)/0.36   # wheel rolling angle
 # ------------------------------------------------------------ shots
 if TUN:
     tunnel()
-if SID==1:                                    # hero: car approaches, camera backs away ahead of it
-    cy=20+V*TC; cx=-1.2; build_f1((cx,cy,0),(0,0,0),ry(cy)); tun_lights(cx,cy+3,5.0,2600)
-    setcam((cx+2.2,cy+9.5,0.7),(cx+.8,cy+7.0,1.0),(cx,cy+1.0,.45),(cx,cy+.8,.5),26,5.6)
+if SID==1:                                    # HOOK: car speeds in, rolls up the tunnel wall onto the ceiling
+    cy=20+V*TC
+    L1=TW-1.2; L2=TH; L3=TW*math.pi/2; LT=L1+L2+L3
+    d=LT*ease(clamp((TC-0.9)/3.6))
+    if d<L1: px,pz=-1.2-d,0.0; bt=0.0
+    elif d<L1+L2: px,pz=-TW,d-L1; bt=math.pi/2*min(1,(d-L1)/L2*0.0+0.0)+0.0
+    else:
+        aa=math.pi-(d-L1-L2)/TW; px,pz=TW*math.cos(aa),TH+TW*math.sin(aa); bt=math.atan2(-math.cos(aa),-math.sin(aa))
+    if d<L1+L2: bt=math.pi/2*clamp((d-L1*0.55)/(L1*0.45+L2))
+    pz+=0.0
+    build_f1((px,cy,pz),(0,bt,0),ry(cy)); tun_lights(px*0.5,cy+2,3.4,2600)
+    kk=ease(clamp(TC/DUR))
+    setcam((1.0,cy+10.5-3.0*kk,2.1+0.3*kk),(1.0,cy+10.5-3.0*kk,2.1+0.3*kk),(px*0.8,cy+0.4,pz+ (0.5 if pz<3 else -0.4)),(px*0.8,cy+0.4,pz+ (0.5 if pz<3 else -0.4)),24,5.6)
 if SID==2:                                    # side tracking
     cy=70+V*TC; cx=-2.0; build_f1((cx,cy,0),(0,0,0),ry(cy)); tun_lights(cx,cy,5.0,2400)
     setcam((4.2,cy-4.2,0.6),(4.0,cy+3.0,0.8),(cx,cy+.1,.5),(cx,cy+.3,.5),20,6.3)
@@ -216,7 +226,7 @@ if SID==4:                                    # rear wing hero, studio
     C=(0,-150,0); studio(C); build_f1((C[0],C[1],0),(0,0,math.radians(-18)),T*30/0.36)
     setcam((C[0]-2.4,C[1]-5.6,0.9),(C[0]-1.2,C[1]-3.6,1.15),(C[0],C[1]-1.8,0.75),(C[0],C[1]-2.1,0.9),42,4.5)
 if SID==5:                                    # airliner wing profile with lift
-    C=(0,-300,60); backdrop(C,(0.1,0.34,0.78),(0.5,0.68,0.92),90,1.0)
+    C=(0,-300,60); backdrop(C,(0.03,0.18,0.6),(0.2,0.48,0.88),90,1.0)
     area((C[0]-8,C[1]-10,C[2]+14),(math.radians(50),0,math.radians(-30)),2600,10,(1.0,0.88,0.7)); area((C[0]+10,C[1]-6,C[2]-3),(math.radians(80),0,math.radians(60)),700,10,(0.7,0.84,1.0))
     for i in range(3): cloud((C[0]+(-50+50*i),C[1]+40,C[2]-24+6*i),6.0,5+i,None,0.5)
     loft_=lathe([(0,0),(.55,.5),(.92,2),(1,4),(1,14),(.9,18),(.4,21),(.12,22.5)],(C[0],C[1]+2,C[2]-3),planew,48,cut=False); loft_.rotation_euler=(-math.pi/2,0,0)
