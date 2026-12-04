@@ -46,4 +46,4 @@ jobs:
           [s.paste(im,(i*w,0)) for i,im in enumerate(ims)]; s.save('tf/sheet.png')
           PY
           git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
-          cd tf && git init -q -b avatar-preview && git add . && git commit -qm av && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" avatar-preview
+          cd tf && B=avatar-preview${{ inputs.close == '1' && '-close' || '' }}; git init -q -b $B && git add . && git commit -qm av && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" $B

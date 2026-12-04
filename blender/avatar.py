@@ -77,8 +77,8 @@ def hlf(x,y):
 def keep(p):
     return p[2]>=hlf(p[0],p[1])
 def make_cap(pre,cx):
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=128,ring_count=96,location=(cx,0.02,1.395))
-    o=bpy.context.object; o.name=pre+"cap"; o.scale=(0.176,0.172,0.164); bpy.ops.object.transform_apply(scale=True)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=128,ring_count=96,location=(cx,0.02,1.385))
+    o=bpy.context.object; o.name=pre+"cap"; o.scale=(0.200,0.192,0.170); bpy.ops.object.transform_apply(scale=True)
     for v in o.data.vertices:
         h=hlf(v.co.x-cx,v.co.y)
         if v.co.z<h: v.co.z=h-0.002
@@ -107,7 +107,7 @@ def make_hair(pre,cx,hr_unused):
         spl=cu.splines.new('BEZIER'); spl.bezier_points.add(len(pts)-1)
         for bp,p in zip(spl.bezier_points,pts):
             bp.co=(cx+p[0],p[1],p[2]); bp.handle_left_type=bp.handle_right_type='AUTO'
-    crown=Vector((0.0,0.02,1.56)); ctr=Vector((0,0.02,1.395)); RAD=(0.176,0.172,0.164)
+    crown=Vector((0.0,0.02,1.56)); ctr=Vector((0,0.02,1.385)); RAD=(0.200,0.192,0.170)
     def surf(q):
         v=q-ctr; k=math.sqrt((v.x/RAD[0])**2+(v.y/RAD[1])**2+(v.z/RAD[2])**2); return ctr+v/max(k,1e-6)
     def nrm(p):
