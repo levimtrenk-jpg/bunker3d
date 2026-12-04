@@ -236,9 +236,9 @@ def make_hair_anime(pre,cx):
             if t.length>1e-6: t.normalize()
             n=ns[k]; sd=t.cross(n)
             if sd.length>1e-6: sd.normalize()
-            u=k/(N-1); w=w0*((1-u)**0.8)*(0.6+0.4*min(1.0,u*5)); off=0.003+layer*0.0028
+            u=k/(N-1); w=w0*((1-u)**0.8)*(0.6+0.4*min(1.0,u*5)); off=0.003+layer*0.0016
             if k==N-1: rows.append([bm.verts.new(c+n*off)])
-            else: rows.append([bm.verts.new(c+n*off-sd*w),bm.verts.new(c+n*(off+0.0045*(w/w0))),bm.verts.new(c+n*off+sd*w)])
+            else: rows.append([bm.verts.new(c+n*off-sd*w),bm.verts.new(c+n*(off+0.0026*(w/w0))),bm.verts.new(c+n*off+sd*w)])
         fs=[]
         for k in range(N-2):
             a,b=rows[k],rows[k+1]
@@ -249,17 +249,17 @@ def make_hair_anime(pre,cx):
         for f in fs:
             if f.normal.dot(ns[N//2])<0: f.normal_flip()
     def tone(): r=rs.random(); return 0 if r<0.2 else 1 if r<0.55 else 2 if r<0.85 else 3
-    rings=[(0.30,7,0.15,0.040),(0.65,12,0.16,0.040),(1.00,16,0.15,0.038),(1.35,18,0.13,0.036),(1.70,14,0.11,0.034),(2.00,12,0.09,0.032)]
+    rings=[(0.30,10,0.16,0.055),(0.65,18,0.18,0.055),(1.00,26,0.18,0.052),(1.30,30,0.17,0.050),(1.55,32,0.16,0.050),(1.80,28,0.13,0.046),(2.05,24,0.10,0.042)]
     for ri,(ph,cnt,L,w0) in enumerate(rings):
         for i in range(cnt):
             th=2*math.pi*(i+rs.uniform(-0.3,0.3))/cnt
             root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
             if not keep(tuple(root)): continue
-            pts,ns=sp(root,L*rs.uniform(0.85,1.2)); blade(pts,ns,w0*rs.uniform(0.85,1.15),5-ri,tone())
+            pts,ns=sp(root,L*rs.uniform(0.85,1.2)); blade(pts,ns,w0*rs.uniform(0.85,1.15),6-ri,tone())
     # side-swept fringe blades
     def cr(p0,p1,p2,p3,u): return tuple(0.5*((2*b)+(-a+c)*u+(2*a-5*b+4*c-d)*u*u+(-a+3*b-3*c+d)*u**3) for a,b,c,d in zip(p0,p1,p2,p3))
-    for i in range(8):
-        u=-1+2*i/7; x0=0.095*u; sw=0.030+0.020*u; zt=rs.uniform(1.462,1.485)
+    for i in range(11):
+        u=-1+2*i/10; x0=0.100*u; sw=0.030+0.020*u; zt=rs.uniform(1.462,1.485)
         cp=[(x0-0.01,-0.100,1.535),(x0,-0.118,1.522),(x0+0.4*sw,-0.152,1.508),(x0+sw,-0.162,(1.495+zt)/2),(x0+1.6*sw,-0.160,zt),(x0+2.0*sw,-0.158,zt-0.004)]
         pts=[]
         for seg in range(1,4):
@@ -267,7 +267,7 @@ def make_hair_anime(pre,cx):
                 pts.append(Vector(cr(cp[seg-1],cp[seg],cp[seg+1],cp[min(seg+2,5)],q/3)))
         pts.append(Vector(cp[4]))
         nv=Vector((sw*0.5,-0.93,0.32)); nv.normalize()
-        blade(pts,[nv]*len(pts),0.026,5+(i%2)*0.5,2 if i%3 else 3)
+        blade(pts,[nv]*len(pts),0.034,6+(i%2)*0.5,2 if i%3 else 3)
     # temple locks in front of the ears
     for sd in (-1,1):
         for i in range(3):
