@@ -72,7 +72,7 @@ _cr=_t.nodes.new("ShaderNodeValToRGB"); _cr.color_ramp.elements[0].color=(0.17,0
 _t.links.new(_n.outputs["Fac"],_cr.inputs["Fac"]); _t.links.new(_cr.outputs["Color"],_b.inputs["Base Color"])
 def hlf(x,y):
     if y>=0: return 1.40-0.125*min(1.0,y/0.14)
-    t=min(1.0,-y/0.10); top=1.43+0.035*max(0.0,min(1.0,(0.14-abs(x))/0.04))
+    t=min(1.0,-y/0.10); top=1.45+0.047*max(0.0,min(1.0,(0.13-abs(x))/0.05))
     return 1.40+(top-1.40)*t
 def keep(p):
     return p[2]>=hlf(p[0],p[1])
@@ -126,7 +126,7 @@ def make_hair(pre,cx,hr_unused):
             d+=Vector((math.sin(wob+i),math.cos(wob+i*0.7),0))*jit
             p=p+d*(L/steps)
             if not hang: p=surf(p)
-            if (p.z<1.405 and abs(p.x)>0.09) or p.z<1.27 or (p.y<-0.06 and p.z<1.47): break
+            if p.z<1.27 or (p.y<-0.06 and p.z<1.468) or (p.y<0.03 and p.z<hlf(p.x,p.y)-0.010): break
             if p.z<1.40 and p.y>0.03 and not hang: hang=True
             pts.append(tuple(p+(nrm(p)*off if not hang else Vector((0,0.012,0)))))
             if hang: p=p+Vector((0,0,-L/steps*0.5))
@@ -142,8 +142,8 @@ def make_hair(pre,cx,hr_unused):
     fr=mkcu(pre+"fringe",0.0105,tl)
     for i in range(10):
         u=-1+2*i/9
-        x0=0.100*u; sw=0.040+0.028*u
-        pts=[(x0,-0.118,1.518),(x0+0.2*sw,-0.150,1.514),(x0+0.6*sw,-0.158,1.503),(x0+sw,-0.160,1.490),(x0+1.5*sw,-0.158,1.480)]
+        x0=0.100*u; sw=0.022+0.014*u
+        pts=[(x0,-0.118,1.518),(x0+0.2*sw,-0.150,1.514),(x0+0.6*sw,-0.158,1.503),(x0+sw,-0.160,1.490),(x0+1.5*sw,-0.158,1.470)]
         add(fr,pts)
     # temple locks: close the bays at the hairline
     for sd in (-1,1):
@@ -158,13 +158,19 @@ def make_hair(pre,cx,hr_unused):
         if not keep(tuple(root)): continue
         pts=path(root,rs.uniform(0.11,0.21),0.002+rs.uniform(0,0.008),jit=0.22)
         if len(pts)>=3: add(thin[tone()],pts)
+    # crown: dense short strands around the whorl so no bald spot shows
+    for i in range(160):
+        th=rs.uniform(0,2*math.pi); ph=rs.uniform(0.0,0.45)
+        root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
+        pts=path(root,rs.uniform(0.05,0.10),0.003+rs.uniform(0,0.006),jit=0.2,steps=5)
+        if len(pts)>=3: add((locks if i%3==0 else thin)[tone()],pts)
     # lower band (sides/back, around and below the ears): short locks and strands so no bare cap shows
-    for i in range(200):
-        th=rs.uniform(0,2*math.pi); ph=rs.uniform(1.15,2.1)
+    for i in range(1100):
+        th=rs.uniform(0,2*math.pi); ph=rs.uniform(1.1,2.1)
         root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
         if not keep(tuple(root)): continue
         big=(i%4==0)
-        pts=path(root,rs.uniform(0.05,0.10),0.007+rs.uniform(0,0.005) if big else 0.004+rs.uniform(0,0.008),jit=0.15,steps=5)
+        pts=path(root,rs.uniform(0.05,0.11),0.004+rs.uniform(0,0.004) if big else 0.003+rs.uniform(0,0.007),jit=0.15,steps=5)
         if len(pts)>=3: add((locks if big else thin)[tone()],pts)
     out=[]
     o=bpy.data.objects.new(pre+"fringeobj",fr); S.collection.objects.link(o); o.data.materials.append(mats[2]); out.append(o)
