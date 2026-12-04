@@ -41,7 +41,7 @@ def cyl(n,a,b_,r,m):
     o=bpy.context.object; o.name=n; o.rotation_euler=d.to_track_quat('Z','Y').to_euler(); return fin(o,m,1)
 # ---------- materials
 skin=mat("skin",(0.93,0.62,0.46),0.42,0.5,0.12,(1.0,0.35,0.2)); tex(skin,"n",300,0.12,0.0004)
-sweater=mat("sw",(0.86,0.24,0.26),0.95,0.0,0.0,spec=0.2); tex(sweater,"knit",260,0.9,0.004)
+sweater=mat("sw",(0.86,0.24,0.26),0.95,0.0,0.0,spec=0.2); tex(sweater,"knit",260,0.9,0.004); tex(sweater,"n",9,0.6,0.012)
 pants=mat("pn",(0.20,0.30,0.27),0.85,0,0,spec=0.2); tex(pants,"n",900,0.5,0.002)
 shoe=mat("sh",(0.09,0.09,0.11),0.3,0,0.7); soleM=mat("so",(0.96,0.95,0.92),0.6)
 hair=mat("hr",(0.20,0.10,0.05),0.5,0,0.15); tex(hair,"n",700,0.6,0.003)
@@ -77,6 +77,8 @@ _t=fl.node_tree; _tc=_t.nodes.new("ShaderNodeTexCoord"); _sp=_t.nodes.new("Shade
 _cr=_t.nodes.new("ShaderNodeValToRGB"); _cr.color_ramp.elements[0].color=(0.80,0.62,0.46,1); _cr.color_ramp.elements[1].color=(0.16,0.36,0.52,1)
 _t.links.new(_tc.outputs["Object"],_sp.inputs[0]); _t.links.new(_sp.outputs["Z"],_mr.inputs[0]); _t.links.new(_mr.outputs[0],_cr.inputs[0]); _t.links.new(_cr.outputs[0],_t.nodes["Principled BSDF"].inputs["Base Color"])
 fin(cy,fl,0)
+bpy.data.objects.remove(cy)
+bpy.ops.mesh.primitive_circle_add(vertices=128,radius=60,fill_type="NGON"); fd=bpy.context.object; fin(fd,fl,0)
 belt=mat("bt",(0.35,0.20,0.10),0.4,0,0.3); gold=mat("gd",(0.9,0.75,0.3),0.25,0,0.5)
 earm=mat("er",(0.90,0.52,0.40),0.5,0.0,0.05)
 _mc={}
@@ -112,7 +114,7 @@ def person(pre,X,Y,sc,sw,pn,hr,sk,glasses=False,detail=1,coat=False):
           box_("farm%d"%sd,(ax+sd*0.008,0,0.725),(0.108,0.108,0.23),sw,0.050,8,(0,sd*0.03,0)), box_("scuff%d"%sd,(ax+sd*0.010,0,0.600),(0.120,0.120,0.040),sw,0.018,4),
           sph_("hand%d"%sd,(ax+sd*0.012,0,0.535),0.062,sk,(1,0.92,1.2)), sph_("thumb%d"%sd,(ax+sd*0.012-sd*0.046,-0.034,0.545),0.022,sk,(1,1,1.5))]
         for fi in range(4):
-            arm_parts[sd].append(sph_("fing%d_%d"%(sd,fi),(ax+sd*0.012+sd*(-0.030+0.020*fi)*0.9,-0.006,0.490+0.006*abs(fi-1.5)),0.017,sk,(0.75,0.8,1.9)))
+            arm_parts[sd].append(sph_("fing%d_%d"%(sd,fi),(ax+sd*0.012+sd*(-0.036+0.024*fi)*0.9,-0.012,0.458+0.008*abs(fi-1.5)),0.019,sk,(0.80,0.85,2.1)))
     box_("torso",(cx,0,0.88),(0.37,0.22,0.52),sw,0.10,10); box_("hem",(cx,0,0.635),(0.375,0.225,0.035),sw,0.018,4)
     box_("belt",(cx,0,0.605),(0.355,0.215,0.040),belt,0.012,4); box_("buckle",(cx,-0.110,0.605),(0.045,0.010,0.034),gold,0.004,3)
     if not coat:
@@ -126,24 +128,37 @@ def person(pre,X,Y,sc,sw,pn,hr,sk,glasses=False,detail=1,coat=False):
     for sd in (-1,1):
         hs("ear%d"%sd,(cx+sd*0.152,0.012,1.36),0.032,earm,(0.40,0.8,1.05))
         hs("eye%d"%sd,(cx+sd*0.068,-0.1415,1.385),0.036,white,(1,0.07,1.15)); hs("pup%d"%sd,(cx+sd*0.066,-0.1445,1.385),0.016,pup,(1,0.05,1.1))
-    hs("nose",(cx,-0.1445,1.335),0.017,pup,(1,0.07,0.8))
+    hs("nose",(cx,-0.150,1.335),0.021,earm,(1,0.55,0.8))
+    hs("nostrilL",(cx-0.008,-0.164,1.326),0.005,pup,(1,0.3,0.5)); hs("nostrilR",(cx+0.008,-0.164,1.326),0.005,pup,(1,0.3,0.5))
     brow=mat(pre+"brow",(0.16,0.08,0.04),0.6)
     for sd in (-1,1):
-        hs("brow%d"%sd,(cx+sd*0.068,-0.1425,1.438),0.030,brow,(1,0.10,0.28),rot=(0,sd*0.10,0))
-        hs("blush%d"%sd,(cx+sd*0.100,-0.1395,1.325),0.026,blush,(1,0.08,0.7))
-        hs("glintL%d"%sd,(cx+sd*0.062,-0.1478,1.393),0.007,glint)
-    mouthm=mat(pre+"mo",(0.55,0.18,0.18),0.4)
-    hs("mouth",(cx,-0.1425,1.290),0.030,mouthm,(1,0.08,0.38))
-    hs("lip",(cx,-0.1440,1.296),0.022,blush,(1,0.06,0.20))
-    hb("hair",(cx,0.012,1.495),(0.325,0.30,0.12),hr,0.05,8)
+        for k in range(6):
+            u=k/5
+            hs("brow%d_%d"%(sd,k),(cx+sd*(0.040+0.055*u),-0.1445,1.440+0.010*math.sin(u*math.pi)-0.006*u),0.0105,brow,(1.4,0.55,0.8))
+        hs("blush%d"%sd,(cx+sd*0.100,-0.1395,1.322),0.030,blush,(1,0.08,0.75))
+        hs("glintL%d"%sd,(cx+sd*0.062,-0.1478,1.393),0.0075,glint)
+    mouthm=mat(pre+"mo",(0.50,0.12,0.14),0.4)
+    for k in range(9):
+        u=-1+2*k/8
+        hs("sm%d"%k,(cx+0.040*u,-0.1445,1.288+0.014*u*u),0.0075,mouthm,(1,0.6,0.9))
+    hs("lowlip",(cx,-0.1445,1.272),0.016,blush,(1.2,0.5,0.35))
+    hs("hairdome",(cx,0.030,1.405),0.165,hr,(1.04,0.99,0.95))
+    hs("hairback",(cx,0.060,1.34),0.150,hr,(1.0,0.95,1.0))
+    for sd in (-1,1):
+        hs("sideburn%d"%sd,(cx+sd*0.150,-0.040,1.385),0.030,hr,(0.5,1.5,2.0))
+        hs("sidehair%d"%sd,(cx+sd*0.140,0.040,1.40),0.060,hr,(0.7,1.5,1.5))
     rs=random.Random(sum(map(ord,pre))*7)
-    for i in range(30 if detail else 14):
+    for i in range(60 if detail else 14):
         th=rs.uniform(-math.pi*0.95,math.pi*0.95); ph=rs.uniform(0.2,1.1)
         x=cx+0.155*math.sin(th)*math.sin(ph); y=0.01-0.15*math.cos(th)*math.sin(ph)*0.9; z=1.37+0.15*math.cos(ph)+0.05
         if y<-0.07 and z<1.50: continue
         hs("tuft%d"%i,(x,y,z),rs.uniform(0.020,0.032),hr,(1,1,rs.uniform(1.2,2.2)),rot=(rs.random()*3,rs.random()*3,rs.random()*3))
-    for i in range(7):
-        u=-1+2*i/6; hs("fr%d"%i,(cx+0.105*u,-0.130+0.02*abs(u),1.505-0.012*abs(u)),0.030,hr,(1.3,0.8,1.0),rot=(0.4,0.3*u,0))
+    for i in range(11):
+        u=-1+2*i/10
+        hs("fr%d"%i,(cx+0.112*u,-0.128+0.020*abs(u),1.492-0.020*abs(u)),0.033,hr,(1.15,0.9,1.0),rot=(0.5,0.35*u,0.25*u))
+    for i in range(6):
+        u=-1+2*i/5
+        hs("fl%d"%i,(cx+0.10*u-0.02,-0.133,1.485-0.012*abs(u)),0.024,hr,(0.9,0.8,1.8),rot=(0.3,0.2*u,0.5*u))
     if glasses:
         gm=mat(pre+"gl",(0.1,0.1,0.12),0.3,0,0.4)
         for sd in (-1,1):
@@ -173,10 +188,10 @@ def area(n,loc,tgt,e,size,col):
     o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
 
 person("k_",0,0,1.0,sweater,pants,hair,skin)
-w=S.world=bpy.data.worlds.new("w"); w.use_nodes=True; w.node_tree.nodes["Background"].inputs[0].default_value=(0.55,0.7,0.85,1); w.node_tree.nodes["Background"].inputs[1].default_value=0.25
+w=S.world=bpy.data.worlds.new("w"); w.use_nodes=True; w.node_tree.nodes["Background"].inputs[0].default_value=(0.62,0.78,0.88,1); w.node_tree.nodes["Background"].inputs[1].default_value=0.45
 a=math.radians(ANG); R=2.6
 def rot(p): return (p[0]*math.cos(a)-p[1]*math.sin(a), p[0]*math.sin(a)+p[1]*math.cos(a), p[2])
-area("key",rot((-2.6,-3.2,3.0)),(0,0,0.8),330,2.2,(1.0,0.90,0.76)); area("rim",rot((2.8,2.6,2.4)),(0,0,0.9),260,2.0,(0.62,0.80,1.0)); area("fill",rot((1.6,-3.6,1.0)),(0,0,0.7),70,4.0,(0.85,0.90,1.0))
+area("key",rot((-2.6,-3.2,3.0)),(0,0,0.8),330,2.2,(1.0,0.90,0.76)); area("rim",rot((2.8,2.6,2.4)),(0,0,0.9),420,2.0,(0.62,0.80,1.0)); area("fill",rot((1.6,-3.6,1.0)),(0,0,0.7),70,4.0,(0.85,0.90,1.0))
 loc=rot((0,-R,0.80)); tgt=(0,0,0.76)
 bpy.ops.object.camera_add(location=loc); cam=bpy.context.object; S.camera=cam
 cam.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); cam.data.lens=40
