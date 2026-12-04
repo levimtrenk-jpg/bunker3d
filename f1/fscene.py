@@ -229,7 +229,7 @@ gold=mat("gold",(0.95,0.68,0.2),0.25,metal=1.0); chromeF=mat("chromeF",(0.9,0.9,
 titan=mat("titan",(0.6,0.62,0.66),0.3,metal=1.0)
 helm=mat("helm",(0.92,0.9,0.85),0.25,coat=1.0); visor=mat("visor",(0.95,0.7,0.2),0.04,metal=1.0)
 suit=bump(mat("suit",(0.06,0.06,0.08),0.8),"noise",300,0.4,0.002)
-redlight=mat("redlight",(1,0.1,0.05),0.4,emit=((1,0.1,0.04),12)); headlt=mat("headlt",(1,0.95,0.85),0.3,emit=((1,0.95,0.85),10))
+redlight=mat("redlight",(1,0.1,0.05),0.4,emit=((1,0.1,0.04),4)); headlt=mat("headlt",(1,0.95,0.85),0.3,emit=((1,0.95,0.85),10))
 fixm=mat("fixm",(1,0.75,0.45),0.5,emit=((1,0.72,0.38),20)); glowend=mat("glowend",(1,0.9,0.7),0.5,emit=((1,0.88,0.65),30))
 tunw=bump(mat("tunw",(0.72,0.56,0.4),0.55,coat=0.35),"brick",5,0.5,0.004,rot=(math.pi/2,0,0),off=0.0,c1=(0.74,0.58,0.42),c2=(0.64,0.48,0.33),cm=(0.3,0.24,0.18),mort=0.02,bw=0.6,rh=0.3)
 tunc=bump(mat("tunc",(0.5,0.45,0.4),0.9),"noise",40,0.7,0.01,color=((0.2,0.15,0.11),(0.48,0.36,0.27)))
@@ -240,7 +240,7 @@ sedm=mat("sedm",(0.4,0.58,0.64),0.3,coat=1.0,metal=0.2)
 skin=bump(mat("skin",(0.86,0.6,0.46),0.5,coat=0.1,sss=0.35),"noise",220,0.6,0.002,color=((0.78,0.5,0.38),(0.9,0.68,0.54)))
 nail=mat("nail",(0.95,0.78,0.72),0.2,coat=0.8)
 cloth=bump(mat("cloth",(0.12,0.22,0.3),0.9),"noise",300,0.5,0.003)
-floorg=mat("floorg",(0.025,0.1,0.11),0.24,coat=1.0)
+floorg=mat("floorg",(0.025,0.1,0.11),0.5,coat=0.6)
 arrD=mat("arrD",(1.0,0.3,0.12),0.4,emit=((1.0,0.25,0.08),3.0)); arrU=mat("arrU",(1,0.9,0.55),0.4,emit=((1.0,0.85,0.45),5.0))
 arrC=mat("arrC",(0.7,0.95,1.0),0.4,emit=((0.55,0.9,1.0),4.0))
 windm=mat("windm",(1,1,1),0.5,emit=((0.9,0.97,1.0),3.0)); windw=mat("windw",(1,1,1),0.5,alpha=0.35,emit=((0.9,0.97,1.0),0.8))
@@ -328,7 +328,7 @@ def build_f1(loc,rot,spin=0.0):
     foil(.28,.03,-.03,.8,(0,-2.3,.55),(-.2,0,0),carbon)
     for sx in (-1,1):
         box((sx*.5,-2.42,.95),(.025,.78,.58),carbon,0.008); box((sx*.512,-2.42,1.05),(.006,.6,.06),gold,0.002)
-    box((0,-2.2,.7),(.07,.22,.28),carbon,0.01); box((0,-2.62,.5),(.1,.02,.1),redlight,0.002)
+    box((0,-2.2,.7),(.07,.22,.28),carbon,0.01); box((0,-2.6,.5),(.06,.015,.05),redlight,0.002)
     # cockpit, driver, halo
     box((0,.2,.63),(.4,.75,.05),blk,0.01); sph((0,-.22,.66),.17,suit,(1.35,1.0,.6)); sph((0,0.0,.74),.135,helm,(1,1.12,.96)); sph((0,.09,.755),.1,visor,(.92,.62,.62))
     tube(chaikin([(-.19,-.3,.66),(-.2,-.1,.85),(-.14,.35,.85),(0,.6,.76)],2)+chaikin([(0,.6,.76),(.14,.35,.85),(.2,-.1,.85),(.19,-.3,.66)],2),.017,titan,0,1,8)
@@ -384,7 +384,7 @@ def tunnel():
     return
 def tun_lights(cx,cy,cz=5.0,en=2200):
     en=en*0.42
-    area((cx,cy,cz),(0,0,0),en,5,(1.0,0.76,0.5)); area((cx-4,cy,2.2),(0,math.radians(75),0),en*0.18,4,(0.55,0.82,0.95)); area((cx+4,cy+2,2.2),(0,math.radians(-75),0),en*0.18,4,(1.0,0.7,0.4))
+    area((cx,cy,cz),(0,0,0),en,5,(1.0,0.76,0.5)); area((cx-4,cy,2.2),(0,math.radians(75),0),en*0.5,4,(0.45,0.8,0.95)); area((cx+4,cy+2,2.2),(0,math.radians(-75),0),en*0.18,4,(1.0,0.7,0.4))
 def studio(C,top=(0.07,0.36,0.4),bot=(0.02,0.1,0.12),key=1600,fill=420):
     backdrop(C,top,bot,60,1.0); lights_at(C,key,fill)
     bpy.ops.mesh.primitive_circle_add(vertices=64,radius=40,fill_type='NGON',location=(C[0],C[1],0.0)); f=bpy.context.object; f.data.materials.append(floorg)
@@ -400,10 +400,10 @@ if TUN:
     tunnel()
 if SID==1:                                    # hero: car approaches, camera backs away ahead of it
     cy=20+V*TC; cx=-1.2; build_f1((cx,cy,0),(0,0,0),ry(cy)); tun_lights(cx,cy+3,5.0,2600)
-    setcam((cx+1.8,cy+7.5,0.62),(cx+.5,cy+5.2,0.95),(cx,cy+1.4,.42),(cx,cy+1.2,.5),28,5.6)
+    setcam((cx+2.2,cy+9.5,0.7),(cx+.8,cy+7.0,1.0),(cx,cy+1.0,.45),(cx,cy+.8,.5),26,5.6)
 if SID==2:                                    # side tracking
     cy=70+V*TC; cx=-2.0; build_f1((cx,cy,0),(0,0,0),ry(cy)); tun_lights(cx,cy,5.0,2400)
-    setcam((4.2,cy-4.2,0.6),(4.0,cy+3.0,0.8),(cx,cy+.2,.5),(cx,cy+.4,.5),32,6.3)
+    setcam((4.2,cy-4.2,0.6),(4.0,cy+3.0,0.8),(cx,cy+.1,.5),(cx,cy+.3,.5),20,6.3)
 if SID==3:                                    # upside down on the ceiling, seen from the road
     cy=40+V*TC; build_f1((0,cy,ZTOP),(0,math.pi,0),ry(cy)); tun_lights(0,cy,3.2,2600)
     setcam((1.1,cy+8.5,0.75),(0.5,cy+4.5,1.0),(0,cy,ZTOP-.6),(0,cy+.2,ZTOP-.6),30,5.6)
@@ -411,9 +411,9 @@ if SID==4:                                    # rear wing hero, studio
     C=(0,-150,0); studio(C); build_f1((C[0],C[1],0),(0,0,math.radians(-18)),T*30/0.36)
     setcam((C[0]-2.4,C[1]-5.6,0.9),(C[0]-1.2,C[1]-3.6,1.15),(C[0],C[1]-1.8,0.75),(C[0],C[1]-2.1,0.9),42,4.5)
 if SID==5:                                    # airliner wing profile with lift
-    C=(0,-300,60); backdrop(C,(0.3,0.58,0.88),(0.95,0.72,0.55),90,1.0)
+    C=(0,-300,60); backdrop(C,(0.12,0.38,0.8),(0.95,0.68,0.5),90,1.0)
     area((C[0]-8,C[1]-10,C[2]+14),(math.radians(50),0,math.radians(-30)),2600,10,(1.0,0.88,0.7)); area((C[0]+10,C[1]-6,C[2]-3),(math.radians(80),0,math.radians(60)),700,10,(0.7,0.84,1.0))
-    for i in range(3): cloud((C[0]+(-40+40*i),C[1]+30,C[2]-14+6*i),6.0,5+i,None,0.5)
+    for i in range(3): cloud((C[0]+(-50+50*i),C[1]+40,C[2]-24+6*i),6.0,5+i,None,0.5)
     loft_=lathe([(0,0),(.55,.5),(.92,2),(1,4),(1,14),(.9,18),(.4,21),(.12,22.5)],(C[0],C[1]+2,C[2]-3),planew,48,cut=False); loft_.rotation_euler=(-math.pi/2,0,0)
     for sx in (-1,1):
         o=foil(3.0,.06,.03,15,(C[0]+sx*8.4,C[1]+7.5+abs(sx)*3.0,C[2]-2.3),(0.03,0.0,sx*.45),planew,0.4);
@@ -429,7 +429,7 @@ if SID==5:                                    # airliner wing profile with lift
         bump_=(0.22 if up else -0.1)*math.exp(-((yy-(C[1]+11))/1.6)**2)
         inst('sph',(x,yy,z0+bump_),(0.03,0.45,0.03),(0,0,0),windm)
     arrow((C[0]+8,C[1]+11,C[2]-1.5),(0,0,1),4.0+2.0*seg(t0_+.2,t0_+1.4),.22,arrU)
-    setcam((C[0]+24,C[1]-11,C[2]+3.0),(C[0]+19,C[1]-9,C[2]+2.0),(C[0]+3,C[1]+11,C[2]-2.5),(C[0]+3,C[1]+11,C[2]-2.5),30,8.0)
+    setcam((C[0]+17,C[1]-6,C[2]-6.5),(C[0]+13,C[1]-3,C[2]-6.0),(C[0]+4,C[1]+10,C[2]-1.5),(C[0]+4,C[1]+10,C[2]-1.5),24,8.0)
 if SID==6:                                    # F1 wing pushes down
     C=(150,-150,0); studio(C)
     for i,(ch,th,cm,z,dy) in enumerate([(1.2,.045,-.05,1.2,0),(.95,.04,-.06,1.55,-.45)]):
@@ -454,8 +454,8 @@ if SID==7:                                    # hand out of the car window
     before=set(S.collection.objects)
     ph=sph((0.055,0,0),.05,skin,(1.1,.4,1.0)); box((0.06,0,0),(.09,.024,.085),skin,0.02)
     sk=[]
-    for i,(yy,L1,L2,L3) in enumerate([(.034,.07,.042,.03),(.011,.078,.047,.032),(-.012,.072,.044,.031),(-.034,.058,.036,.026)]):
-        x=.105; z=0.0; rad=.0105-.0006*i; pts=[(x,yy,z)]
+    for i,(yy,L1,L2,L3) in enumerate([(.042,.07,.042,.03),(.014,.078,.047,.032),(-.014,.072,.044,.031),(-.04,.058,.036,.026)]):
+        x=.105; z=0.0; rad=.0092-.0005*i; pts=[(x,yy,z)]
         for L,bend in ((L1,.05),(L2,.12),(L3,.2)):
             x+=L*math.cos(bend); z-=L*math.sin(bend)*0.4; pts.append((x,yy,z))
         for a,b in zip(pts,pts[1:]): cyl(a,b,rad,skin,16)
@@ -475,7 +475,7 @@ if SID==7:                                    # hand out of the car window
         near=math.exp(-((d0-.15)/.15)**2)
         zz2=zz+(0.04 if zz>0 else -0.03)*near
         inst('sph',(C[0]+d0,yy,zz2),(0.09,0.0025,0.0025),(0,0,0),windm)
-    setcam((C[0]+.75,C[1]-.7,C[2]+.12),(C[0]+.6,C[1]-.55,C[2]+.08),(C[0]+.12,C[1],C[2]-.03),(C[0]+.12,C[1],C[2]-.03),50,5.0)
+    setcam((C[0]+.6,C[1]-.45,C[2]+.5),(C[0]+.5,C[1]-.35,C[2]+.42),(C[0]+.12,C[1],C[2]-.03),(C[0]+.12,C[1],C[2]-.03),50,5.0)
 if SID==8:                                    # under the floor, air rushes
     C=(0,-600,0); studio(C,(0.08,0.3,0.34),(0.02,0.09,0.1),1500,400)
     build_f1((C[0],C[1],0),(0,0,math.radians(-8)),T*30/0.36)
@@ -486,7 +486,7 @@ if SID==8:                                    # under the floor, air rushes
         z=zg if abs(yy-C[1])<2.2 else lerp(zg,1.2 if zg>.2 else .35,clamp((abs(yy-C[1])-2.2)/1.2))
         inst('sph',(C[0]+x,yy,z),(0.012,0.42 if zg<.1 else 0.3,0.012),(0,0,0),arrC if zg<.1 else windm)
     for k in range(5): arrow((C[0]-.7+k*.35,C[1]-1.0+k*.4,.18),(0,0,-1),.3,.014,arrC)
-    setcam((C[0]+4.6,C[1]+5.2,.35),(C[0]+3.6,C[1]+3.0,.45),(C[0],C[1]-.2,.2),(C[0],C[1]-.4,.2),34,5.0)
+    setcam((C[0]+4.6,C[1]+5.2,.35),(C[0]+3.6,C[1]+3.0,.45),(C[0],C[1]-.2,.2),(C[0],C[1]-.4,.2),24,5.0)
 if SID==9:                                    # speedometer to 200
     C=(150,-600,0); studio(C,(0.07,0.36,0.4),(0.02,0.1,0.12),1500,400)
     for p_ in list(S.collection.objects):
@@ -518,7 +518,7 @@ if SID==11:                                   # on the ceiling: push up beats we
     for sx in (-1,1):
         for dy in (-.8,.8): arrow((sx*.5,cy+dy,ZTOP-.65),(0,0,1),.75,.045,arrU)
     arrow((0,cy-.8,ZTOP-.05),(0,0,1),0.001+.9*seg(t0_,t0_+1.5),.1,arrU)
-    setcam((3.9,cy-5.0,1.2),(3.6,cy-3.2,1.6),(0,cy,ZTOP-.6),(0,cy,ZTOP-.6),32,6.0)
+    setcam((3.9,cy-5.0,1.2),(3.6,cy-3.2,1.6),(0,cy,ZTOP-.6),(0,cy,ZTOP-.6),22,6.0)
 if SID==12:                                   # never slow down (seen from behind)
     cy=150+V*1.3*TC; build_f1((0,cy,ZTOP),(0,math.pi,0),ry(cy)); tun_lights(0,cy,3.4,2600)
     setcam((.5,cy-8.5,1.9),(-.4,cy-6.2,2.6),(0,cy+2,ZTOP-.6),(0,cy+2,ZTOP-.6),30,5.6)
