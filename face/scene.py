@@ -352,7 +352,7 @@ for sg in (-1, 1):
         lid = mesh_obj(b3, f"lid{kind}", SKIN)
         lid.location = pos
         lid.rotation_euler = eb.rotation_euler
-        lid.rotation_euler.x = math.radians(-14 if kind == 'up' else 8)
+        lid.rotation_euler.x = math.radians(-3 if kind == 'up' else 4)
         so = lid.modifiers.new("sol", 'SOLIDIFY'); so.thickness = 0.012
         lid.parent = head_root
         lid.scale = (1.02, 1.02, 1.0)
