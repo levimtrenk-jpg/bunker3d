@@ -31,8 +31,8 @@ kerb=bump(mat("kerb",(0.8,0.2,0.15),0.6),"checker",2.2,0.3,0.004,c1=(0.8,0.12,0.
 lane=mat("lane",(0.92,0.9,0.85),0.6); lanes=mat("lanes",(0.9,0.7,0.2),0.6)
 glassd=mat("glassd",(0.02,0.03,0.04),0.05,coat=1.0,metal=0.4)
 sedm=mat("sedm",(0.4,0.58,0.64),0.3,coat=1.0,metal=0.2)
-skin=bump(mat("skin",(0.86,0.6,0.46),0.5,coat=0.1,sss=0.35),"noise",220,0.6,0.002,color=((0.78,0.5,0.38),(0.9,0.68,0.54)))
-darkskin=mat("darkskin",(0.45,0.26,0.2),0.7); veinm=mat("veinm",(0.62,0.62,0.74),0.5,sss=0.2); scratch=mat("scratch",(0.55,0.15,0.12),0.6); hairskin=mat("hairskin",(0.4,0.26,0.14),0.5)
+skin=bump(mat("skin",(0.92,0.62,0.42),0.48,coat=0.12,sss=0.5),"noise",260,0.7,0.0022,color=((0.82,0.5,0.33),(0.95,0.7,0.5)))
+darkskin=mat("darkskin",(0.45,0.26,0.2),0.7); veinm=mat("veinm",(0.62,0.62,0.74),0.5,sss=0.2); scratch=mat("scratch",(0.55,0.15,0.12),0.6); hairskin=mat("hairskin",(0.5,0.34,0.2),0.5)
 nail=mat("nail",(0.95,0.78,0.72),0.2,coat=0.8)
 cloth=bump(mat("cloth",(0.12,0.22,0.3),0.9),"noise",300,0.5,0.003)
 floorg=mat("floorg",(0.03,0.12,0.13),0.45,coat=0.0)
@@ -255,40 +255,47 @@ if SID==7:                                    # hand out of the car window
     tilt=0.5*seg(t0_+1.0,t0_+2.4)-0.05
     H=bpy.data.objects.new("hand",None); S.collection.objects.link(H); H.location=(C[0],C[1],C[2]); H.rotation_euler=(0,-tilt,0)
     before=set(S.collection.objects)
-    wrinkle(skin,900,0.5)
-    bm=bmesh.new(); lay=bm.verts.layers.skin.verify(); tips=[]
-    def chain(pts,rads):
-        vs=[]
-        for p,r in zip(pts,rads):
-            v=bm.verts.new(p); v[lay].radius=(r,r*0.9); vs.append(v)
-        for p_,q_ in zip(vs,vs[1:]): bm.edges.new((p_,q_))
-        vs[0][lay].use_root=True
-    for (y,xm,segs,r0,yaw,bend) in [(-.030,.097,(.042,.024,.019),.0088,-.07,.06),(-.009,.100,(.046,.027,.020),.0093,-.01,.08),(.012,.096,(.043,.025,.020),.0088,.05,.10),(.032,.088,(.034,.019,.018),.0075,.14,.13)]:
-        x=xm; yy=y; z=0.0; pts=[(xm-.035,y*0.75,0.0),(x,yy,z)]; rads=[r0*1.6,r0*1.05]
+    wrinkle(skin,700,0.45)
+    mb=bpy.data.metaballs.new("hmb"); mb.resolution=0.003; mb.render_resolution=0.0012; mb.threshold=0.6
+    def ball(p,rs):
+        e=mb.elements.new(type='BALL'); e.co=p; e.radius=rs/0.5; e.stiffness=2.0
+    def line(a,b,r0,r1,step=0.006):
+        n=max(1,int(math.dist(a,b)/step))
+        for i in range(n+1):
+            u=i/n; ball(tuple(lerp(x,y,u) for x,y in zip(a,b)),lerp(r0,r1,u))
+    for xx in [.012+.011*i for i in range(8)]:
+        for yy in [-.033+.0105*j for j in range(7)]:
+            if ((xx-.052)/.06)**2+(yy/.042)**2<=1.0: ball((xx,yy,0.0),.0125)
+    for xx in [-.07+.011*i for i in range(9)]:
+        for yy in (-.014,0.0,.014): ball((xx,yy,0.0),.0115)
+    tips=[]
+    for (y,xm,segs,r0,yaw,bend) in [(-.030,.097,(.042,.024,.019),.0082,-.07,.12),(-.009,.100,(.046,.027,.020),.0087,-.01,.15),(.012,.096,(.043,.025,.020),.0082,.05,.18),(.032,.088,(.034,.019,.018),.0070,.14,.22)]:
+        x=xm; yy=y; z=0.0; prev=(x,yy,z); rp_=r0*1.1; ball((x,yy,.002),r0*1.12)
         for k,L in enumerate(segs):
-            ang=yaw+0.02*k; x+=L*math.cos(ang); yy+=L*math.sin(ang); z-=L*math.sin(bend*(k+1))
-            pts.append((x,yy,z)); rads.append(r0*(0.95,0.86,0.76)[k])
-        chain(pts,rads); tips.append((x,yy,z,rads[-1]))
-    chain([(.008,-.012,-.006),(.02,-.03,-.006),(.056,-.052,-.008),(.083,-.063,-.004),(.103,-.068,-.002)],[.02,.0125,.0105,.009,.0078])
-    me_=bpy.data.meshes.new("hskin"); bm.to_mesh(me_); bm.free()
-    ho=bpy.data.objects.new("hskin",me_); S.collection.objects.link(ho)
-    sk_=ho.modifiers.new("skin",'SKIN'); sk_.branch_smoothing=0.8; sk_.use_smooth_shade=True
-    ss_=ho.modifiers.new("ss",'SUBSURF'); ss_.levels=2; ss_.render_levels=2; me_.materials.append(skin)
-    pm_=sph((0.052,0,0.0),1.0,skin,(0.064,0.044,0.0165)); bpy.ops.object.transform_apply(scale=True)
-    cyl((-.06,0,0),(.03,0,0),.029,skin,32); cyl((-.5,0,0),(-.06,0,0),.047,cloth,32)
+            ang=yaw+0.02*k; x+=L*math.cos(ang); yy+=L*math.sin(ang); z-=L*math.sin(bend*(k+1)); cur=(x,yy,z); rn=r0*(0.92,0.84,0.74)[k]
+            line(prev,cur,rp_,rn); prev=cur; rp_=rn
+        tips.append((x,yy,z,rp_))
+    th=[(.012,-.022,-.006),(.056,-.052,-.009),(.083,-.063,-.006),(.103,-.068,-.004)]
+    line(th[0],th[1],.0105,.0098); line(th[1],th[2],.0098,.0088); line(th[2],th[3],.0088,.0076)
+    ho=bpy.data.objects.new("hmb",mb); S.collection.objects.link(ho); mb.materials.append(skin)
+    bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); me_=bpy.data.meshes.new_from_object(ho.evaluated_get(dg),depsgraph=dg)
+    top={}
+    for v in me_.vertices:
+        k=(round(v.co.x/.003),round(v.co.y/.003))
+        if v.co.z>top.get(k,-9): top[k]=v.co.z
+    def zs(x,y): return top.get((round(x/.003),round(y/.003)),None)
+    cyl((-.5,0,0),(-.06,0,0),.047,cloth,32)
     bpy.ops.mesh.primitive_torus_add(major_radius=.047,minor_radius=.0045,location=(-.06,0,0),rotation=(0,math.pi/2,0)); fin(bpy.context.object,cloth)
-    for (y,xm,r0) in [(-.030,.097,.0088),(-.009,.100,.0093),(.012,.096,.0088),(.032,.088,.0075)]:
-        sph((xm,y,.004),r0*0.9,skin,(1.0,1.0,.7))
-        sph((xm-.045,y,.0152),1.0,skin,(0.05,0.0022,0.0014))
-    for (x,y,r) in [(.045,-.016,.0016),(.04,.008,.0014),(.07,.022,.0013)]: sph((x,y,.0148),1.0,veinm,(.03,r,.0009))
-    for (tx,ty,tz,rr_) in tips: sph((tx-.0075,ty,tz+rr_*0.82),1.0,nail,(.0072,.0058,.0014))
-    for (x,y,L) in [(.075,-.012,.012),(.05,.026,.009),(.104,-.026,.006)]: box((x,y,.0166),(L,.0004,.0004),scratch,0)
-    Rh=rr(33)
-    for i in range(260):
-        hx=Rh.uniform(.012,.092); hy=Rh.uniform(-.036,.036); q=1-((hx-.052)/.064)**2-(hy/.044)**2
-        if q<.12: continue
-        hz=.0165*math.sqrt(q)-.0003
-        inst('cone',(hx,hy,hz),(.05,.05,.0045),(0,1.25+Rh.uniform(-.2,.2),Rh.uniform(-.4,.4)),hairskin)
+    for (tx,ty,tz,rr_) in tips: sph((tx-.0072,ty,tz+rr_*0.78),1.0,nail,(.0068,.0056,.0013))
+    Rh=rr(33); nh=0
+    for i in range(700):
+        hx=Rh.uniform(.008,.092); hy=Rh.uniform(-.036,.036); hz=zs(hx,hy)
+        if hz is None or hz<.01: continue
+        inst('cone',(hx,hy,hz-.0006),(.022,.022,.0028),(0,1.38+Rh.uniform(-.12,.12),Rh.uniform(-.3,.3)),hairskin); nh+=1
+    print("HAIRS",nh)
+    for (x,y,L) in [(.075,-.012,.011),(.05,.026,.008)]:
+        hz=zs(x,y)
+        if hz: box((x,y,hz-.0001),(L,.0004,.0003),scratch,0)
     for o in list(S.collection.objects):
         if o not in before and o.parent is None and o is not H: o.parent=H
     box((C[0]-.62,C[1],C[2]-.35),(.4,.16,.5),sedm,0.02); box((C[0]-.62,C[1],C[2]-.05),(.4,.2,.06),carbon,0.02)
