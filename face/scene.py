@@ -98,7 +98,7 @@ S = {
     2: dict(cam=(0.0, -2.5, -0.30), look=(0, -1.0, -0.40), lens=70, fs=2.0, yaw=0, m=1, pieces=False, finger=True, env='womb'),
     3: dict(cam=(0.0, -4.4, 0.05), look=(0, 0, 0.0), lens=70, fs=4.0, yaw=0, m=1, pieces=False, finger=False, env='blue'),
     4: dict(cam=(0.5, -4.5, 0.15), look=(0, 0, -0.05), lens=70, fs=4.0, yaw=-18, m=0.0, pieces=True, finger=False, env='blue'),
-    5: dict(cam=(0.0, -5.4, 0.0), look=(0, 0, 0), lens=60, fs=3.5, yaw=0, m=1, pieces=False, finger=False, env='blue', embryo=True),
+    5: dict(cam=(0.0, -4.4, 0.0), look=(0, 0, 0), lens=60, fs=3.5, yaw=0, m=1, pieces=False, finger=False, env='blue', embryo=True),
     6: dict(cam=(-3.7, -2.5, 0.2), look=(-0.4, -0.2, 0.1), lens=60, fs=2.8, yaw=-48, m=0.0, pieces=True, finger=False, env='blue'),
     7: dict(cam=(0.0, -5.2, -0.05), look=(0, 0, -0.1), lens=70, fs=4.0, yaw=0, m=0.3, pieces=True, finger=False, env='blue'),
     8: dict(cam=(0.0, -5.0, -0.05), look=(0, 0, -0.15), lens=70, fs=4.0, yaw=0, m=0.75, pieces=True, finger=False, env='blue'),
@@ -111,7 +111,7 @@ CLEFT = S.get('cleft', False)
 # ---------------- head geometry ----------------
 def build_head():
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=288, v_segments=192, radius=1.0)
+    bmesh.ops.create_uvsphere(bm, u_segments=384, v_segments=256, radius=1.0)
     lay_l = bm.verts.layers.float.new("lip")
     lay_c = bm.verts.layers.float.new("cheek")
     lay_k = bm.verts.layers.float.new("cleft")
@@ -127,15 +127,15 @@ def build_head():
 
     s = np.zeros(len(x))
     # nose
-    s += G(0, -0.05, 0.10, 0.24, 0.07)           # bridge
+    s += G(0, -0.13, 0.085, 0.13, 0.07)           # bridge
     s += G(0, -0.23, 0.115, 0.085, 0.17)         # tip
     for sg in (-1, 1):
         s += G(sg * 0.115, -0.27, 0.07, 0.055, 0.075)   # alae
         s += G(sg * 0.07, -0.30, 0.028, 0.03, -0.045) # nostril dark
     # eye sockets / brow
     for sg in (-1, 1):
-        s += G(sg * 0.35, 0.10, 0.17, 0.11, -0.085)
-        s += G(sg * 0.35, 0.27, 0.22, 0.07, 0.06)
+        s += G(sg * 0.31, 0.04, 0.16, 0.10, -0.085)
+        s += G(sg * 0.31, 0.20, 0.20, 0.06, 0.06)
         s += G(sg * 0.50, -0.32, 0.26, 0.22, 0.15)   # cheeks
         s += G(sg * 0.22, -0.33, 0.10, 0.07, 0.03)    # nasolabial fold ridge
     # lips and mouth
@@ -216,58 +216,51 @@ else:
     mats = {k: skin_mat(f"p_{k}", v, tint_attrs=False) for k, v in cols.items()}
     for k, mm in mats.items():
         setin(mm.node_tree.nodes["Principled BSDF"], "Coat Weight", 0.6)
+    def region(c):
+        cx, cy, cz = c
+        if cy < 0.55 and cz < -0.52 + 0.35 * cx * cx:
+            return 'mandL' if cx >= 0 else 'mandR'
+        stem = 0.17 + 0.03 * max(0.0, -cz)
+        wing = ((abs(cx) - 0.62) / 0.42) ** 2 + ((cz + 0.18) / 0.38) ** 2
+        if cy < 0.55 and abs(cx) > stem and wing < 1.0:
+            return 'maxL' if cx >= 0 else 'maxR'
+        return 'front'
     d0 = 1 - M
     offs = {
         'front': (0, 0, 0.06 * d0), 'maxL': (0.20 * d0, -0.02 * d0, 0), 'maxR': (-0.20 * d0, -0.02 * d0, 0),
         'mandL': (0.09 * d0, -0.02 * d0, -0.14 * d0), 'mandR': (-0.09 * d0, -0.02 * d0, -0.14 * d0),
     }
 
-    def solid(kind, parent):
-        if kind in ('wingL', 'wingR'):
-            sg = 1 if kind == 'wingL' else -1
-            bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=64, ring_count=32)
-            o = bpy.context.object
-            o.scale = (0.45, 1.15, 0.40)
-            loc = (sg * 0.62, -0.6, -0.18)
-        elif kind == 'mand':
-            bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=64, ring_count=32)
-            o = bpy.context.object
-            o.scale = (1.3, 1.15, 1.03)
-            loc = (0, -0.6, -1.55)
-        else:
-            sg = 1 if kind == 'halfL' else -1
-            bpy.ops.mesh.primitive_cube_add(size=1)
-            o = bpy.context.object
-            o.scale = (3.0, 4.0, 4.0)
-            loc = (sg * 1.512, 0, -0.5)
-        o.parent = parent
-        o.location = loc
-        o.hide_render = True
-        o.display_type = 'WIRE'
-        return o
+    def smooth_boundary(bmx, iters=40):
+        for _ in range(iters):
+            moves = {}
+            for v in bmx.verts:
+                if not v.is_boundary:
+                    continue
+                nb = []
+                for e in v.link_edges:
+                    if e.is_boundary:
+                        nb.append(e.other_vert(v))
+                if len(nb) == 2:
+                    moves[v] = (nb[0].co + nb[1].co) * 0.5
+            for v, c in moves.items():
+                v.co = v.co * 0.5 + c * 0.5
 
-    def boolm(o, kind, op):
-        m = o.modifiers.new("b_" + kind, 'BOOLEAN')
-        m.operation = op
-        m.solver = 'EXACT'
-        m.object = solid(kind, o)
-
-    recipe = {
-        'front': [('wingL', 'DIFFERENCE'), ('wingR', 'DIFFERENCE'), ('mand', 'DIFFERENCE')],
-        'maxL': [('wingL', 'INTERSECT'), ('mand', 'DIFFERENCE')],
-        'maxR': [('wingR', 'INTERSECT'), ('mand', 'DIFFERENCE')],
-        'mandL': [('mand', 'INTERSECT'), ('halfL', 'INTERSECT')],
-        'mandR': [('mand', 'INTERSECT'), ('halfR', 'INTERSECT')],
-    }
     for rname in ['front', 'maxL', 'maxR', 'mandL', 'mandR']:
         b2 = bm_full.copy()
+        kill = []
+        for f in b2.faces:
+            c = sum((P0[v.index] for v in f.verts), np.zeros(3)) / len(f.verts)
+            if region(c) != rname:
+                kill.append(f)
+        bmesh.ops.delete(b2, geom=kill, context='FACES')
+        smooth_boundary(b2)
         key = 'front' if rname == 'front' else ('max' if rname.startswith('max') else 'mand')
         o = mesh_obj(b2, rname, mats[key])
         o.parent = head_root
         o.location = offs[rname]
         so = o.modifiers.new("sol", 'SOLIDIFY'); so.thickness = 0.07; so.offset = -1
-        for kind, op in recipe[rname]:
-            boolm(o, kind, op)
+        bv = o.modifiers.new("bev", 'BEVEL'); bv.width = 0.010; bv.segments = 2
         pieces_info.append(o)
     bm_full.free()
 
@@ -322,12 +315,12 @@ EYE = eye_mat()
 mp = min(1.0, max(0.0, (M - 0.15) / 0.65)) if S['pieces'] else 1.0
 for sg in (-1, 1):
     lat = Vector((sg * 0.93, -0.32, 0.10))
-    fro = Vector((sg * 0.335, -0.835, 0.085))
+    fro = Vector((sg * 0.31, -0.855, 0.03))
     pos = lat.lerp(fro, mp)
     # eyes ride on the maxillary wing offset while parts are apart
     if S['pieces']:
         pos = pos + Vector((sg * 0.20 * (1 - M), 0, 0))
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.135, segments=64, ring_count=32, location=pos)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.118, segments=64, ring_count=32, location=pos)
     eb = bpy.context.object
     eb.data.materials.append(EYE)
     for p in eb.data.polygons:
@@ -337,7 +330,7 @@ for sg in (-1, 1):
     # eyelids (upper, lower) as open shells
     for kind in ('up', 'lo'):
         b3 = bmesh.new()
-        bmesh.ops.create_uvsphere(b3, u_segments=48, v_segments=24, radius=0.147)
+        bmesh.ops.create_uvsphere(b3, u_segments=48, v_segments=24, radius=0.130)
         kill = [v for v in b3.verts if (v.co.z < 0.02 if kind == 'up' else v.co.z > -0.07)]
         bmesh.ops.delete(b3, geom=kill, context='VERTS')
         lid = mesh_obj(b3, f"lid{kind}", SKIN)
@@ -429,7 +422,7 @@ if S.get('embryo'):
         a = math.radians(60 + 240 * t)
         r = 0.36 - 0.25 * t ** 1.3
         el.append(((0.6 * math.cos(a), 0.0, 0.6 * math.sin(a)), r, 3))
-    emb_m = skin_mat("emb", (0.98, 0.66, 0.56, 1), tint_attrs=False)
+    emb_m = skin_mat("emb", (0.92, 0.42, 0.38, 1), tint_attrs=False)
     emb = metaball("embryo", el, emb_m, res=0.01)
     emb.location = (0.55, 0, 0)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.27, segments=64, ring_count=32, location=(0.55 + 0.30, -0.02, 0.60))
