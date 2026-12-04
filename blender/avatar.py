@@ -117,17 +117,17 @@ def make_hair(pre,cx,hr_unused):
             d+=Vector((math.sin(wob+i),math.cos(wob+i*0.7),0))*jit
             p=p+d*(L/steps)
             if not hang: p=surf(p)
-            if (p.z<1.43 and abs(p.x)>0.085) or p.z<1.30: break
-            if p.z<1.35 and p.y>0.0 and not hang: hang=True
+            if (p.z<1.405 and abs(p.x)>0.09) or p.z<1.27: break
+            if p.z<1.40 and p.y>0.03 and not hang: hang=True
             pts.append(tuple(p+(nrm(p)*off if not hang else Vector((0,0.012,0)))))
             if hang: p=p+Vector((0,0,-L/steps*0.5))
         return pts
     # chunky locks following the scalp, layered
-    for i in range(100):
+    for i in range(190):
         th=rs.uniform(0,2*math.pi); ph=math.acos(1-rs.uniform(0,1)*(1-math.cos(1.55)))
         root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
         if not keep(tuple(root)): continue
-        pts=path(root,rs.uniform(0.07,0.15),0.007+rs.uniform(0,0.005),jit=0.12)
+        pts=path(root,rs.uniform(0.10,0.20),0.007+rs.uniform(0,0.005),jit=0.12)
         if len(pts)>=3: add(locks[tone()],pts)
     # side-swept fringe locks across the forehead
     for i in range(16):
@@ -137,11 +137,11 @@ def make_hair(pre,cx,hr_unused):
         pts=[(x0,-0.120,z0),(x0+0.2*sw,-0.152,z0-0.002),(x0+0.6*sw,-0.159,z0-0.018),(x0+sw,-0.160,z0-0.036),(x0+1.5*sw,-0.156,1.470-0.004*abs(u))]
         add(locks[tone() if rs.random()<0.5 else 3],pts)
     # fine strands (hair-thin) for texture and flyaways, same flow
-    for i in range(520):
+    for i in range(1000):
         th=rs.uniform(0,2*math.pi); ph=math.acos(1-rs.uniform(0,1)*(1-math.cos(1.55)))
         root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
         if not keep(tuple(root)): continue
-        pts=path(root,rs.uniform(0.09,0.17),0.004+rs.uniform(0,0.010),jit=0.22)
+        pts=path(root,rs.uniform(0.11,0.21),0.004+rs.uniform(0,0.010),jit=0.22)
         if len(pts)>=3: add(thin[tone()],pts)
     out=[]
     for j in range(5):
