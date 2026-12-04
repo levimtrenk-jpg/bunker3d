@@ -44,8 +44,8 @@ def cyl(n,a,b_,r,m):
     o=bpy.context.object; o.name=n; o.rotation_euler=d.to_track_quat('Z','Y').to_euler(); return fin(o,m,1)
 # ---------- materials
 skin=mat("skin",(0.93,0.62,0.46),0.42,0.5,0.12,(1.0,0.35,0.2)); tex(skin,"n",300,0.12,0.0004)
-sweater=mat("sw",(0.86,0.24,0.26),0.95,0.0,0.0,spec=0.2); tex(sweater,"knit",260,0.9,0.004); tex(sweater,"fold",11,0.5,0.010)
-pants=mat("pn",(0.20,0.30,0.27),0.85,0,0,spec=0.2); tex(pants,"n",900,0.5,0.002); tex(pants,"fold",9,0.35,0.008)
+sweater=mat("sw",(0.86,0.24,0.26),0.95,0.0,0.0,spec=0.2); tex(sweater,"knit",260,0.9,0.004); tex(sweater,"fold",7,0.18,0.006)
+pants=mat("pn",(0.20,0.30,0.27),0.85,0,0,spec=0.2); tex(pants,"n",900,0.5,0.002); tex(pants,"fold",6,0.15,0.005)
 shoe=mat("sh",(0.09,0.09,0.11),0.3,0,0.7); soleM=mat("so",(0.96,0.95,0.92),0.6)
 hair=mat("hr",(0.20,0.10,0.05),0.5,0,0.15); tex(hair,"n",700,0.6,0.003)
 white=mat("wh",(0.98,0.98,0.96),0.2,0.2,0.8); iris=mat("ir",(0.25,0.14,0.07),0.15,0,1.0); pup=mat("pp",(0.01,0.01,0.015),0.1)
@@ -121,7 +121,7 @@ def make_hair(pre,cx,hr_unused):
             d+=Vector((math.sin(wob+i),math.cos(wob+i*0.7),0))*jit
             p=p+d*(L/steps)
             if not hang: p=surf(p)
-            if (p.z<1.405 and abs(p.x)>0.09) or p.z<1.27: break
+            if (p.z<1.405 and abs(p.x)>0.09) or p.z<1.27 or (p.y<-0.06 and p.z<1.47): break
             if p.z<1.40 and p.y>0.03 and not hang: hang=True
             pts.append(tuple(p+(nrm(p)*off if not hang else Vector((0,0.012,0)))))
             if hang: p=p+Vector((0,0,-L/steps*0.5))
@@ -152,6 +152,14 @@ def make_hair(pre,cx,hr_unused):
         if not keep(tuple(root)): continue
         pts=path(root,rs.uniform(0.11,0.21),0.004+rs.uniform(0,0.010),jit=0.22)
         if len(pts)>=3: add(thin[tone()],pts)
+    # lower band (sides/back, around and below the ears): short locks and strands so no bare cap shows
+    for i in range(420):
+        th=rs.uniform(0,2*math.pi); ph=rs.uniform(1.15,2.1)
+        root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
+        if not keep(tuple(root)): continue
+        big=(i%4==0)
+        pts=path(root,rs.uniform(0.05,0.10),0.007+rs.uniform(0,0.005) if big else 0.004+rs.uniform(0,0.008),jit=0.15,steps=5)
+        if len(pts)>=3: add((locks if big else thin)[tone()],pts)
     out=[]
     for j in range(5):
         for cu,tag in ((locks[j],"lk"),(thin[j],"th")):
