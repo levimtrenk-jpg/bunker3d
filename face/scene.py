@@ -75,12 +75,12 @@ def skin_mat(name, base=(0.97, 0.52, 0.46, 1), tint_attrs=True):
         mix1 = nt.nodes.new("ShaderNodeMix")
         mix1.data_type = 'RGBA'
         mix1.inputs[6].default_value = base
-        mix1.inputs[7].default_value = (0.86, 0.22, 0.24, 1)  # cheeks blush
+        mix1.inputs[7].default_value = (0.92, 0.40, 0.38, 1)  # cheeks blush
         nt.links.new(attr("cheek"), mix1.inputs[0])
         mix2 = nt.nodes.new("ShaderNodeMix")
         mix2.data_type = 'RGBA'
         nt.links.new(mix1.outputs[2], mix2.inputs[6])
-        mix2.inputs[7].default_value = (0.78, 0.18, 0.27, 1)  # lips
+        mix2.inputs[7].default_value = (0.90, 0.44, 0.42, 1)  # lips
         nt.links.new(attr("lip"), mix2.inputs[0])
         mix3 = nt.nodes.new("ShaderNodeMix")
         mix3.data_type = 'RGBA'
@@ -96,10 +96,45 @@ def skin_mat(name, base=(0.97, 0.52, 0.46, 1), tint_attrs=True):
     return m
 
 
+def add_bump(m, kind, scale, strength, dist, dist_amt=4.0, detail=2.0):
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    prev = b.inputs["Normal"].links[0].from_socket if b.inputs["Normal"].links else None
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    if kind == 'wave':
+        tx = nt.nodes.new("ShaderNodeTexWave")
+        tx.wave_type = 'BANDS'
+        tx.bands_direction = 'Z'
+        tx.inputs["Scale"].default_value = scale
+        tx.inputs["Distortion"].default_value = dist_amt
+        tx.inputs["Detail"].default_value = detail
+        tx.inputs["Detail Scale"].default_value = 1.5
+    else:
+        tx = nt.nodes.new("ShaderNodeTexNoise")
+        tx.inputs["Scale"].default_value = scale
+        tx.inputs["Detail"].default_value = detail
+        tx.inputs["Distortion"].default_value = dist_amt
+    nt.links.new(tc.outputs["Object"], tx.inputs["Vector"])
+    bm = nt.nodes.new("ShaderNodeBump")
+    bm.inputs["Strength"].default_value = strength
+    bm.inputs["Distance"].default_value = dist
+    nt.links.new(tx.outputs["Fac"], bm.inputs["Height"])
+    if prev is not None:
+        nt.links.new(prev, bm.inputs["Normal"])
+    nt.links.new(bm.outputs["Normal"], b.inputs["Normal"])
+
+
+def fat_mat(name, folds_scale, noise_scale):
+    m = skin_mat(name, tint_attrs=False)
+    add_bump(m, 'wave', folds_scale, 0.55, 0.05, dist_amt=5.0, detail=2.0)     # baby-fat rolls / skin folds
+    add_bump(m, 'noise', noise_scale, 0.35, 0.04, dist_amt=1.2, detail=3.0)     # soft dimples
+    return m
+
+
 # ---------------- scene table ----------------
 # cam, look, lens, fstop, yaw(head), m (merge 0..1), pieces?, finger?, env, cleft?, embryo?
 S = {
-    1: dict(cam=(0.0, -6.0, -1.2), look=(0, 0, -1.55), lens=50, fs=2.8, yaw=-8, m=1, pieces=False, finger=True, env='womb'),
+    1: dict(cam=(0.0, -5.0, -1.0), look=(0, 0, -1.4), lens=50, fs=2.8, yaw=-8, m=1, pieces=False, finger=True, env='womb'),
     2: dict(cam=(0.0, -2.5, -0.30), look=(0, -1.0, -0.40), lens=70, fs=2.0, yaw=0, m=1, pieces=False, finger=True, env='womb'),
     3: dict(cam=(0.0, -4.4, 0.05), look=(0, 0, 0.0), lens=70, fs=4.0, yaw=0, m=1, pieces=False, finger=False, env='blue'),
     4: dict(cam=(0.5, -4.5, 0.15), look=(0, 0, -0.05), lens=70, fs=4.0, yaw=-18, m=0.0, pieces=True, finger=False, env='blue'),
@@ -148,9 +183,9 @@ def build_head():
         s += G(sg * 0.56, -0.54, 0.20, 0.14, 0.11)     # jowls
         s += G(sg * 0.26, -0.31, 0.05, 0.12, -0.035 * W)   # nasolabial fold
         s += G(sg * 0.30, 0.22, 0.2, 0.05, 0.015)       # brow ridge
-    s += G(0, -0.42, 0.12, 0.04, 0.065)             # upper lip
-    s += G(0, -0.505, 0.11, 0.05, 0.075)            # lower lip
-    s += G(0, -0.457, 0.13, 0.011, -0.045)          # mouth line
+    s += G(0, -0.42, 0.17, 0.045, 0.05)             # upper lip
+    s += G(0, -0.505, 0.16, 0.055, 0.055)            # lower lip
+    s += G(0, -0.457, 0.17, 0.011, -0.03)          # mouth line
     s += G(0, -0.60, 0.10, 0.04, -0.03)             # chin crease
     s += G(0, -0.69, 0.17, 0.11, 0.07)              # small round chin
     s += G(0, -0.32, 0.03, 0.05, -0.03)             # philtrum
@@ -171,8 +206,8 @@ def build_head():
         shift = -np.sign(x - cx) * 0.028 * np.exp(-(((x - cx) / 0.09) ** 2 + ((z + 0.33) / 0.14) ** 2))
         x = x + shift
     # attributes
-    lip = np.exp(-((z + 0.42) / 0.045) ** 2 - (x / 0.13) ** 2 - ((y + 1) / 0.5) ** 2) + \
-          np.exp(-((z + 0.505) / 0.055) ** 2 - (x / 0.12) ** 2 - ((y + 1) / 0.5) ** 2)
+    lip = np.exp(-((z + 0.42) / 0.04) ** 2 - (x / 0.15) ** 2 - ((y + 1) / 0.5) ** 2) + \
+          np.exp(-((z + 0.505) / 0.05) ** 2 - (x / 0.14) ** 2 - ((y + 1) / 0.5) ** 2)
     cheek = np.clip(np.exp(-(((np.abs(x) - 0.52) / 0.25) ** 2 + ((z + 0.30) / 0.2) ** 2 + ((y + 0.8) / 0.5) ** 2)), 0, 1)
 
     brow = np.exp(-(((np.abs(x) - 0.34) / 0.15) ** 2 + ((z - 0.20) / 0.022) ** 2 + ((y + 1) / 0.5) ** 2))
@@ -186,7 +221,7 @@ def build_head():
         v.co = (X[i], Y[i], Z[i])
     for i, v in enumerate(verts):
         v[lay_l] = float(min(1, lip[i]))
-        v[lay_c] = float(cheek[i] * 0.8)
+        v[lay_c] = float(cheek[i] * 0.32)
         v[lay_k] = float(min(1, cleft_w[i] * 1.4))
         v[lay_b] = float(min(1, brow[i] * 0.8))
     bm.normal_update()
@@ -419,38 +454,21 @@ if S['finger']:
     f_el = []
     for i in range(9):
         t = i / 8
-        f_el.append(((0.0 + 0.04 * t, -1.07 - 0.20 * t, tipz - 0.62 * t), 0.135 + 0.03 * t, 2.0))
-    hand = [((0.10, -1.30, -1.12), 0.36, 2), ((-0.04, -1.25, -1.0), 0.16, 2), ((-0.12, -1.22, -0.93), 0.13, 2)]
+        f_el.append(((0.0 + 0.04 * t, -1.07 - 0.20 * t, tipz - 0.62 * t), 0.15 + 0.04 * t, 2.0))
+    hand = [((0.10, -1.30, -1.12), 0.44, 2), ((-0.04, -1.25, -1.0), 0.19, 2), ((-0.12, -1.22, -0.93), 0.16, 2)]
     for k in range(3):
         zz = -1.04 - 0.15 * k
-        hand += [((0.30, -1.36, zz), 0.14, 2), ((0.47, -1.42, zz), 0.125, 2), ((0.56, -1.34, zz + 0.02), 0.11, 2)]
+        hand += [((0.30, -1.36, zz), 0.17, 2), ((0.47, -1.42, zz), 0.15, 2), ((0.56, -1.34, zz + 0.02), 0.13, 2)]
     ALL = f_el + hand
-    ALL += chain([(0.40, -1.35, -1.45), (0.28, -1.30, -1.2)], 0.30, 0.28, 4)   # wrist
-    metaball("handall", ALL, SKIN, res=0.012)
+    ALL += chain([(0.40, -1.35, -1.45), (0.28, -1.30, -1.2)], 0.36, 0.34, 4)   # wrist
+    metaball("handall", ALL, fat_mat("fat_hand", 9.0, 14.0), res=0.012)
     # fat upper body, arms, knee (coarser resolution)
-    BODY = [((0.0, 0.3, -2.75), 1.1, 2), ((0.0, 0.1, -2.05), 1.0, 2), ((0.0, 0.15, -1.3), 0.52, 2),
-            ((1.0, 0.15, -1.95), 0.58, 2), ((-1.0, 0.15, -1.95), 0.58, 2), ((0.0, -0.3, -3.2), 1.0, 2),
-            ((0.8, -0.5, -3.6), 0.7, 2)]
-    BODY += chain([(1.0, 0.15, -1.95), (1.35, -0.65, -2.5), (0.45, -1.35, -1.55)], 0.5, 0.3, 9)
-    BODY += chain([(-1.0, 0.15, -1.95), (-1.35, -0.5, -2.6), (-0.5, -0.95, -2.8)], 0.5, 0.3, 8)
-    metaball("bodyall", BODY, SKIN, res=0.024)
-    # baby-fat creases: dark thin rings at knuckles, wrist, neck, elbow
-    crease_m = mat("crease", (0.55, 0.20, 0.18, 1), rough=0.6)
-
-    def crease(loc, major, minor, rot=(0, 0, 0), sc=(1, 1, 1)):
-        bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=minor, major_segments=36, minor_segments=8,
-                                         location=loc, rotation=rot)
-        c = bpy.context.object
-        c.scale = sc
-        c.data.materials.append(crease_m)
-        for p in c.data.polygons:
-            p.use_smooth = True
-    for zk in (-0.52, -0.74):
-        t = (tipz - zk) / 0.62
-        crease((0.0 + 0.04 * (-(zk - tipz) / 0.62), -1.07 - 0.20 * (-(zk - tipz) / 0.62), zk), 0.128, 0.012)
-    crease((0.0, 0.1, -1.62), 0.62, 0.035, sc=(1.0, 0.8, 1.0))      # chin / neck fold
-    crease((0.36, -1.33, -1.33), 0.27, 0.02, rot=(math.radians(60), 0, math.radians(25)))  # wrist
-    crease((1.38, -0.7, -2.5), 0.4, 0.03, rot=(0, math.radians(90), 0))  # elbow
+    BODY = [((0.0, 0.3, -2.35), 0.95, 2), ((0.0, 0.1, -1.8), 0.88, 2), ((0.0, 0.15, -1.25), 0.5, 2),
+            ((0.9, 0.15, -1.7), 0.5, 2), ((-0.9, 0.15, -1.7), 0.5, 2), ((0.0, -0.3, -2.7), 0.88, 2),
+            ((0.7, -0.5, -3.0), 0.6, 2)]
+    BODY += chain([(0.9, 0.15, -1.7), (1.2, -0.6, -2.15), (0.45, -1.35, -1.55)], 0.46, 0.32, 9)
+    BODY += chain([(-0.9, 0.15, -1.7), (-1.2, -0.5, -2.2), (-0.5, -0.95, -2.4)], 0.46, 0.32, 8)
+    metaball("bodyall", BODY, fat_mat("fat_body", 4.0, 3.5), res=0.024)
     # fingernail
     bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=32, ring_count=16, location=(0.0, -1.17, tipz - 0.02))
     nail = bpy.context.object
@@ -594,8 +612,8 @@ if S['env'] == 'blue':
     area("under", (0, -3.5, -3.5), 50, 4.0, (1.0, 0.9, 0.9))
 else:
     area("key", (-2.5, -5, 3.0), 380, 3.0, (1.0, 0.85, 0.78))
-    area("fill", (3.5, -4, -0.5), 90, 4.0, (1.0, 0.45, 0.4))
-    area("rim", (0.5, 3.0, 2.8), 500, 2.5, (1.0, 0.3, 0.2))
+    area("fill", (3.5, -4, -0.5), 45, 4.0, (1.0, 0.6, 0.55))
+    area("rim", (0.5, 3.0, 2.8), 320, 2.5, (1.0, 0.4, 0.3))
 
 # camera
 cd = bpy.data.cameras.new("cam")
