@@ -61,9 +61,9 @@ def bump(m, scale=300, strength=0.1, detail=10, dist=0.003):
     nt.links.new(bm.outputs["Normal"], b.inputs["Normal"])
 
 
-def skin_mat(name, base=(0.95, 0.60, 0.52, 1), tint_attrs=True):
-    m = mat(name, base, rough=0.42, sss=0.55, sss_rad=(1.0, 0.3, 0.15), sss_scale=0.18, coat=0.22,
-            coat_rough=0.28, sheen=0.35)
+def skin_mat(name, base=(0.90, 0.46, 0.38, 1), tint_attrs=True):
+    m = mat(name, base, rough=0.45, sss=0.3, sss_rad=(1.0, 0.3, 0.15), sss_scale=0.18, coat=0.12,
+            coat_rough=0.3, sheen=0.2)
     nt = m.node_tree
     b = nt.nodes["Principled BSDF"]
     bump(m, 260, 0.12, 12, 0.004)
@@ -97,12 +97,12 @@ S = {
     1: dict(cam=(0.5, -6.2, -0.4), look=(0, 0, -0.75), lens=50, fs=2.8, yaw=-8, m=1, pieces=False, finger=True, env='womb'),
     2: dict(cam=(0.0, -2.5, -0.30), look=(0, -1.0, -0.40), lens=70, fs=2.0, yaw=0, m=1, pieces=False, finger=True, env='womb'),
     3: dict(cam=(0.0, -4.4, 0.05), look=(0, 0, 0.0), lens=70, fs=4.0, yaw=0, m=1, pieces=False, finger=False, env='blue'),
-    4: dict(cam=(0.4, -4.6, 0.15), look=(0, 0, -0.05), lens=70, fs=4.0, yaw=-18, m=0.0, pieces=True, finger=False, env='blue'),
-    5: dict(cam=(0.0, -4.0, 0.0), look=(0, 0, 0), lens=60, fs=3.5, yaw=0, m=1, pieces=False, finger=False, env='blue', embryo=True),
+    4: dict(cam=(0.5, -5.4, 0.15), look=(0, 0, -0.05), lens=70, fs=4.0, yaw=-18, m=0.0, pieces=True, finger=False, env='blue'),
+    5: dict(cam=(0.0, -5.4, 0.0), look=(0, 0, 0), lens=60, fs=3.5, yaw=0, m=1, pieces=False, finger=False, env='blue', embryo=True),
     6: dict(cam=(-2.8, -1.8, 0.18), look=(-0.7, -0.1, 0.1), lens=70, fs=2.8, yaw=-48, m=0.0, pieces=True, finger=False, env='blue'),
-    7: dict(cam=(0.0, -4.0, -0.05), look=(0, 0, -0.1), lens=70, fs=4.0, yaw=0, m=0.3, pieces=True, finger=False, env='blue'),
-    8: dict(cam=(0.0, -4.4, -0.05), look=(0, 0, -0.15), lens=70, fs=4.0, yaw=0, m=0.75, pieces=True, finger=False, env='blue'),
-    9: dict(cam=(0.0, -3.6, -0.25), look=(0, 0, -0.2), lens=70, fs=4.0, yaw=0, m=1, pieces=False, finger=False, env='blue', cleft=True),
+    7: dict(cam=(0.0, -5.2, -0.05), look=(0, 0, -0.1), lens=70, fs=4.0, yaw=0, m=0.3, pieces=True, finger=False, env='blue'),
+    8: dict(cam=(0.0, -5.0, -0.05), look=(0, 0, -0.15), lens=70, fs=4.0, yaw=0, m=0.75, pieces=True, finger=False, env='blue'),
+    9: dict(cam=(0.0, -4.1, -0.25), look=(0, 0, -0.2), lens=70, fs=4.0, yaw=0, m=1, pieces=False, finger=False, env='blue', cleft=True),
     10: dict(cam=(0.0, -3.2, -0.25), look=(0, -0.2, -0.35), lens=70, fs=2.4, yaw=-4, m=1, pieces=False, finger=True, env='womb'),
 }[SCN]
 M = S['m']
@@ -221,10 +221,11 @@ else:
 
     def region(c):
         cx, cy, cz = c
-        if cz < -0.5 and cy < 0.4:
+        if cy < 0.55 and cz < -0.52 + 0.35 * cx * cx:
             return 'mandL' if cx >= 0 else 'mandR'
-        stem = 0.15 + 0.05 * max(0, -cz - 0.0)
-        if -0.5 <= cz < 0.08 and abs(cx) > stem and cy < 0.4:
+        stem = 0.17 + 0.03 * max(0.0, -cz)
+        wing = ((abs(cx) - 0.62) / 0.42) ** 2 + ((cz + 0.18) / 0.38) ** 2
+        if cy < 0.55 and abs(cx) > stem and wing < 1.0:
             return 'maxL' if cx >= 0 else 'maxR'
         return 'front'
     d0 = 1 - M
@@ -396,8 +397,8 @@ if S.get('embryo'):
     for i in range(N):
         t = i / (N - 1)
         a = math.radians(60 + 240 * t)
-        r = 0.20 - 0.15 * t ** 1.5
-        el.append(((0.6 * math.cos(a), 0.0, 0.6 * math.sin(a)), r, 2))
+        r = 0.34 - 0.22 * t ** 1.4
+        el.append(((0.6 * math.cos(a), 0.0, 0.6 * math.sin(a)), r, 3))
     emb_m = skin_mat("emb", (0.98, 0.66, 0.56, 1), tint_attrs=False)
     emb = metaball("embryo", el, emb_m, res=0.01)
     emb.location = (0.55, 0, 0)
@@ -463,19 +464,19 @@ if S['env'] == 'blue':
     rr.color_ramp.elements[1].position = 0.65; rr.color_ramp.elements[1].color = (0.10, 0.52, 0.95, 1)
     wn.links.new(sep.outputs["Z"], rr.inputs["Fac"])
     wn.links.new(rr.outputs["Color"], bg.inputs["Color"])
-    bg.inputs["Strength"].default_value = 1.0
+    bg.inputs["Strength"].default_value = 0.45
 else:
     bg.inputs["Color"].default_value = (0.12, 0.0, 0.0, 1)
     bg.inputs["Strength"].default_value = 0.6
     # womb wall: large inverted sphere with veins
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=9, segments=128, ring_count=64, location=(0, 4, -0.5))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=15, segments=128, ring_count=64, location=(0, 6, 0))
     wall = bpy.context.object
-    wall.scale = (1.0, 1.0, 0.8)
+    wall.scale = (1.0, 1.0, 0.9)
     bpy.ops.object.shade_smooth()
     wm = mat("wall", (0.62, 0.02, 0.03, 1), rough=0.35, sss=0.8, sss_rad=(1.0, 0.1, 0.05), sss_scale=0.5, coat=0.3)
     nt = wm.node_tree
     tcn = nt.nodes.new("ShaderNodeTexCoord")
-    vor = nt.nodes.new("ShaderNodeTexVoronoi"); vor.feature = 'DISTANCE_TO_EDGE'; vor.inputs["Scale"].default_value = 2.2
+    vor = nt.nodes.new("ShaderNodeTexVoronoi"); vor.feature = 'DISTANCE_TO_EDGE'; vor.inputs["Scale"].default_value = 1.4
     nt.links.new(tcn.outputs["Object"], vor.inputs["Vector"])
     nzw = nt.nodes.new("ShaderNodeTexNoise"); nzw.inputs["Scale"].default_value = 1.1; nzw.inputs["Detail"].default_value = 8
     nt.links.new(tcn.outputs["Object"], nzw.inputs["Vector"])
@@ -513,19 +514,20 @@ def area(name, loc, power, size, color=(1, 1, 1), look=(0, 0, 0)):
 
 
 if S['env'] == 'blue':
-    area("key", (-3.5, -5, 3.2), 900, 4.0, (1.0, 0.95, 0.9))
-    area("fill", (4.5, -4, 0.0), 260, 5.0, (0.85, 0.92, 1.0))
-    area("rim", (1.5, 4.5, 3.5), 700, 3.0, (0.7, 0.9, 1.0))
-    area("under", (0, -3.5, -3.5), 120, 4.0, (1.0, 0.9, 0.9))
+    area("key", (-3.5, -5, 3.2), 420, 4.0, (1.0, 0.95, 0.9))
+    area("fill", (4.5, -4, 0.0), 110, 5.0, (0.85, 0.92, 1.0))
+    area("rim", (1.5, 4.5, 3.5), 380, 3.0, (0.7, 0.9, 1.0))
+    area("under", (0, -3.5, -3.5), 50, 4.0, (1.0, 0.9, 0.9))
 else:
-    area("key", (-2.5, -5, 3.0), 700, 3.0, (1.0, 0.72, 0.6))
-    area("fill", (3.5, -4, -0.5), 220, 4.0, (1.0, 0.45, 0.4))
-    area("rim", (0.5, 3.0, 2.8), 900, 2.5, (1.0, 0.25, 0.15))
+    area("key", (-2.5, -5, 3.0), 380, 3.0, (1.0, 0.85, 0.78))
+    area("fill", (3.5, -4, -0.5), 90, 4.0, (1.0, 0.45, 0.4))
+    area("rim", (0.5, 3.0, 2.8), 500, 2.5, (1.0, 0.3, 0.2))
 
 # camera
 cd = bpy.data.cameras.new("cam")
 cd.lens = S['lens']
 cd.sensor_width = 36
+cd.sensor_fit = 'HORIZONTAL'
 cd.dof.use_dof = True
 cd.dof.aperture_fstop = S['fs']
 tgt = bpy.data.objects.new("tgt", None)
