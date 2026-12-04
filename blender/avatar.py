@@ -228,7 +228,7 @@ def make_hair_anime(pre,cx):
             if p.z<1.27: break
             pts.append(p+(Vector((0,0,0)) if not free else Vector((0,0.0,0)))); ns.append(nrm(p) if not free else Vector((0,1,0)))
         return pts,ns
-    def blade(pts,ns,w0,layer,ti):
+    def blade(pts,ns,w0,layer,ti,extra=0.0):
         if len(pts)<3: return
         bm=bms[ti]; N=len(pts); rows=[]
         for k in range(N):
@@ -236,7 +236,7 @@ def make_hair_anime(pre,cx):
             if t.length>1e-6: t.normalize()
             n=ns[k]; sd=t.cross(n)
             if sd.length>1e-6: sd.normalize()
-            u=k/(N-1); w=w0*((1-u)**0.8)*(0.6+0.4*min(1.0,u*5)); off=0.003+layer*0.0016
+            u=k/(N-1); w=w0*((1-u)**0.8)*(0.6+0.4*min(1.0,u*5)); off=0.003+layer*0.0016+extra
             if k==N-1: rows.append([bm.verts.new(c+n*off)])
             else: rows.append([bm.verts.new(c+n*off-sd*w),bm.verts.new(c+n*(off+0.0026*(w/w0))),bm.verts.new(c+n*off+sd*w)])
         fs=[]
@@ -255,7 +255,7 @@ def make_hair_anime(pre,cx):
             th=2*math.pi*(i+rs.uniform(-0.3,0.3))/cnt
             root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
             if not keep(tuple(root)): continue
-            pts,ns=sp(root,L*rs.uniform(0.85,1.2)); blade(pts,ns,w0*rs.uniform(0.85,1.15),6-ri,tone())
+            pts,ns=sp(root,L*rs.uniform(0.85,1.2)); blade(pts,ns,w0*rs.uniform(0.85,1.15),6-ri,tone(),(i%4)*0.0022)
     # side-swept fringe blades
     def cr(p0,p1,p2,p3,u): return tuple(0.5*((2*b)+(-a+c)*u+(2*a-5*b+4*c-d)*u*u+(-a+3*b-3*c+d)*u**3) for a,b,c,d in zip(p0,p1,p2,p3))
     for i in range(11):
@@ -267,7 +267,7 @@ def make_hair_anime(pre,cx):
                 pts.append(Vector(cr(cp[seg-1],cp[seg],cp[seg+1],cp[min(seg+2,5)],q/3)))
         pts.append(Vector(cp[4]))
         nv=Vector((sw*0.5,-0.93,0.32)); nv.normalize()
-        blade(pts,[nv]*len(pts),0.034,6+(i%2)*0.5,2 if i%3 else 3)
+        blade(pts,[nv]*len(pts),0.034,6,2 if i%3 else 3,(i%3)*0.0025)
     # temple locks in front of the ears
     for sd in (-1,1):
         for i in range(3):
@@ -281,7 +281,7 @@ def make_hair_anime(pre,cx):
         me=bpy.data.meshes.new(pre+"ahm%d"%j); bm.to_mesh(me); bm.free()
         o=bpy.data.objects.new(pre+"ahobj%d"%j,me); S.collection.objects.link(o)
         for p in me.polygons: p.use_smooth=True
-        sl=o.modifiers.new("sol","SOLIDIFY"); sl.thickness=0.005; sl.offset=-1
+        sl=o.modifiers.new("sol","SOLIDIFY"); sl.thickness=0.002; sl.offset=-1
         o.data.materials.append(mats[j]); out.append(o)
     return out
 blush=mat("bl",(0.98,0.45,0.42),0.6,0.4)
