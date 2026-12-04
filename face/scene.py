@@ -80,7 +80,7 @@ def skin_mat(name, base=(0.97, 0.52, 0.46, 1), tint_attrs=True):
         mix2 = nt.nodes.new("ShaderNodeMix")
         mix2.data_type = 'RGBA'
         nt.links.new(mix1.outputs[2], mix2.inputs[6])
-        mix2.inputs[7].default_value = (0.90, 0.44, 0.42, 1)  # lips
+        mix2.inputs[7].default_value = (0.86, 0.36, 0.37, 1)  # lips
         nt.links.new(attr("lip"), mix2.inputs[0])
         mix3 = nt.nodes.new("ShaderNodeMix")
         mix3.data_type = 'RGBA'
@@ -126,8 +126,8 @@ def add_bump(m, kind, scale, strength, dist, dist_amt=4.0, detail=2.0):
 
 def fat_mat(name, folds_scale, noise_scale):
     m = skin_mat(name, tint_attrs=False)
-    add_bump(m, 'wave', folds_scale, 0.55, 0.05, dist_amt=5.0, detail=2.0)     # baby-fat rolls / skin folds
-    add_bump(m, 'noise', noise_scale, 0.35, 0.04, dist_amt=1.2, detail=3.0)     # soft dimples
+    add_bump(m, 'wave', folds_scale, 0.22, 0.05, dist_amt=3.0, detail=1.0)     # baby-fat rolls / skin folds
+    add_bump(m, 'noise', noise_scale, 0.18, 0.04, dist_amt=1.0, detail=2.0)     # soft dimples
     return m
 
 
@@ -183,8 +183,8 @@ def build_head():
         s += G(sg * 0.56, -0.54, 0.20, 0.14, 0.11)     # jowls
         s += G(sg * 0.26, -0.31, 0.05, 0.12, -0.035 * W)   # nasolabial fold
         s += G(sg * 0.30, 0.22, 0.2, 0.05, 0.015)       # brow ridge
-    s += G(0, -0.42, 0.17, 0.045, 0.05)             # upper lip
-    s += G(0, -0.505, 0.16, 0.055, 0.055)            # lower lip
+    s += G(0, -0.42, 0.15, 0.045, 0.062)             # upper lip
+    s += G(0, -0.505, 0.15, 0.055, 0.07)            # lower lip
     s += G(0, -0.457, 0.17, 0.011, -0.03)          # mouth line
     s += G(0, -0.60, 0.10, 0.04, -0.03)             # chin crease
     s += G(0, -0.69, 0.17, 0.11, 0.07)              # small round chin
@@ -220,7 +220,7 @@ def build_head():
     for i, v in enumerate(verts):
         v.co = (X[i], Y[i], Z[i])
     for i, v in enumerate(verts):
-        v[lay_l] = float(min(1, lip[i]))
+        v[lay_l] = float(min(1, lip[i] * 1.3))
         v[lay_c] = float(cheek[i] * 0.32)
         v[lay_k] = float(min(1, cleft_w[i] * 1.4))
         v[lay_b] = float(min(1, brow[i] * 0.8))
@@ -461,14 +461,14 @@ if S['finger']:
         hand += [((0.30, -1.36, zz), 0.17, 2), ((0.47, -1.42, zz), 0.15, 2), ((0.56, -1.34, zz + 0.02), 0.13, 2)]
     ALL = f_el + hand
     ALL += chain([(0.40, -1.35, -1.45), (0.28, -1.30, -1.2)], 0.36, 0.34, 4)   # wrist
-    metaball("handall", ALL, fat_mat("fat_hand", 9.0, 14.0), res=0.012)
+    metaball("handall", ALL, fat_mat("fat_hand", 2.6, 9.0), res=0.012)
     # fat upper body, arms, knee (coarser resolution)
     BODY = [((0.0, 0.3, -2.35), 0.95, 2), ((0.0, 0.1, -1.8), 0.88, 2), ((0.0, 0.15, -1.25), 0.5, 2),
             ((0.9, 0.15, -1.7), 0.5, 2), ((-0.9, 0.15, -1.7), 0.5, 2), ((0.0, -0.3, -2.7), 0.88, 2),
             ((0.7, -0.5, -3.0), 0.6, 2)]
     BODY += chain([(0.9, 0.15, -1.7), (1.2, -0.6, -2.15), (0.45, -1.35, -1.55)], 0.46, 0.32, 9)
     BODY += chain([(-0.9, 0.15, -1.7), (-1.2, -0.5, -2.2), (-0.5, -0.95, -2.4)], 0.46, 0.32, 8)
-    metaball("bodyall", BODY, fat_mat("fat_body", 4.0, 3.5), res=0.024)
+    metaball("bodyall", BODY, fat_mat("fat_body", 1.6, 2.5), res=0.024)
     # fingernail
     bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=32, ring_count=16, location=(0.0, -1.17, tipz - 0.02))
     nail = bpy.context.object
