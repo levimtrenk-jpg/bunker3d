@@ -1,0 +1,553 @@
+import bpy, bmesh, math, os, random
+import numpy as np
+from mathutils import Vector
+
+random.seed(11)
+SCN = int(os.environ.get("SCN", "1"))
+RES = int(os.environ.get("RES", "40"))
+SMP = int(os.environ.get("SMP", "24"))
+OUT = os.environ.get("OUT", f"s{SCN:02d}.png")
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene
+col = sc.collection
+
+
+def link(o):
+    col.objects.link(o)
+    return o
+
+
+def setin(b, name, val):
+    try:
+        b.inputs[name].default_value = val
+    except KeyError:
+        pass
+
+
+def mat(name, base, rough=0.5, metal=0.0, sss=0.0, sss_rad=(1.0, 0.35, 0.2), sss_scale=0.12, coat=0.0,
+        coat_rough=0.2, sheen=0.0, emis=None, emis_str=0.0, spec=0.5):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    setin(b, "Base Color", base)
+    setin(b, "Roughness", rough)
+    setin(b, "Metallic", metal)
+    setin(b, "Subsurface Weight", sss)
+    setin(b, "Subsurface Radius", sss_rad)
+    setin(b, "Subsurface Scale", sss_scale)
+    setin(b, "Coat Weight", coat)
+    setin(b, "Coat Roughness", coat_rough)
+    setin(b, "Sheen Weight", sheen)
+    setin(b, "Specular IOR Level", spec)
+    if emis:
+        setin(b, "Emission Color", emis)
+        setin(b, "Emission Strength", emis_str)
+    return m
+
+
+def bump(m, scale=300, strength=0.1, detail=10, dist=0.003):
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = scale
+    nz.inputs["Detail"].default_value = detail
+    bm = nt.nodes.new("ShaderNodeBump")
+    bm.inputs["Strength"].default_value = strength
+    bm.inputs["Distance"].default_value = dist
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    nt.links.new(nz.outputs["Fac"], bm.inputs["Height"])
+    nt.links.new(bm.outputs["Normal"], b.inputs["Normal"])
+
+
+def skin_mat(name, base=(0.95, 0.60, 0.52, 1), tint_attrs=True):
+    m = mat(name, base, rough=0.42, sss=0.55, sss_rad=(1.0, 0.3, 0.15), sss_scale=0.18, coat=0.22,
+            coat_rough=0.28, sheen=0.35)
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    bump(m, 260, 0.12, 12, 0.004)
+    if tint_attrs:
+        def attr(n):
+            a = nt.nodes.new("ShaderNodeAttribute")
+            a.attribute_name = n
+            return a.outputs["Fac"]
+        mix1 = nt.nodes.new("ShaderNodeMix")
+        mix1.data_type = 'RGBA'
+        mix1.inputs[6].default_value = base
+        mix1.inputs[7].default_value = (0.86, 0.22, 0.24, 1)  # cheeks blush
+        nt.links.new(attr("cheek"), mix1.inputs[0])
+        mix2 = nt.nodes.new("ShaderNodeMix")
+        mix2.data_type = 'RGBA'
+        nt.links.new(mix1.outputs[2], mix2.inputs[6])
+        mix2.inputs[7].default_value = (0.78, 0.18, 0.27, 1)  # lips
+        nt.links.new(attr("lip"), mix2.inputs[0])
+        mix3 = nt.nodes.new("ShaderNodeMix")
+        mix3.data_type = 'RGBA'
+        nt.links.new(mix2.outputs[2], mix3.inputs[6])
+        mix3.inputs[7].default_value = (0.18, 0.01, 0.02, 1)  # cleft depth
+        nt.links.new(attr("cleft"), mix3.inputs[0])
+        nt.links.new(mix3.outputs[2], b.inputs["Base Color"])
+    return m
+
+
+# ---------------- scene table ----------------
+# cam, look, lens, fstop, yaw(head), m (merge 0..1), pieces?, finger?, env, cleft?, embryo?
+S = {
+    1: dict(cam=(0.5, -6.2, -0.4), look=(0, 0, -0.75), lens=50, fs=2.8, yaw=-8, m=1, pieces=False, finger=True, env='womb'),
+    2: dict(cam=(0.0, -2.5, -0.30), look=(0, -1.0, -0.40), lens=70, fs=2.0, yaw=0, m=1, pieces=False, finger=True, env='womb'),
+    3: dict(cam=(0.0, -4.4, 0.05), look=(0, 0, 0.0), lens=70, fs=4.0, yaw=0, m=1, pieces=False, finger=False, env='blue'),
+    4: dict(cam=(0.4, -4.6, 0.15), look=(0, 0, -0.05), lens=70, fs=4.0, yaw=-18, m=0.0, pieces=True, finger=False, env='blue'),
+    5: dict(cam=(0.0, -4.0, 0.0), look=(0, 0, 0), lens=60, fs=3.5, yaw=0, m=1, pieces=False, finger=False, env='blue', embryo=True),
+    6: dict(cam=(-2.8, -1.8, 0.18), look=(-0.7, -0.1, 0.1), lens=70, fs=2.8, yaw=-48, m=0.0, pieces=True, finger=False, env='blue'),
+    7: dict(cam=(0.0, -4.0, -0.05), look=(0, 0, -0.1), lens=70, fs=4.0, yaw=0, m=0.3, pieces=True, finger=False, env='blue'),
+    8: dict(cam=(0.0, -4.4, -0.05), look=(0, 0, -0.15), lens=70, fs=4.0, yaw=0, m=0.75, pieces=True, finger=False, env='blue'),
+    9: dict(cam=(0.0, -3.6, -0.25), look=(0, 0, -0.2), lens=70, fs=4.0, yaw=0, m=1, pieces=False, finger=False, env='blue', cleft=True),
+    10: dict(cam=(0.0, -3.2, -0.25), look=(0, -0.2, -0.35), lens=70, fs=2.4, yaw=-4, m=1, pieces=False, finger=True, env='womb'),
+}[SCN]
+M = S['m']
+CLEFT = S.get('cleft', False)
+
+# ---------------- head geometry ----------------
+def build_head():
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=192, v_segments=128, radius=1.0)
+    verts = list(bm.verts)
+    P = np.array([v.co[:] for v in verts])
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]
+
+    def G(cx, cz, sx, sz, amp, sy=0.45):
+        cy = -math.sqrt(max(1e-4, 1 - cx * cx - cz * cz))
+        return amp * np.exp(-(((x - cx) / sx) ** 2 + ((z - cz) / sz) ** 2 + ((y - cy) / sy) ** 2))
+
+    s = np.zeros(len(x))
+    # nose
+    s += G(0, -0.05, 0.11, 0.26, 0.10)           # bridge
+    s += G(0, -0.23, 0.10, 0.075, 0.115)         # tip
+    for sg in (-1, 1):
+        s += G(sg * 0.105, -0.27, 0.06, 0.05, 0.05)   # alae
+        s += G(sg * 0.07, -0.30, 0.028, 0.03, -0.045) # nostril dark
+    # eye sockets / brow
+    for sg in (-1, 1):
+        s += G(sg * 0.35, 0.10, 0.17, 0.11, -0.055)
+        s += G(sg * 0.35, 0.26, 0.20, 0.07, 0.035)
+        s += G(sg * 0.52, -0.30, 0.24, 0.20, 0.095)   # cheeks
+        s += G(sg * 0.22, -0.33, 0.10, 0.07, 0.03)    # nasolabial fold ridge
+    # lips and mouth
+    s += G(0, -0.455, 0.19, 0.045, 0.055)         # upper lip
+    s += G(0, -0.585, 0.17, 0.06, 0.06)           # lower lip
+    s += G(0, -0.512, 0.20, 0.012, -0.045)        # mouth line
+    s += G(0, -0.72, 0.15, 0.07, -0.025)          # chin crease
+    s += G(0, -0.83, 0.18, 0.12, 0.05)            # chin
+    # philtrum groove + ridges
+    s += G(0, -0.37, 0.033, 0.065, -0.028)
+    for sg in (-1, 1):
+        s += G(sg * 0.075, -0.38, 0.03, 0.06, 0.022)
+    # cranium bulge, temples
+    s += G(0, 0.65, 0.7, 0.35, 0.07, sy=1.0)
+    # soft baby forehead
+    s += G(0, 0.40, 0.3, 0.14, 0.03)
+
+    cleft_w = np.zeros(len(x))
+    if CLEFT:
+        cx = 0.055
+        gw = np.exp(-(((x - cx) / 0.017) ** 2 + ((z + 0.37) / 0.16) ** 2 + ((y + 1) / 0.5) ** 2))
+        s += -0.10 * gw
+        cleft_w = gw
+        # lip notch + widen the gap
+        gn = np.exp(-(((x - cx) / 0.05) ** 2 + ((z + 0.455) / 0.07) ** 2 + ((y + 1) / 0.5) ** 2))
+        s += -0.03 * gn
+        shift = -np.sign(x - cx) * 0.028 * np.exp(-(((x - cx) / 0.09) ** 2 + ((z + 0.38) / 0.15) ** 2))
+        x = x + shift
+    # attributes
+    lip = np.exp(-((z + 0.455) / 0.05) ** 2 - (x / 0.19) ** 2 - ((y + 1) / 0.5) ** 2) + \
+          np.exp(-((z + 0.585) / 0.06) ** 2 - (x / 0.17) ** 2 - ((y + 1) / 0.5) ** 2)
+    cheek = np.clip(np.exp(-(((np.abs(x) - 0.52) / 0.25) ** 2 + ((z + 0.30) / 0.2) ** 2 + ((y + 0.8) / 0.5) ** 2)), 0, 1)
+
+    sc_x = 0.90
+    taper = np.where(z < -0.3, 1 - 0.28 * np.clip((-0.3 - z) / 0.7, 0, 1), 1.0)
+    r = 1 + s
+    X = x * r * sc_x * taper
+    Y = y * r
+    Z = z * r * 1.02
+    for i, v in enumerate(verts):
+        v.co = (X[i], Y[i], Z[i])
+    lay_l = bm.verts.layers.float.new("lip")
+    lay_c = bm.verts.layers.float.new("cheek")
+    lay_k = bm.verts.layers.float.new("cleft")
+    for i, v in enumerate(verts):
+        v[lay_l] = float(min(1, lip[i]))
+        v[lay_c] = float(cheek[i] * 0.8)
+        v[lay_k] = float(min(1, cleft_w[i] * 1.4))
+    bm.normal_update()
+    return bm, P
+
+
+bm_full, P0 = build_head()
+SKIN = skin_mat("skin")
+
+
+def mesh_obj(bm, name, material):
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    ob = bpy.data.objects.new(name, me)
+    link(ob)
+    ob.data.materials.append(material)
+    for p in me.polygons:
+        p.use_smooth = True
+    return ob
+
+
+head_root = bpy.data.objects.new("headroot", None)
+link(head_root)
+head_root.rotation_euler = (0, 0, math.radians(S['yaw']))
+
+pieces_info = []
+if not S['pieces']:
+    h = mesh_obj(bm_full, "head", SKIN)
+    h.parent = head_root
+    sub = h.modifiers.new("s", 'SUBSURF'); sub.levels = 1; sub.render_levels = 1
+else:
+    cols = {
+        'front': (1.0, 0.52, 0.22, 1), 'max': (1.0, 0.22, 0.45, 1), 'mand': (0.62, 0.30, 0.95, 1),
+    }
+    mats = {k: skin_mat(f"p_{k}", v, tint_attrs=False) for k, v in cols.items()}
+    for k, mm in mats.items():
+        setin(mm.node_tree.nodes["Principled BSDF"], "Coat Weight", 0.6)
+    # classify faces by ORIGINAL unit-sphere centroid
+    uv = {v.index: P0[v.index] for v in bm_full.verts}
+
+    def region(c):
+        cx, cy, cz = c
+        if cz < -0.5 and cy < 0.4:
+            return 'mandL' if cx >= 0 else 'mandR'
+        stem = 0.15 + 0.05 * max(0, -cz - 0.0)
+        if -0.5 <= cz < 0.08 and abs(cx) > stem and cy < 0.4:
+            return 'maxL' if cx >= 0 else 'maxR'
+        return 'front'
+    d0 = 1 - M
+    offs = {
+        'front': (0, 0, 0.06 * d0), 'maxL': (0.20 * d0, -0.02 * d0, 0), 'maxR': (-0.20 * d0, -0.02 * d0, 0),
+        'mandL': (0.09 * d0, -0.02 * d0, -0.14 * d0), 'mandR': (-0.09 * d0, -0.02 * d0, -0.14 * d0),
+    }
+    for rname in ['front', 'maxL', 'maxR', 'mandL', 'mandR']:
+        b2 = bm_full.copy()
+        kill = []
+        for f in b2.faces:
+            c = sum((P0[v.index] for v in f.verts), np.zeros(3)) / len(f.verts)
+            if region(c) != rname:
+                kill.append(f)
+        bmesh.ops.delete(b2, geom=kill, context='FACES')
+        key = 'front' if rname == 'front' else ('max' if rname.startswith('max') else 'mand')
+        o = mesh_obj(b2, rname, mats[key])
+        o.parent = head_root
+        o.location = offs[rname]
+        so = o.modifiers.new("sol", 'SOLIDIFY'); so.thickness = 0.07; so.offset = -1
+        bv = o.modifiers.new("bev", 'BEVEL'); bv.width = 0.012; bv.segments = 2
+        ss = o.modifiers.new("s", 'SUBSURF'); ss.levels = 1; ss.render_levels = 1
+        pieces_info.append(o)
+    bm_full.free()
+
+# ears
+if not S['pieces'] or S['yaw'] != 0:
+    for sg in (-1, 1):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=48, ring_count=24, location=(sg * 0.9, 0.12, -0.12))
+        e = bpy.context.object
+        e.scale = (0.07, 0.17, 0.24)
+        e.rotation_euler = (0, 0, sg * math.radians(-12))
+        e.data.materials.append(SKIN if not S['pieces'] else bpy.data.materials['p_max'])
+        for p in e.data.polygons:
+            p.use_smooth = True
+        e.parent = head_root
+
+# ---------------- eyes ----------------
+def eye_mat():
+    m = bpy.data.materials.new("eye")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    setin(b, "Roughness", 0.12)
+    setin(b, "Coat Weight", 1.0)
+    setin(b, "Coat Roughness", 0.02)
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nm = nt.nodes.new("ShaderNodeVectorMath"); nm.operation = 'NORMALIZE'
+    nt.links.new(tc.outputs["Object"], nm.inputs[0])
+    dt = nt.nodes.new("ShaderNodeVectorMath"); dt.operation = 'DOT_PRODUCT'
+    dt.inputs[1].default_value = (0, -1, 0)
+    nt.links.new(nm.outputs[0], dt.inputs[0])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ce = ramp.color_ramp
+    ce.interpolation = 'LINEAR'
+    # sclera -> limbal ring -> iris -> pupil by cos(angle)
+    ce.elements[0].position = 0.80; ce.elements[0].color = (0.92, 0.88, 0.88, 1)
+    ce.elements[1].position = 1.0; ce.elements[1].color = (0.01, 0.01, 0.012, 1)
+    for pos, c in ((0.855, (0.9, 0.86, 0.86, 1)), (0.87, (0.04, 0.07, 0.14, 1)), (0.90, (0.28, 0.48, 0.72, 1)),
+                   (0.935, (0.45, 0.65, 0.85, 1)), (0.955, (0.14, 0.26, 0.42, 1)), (0.962, (0.01, 0.01, 0.012, 1))):
+        el = ce.elements.new(pos)
+        el.color = c
+    nt.links.new(dt.outputs["Value"], ramp.inputs["Fac"])
+    nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 40; nz.inputs["Detail"].default_value = 6
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = 'RGBA'; mx.inputs[0].default_value = 0.18
+    nt.links.new(ramp.outputs["Color"], mx.inputs[6])
+    nt.links.new(nz.outputs["Color"], mx.inputs[7])
+    nt.links.new(mx.outputs[2], b.inputs["Base Color"])
+    return m
+
+
+EYE = eye_mat()
+mp = min(1.0, max(0.0, (M - 0.15) / 0.65)) if S['pieces'] else 1.0
+for sg in (-1, 1):
+    lat = Vector((sg * 0.93, -0.32, 0.10))
+    fro = Vector((sg * 0.335, -0.835, 0.085))
+    pos = lat.lerp(fro, mp)
+    # eyes ride on the maxillary wing offset while parts are apart
+    if S['pieces']:
+        pos = pos + Vector((sg * 0.20 * (1 - M), 0, 0))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.118, segments=64, ring_count=32, location=pos)
+    eb = bpy.context.object
+    eb.data.materials.append(EYE)
+    for p in eb.data.polygons:
+        p.use_smooth = True
+    eb.rotation_euler = (0, 0, sg * math.radians(78 * (1 - mp)) + math.radians(sg * -3))
+    eb.parent = head_root
+    # eyelids (upper, lower) as open shells
+    for kind in ('up', 'lo'):
+        b3 = bmesh.new()
+        bmesh.ops.create_uvsphere(b3, u_segments=48, v_segments=24, radius=0.128)
+        kill = [v for v in b3.verts if (v.co.z < 0.02 if kind == 'up' else v.co.z > -0.07)]
+        bmesh.ops.delete(b3, geom=kill, context='VERTS')
+        lid = mesh_obj(b3, f"lid{kind}", SKIN)
+        lid.location = pos
+        lid.rotation_euler = eb.rotation_euler
+        lid.rotation_euler.x = math.radians(-14 if kind == 'up' else 8)
+        so = lid.modifiers.new("sol", 'SOLIDIFY'); so.thickness = 0.012
+        lid.parent = head_root
+        lid.scale = (1.02, 1.02, 1.0)
+
+# nasal pits (glowing yellow) when parts are apart
+if S['pieces'] and M < 0.95:
+    for sg in (-1, 1):
+        px = sg * (0.20 + 0.20 * (1 - M))
+        pz = -0.14
+        py = -math.sqrt(1 - px * px - pz * pz) * 1.0
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.055, segments=32, ring_count=16, location=(px * 0.9, py + 0.012, pz))
+        pit = bpy.context.object
+        pit.scale = (0.8, 0.45, 1.25)
+        pit.data.materials.append(mat("pit", (1, 0.85, 0.35, 1), rough=0.3, emis=(1, 0.75, 0.25, 1), emis_str=2.2))
+        pit.parent = head_root
+
+# ---------------- finger / hand / body (metaballs) ----------------
+def metaball(name, elems, material, res=0.012):
+    mb = bpy.data.metaballs.new(name)
+    mb.resolution = res
+    mb.render_resolution = res
+    mb.threshold = 0.6
+    for (co, r, st) in elems:
+        e = mb.elements.new(type='BALL')
+        e.co = co
+        e.radius = r
+        e.stiffness = st
+    ob = bpy.data.objects.new(name, mb)
+    link(ob)
+    ob.data.materials.append(material)
+    return ob
+
+
+if S['finger']:
+    tipz = -0.335
+    f_el = []
+    for i in range(9):
+        t = i / 8
+        co = (0.0 + 0.04 * t, -1.07 - 0.20 * t, tipz - 0.62 * t)
+        f_el.append((co, 0.115 + 0.03 * t, 2.0))
+    ALL = list(f_el)
+    # knuckle bumps / creases hint
+    k_el = [((0.03, -1.17, -0.62), 0.105, 2), ((0.04, -1.24, -0.80), 0.115, 2)]
+    # hand: palm and curled fingers
+    hand = [((0.10, -1.42, -1.12), 0.36, 2), ((0.34, -1.35, -1.05), 0.17, 2), ((0.40, -1.43, -1.22), 0.16, 2),
+            ((0.28, -1.50, -1.32), 0.16, 2), ((-0.12, -1.30, -1.03), 0.15, 2), ((0.55, -1.2, -0.95), 0.14, 2)]
+    ALL += hand
+    arm = [((0.28 + 0.18 * t, -1.1 + 0.2 * t, -1.35 - 0.55 * t), 0.2 + 0.05 * t, 2) for t in np.linspace(0, 1, 7)]
+    ALL += arm
+    # fingernail
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=32, ring_count=16, location=(0.0, -1.17, tipz - 0.02))
+    nail = bpy.context.object
+    nail.scale = (0.065, 0.02, 0.085)
+    nail.data.materials.append(mat("nail", (1.0, 0.88, 0.78, 1), rough=0.25, sss=0.3, coat=0.5))
+    for p in nail.data.polygons:
+        p.use_smooth = True
+    # torso + shoulder + shadow body
+    body = [((0.0, 0.25, -1.95), 0.85, 2), ((0.55, 0.0, -1.7), 0.42, 2), ((-0.55, 0.05, -1.7), 0.42, 2), ((0.0, -0.05, -1.35), 0.38, 2)]
+    ALL += body
+    metaball("bodyall", ALL, SKIN, res=0.014)
+elif S['env'] == 'womb':
+    pass
+
+# ---------------- embryo + blueberry (scene 5) ----------------
+if S.get('embryo'):
+    for ob in list(bpy.data.objects):
+        if ob.parent == head_root or ob.name.startswith('headroot'):
+            ob.hide_render = True
+    N = 24
+    el = []
+    for i in range(N):
+        t = i / (N - 1)
+        a = math.radians(60 + 240 * t)
+        r = 0.20 - 0.15 * t ** 1.5
+        el.append(((0.6 * math.cos(a), 0.0, 0.6 * math.sin(a)), r, 2))
+    emb_m = skin_mat("emb", (0.98, 0.66, 0.56, 1), tint_attrs=False)
+    emb = metaball("embryo", el, emb_m, res=0.01)
+    emb.location = (0.55, 0, 0)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.27, segments=64, ring_count=32, location=(0.55 + 0.30, -0.02, 0.60))
+    hd = bpy.context.object
+    hd.scale = (1.0, 0.9, 0.95)
+    hd.data.materials.append(skin_mat("emb_head", (1.0, 0.52, 0.22, 1), tint_attrs=False))
+    for p in hd.data.polygons:
+        p.use_smooth = True
+    for sg, colr in ((0, (0.02, 0.02, 0.03, 1)),):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.045, segments=24, ring_count=12, location=(0.55 + 0.50, -0.22, 0.62))
+        bpy.context.object.data.materials.append(mat("embeye", colr, rough=0.1, coat=1.0))
+    # somite ridges along the back
+    for i in range(4, N - 3):
+        t = i / (N - 1)
+        a = math.radians(60 + 240 * t)
+        r = 0.2 - 0.15 * t ** 1.5
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.035, segments=16, ring_count=8,
+            location=(0.55 + (0.6 + r * 0.9) * math.cos(a), -0.02, (0.6 + r * 0.9) * math.sin(a)))
+        bpy.context.object.data.materials.append(emb_m)
+    # limb buds
+    for (px, pz) in ((0.55 + 0.2, 0.02), (0.55 + 0.3, -0.25)):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.08, segments=24, ring_count=12, location=(px, -0.18, pz))
+        bpy.context.object.data.materials.append(emb_m)
+    # blueberry
+    bb = mat("berry", (0.03, 0.05, 0.16, 1), rough=0.38, coat=0.15)
+    nt = bb.node_tree
+    tcn = nt.nodes.new("ShaderNodeTexCoord")
+    nzz = nt.nodes.new("ShaderNodeTexNoise"); nzz.inputs["Scale"].default_value = 90; nzz.inputs["Detail"].default_value = 8
+    nt.links.new(tcn.outputs["Object"], nzz.inputs["Vector"])
+    ram = nt.nodes.new("ShaderNodeValToRGB")
+    ram.color_ramp.elements[0].position = 0.45; ram.color_ramp.elements[0].color = (0.03, 0.05, 0.16, 1)
+    ram.color_ramp.elements[1].position = 0.62; ram.color_ramp.elements[1].color = (0.45, 0.55, 0.75, 1)
+    nt.links.new(nzz.outputs["Fac"], ram.inputs["Fac"])
+    nt.links.new(ram.outputs["Color"], nt.nodes["Principled BSDF"].inputs["Base Color"])
+    bump(bb, 40, 0.15, 6, 0.01)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.62, segments=96, ring_count=48, location=(-0.85, 0.0, -0.18))
+    berry = bpy.context.object
+    berry.scale = (1, 1, 0.93)
+    berry.data.materials.append(bb)
+    for p in berry.data.polygons:
+        p.use_smooth = True
+    # calyx crown: 5 small fins
+    for k in range(5):
+        a = k * 2 * math.pi / 5
+        bpy.ops.mesh.primitive_cone_add(radius1=0.09, radius2=0.01, depth=0.17, location=(-0.85 + 0.15 * math.cos(a), 0.15 * math.sin(a), -0.18 + 0.56))
+        c = bpy.context.object
+        c.rotation_euler = (math.sin(a) * -0.8, math.cos(a) * 0.8, 0)
+        c.data.materials.append(mat("calyx", (0.1, 0.12, 0.25, 1), rough=0.5))
+
+# ---------------- environment ----------------
+world = bpy.data.worlds.new("w")
+sc.world = world
+world.use_nodes = True
+wn = world.node_tree
+bg = wn.nodes["Background"]
+if S['env'] == 'blue':
+    tcw = wn.nodes.new("ShaderNodeTexCoord")
+    sep = wn.nodes.new("ShaderNodeSeparateXYZ")
+    wn.links.new(tcw.outputs["Generated"], sep.inputs[0])
+    rr = wn.nodes.new("ShaderNodeValToRGB")
+    rr.color_ramp.elements[0].position = 0.35; rr.color_ramp.elements[0].color = (0.45, 0.82, 1.0, 1)
+    rr.color_ramp.elements[1].position = 0.65; rr.color_ramp.elements[1].color = (0.10, 0.52, 0.95, 1)
+    wn.links.new(sep.outputs["Z"], rr.inputs["Fac"])
+    wn.links.new(rr.outputs["Color"], bg.inputs["Color"])
+    bg.inputs["Strength"].default_value = 1.0
+else:
+    bg.inputs["Color"].default_value = (0.12, 0.0, 0.0, 1)
+    bg.inputs["Strength"].default_value = 0.6
+    # womb wall: large inverted sphere with veins
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=9, segments=128, ring_count=64, location=(0, 4, -0.5))
+    wall = bpy.context.object
+    wall.scale = (1.0, 1.0, 0.8)
+    bpy.ops.object.shade_smooth()
+    wm = mat("wall", (0.62, 0.02, 0.03, 1), rough=0.35, sss=0.8, sss_rad=(1.0, 0.1, 0.05), sss_scale=0.5, coat=0.3)
+    nt = wm.node_tree
+    tcn = nt.nodes.new("ShaderNodeTexCoord")
+    vor = nt.nodes.new("ShaderNodeTexVoronoi"); vor.feature = 'DISTANCE_TO_EDGE'; vor.inputs["Scale"].default_value = 2.2
+    nt.links.new(tcn.outputs["Object"], vor.inputs["Vector"])
+    nzw = nt.nodes.new("ShaderNodeTexNoise"); nzw.inputs["Scale"].default_value = 1.1; nzw.inputs["Detail"].default_value = 8
+    nt.links.new(tcn.outputs["Object"], nzw.inputs["Vector"])
+    vr = nt.nodes.new("ShaderNodeValToRGB")
+    vr.color_ramp.elements[0].position = 0.0; vr.color_ramp.elements[0].color = (0.18, 0.0, 0.01, 1)
+    vr.color_ramp.elements[1].position = 0.12; vr.color_ramp.elements[1].color = (0.75, 0.04, 0.05, 1)
+    nt.links.new(vor.outputs["Distance"], vr.inputs["Fac"])
+    mxw = nt.nodes.new("ShaderNodeMix"); mxw.data_type = 'RGBA'; mxw.inputs[0].default_value = 0.35
+    nt.links.new(vr.outputs["Color"], mxw.inputs[6])
+    nt.links.new(nzw.outputs["Color"], mxw.inputs[7])
+    nt.links.new(mxw.outputs[2], nt.nodes["Principled BSDF"].inputs["Base Color"])
+    wall.data.materials.append(wm)
+    # inside-out: flip normals
+    bm2 = bmesh.new(); bm2.from_mesh(wall.data); bmesh.ops.reverse_faces(bm2, faces=bm2.faces); bm2.to_mesh(wall.data); bm2.free()
+    # drifting particles
+    pm = mat("part", (1, 0.85, 0.8, 1), rough=0.5, emis=(1, 0.8, 0.7, 1), emis_str=2.0)
+    for _ in range(140):
+        r = random.uniform(0.008, 0.03)
+        loc = (random.uniform(-3.5, 3.5), random.uniform(-3.5, 1.5), random.uniform(-2.5, 2.5))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=12, ring_count=8, location=loc)
+        bpy.context.object.data.materials.append(pm)
+
+# lights
+def area(name, loc, power, size, color=(1, 1, 1), look=(0, 0, 0)):
+    ld = bpy.data.lights.new(name, 'AREA')
+    ld.energy = power
+    ld.size = size
+    ld.color = color
+    lo = bpy.data.objects.new(name, ld)
+    link(lo)
+    lo.location = loc
+    d = Vector(look) - Vector(loc)
+    lo.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+    return lo
+
+
+if S['env'] == 'blue':
+    area("key", (-3.5, -5, 3.2), 900, 4.0, (1.0, 0.95, 0.9))
+    area("fill", (4.5, -4, 0.0), 260, 5.0, (0.85, 0.92, 1.0))
+    area("rim", (1.5, 4.5, 3.5), 700, 3.0, (0.7, 0.9, 1.0))
+    area("under", (0, -3.5, -3.5), 120, 4.0, (1.0, 0.9, 0.9))
+else:
+    area("key", (-2.5, -5, 3.0), 700, 3.0, (1.0, 0.72, 0.6))
+    area("fill", (3.5, -4, -0.5), 220, 4.0, (1.0, 0.45, 0.4))
+    area("rim", (0.5, 3.0, 2.8), 900, 2.5, (1.0, 0.25, 0.15))
+
+# camera
+cd = bpy.data.cameras.new("cam")
+cd.lens = S['lens']
+cd.sensor_width = 36
+cd.dof.use_dof = True
+cd.dof.aperture_fstop = S['fs']
+tgt = bpy.data.objects.new("tgt", None)
+link(tgt)
+tgt.location = S['look']
+cd.dof.focus_object = tgt
+co = bpy.data.objects.new("cam", cd)
+link(co)
+co.location = S['cam']
+co.rotation_euler = (Vector(S['look']) - Vector(S['cam'])).to_track_quat('-Z', 'Y').to_euler()
+sc.camera = co
+
+sc.render.engine = 'CYCLES'
+cy = sc.cycles
+cy.samples = SMP
+cy.use_denoising = True
+cy.device = 'CPU'
+cy.max_bounces = 8
+sc.render.resolution_x = 1080
+sc.render.resolution_y = 1920
+sc.render.resolution_percentage = RES
+sc.render.image_settings.file_format = 'PNG'
+sc.view_settings.view_transform = 'AgX'
+sc.view_settings.look = 'AgX - Medium High Contrast'
+sc.render.filepath = os.path.abspath(OUT)
+bpy.ops.render.render(write_still=True)
+print("DONE", OUT, flush=True)
