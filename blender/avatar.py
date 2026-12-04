@@ -139,11 +139,12 @@ def make_hair(pre,cx,hr_unused):
         pts=path(root,rs.uniform(0.09,0.20),0.003+rs.uniform(0,0.004),jit=0.10)
         if len(pts)>=3: add(locks[tone()],pts)
     # side-swept fringe: smooth overlapping locks (one tone family)
-    fr=mkcu(pre+"fringe",0.0105,tl)
-    for i in range(10):
-        u=-1+2*i/9
-        x0=0.100*u; sw=0.022+0.014*u
-        pts=[(x0,-0.118,1.518),(x0+0.2*sw,-0.150,1.514),(x0+0.6*sw,-0.158,1.503),(x0+sw,-0.160,1.490),(x0+1.5*sw,-0.158,1.470)]
+    fr=mkcu(pre+"fringe",0.0072,tl)
+    for i in range(26):
+        u=-1+2*i/25+rs.uniform(-0.03,0.03)
+        x0=0.102*u; sw=(0.020+0.014*u)*rs.uniform(0.8,1.25); zt=rs.uniform(1.463,1.488)
+        yk=-0.158-0.003*(i%3)
+        pts=[(x0,-0.118,1.520),(x0+0.2*sw,-0.150,1.516),(x0+0.6*sw,yk+0.002,1.506-0.004*(i%2)),(x0+sw,yk,(1.490+zt)/2),(x0+1.4*sw,yk+0.002,zt)]
         add(fr,pts)
     # temple locks: close the bays at the hairline
     for sd in (-1,1):
@@ -158,6 +159,16 @@ def make_hair(pre,cx,hr_unused):
         if not keep(tuple(root)): continue
         pts=path(root,rs.uniform(0.11,0.21),0.002+rs.uniform(0,0.008),jit=0.22)
         if len(pts)>=3: add(thin[tone()],pts)
+    # temples/sideburns: strands that close the bay between fringe and ear
+    for sd in (-1,1):
+        for i in range(260):
+            th=rs.uniform(-0.9,0.25); ph=rs.uniform(0.85,1.40)
+            if sd<0: th=math.pi-th
+            root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
+            if not keep(tuple(root)): continue
+            big=(i%4==0)
+            pts=path(root,rs.uniform(0.03,0.07),0.004+rs.uniform(0,0.004) if big else 0.003+rs.uniform(0,0.006),jit=0.10,steps=5)
+            if len(pts)>=3: add((locks if big else thin)[tone()],pts)
     # crown: dense short strands around the whorl so no bald spot shows
     for i in range(160):
         th=rs.uniform(0,2*math.pi); ph=rs.uniform(0.0,0.45)
