@@ -1,0 +1,48 @@
+name: avatar-sheet
+on:
+  workflow_dispatch:
+    inputs:
+      res: { default: '40' }
+      smp: { default: '32' }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { a: [0,45,90,135,180,270] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0
+          pip install bpy==5.3.0 pillow numpy
+      - working-directory: blender
+        run: |
+          set -o pipefail
+          mkdir -p aout
+          python3 avatar.py ${{ matrix.a }} $PWD/aout/a_${{ matrix.a }}.png ${{ inputs.res }} ${{ inputs.smp }} 2>&1 | tail -15
+          ls aout
+      - uses: actions/upload-artifact@v4
+        with: { name: 'av-${{ matrix.a }}', path: 'blender/aout/*.png', retention-days: 1, if-no-files-found: error }
+  join:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: tf, pattern: 'av-*', merge-multiple: true }
+      - run: |
+          pip install pillow -q
+          python3 - <<'PY'
+          from PIL import Image
+          import glob
+          fs=sorted(glob.glob('tf/a_*.png'),key=lambda f:int(f.split('_')[-1][:-4]))
+          ims=[Image.open(f).convert('RGB') for f in fs]
+          w,h=ims[0].size; s=Image.new('RGB',(w*len(ims),h))
+          [s.paste(im,(i*w,0)) for i,im in enumerate(ims)]; s.save('tf/sheet.png')
+          PY
+          git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
+          cd tf && git init -q -b avatar-preview && git add . && git commit -qm av && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" avatar-preview

@@ -1,0 +1,188 @@
+import os
+import bpy, bmesh, math, sys, random
+from mathutils import Vector
+ANG=float(sys.argv[1]); OUT=sys.argv[2]; RES=int(sys.argv[3]); SMP=int(sys.argv[4]); random.seed(7)
+LOC="avatar"
+bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
+clamp=lambda v,a=0.0,b=1.0: max(a,min(b,v))
+def tex(m,kind,scale,strength,dist=0.003,mix=None):
+    t=m.node_tree; b=t.nodes["Principled BSDF"]; tc=t.nodes.new("ShaderNodeTexCoord")
+    if kind=="knit":
+        w=t.nodes.new("ShaderNodeTexWave"); w.wave_type='BANDS'; w.bands_direction='Z'; w.inputs["Scale"].default_value=scale; w.inputs["Distortion"].default_value=2.5; w.inputs["Detail"].default_value=2
+        w2=t.nodes.new("ShaderNodeTexWave"); w2.wave_type='BANDS'; w2.bands_direction='X'; w2.inputs["Scale"].default_value=scale*0.8
+        mx=t.nodes.new("ShaderNodeMath"); mx.operation='MULTIPLY'
+        t.links.new(tc.outputs["Object"],w.inputs["Vector"]); t.links.new(tc.outputs["Object"],w2.inputs["Vector"])
+        t.links.new(w.outputs["Fac"],mx.inputs[0]); t.links.new(w2.outputs["Fac"],mx.inputs[1]); h=mx.outputs[0]
+    else:
+        n=t.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value=scale; n.inputs["Detail"].default_value=10
+        t.links.new(tc.outputs["Object"],n.inputs["Vector"]); h=n.outputs["Fac"]
+    bp=t.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=strength; bp.inputs["Distance"].default_value=dist
+    t.links.new(h,bp.inputs["Height"]); t.links.new(bp.outputs["Normal"],b.inputs["Normal"]); return h
+def mat(n,c,r=0.5,sss=0.0,coat=0.0,sc=(0.6,0.3,0.2),spec=0.5):
+    m=bpy.data.materials.new(n); m.use_nodes=True; b=m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value=(*c,1); b.inputs["Roughness"].default_value=r
+    b.inputs["Subsurface Weight"].default_value=sss; b.inputs["Subsurface Radius"].default_value=sc; b.inputs["Subsurface Scale"].default_value=0.03
+    b.inputs["Coat Weight"].default_value=coat; b.inputs["Coat Roughness"].default_value=0.1; b.inputs["Specular IOR Level"].default_value=spec
+    return m
+def fin(o,m,sub=2):
+    o.data.materials.append(m)
+    for p in o.data.polygons: p.use_smooth=True
+    if sub: s=o.modifiers.new("s",'SUBSURF'); s.levels=1; s.render_levels=sub
+    return o
+def box(n,loc,sz,m,bev=0.03,seg=8,rot=(0,0,0),sub=1):
+    bpy.ops.mesh.primitive_cube_add(location=loc); o=bpy.context.object; o.name=n; o.scale=(sz[0]/2,sz[1]/2,sz[2]/2); o.rotation_euler=rot
+    bpy.ops.object.transform_apply(scale=True); bv=o.modifiers.new("b",'BEVEL'); bv.width=bev; bv.segments=seg; bv.limit_method='NONE'
+    return fin(o,m,sub)
+def sph(n,loc,r,m,sc=(1,1,1),rot=(0,0,0)):
+    bpy.ops.mesh.primitive_uv_sphere_add(location=loc,radius=r,segments=64,ring_count=40); o=bpy.context.object; o.name=n; o.scale=sc; o.rotation_euler=rot
+    return fin(o,m,0)
+def cyl(n,a,b_,r,m):
+    a=Vector(a); b_=Vector(b_); d=b_-a; bpy.ops.mesh.primitive_cylinder_add(location=(a+b_)/2,radius=r,depth=d.length,vertices=32)
+    o=bpy.context.object; o.name=n; o.rotation_euler=d.to_track_quat('Z','Y').to_euler(); return fin(o,m,1)
+# ---------- materials
+skin=mat("skin",(0.93,0.62,0.46),0.42,0.5,0.12,(1.0,0.35,0.2)); tex(skin,"n",300,0.12,0.0004)
+sweater=mat("sw",(0.86,0.24,0.26),0.95,0.0,0.0,spec=0.2); tex(sweater,"knit",260,0.9,0.004)
+pants=mat("pn",(0.20,0.30,0.27),0.85,0,0,spec=0.2); tex(pants,"n",900,0.5,0.002)
+shoe=mat("sh",(0.09,0.09,0.11),0.3,0,0.7); soleM=mat("so",(0.96,0.95,0.92),0.6)
+hair=mat("hr",(0.20,0.10,0.05),0.5,0,0.15); tex(hair,"n",700,0.6,0.003)
+white=mat("wh",(0.98,0.98,0.96),0.2,0.2,0.8); iris=mat("ir",(0.25,0.14,0.07),0.15,0,1.0); pup=mat("pp",(0.01,0.01,0.015),0.1)
+glint=bpy.data.materials.new("gl"); glint.use_nodes=True; ge=glint.node_tree.nodes["Principled BSDF"]; ge.inputs["Emission Color"].default_value=(1,1,1,1); ge.inputs["Emission Strength"].default_value=6
+cheesem=mat("ch",(0.95,0.62,0.07),0.32,0.5,0.4,(1.0,0.6,0.15),0.8); tex(cheesem,"n",70,0.55,0.006)
+_t=cheesem.node_tree; _b=_t.nodes["Principled BSDF"]; _tc=_t.nodes.new("ShaderNodeTexCoord")
+_v=_t.nodes.new("ShaderNodeTexVoronoi"); _v.inputs["Scale"].default_value=16; _v.inputs["Randomness"].default_value=1.0
+_t.links.new(_tc.outputs["Object"],_v.inputs["Vector"])
+_cr=_t.nodes.new("ShaderNodeValToRGB"); _cr.color_ramp.elements[0].position=0.12; _cr.color_ramp.elements[0].color=(0.62,0.34,0.03,1); _cr.color_ramp.elements[1].position=0.22; _cr.color_ramp.elements[1].color=(0.95,0.62,0.07,1)
+_t.links.new(_v.outputs["Distance"],_cr.inputs["Fac"]); _t.links.new(_cr.outputs["Color"],_b.inputs["Base Color"])
+_m2=_t.nodes.new("ShaderNodeMapRange"); _m2.inputs["From Min"].default_value=0.0; _m2.inputs["From Max"].default_value=0.25
+_t.links.new(_v.outputs["Distance"],_m2.inputs[0]); _bp=_t.nodes.new("ShaderNodeBump"); _bp.inputs["Strength"].default_value=1.0; _bp.inputs["Distance"].default_value=0.012
+_t.links.new(_m2.outputs[0],_bp.inputs["Height"]); _t.links.new(_bp.outputs["Normal"],_b.inputs["Normal"])
+rind=mat("rd",(0.92,0.50,0.10),0.55,0.2,0.15); tex(rind,"n",90,0.5,0.004)
+inner=mat("in",(0.95,0.62,0.06),0.4,0.6,0.5)
+cap=mat("cp",(0.97,0.30,0.25),0.4,0,0.4); earm=mat("er",(0.90,0.52,0.40),0.5,0.0,0.05); blush=mat("bl",(0.98,0.45,0.42),0.6,0.4)
+# ---------- environment: curved cyclorama
+bpy.ops.mesh.primitive_plane_add(size=1); cy=bpy.context.object; cy.name="cyc"
+bm=bmesh.new(); N=48; W=14
+rows=[]
+for i in range(N+1):
+    u=i/N
+    if u<0.5: y=-6+u*2*8; z=0
+    else:
+        a=(u-0.5)*2*math.pi/2; R=3.0; y=2+R*math.sin(a); z=R*(1-math.cos(a))
+        if u>0.85: y=2+R; z=R+(u-0.85)*10*3
+    rows.append([bm.verts.new((x,y,z)) for x in (-W,W)])
+for i in range(N): bm.faces.new((rows[i][0],rows[i][1],rows[i+1][1],rows[i+1][0]))
+me=bpy.data.meshes.new("cyc"); bm.to_mesh(me); bm.free(); cy.data=me
+fl=mat("fl",(0.80,0.62,0.46),0.6,0,0.1); tex(fl,"n",30,0.45,0.01)
+_t=fl.node_tree; _tc=_t.nodes.new("ShaderNodeTexCoord"); _sp=_t.nodes.new("ShaderNodeSeparateXYZ"); _mr=_t.nodes.new("ShaderNodeMapRange"); _mr.inputs["From Min"].default_value=0.2; _mr.inputs["From Max"].default_value=2.6
+_cr=_t.nodes.new("ShaderNodeValToRGB"); _cr.color_ramp.elements[0].color=(0.80,0.62,0.46,1); _cr.color_ramp.elements[1].color=(0.16,0.36,0.52,1)
+_t.links.new(_tc.outputs["Object"],_sp.inputs[0]); _t.links.new(_sp.outputs["Z"],_mr.inputs[0]); _t.links.new(_mr.outputs[0],_cr.inputs[0]); _t.links.new(_cr.outputs[0],_t.nodes["Principled BSDF"].inputs["Base Color"])
+fin(cy,fl,0)
+belt=mat("bt",(0.35,0.20,0.10),0.4,0,0.3); gold=mat("gd",(0.9,0.75,0.3),0.25,0,0.5)
+earm=mat("er",(0.90,0.52,0.40),0.5,0.0,0.05)
+_mc={}
+def cmat(name,col,kind="n",rough=0.9,sc=300,st=0.4):
+    if name not in _mc:
+        m=mat(name,col,rough,0.0,0.0,spec=0.2); tex(m,kind,sc,st,0.003); _mc[name]=m
+    return _mc[name]
+def belly_alpha(m,center,g,r0=0.05,r1=0.20):
+    t=m.node_tree; b=t.nodes["Principled BSDF"]
+    geo=t.nodes.new("ShaderNodeNewGeometry"); vm=t.nodes.new("ShaderNodeVectorMath"); vm.operation='DISTANCE'; vm.inputs[1].default_value=center
+    mr=t.nodes.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value=r0; mr.inputs["From Max"].default_value=r1
+    ma=t.nodes.new("ShaderNodeMath"); ma.operation='MULTIPLY_ADD'; ma.inputs[1].default_value=g; ma.inputs[2].default_value=1-g
+    t.links.new(geo.outputs["Position"],vm.inputs[0]); t.links.new(vm.outputs["Value"],mr.inputs[0]); t.links.new(mr.outputs[0],ma.inputs[0]); t.links.new(ma.outputs[0],b.inputs["Alpha"])
+blush=mat("bl",(0.98,0.45,0.42),0.6,0.4)
+glint=bpy.data.materials.new("gl"); glint.use_nodes=True; _ge=glint.node_tree.nodes["Principled BSDF"]; _ge.inputs["Emission Color"].default_value=(1,1,1,1); _ge.inputs["Emission Strength"].default_value=6
+def person(pre,X,Y,sc,sw,pn,hr,sk,glasses=False,detail=1,coat=False):
+    cx=0.0
+    """one fully built figure; returns dict with root, head, arms"""
+    P=[]
+    def box_(n,loc,sz,m,bev=0.03,seg_=8,rot=(0,0,0)):
+        o=box(pre+n,(loc[0],loc[1],loc[2]),sz,m,bev,seg_,rot,sub=detail); P.append(o); return o
+    def sph_(n,loc,r,m,scl=(1,1,1),rot=(0,0,0)):
+        o=sph(pre+n,loc,r,m,scl,rot); P.append(o); return o
+    arm_parts={-1:[],1:[]}
+    for sd in (-1,1):
+        x=cx+sd*0.082
+        box_("thigh%d"%sd,(x,0,0.43),(0.130,0.130,0.26),pn,0.060); sph_("knee%d"%sd,(x,-0.004,0.30),0.068,pn)
+        box_("shin%d"%sd,(x,0,0.17),(0.118,0.118,0.26),pn,0.054); box_("cuff%d"%sd,(x,0,0.060),(0.132,0.132,0.030),pn,0.012,4)
+        box_("shoe%d"%sd,(x+sd*0.004,-0.035,0.048),(0.140,0.240,0.085),shoe,0.045); box_("sole%d"%sd,(x+sd*0.004,-0.035,0.014),(0.146,0.245,0.028),soleM,0.012,4)
+        ax=cx+sd*0.232
+        arm_parts[sd]+=[sph_("shoulder%d"%sd,(cx+sd*0.185,0,1.065),0.082,sw),
+          box_("uarm%d"%sd,(ax,0,0.955),(0.118,0.118,0.24),sw,0.055,8,(0,sd*0.03,0)), sph_("elbow%d"%sd,(ax+sd*0.004,0,0.835),0.066,sw),
+          box_("farm%d"%sd,(ax+sd*0.008,0,0.725),(0.108,0.108,0.23),sw,0.050,8,(0,sd*0.03,0)), box_("scuff%d"%sd,(ax+sd*0.010,0,0.600),(0.120,0.120,0.040),sw,0.018,4),
+          sph_("hand%d"%sd,(ax+sd*0.012,0,0.535),0.062,sk,(1,0.92,1.2)), sph_("thumb%d"%sd,(ax+sd*0.012-sd*0.046,-0.034,0.545),0.022,sk,(1,1,1.5))]
+        for fi in range(4):
+            arm_parts[sd].append(sph_("fing%d_%d"%(sd,fi),(ax+sd*0.012+sd*(-0.030+0.020*fi)*0.9,-0.006,0.490+0.006*abs(fi-1.5)),0.017,sk,(0.75,0.8,1.9)))
+    box_("torso",(cx,0,0.88),(0.37,0.22,0.52),sw,0.10,10); box_("hem",(cx,0,0.635),(0.375,0.225,0.035),sw,0.018,4)
+    box_("belt",(cx,0,0.605),(0.355,0.215,0.040),belt,0.012,4); box_("buckle",(cx,-0.110,0.605),(0.045,0.010,0.034),gold,0.004,3)
+    if not coat:
+        box_("pocket",(cx+0.07,-0.112,0.75),(0.09,0.012,0.07),sw,0.010,4)
+        for k in range(3): P.append(cyl(pre+"btn%d"%k,(cx,-0.112,0.84-0.06*k),(cx,-0.116,0.84-0.06*k),0.009,white))
+    P.append(cyl(pre+"neck",(cx,0,1.12),(cx,0,1.22),0.050,sk)); box_("collar",(cx,0,1.14),(0.17,0.12,0.05),sw,0.022,5)
+    H=[]
+    def hb(n,loc,sz,m,bev,seg_): H.append(box(pre+n,loc,sz,m,bev,seg_,sub=detail))
+    def hs(n,loc,r,m,scl=(1,1,1),rot=(0,0,0)): H.append(sph(pre+n,loc,r,m,scl,rot))
+    hb("head",(cx,0,1.37),(0.31,0.285,0.30),sk,0.085,12)
+    for sd in (-1,1):
+        hs("ear%d"%sd,(cx+sd*0.152,0.012,1.36),0.032,earm,(0.40,0.8,1.05))
+        hs("eye%d"%sd,(cx+sd*0.068,-0.1415,1.385),0.036,white,(1,0.07,1.15)); hs("pup%d"%sd,(cx+sd*0.066,-0.1445,1.385),0.016,pup,(1,0.05,1.1))
+    hs("nose",(cx,-0.1445,1.335),0.017,pup,(1,0.07,0.8))
+    brow=mat(pre+"brow",(0.16,0.08,0.04),0.6)
+    for sd in (-1,1):
+        hs("brow%d"%sd,(cx+sd*0.068,-0.1425,1.438),0.030,brow,(1,0.10,0.28),rot=(0,sd*0.10,0))
+        hs("blush%d"%sd,(cx+sd*0.100,-0.1395,1.325),0.026,blush,(1,0.08,0.7))
+        hs("glintL%d"%sd,(cx+sd*0.062,-0.1478,1.393),0.007,glint)
+    mouthm=mat(pre+"mo",(0.55,0.18,0.18),0.4)
+    hs("mouth",(cx,-0.1425,1.290),0.030,mouthm,(1,0.08,0.38))
+    hs("lip",(cx,-0.1440,1.296),0.022,blush,(1,0.06,0.20))
+    hb("hair",(cx,0.012,1.495),(0.325,0.30,0.12),hr,0.05,8)
+    rs=random.Random(sum(map(ord,pre))*7)
+    for i in range(30 if detail else 14):
+        th=rs.uniform(-math.pi*0.95,math.pi*0.95); ph=rs.uniform(0.2,1.1)
+        x=cx+0.155*math.sin(th)*math.sin(ph); y=0.01-0.15*math.cos(th)*math.sin(ph)*0.9; z=1.37+0.15*math.cos(ph)+0.05
+        if y<-0.07 and z<1.50: continue
+        hs("tuft%d"%i,(x,y,z),rs.uniform(0.020,0.032),hr,(1,1,rs.uniform(1.2,2.2)),rot=(rs.random()*3,rs.random()*3,rs.random()*3))
+    for i in range(7):
+        u=-1+2*i/6; hs("fr%d"%i,(cx+0.105*u,-0.130+0.02*abs(u),1.505-0.012*abs(u)),0.030,hr,(1.3,0.8,1.0),rot=(0.4,0.3*u,0))
+    if glasses:
+        gm=mat(pre+"gl",(0.1,0.1,0.12),0.3,0,0.4)
+        for sd in (-1,1):
+            bpy.ops.mesh.primitive_torus_add(location=(cx+sd*0.068,-0.150,1.385),rotation=(math.pi/2,0,0),major_radius=0.043,minor_radius=0.005,major_segments=32,minor_segments=8)
+            o=bpy.context.object; o.name=pre+"gls%d"%sd; fin(o,gm,0); H.append(o)
+        H.append(cyl(pre+"bridge",(cx-0.03,-0.150,1.39),(cx+0.03,-0.150,1.39),0.004,gm))
+    bpy.context.view_layer.update()
+    root=bpy.data.objects.new(pre+"root",None); S.collection.objects.link(root); root.location=(0,0,0)
+    headE=bpy.data.objects.new(pre+"headE",None); S.collection.objects.link(headE); headE.location=(cx,0,1.22)
+    armE={}
+    for sd in (-1,1):
+        e=bpy.data.objects.new(pre+"armE%d"%sd,None); S.collection.objects.link(e); e.location=(cx+sd*0.185,0,1.065); armE[sd]=e
+    bpy.context.view_layer.update()
+    def par(o,p): o.parent=p; o.matrix_parent_inverse=p.matrix_world.inverted()
+    for sd in (-1,1):
+        for o in arm_parts[sd]: par(o,armE[sd])
+        par(armE[sd],root)
+    for o in H: par(o,headE)
+    par(headE,root)
+    for o in P:
+        if o.parent is None: par(o,root)
+    # shift the whole figure by (0,cy) via root and scale
+    root.scale=(sc,sc,sc); root.location=(X,Y,0)
+    return dict(root=root,head=headE,arm=armE,cx=cx)
+def area(n,loc,tgt,e,size,col):
+    L=bpy.data.lights.new(n,'AREA'); L.energy=e; L.size=size; L.color=col; o=bpy.data.objects.new(n,L); S.collection.objects.link(o); o.location=loc
+    o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
+
+person("k_",0,0,1.0,sweater,pants,hair,skin)
+w=S.world=bpy.data.worlds.new("w"); w.use_nodes=True; w.node_tree.nodes["Background"].inputs[0].default_value=(0.55,0.7,0.85,1); w.node_tree.nodes["Background"].inputs[1].default_value=0.25
+a=math.radians(ANG); R=2.6
+def rot(p): return (p[0]*math.cos(a)-p[1]*math.sin(a), p[0]*math.sin(a)+p[1]*math.cos(a), p[2])
+area("key",rot((-2.6,-3.2,3.0)),(0,0,0.8),330,2.2,(1.0,0.90,0.76)); area("rim",rot((2.8,2.6,2.4)),(0,0,0.9),260,2.0,(0.62,0.80,1.0)); area("fill",rot((1.6,-3.6,1.0)),(0,0,0.7),70,4.0,(0.85,0.90,1.0))
+loc=rot((0,-R,0.80)); tgt=(0,0,0.76)
+bpy.ops.object.camera_add(location=loc); cam=bpy.context.object; S.camera=cam
+cam.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); cam.data.lens=40
+cam.data.dof.use_dof=True; cam.data.dof.focus_distance=(Vector(tgt)-Vector(loc)).length; cam.data.dof.aperture_fstop=8
+S.render.engine='CYCLES'; S.cycles.samples=SMP; S.cycles.use_denoising=True; S.cycles.denoiser="OPENIMAGEDENOISE"; S.cycles.max_bounces=6
+S.render.resolution_x=1080; S.render.resolution_y=1920; S.render.resolution_percentage=RES
+S.view_settings.view_transform='Khronos PBR Neutral'; S.view_settings.exposure=-0.35
+S.render.filepath=OUT
+bpy.ops.render.render(write_still=True)
