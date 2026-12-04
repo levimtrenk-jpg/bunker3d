@@ -69,80 +69,84 @@ def keep(p):
     return True
 def make_cap(pre,cx):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=64,ring_count=48,location=(cx,0.022,1.395))
-    o=bpy.context.object; o.name=pre+"cap"; o.scale=(0.172,0.168,0.158); bpy.ops.object.transform_apply(scale=True)
+    o=bpy.context.object; o.name=pre+"cap"; o.scale=(0.170,0.165,0.158); bpy.ops.object.transform_apply(scale=True)
     bm=bmesh.new(); bm.from_mesh(o.data)
     bmesh.ops.delete(bm,geom=[v for v in bm.verts if not keep((v.co.x-cx,v.co.y,v.co.z))],context='VERTS')
     bm.to_mesh(o.data); bm.free()
     for p in o.data.polygons: p.use_smooth=True
-    sl=o.modifiers.new("sol","SOLIDIFY"); sl.thickness=0.012; sl.offset=-1
+    sl=o.modifiers.new("sol","SOLIDIFY"); sl.thickness=0.014; sl.offset=-1
     o.data.materials.append(hrd); return o
 def make_hair(pre,cx,hr_unused):
     rs=random.Random(5)
-    tp=bpy.data.curves.new("tp","CURVE"); tp.dimensions='2D'; sp=tp.splines.new('POLY'); sp.points.add(3)
-    for p,(x,y) in zip(sp.points,[(0,1.0),(0.45,0.95),(0.8,0.55),(1.0,0.02)]): p.co=(x,y,0,1)
-    tpo=bpy.data.objects.new(pre+"taper",tp); S.collection.objects.link(tpo)
+    def mk_taper(name,pts):
+        tp=bpy.data.curves.new(name,"CURVE"); tp.dimensions='2D'; sp=tp.splines.new('POLY'); sp.points.add(len(pts)-1)
+        for p,(x,y) in zip(sp.points,pts): p.co=(x,y,0,1)
+        o=bpy.data.objects.new(pre+name,tp); S.collection.objects.link(o); return o
+    tl=mk_taper("tpl",[(0,0.55),(0.25,1.0),(0.7,0.8),(1.0,0.04)])   # chunky lock: fat in the middle, pointed tip
+    ts=mk_taper("tps",[(0,1.0),(0.8,0.7),(1.0,0.05)])
     mats=[]
     for j,c in enumerate(HAIR_TONES):
-        m=mat(pre+"hair%d"%j,c,0.34,0,0.25); b=m.node_tree.nodes["Principled BSDF"]
-        b.inputs["Sheen Weight"].default_value=0.5; b.inputs["Sheen Tint"].default_value=(0.9,0.7,0.5,1)
-        b.inputs["Anisotropic"].default_value=0.7; b.inputs["Coat Roughness"].default_value=0.25
+        m=mat(pre+"hair%d"%j,c,0.30,0,0.35); b=m.node_tree.nodes["Principled BSDF"]
+        b.inputs["Sheen Weight"].default_value=0.6; b.inputs["Sheen Tint"].default_value=(0.9,0.7,0.5,1)
+        b.inputs["Anisotropic"].default_value=0.6; b.inputs["Coat Roughness"].default_value=0.2
         mats.append(m)
-    cus=[]
-    for j in range(5):
-        cu=bpy.data.curves.new(pre+"hc%d"%j,"CURVE"); cu.dimensions='3D'; cu.bevel_depth=0.0068; cu.bevel_resolution=2; cu.resolution_u=4
-        cu.taper_object=tpo; cu.use_fill_caps=False; cus.append(cu)
-    def add(ci,pts):
-        cu=cus[ci]; spl=cu.splines.new('BEZIER'); spl.bezier_points.add(len(pts)-1)
+    def mkcu(nm,bd,tp):
+        cu=bpy.data.curves.new(nm,"CURVE"); cu.dimensions='3D'; cu.bevel_depth=bd; cu.bevel_resolution=3; cu.resolution_u=8; cu.taper_object=tp; return cu
+    locks=[mkcu(pre+"lk%d"%j,0.0125,tl) for j in range(5)]
+    thin=[mkcu(pre+"th%d"%j,0.0015,ts) for j in range(5)]
+    def add(cu,pts):
+        spl=cu.splines.new('BEZIER'); spl.bezier_points.add(len(pts)-1)
         for bp,p in zip(spl.bezier_points,pts):
             bp.co=(cx+p[0],p[1],p[2]); bp.handle_left_type=bp.handle_right_type='AUTO'
-    crown=Vector((0.0,0.02,1.53)); ctr=Vector((0,0.0,1.37))
+    crown=Vector((0.0,0.02,1.53)); ctr=Vector((0,0.0,1.37)); RAD=(0.153,0.143,0.150)
+    def surf(q):
+        v=q-ctr; k=math.sqrt((v.x/RAD[0])**2+(v.y/RAD[1])**2+(v.z/RAD[2])**2); return ctr+v/max(k,1e-6)
+    def nrm(p):
+        v=p-ctr; n=Vector((v.x/RAD[0]**2,v.y/RAD[1]**2,v.z/RAD[2]**2)); n.normalize(); return n
     def tone(): r=rs.random(); return 0 if r<0.2 else 1 if r<0.55 else 2 if r<0.8 else 3 if r<0.93 else 4
-    def strand(root,flow,L,G,ci,wav):
-        n=(root-ctr); n.normalize(); pts=[tuple(root-0.004*n)]
-        ph=rs.uniform(0,6.28)
-        for k in range(1,6):
-            u=k/5
-            pos=root+n*(0.010+0.006*math.sin(math.pi*min(1,u*1.2)))+flow*(L*u)+Vector((0,0,-1))*(G*u*u*0.7)
-            pos+=Vector((math.sin(ph+u*5)*wav,math.cos(ph+u*4)*wav,0))*u
-            pts.append(tuple(pos))
-        add(ci,pts)
-    # main mass: clumps of strands flowing from a crown point, gravity at the ends
-    for cl in range(120):
-        th=rs.uniform(0,2*math.pi); ph_=math.acos(1-rs.uniform(0,1)*(1-math.cos(1.55)))
-        L0=rs.uniform(0.075,0.145); G0=rs.uniform(0.04,0.10); ci0=tone()
-        for q in range(10):
-            th2=th+rs.uniform(-0.09,0.09); ph2=min(1.6,max(0.05,ph_+rs.uniform(-0.07,0.07)))
-            root=Vector((0.150*math.sin(ph2)*math.cos(th2),0.138*math.sin(ph2)*math.sin(th2),1.37+0.150*math.cos(ph2)))
-            if not keep(tuple(root)): continue
-            nn=(root-ctr); nn.normalize()
-            away=root-crown; away.z=0
-            if away.length<1e-4: away=Vector((0.01,0.0,0))
+    def path(root,L,off,jit=0.0,steps=7):
+        p=Vector(root); pts=[tuple(surf(p)-nrm(p)*0.004)]; hang=False; wob=rs.uniform(0,6.28)
+        for i in range(steps):
+            n=nrm(p); away=p-crown; away.z=0
+            if away.length<1e-4: away=Vector((0.01,0,0))
             away.normalize()
-            dn=Vector((0,0,-1))-nn*(-nn.z); dn.normalize() if dn.length>1e-4 else None
-            wgt=max(0.0,min(1.0,(0.95-nn.z)/0.6))
-            fl=away*(1-wgt)*0.8+dn*wgt*0.9; fl.normalize()
-            ci=ci0 if rs.random()<0.75 else tone()
-            strand(root,fl,L0*rs.uniform(0.85,1.15),G0*rs.uniform(0.85,1.15),ci,0.004)
-    # crown spikes/volume: short upward-swept strands on top
-    for i in range(130):
-        th=rs.uniform(0,2*math.pi); ph2=rs.uniform(0.05,0.60)
-        root=Vector((0.150*math.sin(ph2)*math.cos(th),0.138*math.sin(ph2)*math.sin(th)+0.01,1.37+0.150*math.cos(ph2)))
-        fl=Vector((rs.uniform(-0.5,0.8),rs.uniform(-0.3,0.4),0.5)); fl.normalize()
-        strand(root,fl,rs.uniform(0.05,0.09),rs.uniform(0.01,0.035),tone(),0.006)
-    # side-swept fringe: from the front hairline, sweeping across the forehead
-    for i in range(50):
-        u=-1+2*i/33+rs.uniform(-0.03,0.03)
-        root=Vector((0.112*u,-0.126+0.020*abs(u),1.508-0.020*abs(u)))
-        fl=Vector((0.55+0.35*u,-0.55,0.0)); fl.normalize()
-        strand(root,fl,rs.uniform(0.09,0.14),rs.uniform(0.035,0.06),tone() if rs.random()<0.5 else 3,0.005)
-    # short sideburns/temples
-    for sd in (-1,1):
-        for i in range(10):
-            root=Vector((sd*0.150,rs.uniform(-0.05,0.02),rs.uniform(1.405,1.45)))
-            strand(root,Vector((sd*0.3,-0.2,-0.9)),rs.uniform(0.03,0.055),rs.uniform(0.01,0.02),tone(),0.003)
+            dn=Vector((0,0,-1))-n*(-n.z)
+            if dn.length>1e-4: dn.normalize()
+            w=max(0.0,min(1.0,(0.95-n.z)/0.5))
+            d=away*(1-w)*0.7+dn*w; d.normalize()
+            d+=Vector((math.sin(wob+i),math.cos(wob+i*0.7),0))*jit
+            p=p+d*(L/steps)
+            if not hang: p=surf(p)
+            if (p.z<1.43 and abs(p.x)>0.085) or p.z<1.30: break
+            if p.z<1.35 and p.y>0.0 and not hang: hang=True
+            pts.append(tuple(p+(nrm(p)*off if not hang else Vector((0,0.012,0)))))
+            if hang: p=p+Vector((0,0,-L/steps*0.5))
+        return pts
+    # chunky locks following the scalp, layered
+    for i in range(100):
+        th=rs.uniform(0,2*math.pi); ph=math.acos(1-rs.uniform(0,1)*(1-math.cos(1.55)))
+        root=Vector((0.150*math.sin(ph)*math.cos(th),0.140*math.sin(ph)*math.sin(th),1.37+0.150*math.cos(ph)))
+        if not keep(tuple(root)): continue
+        pts=path(root,rs.uniform(0.07,0.15),0.012+rs.uniform(0,0.006),jit=0.12)
+        if len(pts)>=3: add(locks[tone()],pts)
+    # side-swept fringe locks across the forehead
+    for i in range(16):
+        u=-1+2*i/15
+        x0=0.105*u; z0=1.512-0.018*abs(u)
+        sw=0.045+0.03*u
+        pts=[(x0,-0.120,z0),(x0+0.2*sw,-0.152,z0-0.002),(x0+0.6*sw,-0.159,z0-0.018),(x0+sw,-0.160,z0-0.036),(x0+1.5*sw,-0.156,1.470-0.004*abs(u))]
+        add(locks[tone() if rs.random()<0.5 else 3],pts)
+    # fine strands (hair-thin) for texture and flyaways, same flow
+    for i in range(520):
+        th=rs.uniform(0,2*math.pi); ph=math.acos(1-rs.uniform(0,1)*(1-math.cos(1.55)))
+        root=Vector((0.150*math.sin(ph)*math.cos(th),0.140*math.sin(ph)*math.sin(th),1.37+0.150*math.cos(ph)))
+        if not keep(tuple(root)): continue
+        pts=path(root,rs.uniform(0.09,0.17),0.013+rs.uniform(0,0.012),jit=0.22)
+        if len(pts)>=3: add(thin[tone()],pts)
     out=[]
-    for j,cu in enumerate(cus):
-        o=bpy.data.objects.new(pre+"hairobj%d"%j,cu); S.collection.objects.link(o); o.data.materials.append(mats[j]); out.append(o)
+    for j in range(5):
+        for cu,tag in ((locks[j],"lk"),(thin[j],"th")):
+            o=bpy.data.objects.new(pre+tag+"obj%d"%j,cu); S.collection.objects.link(o); o.data.materials.append(mats[j]); out.append(o)
     return out
 blush=mat("bl",(0.98,0.45,0.42),0.6,0.4)
 # ---------- environment: curved cyclorama
