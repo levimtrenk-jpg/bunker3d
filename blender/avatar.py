@@ -63,22 +63,27 @@ rind=mat("rd",(0.92,0.50,0.10),0.55,0.2,0.15); tex(rind,"n",90,0.5,0.004)
 inner=mat("in",(0.95,0.62,0.06),0.4,0.6,0.5)
 cap=mat("cp",(0.97,0.30,0.25),0.4,0,0.4); earm=mat("er",(0.90,0.52,0.40),0.5,0.0,0.05); 
 HAIR_TONES=[(0.13,0.075,0.035),(0.23,0.125,0.060),(0.31,0.175,0.080),(0.42,0.255,0.115),(0.18,0.100,0.045)]
-hrd=mat("hrd",(0.25,0.14,0.062),0.62,0,0.0); tex(hrd,"fold",420,0.9,0.003); tex(hrd,"n",500,0.6,0.002)
+hrd=mat("hrd",(0.25,0.14,0.062),0.5,0,0.15)
+_t=hrd.node_tree; _b=_t.nodes["Principled BSDF"]; _tc=_t.nodes.new("ShaderNodeTexCoord"); _mp=_t.nodes.new("ShaderNodeMapping"); _mp.inputs["Scale"].default_value=(1,1,0.04)
+_n=_t.nodes.new("ShaderNodeTexNoise"); _n.inputs["Scale"].default_value=1100; _n.inputs["Detail"].default_value=5
+_bp=_t.nodes.new("ShaderNodeBump"); _bp.inputs["Strength"].default_value=0.9; _bp.inputs["Distance"].default_value=0.004
+_t.links.new(_tc.outputs["Object"],_mp.inputs["Vector"]); _t.links.new(_mp.outputs["Vector"],_n.inputs["Vector"]); _t.links.new(_n.outputs["Fac"],_bp.inputs["Height"]); _t.links.new(_bp.outputs["Normal"],_b.inputs["Normal"])
+_cr=_t.nodes.new("ShaderNodeValToRGB"); _cr.color_ramp.elements[0].color=(0.17,0.09,0.04,1); _cr.color_ramp.elements[1].color=(0.34,0.20,0.09,1)
+_t.links.new(_n.outputs["Fac"],_cr.inputs["Fac"]); _t.links.new(_cr.outputs["Color"],_b.inputs["Base Color"])
+def hlf(x,y):
+    if y>=0: return 1.40-0.125*min(1.0,y/0.14)
+    t=min(1.0,-y/0.10); top=1.43+0.035*max(0.0,min(1.0,(0.14-abs(x))/0.04))
+    return 1.40+(top-1.40)*t
 def keep(p):
-    x,y,z=p
-    hl=1.40-0.125*max(0.0,y)/0.14
-    if z<hl: return False
-    if y<-0.05 and abs(x)<0.12 and z<1.465: return False
-    if y<-0.05 and abs(x)>=0.12 and z<1.43: return False
-    return True
+    return p[2]>=hlf(p[0],p[1])
 def make_cap(pre,cx):
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=64,ring_count=48,location=(cx,0.022,1.395))
-    o=bpy.context.object; o.name=pre+"cap"; o.scale=(0.170,0.165,0.158); bpy.ops.object.transform_apply(scale=True)
-    bm=bmesh.new(); bm.from_mesh(o.data)
-    bmesh.ops.delete(bm,geom=[v for v in bm.verts if not keep((v.co.x-cx,v.co.y,v.co.z))],context='VERTS')
-    bm.to_mesh(o.data); bm.free()
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=128,ring_count=96,location=(cx,0.02,1.395))
+    o=bpy.context.object; o.name=pre+"cap"; o.scale=(0.176,0.172,0.164); bpy.ops.object.transform_apply(scale=True)
+    for v in o.data.vertices:
+        h=hlf(v.co.x-cx,v.co.y)
+        if v.co.z<h: v.co.z=h-0.002
     for p in o.data.polygons: p.use_smooth=True
-    sl=o.modifiers.new("sol","SOLIDIFY"); sl.thickness=0.014; sl.offset=-1
+    sl=o.modifiers.new("sol","SOLIDIFY"); sl.thickness=0.012; sl.offset=-1
     o.data.materials.append(hrd); return o
 def make_hair(pre,cx,hr_unused):
     rs=random.Random(5)
@@ -96,13 +101,13 @@ def make_hair(pre,cx,hr_unused):
         mats.append(m)
     def mkcu(nm,bd,tp):
         cu=bpy.data.curves.new(nm,"CURVE"); cu.dimensions='3D'; cu.bevel_depth=bd; cu.bevel_resolution=3; cu.resolution_u=8; cu.taper_object=tp; return cu
-    locks=[mkcu(pre+"lk%d"%j,0.0125,tl) for j in range(5)]
+    locks=[mkcu(pre+"lk%d"%j,0.0058,tl) for j in range(5)]
     thin=[mkcu(pre+"th%d"%j,0.0015,ts) for j in range(5)]
     def add(cu,pts):
         spl=cu.splines.new('BEZIER'); spl.bezier_points.add(len(pts)-1)
         for bp,p in zip(spl.bezier_points,pts):
             bp.co=(cx+p[0],p[1],p[2]); bp.handle_left_type=bp.handle_right_type='AUTO'
-    crown=Vector((0.0,0.02,1.55)); ctr=Vector((0,0.022,1.395)); RAD=(0.170,0.165,0.158)
+    crown=Vector((0.0,0.02,1.56)); ctr=Vector((0,0.02,1.395)); RAD=(0.176,0.172,0.164)
     def surf(q):
         v=q-ctr; k=math.sqrt((v.x/RAD[0])**2+(v.y/RAD[1])**2+(v.z/RAD[2])**2); return ctr+v/max(k,1e-6)
     def nrm(p):
@@ -127,18 +132,19 @@ def make_hair(pre,cx,hr_unused):
             if hang: p=p+Vector((0,0,-L/steps*0.5))
         return pts
     # chunky locks following the scalp, layered
-    for i in range(190):
+    for i in range(420):
         th=rs.uniform(0,2*math.pi); ph=math.acos(1-rs.uniform(0,1)*(1-math.cos(2.1)))
         root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
         if not keep(tuple(root)): continue
-        pts=path(root,rs.uniform(0.10,0.20),0.007+rs.uniform(0,0.005),jit=0.12)
+        pts=path(root,rs.uniform(0.09,0.20),0.003+rs.uniform(0,0.004),jit=0.10)
         if len(pts)>=3: add(locks[tone()],pts)
-    # side-swept fringe: short, ends above the brows
-    for i in range(14):
-        u=-1+2*i/13
-        x0=0.105*u; sw=0.040+0.025*u
-        pts=[(x0,-0.120,1.516),(x0+0.2*sw,-0.150,1.512),(x0+0.6*sw,-0.157,1.500),(x0+sw,-0.158,1.488),(x0+1.4*sw,-0.155,1.478)]
-        add(locks[tone() if rs.random()<0.5 else 3],pts)
+    # side-swept fringe: smooth overlapping locks (one tone family)
+    fr=mkcu(pre+"fringe",0.0105,tl)
+    for i in range(10):
+        u=-1+2*i/9
+        x0=0.100*u; sw=0.040+0.028*u
+        pts=[(x0,-0.118,1.518),(x0+0.2*sw,-0.150,1.514),(x0+0.6*sw,-0.158,1.503),(x0+sw,-0.160,1.490),(x0+1.5*sw,-0.158,1.480)]
+        add(fr,pts)
     # temple locks: close the bays at the hairline
     for sd in (-1,1):
         for i in range(9):
@@ -150,10 +156,10 @@ def make_hair(pre,cx,hr_unused):
         th=rs.uniform(0,2*math.pi); ph=math.acos(1-rs.uniform(0,1)*(1-math.cos(2.1)))
         root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
         if not keep(tuple(root)): continue
-        pts=path(root,rs.uniform(0.11,0.21),0.004+rs.uniform(0,0.010),jit=0.22)
+        pts=path(root,rs.uniform(0.11,0.21),0.002+rs.uniform(0,0.008),jit=0.22)
         if len(pts)>=3: add(thin[tone()],pts)
     # lower band (sides/back, around and below the ears): short locks and strands so no bare cap shows
-    for i in range(420):
+    for i in range(200):
         th=rs.uniform(0,2*math.pi); ph=rs.uniform(1.15,2.1)
         root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
         if not keep(tuple(root)): continue
@@ -161,6 +167,7 @@ def make_hair(pre,cx,hr_unused):
         pts=path(root,rs.uniform(0.05,0.10),0.007+rs.uniform(0,0.005) if big else 0.004+rs.uniform(0,0.008),jit=0.15,steps=5)
         if len(pts)>=3: add((locks if big else thin)[tone()],pts)
     out=[]
+    o=bpy.data.objects.new(pre+"fringeobj",fr); S.collection.objects.link(o); o.data.materials.append(mats[2]); out.append(o)
     for j in range(5):
         for cu,tag in ((locks[j],"lk"),(thin[j],"th")):
             o=bpy.data.objects.new(pre+tag+"obj%d"%j,cu); S.collection.objects.link(o); o.data.materials.append(mats[j]); out.append(o)
@@ -239,15 +246,15 @@ def person(pre,X,Y,sc,sw,pn,hr,sk,glasses=False,detail=1,coat=False):
     hs("nostrilL",(cx-0.008,-0.164,1.326),0.005,pup,(1,0.3,0.5)); hs("nostrilR",(cx+0.008,-0.164,1.326),0.005,pup,(1,0.3,0.5))
     brow=mat(pre+"brow",(0.16,0.08,0.04),0.6)
     for sd in (-1,1):
-        for k in range(6):
-            u=k/5
-            hs("brow%d_%d"%(sd,k),(cx+sd*(0.040+0.055*u),-0.1445,1.440+0.010*math.sin(u*math.pi)-0.006*u),0.0105,brow,(1.4,0.55,0.8))
+        for k in range(14):
+            u=k/13
+            hs("brow%d_%d"%(sd,k),(cx+sd*(0.040+0.055*u),-0.1445,1.440+0.010*math.sin(u*math.pi)-0.006*u),0.0072,brow,(1.3,0.5,0.9))
         hs("blush%d"%sd,(cx+sd*0.100,-0.1395,1.322),0.030,blush,(1,0.08,0.75))
         hs("glintL%d"%sd,(cx+sd*0.062,-0.1478,1.393),0.0075,glint)
     mouthm=mat(pre+"mo",(0.50,0.12,0.14),0.4)
-    for k in range(9):
-        u=-1+2*k/8
-        hs("sm%d"%k,(cx+0.040*u,-0.1445,1.288+0.014*u*u),0.0075,mouthm,(1,0.6,0.9))
+    for k in range(21):
+        u=-1+2*k/20
+        hs("sm%d"%k,(cx+0.040*u,-0.1445,1.288+0.014*u*u),0.0046,mouthm,(1,0.6,0.9))
     hs("lowlip",(cx,-0.1445,1.272),0.016,blush,(1.2,0.5,0.35))
     H.append(make_cap(pre,cx))
     H.extend(make_hair(pre,cx,hr))
