@@ -3,7 +3,7 @@ import bpy, bmesh, math, sys, random
 from mathutils import Vector
 ANG=float(sys.argv[1]); OUT=sys.argv[2]; RES=int(sys.argv[3]); SMP=int(sys.argv[4]); random.seed(7)
 LOC="avatar"
-STYLE=sys.argv[6] if len(sys.argv)>6 else "anime"
+STYLE=sys.argv[6] if len(sys.argv)>6 else "strands"
 ANIME=(STYLE=="anime")
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
 clamp=lambda v,a=0.0,b=1.0: max(a,min(b,v))
@@ -74,7 +74,7 @@ _cr=_t.nodes.new("ShaderNodeValToRGB"); _cr.color_ramp.elements[0].color=(0.17,0
 _t.links.new(_n.outputs["Fac"],_cr.inputs["Fac"]); _t.links.new(_cr.outputs["Color"],_b.inputs["Base Color"])
 def hlf(x,y):
     if y>=0: return 1.40-0.125*min(1.0,y/0.14)
-    t=min(1.0,-y/0.10); top=1.45+0.047*max(0.0,min(1.0,(0.13-abs(x))/0.05))
+    t=min(1.0,-y/0.10); top=1.46+0.030*max(0.0,min(1.0,(0.14-abs(x))/0.05))
     return 1.40+(top-1.40)*t
 def keep(p):
     return p[2]>=hlf(p[0],p[1])

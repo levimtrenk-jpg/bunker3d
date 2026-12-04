@@ -5,7 +5,7 @@ on:
       res: { default: '40' }
       smp: { default: '32' }
       close: { default: '0' }
-      style: { default: 'anime' }
+      style: { default: 'strands' }
 jobs:
   render:
     runs-on: ubuntu-latest
