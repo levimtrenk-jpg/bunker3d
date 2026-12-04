@@ -240,11 +240,11 @@ sedm=mat("sedm",(0.4,0.58,0.64),0.3,coat=1.0,metal=0.2)
 skin=bump(mat("skin",(0.86,0.6,0.46),0.5,coat=0.1,sss=0.35),"noise",220,0.6,0.002,color=((0.78,0.5,0.38),(0.9,0.68,0.54)))
 nail=mat("nail",(0.95,0.78,0.72),0.2,coat=0.8)
 cloth=bump(mat("cloth",(0.12,0.22,0.3),0.9),"noise",300,0.5,0.003)
-floorg=mat("floorg",(0.025,0.1,0.11),0.5,coat=0.6)
+floorg=mat("floorg",(0.03,0.12,0.13),0.45,coat=0.0)
 arrD=mat("arrD",(1.0,0.3,0.12),0.4,emit=((1.0,0.25,0.08),3.0)); arrU=mat("arrU",(1,0.9,0.55),0.4,emit=((1.0,0.85,0.45),5.0))
 arrC=mat("arrC",(0.7,0.95,1.0),0.4,emit=((0.55,0.9,1.0),4.0))
 windm=mat("windm",(1,1,1),0.5,emit=((0.9,0.97,1.0),3.0)); windw=mat("windw",(1,1,1),0.5,alpha=0.35,emit=((0.9,0.97,1.0),0.8))
-planew=mat("planew",(0.95,0.92,0.86),0.3,coat=1.0); planeg=mat("planeg",(0.55,0.56,0.6),0.35,metal=0.6)
+planew=mat("planew",(0.97,0.95,0.9),0.3,coat=1.0); planeg=mat("planeg",(0.55,0.56,0.6),0.35,metal=0.6)
 gaugef=mat("gaugef",(0.05,0.045,0.05),0.5,coat=0.5); needle=mat("needle",(1,0.2,0.1),0.3,emit=((1,0.15,0.05),2.0))
 w=S.world=bpy.data.worlds.new("w"); w.use_nodes=True; bgn=w.node_tree.nodes["Background"]
 bgn.inputs[0].default_value=(0.03,0.025,0.02,1) if TUN else (0.1,0.12,0.13,1); bgn.inputs[1].default_value=1.0
@@ -411,7 +411,7 @@ if SID==4:                                    # rear wing hero, studio
     C=(0,-150,0); studio(C); build_f1((C[0],C[1],0),(0,0,math.radians(-18)),T*30/0.36)
     setcam((C[0]-2.4,C[1]-5.6,0.9),(C[0]-1.2,C[1]-3.6,1.15),(C[0],C[1]-1.8,0.75),(C[0],C[1]-2.1,0.9),42,4.5)
 if SID==5:                                    # airliner wing profile with lift
-    C=(0,-300,60); backdrop(C,(0.12,0.38,0.8),(0.95,0.68,0.5),90,1.0)
+    C=(0,-300,60); backdrop(C,(0.1,0.34,0.78),(0.5,0.68,0.92),90,1.0)
     area((C[0]-8,C[1]-10,C[2]+14),(math.radians(50),0,math.radians(-30)),2600,10,(1.0,0.88,0.7)); area((C[0]+10,C[1]-6,C[2]-3),(math.radians(80),0,math.radians(60)),700,10,(0.7,0.84,1.0))
     for i in range(3): cloud((C[0]+(-50+50*i),C[1]+40,C[2]-24+6*i),6.0,5+i,None,0.5)
     loft_=lathe([(0,0),(.55,.5),(.92,2),(1,4),(1,14),(.9,18),(.4,21),(.12,22.5)],(C[0],C[1]+2,C[2]-3),planew,48,cut=False); loft_.rotation_euler=(-math.pi/2,0,0)
@@ -429,7 +429,7 @@ if SID==5:                                    # airliner wing profile with lift
         bump_=(0.22 if up else -0.1)*math.exp(-((yy-(C[1]+11))/1.6)**2)
         inst('sph',(x,yy,z0+bump_),(0.03,0.45,0.03),(0,0,0),windm)
     arrow((C[0]+8,C[1]+11,C[2]-1.5),(0,0,1),4.0+2.0*seg(t0_+.2,t0_+1.4),.22,arrU)
-    setcam((C[0]+17,C[1]-6,C[2]-6.5),(C[0]+13,C[1]-3,C[2]-6.0),(C[0]+4,C[1]+10,C[2]-1.5),(C[0]+4,C[1]+10,C[2]-1.5),24,8.0)
+    setcam((C[0]+15,C[1]-4,C[2]-5.5),(C[0]+11,C[1]-1,C[2]-5.0),(C[0]+3,C[1]+9,C[2]-1.5),(C[0]+3,C[1]+9,C[2]-1.5),22,8.0)
 if SID==6:                                    # F1 wing pushes down
     C=(150,-150,0); studio(C)
     for i,(ch,th,cm,z,dy) in enumerate([(1.2,.045,-.05,1.2,0),(.95,.04,-.06,1.55,-.45)]):
