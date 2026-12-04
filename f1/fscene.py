@@ -207,6 +207,8 @@ def cloud(c,s,seed,cd_mats=None,n=1.0):
 # ================================================================== F1 DOWNFORCE FILM (Hebrew remake) - body
 CD=0.0
 SHOT_T=[0,4.6,8.2,13.1,16.6,18.6,21.1,25.0,30.1,34.8,38.2,42.5,44.7,47.4]
+_sj=os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])),'shots.json')
+if os.path.exists(_sj): SHOT_T=json.load(open(_sj))
 NS=len(SHOT_T)-1
 SID=max(i for i in range(NS) if SHOT_T[i]<=T)+1 if T<SHOT_T[-1] else NS
 TUN=SID in (1,2,3,11,12,13)
