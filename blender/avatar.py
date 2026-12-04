@@ -3,6 +3,8 @@ import bpy, bmesh, math, sys, random
 from mathutils import Vector
 ANG=float(sys.argv[1]); OUT=sys.argv[2]; RES=int(sys.argv[3]); SMP=int(sys.argv[4]); random.seed(7)
 LOC="avatar"
+STYLE=sys.argv[6] if len(sys.argv)>6 else "anime"
+ANIME=(STYLE=="anime")
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
 clamp=lambda v,a=0.0,b=1.0: max(a,min(b,v))
 def tex(m,kind,scale,strength,dist=0.003,mix=None):
@@ -84,9 +86,14 @@ def make_cap(pre,cx):
         if v.co.z<h: v.co.z=h-0.002
     for p in o.data.polygons: p.use_smooth=True
     sl=o.modifiers.new("sol","SOLIDIFY"); sl.thickness=0.012; sl.offset=-1
-    o.data.materials.append(hrd); return o
+    o.data.materials.append(hrd)
+    if ANIME:
+        for n_ in hrd.node_tree.nodes:
+            if n_.bl_idname=="ShaderNodeBump": n_.inputs["Strength"].default_value=0.08
+        hrd.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value=0.3
+    return o
 def make_hair(pre,cx,hr_unused):
-    rs=random.Random(5)
+    rs=random.Random(5); A=ANIME
     def mk_taper(name,pts):
         tp=bpy.data.curves.new(name,"CURVE"); tp.dimensions='2D'; sp=tp.splines.new('POLY'); sp.points.add(len(pts)-1)
         for p,(x,y) in zip(sp.points,pts): p.co=(x,y,0,1)
@@ -95,13 +102,13 @@ def make_hair(pre,cx,hr_unused):
     ts=mk_taper("tps",[(0,1.0),(0.8,0.7),(1.0,0.05)])
     mats=[]
     for j,c in enumerate(HAIR_TONES):
-        m=mat(pre+"hair%d"%j,c,0.30,0,0.35); b=m.node_tree.nodes["Principled BSDF"]
+        m=mat(pre+"hair%d"%j,c,0.26 if A else 0.30,0,0.5 if A else 0.35); b=m.node_tree.nodes["Principled BSDF"]
         b.inputs["Sheen Weight"].default_value=0.6; b.inputs["Sheen Tint"].default_value=(0.9,0.7,0.5,1)
         b.inputs["Anisotropic"].default_value=0.6; b.inputs["Coat Roughness"].default_value=0.2
         mats.append(m)
     def mkcu(nm,bd,tp):
         cu=bpy.data.curves.new(nm,"CURVE"); cu.dimensions='3D'; cu.bevel_depth=bd; cu.bevel_resolution=3; cu.resolution_u=8; cu.taper_object=tp; return cu
-    locks=[mkcu(pre+"lk%d"%j,0.0058,tl) for j in range(5)]
+    locks=[mkcu(pre+"lk%d"%j,0.016 if A else 0.0058,tl) for j in range(5)]
     thin=[mkcu(pre+"th%d"%j,0.0015,ts) for j in range(5)]
     def add(cu,pts):
         spl=cu.splines.new('BEZIER'); spl.bezier_points.add(len(pts)-1)
@@ -132,28 +139,28 @@ def make_hair(pre,cx,hr_unused):
             if hang: p=p+Vector((0,0,-L/steps*0.5))
         return pts
     # chunky locks following the scalp, layered
-    for i in range(420):
+    for i in range(70 if A else 420):
         th=rs.uniform(0,2*math.pi); ph=math.acos(1-rs.uniform(0,1)*(1-math.cos(2.1)))
         root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
         if not keep(tuple(root)): continue
-        pts=path(root,rs.uniform(0.09,0.20),0.003+rs.uniform(0,0.004),jit=0.10)
+        pts=path(root,rs.uniform(0.10,0.21),(0.007+rs.uniform(0,0.004)) if A else 0.003+rs.uniform(0,0.004),jit=0.03 if A else 0.10)
         if len(pts)>=3: add(locks[tone()],pts)
     # side-swept fringe: smooth overlapping locks (one tone family)
-    fr=mkcu(pre+"fringe",0.0072,tl)
-    for i in range(26):
-        u=-1+2*i/25+rs.uniform(-0.03,0.03)
+    fr=mkcu(pre+"fringe",0.0150 if A else 0.0072,tl)
+    for i in range(8 if A else 26):
+        u=-1+2*i/(7 if A else 25)+rs.uniform(-0.03,0.03)
         x0=0.102*u; sw=(0.020+0.014*u)*rs.uniform(0.8,1.25); zt=rs.uniform(1.463,1.488)
         yk=-0.158-0.003*(i%3)
         pts=[(x0,-0.118,1.520),(x0+0.2*sw,-0.150,1.516),(x0+0.6*sw,yk+0.002,1.506-0.004*(i%2)),(x0+sw,yk,(1.490+zt)/2),(x0+1.4*sw,yk+0.002,zt)]
         add(fr,pts)
     # temple locks: close the bays at the hairline
     for sd in (-1,1):
-        for i in range(9):
+        for i in range(2 if A else 9):
             y0=-0.10+0.02*i*0.5; x0=sd*(0.140+rs.uniform(-0.004,0.008))
             pts=[(x0,y0,1.492),(x0+sd*0.014,y0-0.01,1.470),(x0+sd*0.018,y0-0.012,1.445),(x0+sd*0.016,y0-0.01,1.418)]
             add(locks[tone()],pts)
     # fine strands (hair-thin) for texture and flyaways, same flow
-    for i in range(1000):
+    for i in range(0 if A else 1000):
         th=rs.uniform(0,2*math.pi); ph=math.acos(1-rs.uniform(0,1)*(1-math.cos(2.1)))
         root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
         if not keep(tuple(root)): continue
@@ -161,7 +168,7 @@ def make_hair(pre,cx,hr_unused):
         if len(pts)>=3: add(thin[tone()],pts)
     # temples/sideburns: strands that close the bay between fringe and ear
     for sd in (-1,1):
-        for i in range(260):
+        for i in range(6 if A else 260):
             th=rs.uniform(-0.9,0.25); ph=rs.uniform(0.85,1.40)
             if sd<0: th=math.pi-th
             root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
@@ -170,17 +177,17 @@ def make_hair(pre,cx,hr_unused):
             pts=path(root,rs.uniform(0.03,0.07),0.004+rs.uniform(0,0.004) if big else 0.003+rs.uniform(0,0.006),jit=0.10,steps=5)
             if len(pts)>=3: add((locks if big else thin)[tone()],pts)
     # crown: dense short strands around the whorl so no bald spot shows
-    for i in range(160):
+    for i in range(10 if A else 160):
         th=rs.uniform(0,2*math.pi); ph=rs.uniform(0.0,0.45)
         root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
         pts=path(root,rs.uniform(0.05,0.10),0.003+rs.uniform(0,0.006),jit=0.2,steps=5)
         if len(pts)>=3: add((locks if i%3==0 else thin)[tone()],pts)
     # lower band (sides/back, around and below the ears): short locks and strands so no bare cap shows
-    for i in range(1100):
+    for i in range(34 if A else 1100):
         th=rs.uniform(0,2*math.pi); ph=rs.uniform(1.1,2.1)
         root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
         if not keep(tuple(root)): continue
-        big=(i%4==0)
+        big=(A or i%4==0)
         pts=path(root,rs.uniform(0.05,0.11),0.004+rs.uniform(0,0.004) if big else 0.003+rs.uniform(0,0.007),jit=0.15,steps=5)
         if len(pts)>=3: add((locks if big else thin)[tone()],pts)
     out=[]
