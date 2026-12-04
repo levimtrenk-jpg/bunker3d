@@ -13,6 +13,9 @@ def tex(m,kind,scale,strength,dist=0.003,mix=None):
         mx=t.nodes.new("ShaderNodeMath"); mx.operation='MULTIPLY'
         t.links.new(tc.outputs["Object"],w.inputs["Vector"]); t.links.new(tc.outputs["Object"],w2.inputs["Vector"])
         t.links.new(w.outputs["Fac"],mx.inputs[0]); t.links.new(w2.outputs["Fac"],mx.inputs[1]); h=mx.outputs[0]
+    elif kind=="fold":
+        w=t.nodes.new("ShaderNodeTexWave"); w.wave_type='BANDS'; w.bands_direction='Z'; w.inputs["Scale"].default_value=scale; w.inputs["Distortion"].default_value=6.0; w.inputs["Detail"].default_value=3; w.inputs["Detail Scale"].default_value=2.0
+        t.links.new(tc.outputs["Object"],w.inputs["Vector"]); h=w.outputs["Fac"]
     else:
         n=t.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value=scale; n.inputs["Detail"].default_value=10
         t.links.new(tc.outputs["Object"],n.inputs["Vector"]); h=n.outputs["Fac"]
@@ -41,8 +44,8 @@ def cyl(n,a,b_,r,m):
     o=bpy.context.object; o.name=n; o.rotation_euler=d.to_track_quat('Z','Y').to_euler(); return fin(o,m,1)
 # ---------- materials
 skin=mat("skin",(0.93,0.62,0.46),0.42,0.5,0.12,(1.0,0.35,0.2)); tex(skin,"n",300,0.12,0.0004)
-sweater=mat("sw",(0.86,0.24,0.26),0.95,0.0,0.0,spec=0.2); tex(sweater,"knit",260,0.9,0.004); tex(sweater,"n",9,0.6,0.012)
-pants=mat("pn",(0.20,0.30,0.27),0.85,0,0,spec=0.2); tex(pants,"n",900,0.5,0.002)
+sweater=mat("sw",(0.86,0.24,0.26),0.95,0.0,0.0,spec=0.2); tex(sweater,"knit",260,0.9,0.004); tex(sweater,"fold",11,0.5,0.010)
+pants=mat("pn",(0.20,0.30,0.27),0.85,0,0,spec=0.2); tex(pants,"n",900,0.5,0.002); tex(pants,"fold",9,0.35,0.008)
 shoe=mat("sh",(0.09,0.09,0.11),0.3,0,0.7); soleM=mat("so",(0.96,0.95,0.92),0.6)
 hair=mat("hr",(0.20,0.10,0.05),0.5,0,0.15); tex(hair,"n",700,0.6,0.003)
 white=mat("wh",(0.98,0.98,0.96),0.2,0.2,0.8); iris=mat("ir",(0.25,0.14,0.07),0.15,0,1.0); pup=mat("pp",(0.01,0.01,0.015),0.1)
@@ -65,7 +68,8 @@ def keep(p):
     x,y,z=p
     hl=1.40-0.125*max(0.0,y)/0.14
     if z<hl: return False
-    if y<-0.05 and z<1.475-0.045*min(1.0,abs(x)/0.12)*-1*-1 and abs(x)<0.15 and z<1.46+0.0*abs(x): return False
+    if y<-0.05 and abs(x)<0.12 and z<1.465: return False
+    if y<-0.05 and abs(x)>=0.12 and z<1.43: return False
     return True
 def make_cap(pre,cx):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=64,ring_count=48,location=(cx,0.022,1.395))
@@ -124,21 +128,26 @@ def make_hair(pre,cx,hr_unused):
         return pts
     # chunky locks following the scalp, layered
     for i in range(190):
-        th=rs.uniform(0,2*math.pi); ph=math.acos(1-rs.uniform(0,1)*(1-math.cos(1.55)))
+        th=rs.uniform(0,2*math.pi); ph=math.acos(1-rs.uniform(0,1)*(1-math.cos(2.1)))
         root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
         if not keep(tuple(root)): continue
         pts=path(root,rs.uniform(0.10,0.20),0.007+rs.uniform(0,0.005),jit=0.12)
         if len(pts)>=3: add(locks[tone()],pts)
-    # side-swept fringe locks across the forehead
-    for i in range(16):
-        u=-1+2*i/15
-        x0=0.105*u; z0=1.512-0.018*abs(u)
-        sw=0.045+0.03*u
-        pts=[(x0,-0.120,z0),(x0+0.2*sw,-0.152,z0-0.002),(x0+0.6*sw,-0.159,z0-0.018),(x0+sw,-0.160,z0-0.036),(x0+1.5*sw,-0.156,1.470-0.004*abs(u))]
+    # side-swept fringe: short, ends above the brows
+    for i in range(14):
+        u=-1+2*i/13
+        x0=0.105*u; sw=0.040+0.025*u
+        pts=[(x0,-0.120,1.516),(x0+0.2*sw,-0.150,1.512),(x0+0.6*sw,-0.157,1.500),(x0+sw,-0.158,1.488),(x0+1.4*sw,-0.155,1.478)]
         add(locks[tone() if rs.random()<0.5 else 3],pts)
+    # temple locks: close the bays at the hairline
+    for sd in (-1,1):
+        for i in range(9):
+            y0=-0.10+0.02*i*0.5; x0=sd*(0.140+rs.uniform(-0.004,0.008))
+            pts=[(x0,y0,1.492),(x0+sd*0.014,y0-0.01,1.470),(x0+sd*0.018,y0-0.012,1.445),(x0+sd*0.016,y0-0.01,1.418)]
+            add(locks[tone()],pts)
     # fine strands (hair-thin) for texture and flyaways, same flow
     for i in range(1000):
-        th=rs.uniform(0,2*math.pi); ph=math.acos(1-rs.uniform(0,1)*(1-math.cos(1.55)))
+        th=rs.uniform(0,2*math.pi); ph=math.acos(1-rs.uniform(0,1)*(1-math.cos(2.1)))
         root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
         if not keep(tuple(root)): continue
         pts=path(root,rs.uniform(0.11,0.21),0.004+rs.uniform(0,0.010),jit=0.22)
