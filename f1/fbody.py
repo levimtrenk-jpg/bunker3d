@@ -278,22 +278,17 @@ if SID==7:                                    # hand out of the car window
     cyl((-.06,0,0),(.03,0,0),.029,skin,32); cyl((-.5,0,0),(-.06,0,0),.047,cloth,32)
     bpy.ops.mesh.primitive_torus_add(major_radius=.047,minor_radius=.0045,location=(-.06,0,0),rotation=(0,math.pi/2,0)); fin(bpy.context.object,cloth)
     for (y,xm,r0) in [(-.030,.097,.0088),(-.009,.100,.0093),(.012,.096,.0088),(.032,.088,.0075)]:
-        sph((xm,y,.006),r0*1.1,skin,(1.0,1.0,.8))
+        sph((xm,y,.004),r0*0.9,skin,(1.0,1.0,.7))
         sph((xm-.045,y,.0152),1.0,skin,(0.05,0.0022,0.0014))
-        for dx in (.044,.069):
-            for k in range(3): box((xm+dx+k*.0016,y,r0*0.93),(.0006,r0*1.5,.0005),darkskin,0)
     for (x,y,r) in [(.045,-.016,.0016),(.04,.008,.0014),(.07,.022,.0013)]: sph((x,y,.0148),1.0,veinm,(.03,r,.0009))
     for (tx,ty,tz,rr_) in tips: sph((tx-.0075,ty,tz+rr_*0.82),1.0,nail,(.0072,.0058,.0014))
     for (x,y,L) in [(.075,-.012,.012),(.05,.026,.009),(.104,-.026,.006)]: box((x,y,.0166),(L,.0004,.0004),scratch,0)
-    try:
-        vg=pm_.vertex_groups.new(name="back")
-        for v in pm_.data.vertices:
-            if v.co.z>0.011: vg.add([v.index],1.0,'REPLACE')
-        pm_.data.materials.append(hairskin)
-        ps=pm_.modifiers.new("hair",'PARTICLE_SYSTEM'); st=ps.particle_system.settings; st.type='HAIR'; st.count=140; st.hair_length=0.0035
-        st.child_type='NONE'
-        ps.particle_system.vertex_group_density="back"; st.material=2
-    except Exception as ex: print("HAIRFAIL",ex)
+    Rh=rr(33)
+    for i in range(260):
+        hx=Rh.uniform(.012,.092); hy=Rh.uniform(-.036,.036); q=1-((hx-.052)/.064)**2-(hy/.044)**2
+        if q<.12: continue
+        hz=.0165*math.sqrt(q)-.0003
+        inst('cone',(hx,hy,hz),(.05,.05,.0045),(0,1.25+Rh.uniform(-.2,.2),Rh.uniform(-.4,.4)),hairskin)
     for o in list(S.collection.objects):
         if o not in before and o.parent is None and o is not H: o.parent=H
     box((C[0]-.62,C[1],C[2]-.35),(.4,.16,.5),sedm,0.02); box((C[0]-.62,C[1],C[2]-.05),(.4,.2,.06),carbon,0.02)
