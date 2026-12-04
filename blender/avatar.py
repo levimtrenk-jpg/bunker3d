@@ -63,7 +63,7 @@ HAIR_TONES=[(0.13,0.075,0.035),(0.23,0.125,0.060),(0.31,0.175,0.080),(0.42,0.255
 hrd=mat("hrd",(0.19,0.105,0.048),0.45,0,0.2); tex(hrd,"n",500,0.9,0.003)
 def keep(p):
     x,y,z=p
-    hl=1.40-0.075*max(0.0,y)/0.14
+    hl=1.40-0.125*max(0.0,y)/0.14
     if z<hl: return False
     if y<-0.05 and z<1.475-0.045*min(1.0,abs(x)/0.12)*-1*-1 and abs(x)<0.15 and z<1.46+0.0*abs(x): return False
     return True
@@ -102,7 +102,7 @@ def make_hair(pre,cx,hr_unused):
         ph=rs.uniform(0,6.28)
         for k in range(1,6):
             u=k/5
-            pos=root+n*(0.011+0.010*math.sin(math.pi*min(1,u*1.2)))+flow*(L*u)+Vector((0,0,-1))*(G*u*u)
+            pos=root+n*(0.010+0.006*math.sin(math.pi*min(1,u*1.2)))+flow*(L*u)+Vector((0,0,-1))*(G*u*u*0.7)
             pos+=Vector((math.sin(ph+u*5)*wav,math.cos(ph+u*4)*wav,0))*u
             pts.append(tuple(pos))
         add(ci,pts)
@@ -114,14 +114,18 @@ def make_hair(pre,cx,hr_unused):
             th2=th+rs.uniform(-0.09,0.09); ph2=min(1.6,max(0.05,ph_+rs.uniform(-0.07,0.07)))
             root=Vector((0.150*math.sin(ph2)*math.cos(th2),0.138*math.sin(ph2)*math.sin(th2),1.37+0.150*math.cos(ph2)))
             if not keep(tuple(root)): continue
-            fl=root-crown; fl.z=0; 
-            if fl.length<1e-4: fl=Vector((0.01,0.0,0))
-            fl.normalize(); fl=fl*0.9+Vector((0,0,-0.1))
+            nn=(root-ctr); nn.normalize()
+            away=root-crown; away.z=0
+            if away.length<1e-4: away=Vector((0.01,0.0,0))
+            away.normalize()
+            dn=Vector((0,0,-1))-nn*(-nn.z); dn.normalize() if dn.length>1e-4 else None
+            wgt=max(0.0,min(1.0,(0.95-nn.z)/0.6))
+            fl=away*(1-wgt)*0.8+dn*wgt*0.9; fl.normalize()
             ci=ci0 if rs.random()<0.75 else tone()
             strand(root,fl,L0*rs.uniform(0.85,1.15),G0*rs.uniform(0.85,1.15),ci,0.004)
     # crown spikes/volume: short upward-swept strands on top
-    for i in range(90):
-        th=rs.uniform(0,2*math.pi); ph2=rs.uniform(0.05,0.55)
+    for i in range(130):
+        th=rs.uniform(0,2*math.pi); ph2=rs.uniform(0.05,0.60)
         root=Vector((0.150*math.sin(ph2)*math.cos(th),0.138*math.sin(ph2)*math.sin(th)+0.01,1.37+0.150*math.cos(ph2)))
         fl=Vector((rs.uniform(-0.5,0.8),rs.uniform(-0.3,0.4),0.5)); fl.normalize()
         strand(root,fl,rs.uniform(0.05,0.09),rs.uniform(0.01,0.035),tone(),0.006)
