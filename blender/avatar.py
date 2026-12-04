@@ -83,7 +83,8 @@ def make_cap(pre,cx):
     o=bpy.context.object; o.name=pre+"cap"; o.scale=(0.200,0.192,0.170); bpy.ops.object.transform_apply(scale=True)
     for v in o.data.vertices:
         h=hlf(v.co.x-cx,v.co.y)
-        if v.co.z<h: v.co.z=h-0.002
+        if v.co.z<h:
+            v.co.x=cx+(v.co.x-cx)*0.50; v.co.y=0.02+(v.co.y-0.02)*0.50; v.co.z=h-0.004
     for p in o.data.polygons: p.use_smooth=True
     sl=o.modifiers.new("sol","SOLIDIFY"); sl.thickness=0.012; sl.offset=-1
     o.data.materials.append(hrd)
