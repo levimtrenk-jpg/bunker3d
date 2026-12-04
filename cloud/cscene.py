@@ -179,7 +179,7 @@ w=S.world=bpy.data.worlds.new("w"); w.use_nodes=True; wn=w.node_tree.nodes; wl=w
 tc=wn.new("ShaderNodeTexCoord"); sp_=wn.new("ShaderNodeSeparateXYZ"); rp=wn.new("ShaderNodeValToRGB")
 rp.color_ramp.elements[0].color=(*mix3((1.0,0.8,0.58),(0.55,0.5,0.5),CD),1); rp.color_ramp.elements[1].color=(*mix3((0.2,0.42,0.82),(0.3,0.3,0.4),CD),1)
 rp.color_ramp.elements[0].position=0.30; rp.color_ramp.elements[1].position=0.86
-if SID==2: rp.color_ramp.elements[0].color=(1.0,0.86,0.7,1)
+if SID==2: rp.color_ramp.elements[0].color=(0.72,0.84,0.98,1)
 me=rp.color_ramp.elements.new(0.5); me.color=(*mix3((0.62,0.76,0.95),(0.5,0.5,0.55),CD),1)
 wl.new(tc.outputs["Generated"],sp_.inputs[0]); wl.new(sp_.outputs["Z"],rp.inputs["Fac"]); wl.new(rp.outputs["Color"],bg.inputs[0]); bg.inputs[1].default_value=0.75
 bpy.ops.object.light_add(type='SUN',rotation=(math.radians(62),math.radians(10),math.radians(-30))); sun=bpy.context.object
@@ -371,19 +371,19 @@ def platform(c,W,D,n,seed):
         x=R.uniform(-0.9,0.9)*W; y=R.uniform(-0.9,0.9)*D; r_=R.uniform(3,5)
         inst('sph',(c[0]+x,c[1]+y,c[2]-4.5-R.uniform(0,2)),(r_,r_,r_*0.6),(0,0,0),CB)
 if SID==2:
-    Z0=60.0; NE=int(os.environ.get("N_ELE","40")); COLS=5; ROWS=(NE+COLS-1)//COLS
+    Z0=60.0; NE=int(os.environ.get("N_ELE","100")); COLS=10; ROWS=(NE+COLS-1)//COLS
     cloud((0,40,Z0),6.0,3)
     e_=make_elephant(); Rq=rr(9); k=0
     for r_ in range(ROWS):
         for q in range(COLS):
             if k>=NE: break
-            ph=Rq.uniform(0,6.28); pop=seg(2.8+k*0.025,3.15+k*0.025)
+            ph=Rq.uniform(0,6.28); pop=seg(2.7+k*0.011,3.05+k*0.011)
             o=bpy.data.objects.new("el",e_.data); S.collection.objects.link(o)
-            o.location=((q-(COLS-1)/2)*4.6+(1.2 if r_%2 else 0)+Rq.uniform(-0.3,0.3),40+Rq.uniform(-3,3),Z0+9+r_*3.8+0.35*math.sin(T*1.3+ph))
+            o.location=((q-(COLS-1)/2)*3.6+(0.9 if r_%2 else 0)+Rq.uniform(-0.2,0.2),40+Rq.uniform(-1.5,1.5),Z0+9+r_*3.1+0.3*math.sin(T*1.3+ph))
             o.rotation_euler=(0.06*math.sin(T+ph),0.05*math.cos(T*0.8+ph),math.radians(-35)+0.12*math.sin(T*0.6+ph)+Rq.uniform(-0.15,0.15))
-            kk=2.0*max(0.001,pop); o.scale=(kk,kk,kk); k+=1
+            kk=1.75*max(0.001,pop); o.scale=(kk,kk,kk); k+=1
     for (fx,fy,fz,fs,sd) in [(-110,170,Z0+10,5.0,41),(120,190,Z0+35,6.0,42),(-60,240,Z0+55,5.0,44),(70,150,Z0-18,4.5,45)]: cloud((fx,fy,fz),fs,sd,None,0.7)
-    camk=([(-6,-6,Z0+16),(-3,-30,Z0+18)],(0,40,Z0+17))
+    camk=([(-4,-14,Z0+20),(-2,-34,Z0+22)],(0,40,Z0+21))
 if SID==3:
     B=(70,0,40); backdrop(B,(1.0,0.74,0.46),(0.82,0.52,0.42),70,1.0); lights_at(B,1100,300); bgclouds(B,3); bokeh(B,26,rr(3),[(1,0.85,0.6),(1,0.8,0.55),(1,0.7,0.6)])
     wob=0.06*math.sin(T*3)
