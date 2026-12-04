@@ -1,0 +1,51 @@
+name: f1-sample
+on: { workflow_dispatch: {} }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { m: '${{ steps.p.outputs.m }}' }
+    steps:
+      - id: p
+        run: |
+          python3 - <<'PY' >> $GITHUB_OUTPUT
+          import json
+          fr=list(range(240))
+          sh=[fr[i::20] for i in range(20)]
+          print("m="+json.dumps({"include":[{"i":i,"fr":" ".join(map(str,s))} for i,s in enumerate(sh)]}))
+          PY
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: '${{ fromJson(needs.plan.outputs.m) }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0
+          pip install bpy==5.3.0 pillow numpy
+      - working-directory: f1
+        run: |
+          mkdir -p out
+          for k in ${{ matrix.fr }}; do f=$(python3 -c "print($k*1.25)"); python3 fscene.py $f out/f_$(printf %04d $k).png 35 12 || true; done
+      - uses: actions/upload-artifact@v4
+        with: { name: 'sm-${{ matrix.i }}', path: 'f1/out/*.png', retention-days: 2 }
+  join:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: fr, pattern: 'sm-*', merge-multiple: true }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          ls fr | wc -l
+          mkdir seq; last=""
+          for k in $(seq 0 239); do f=fr/f_$(printf %04d $k).png; if [ -f "$f" ]; then cp "$f" seq/$(printf %04d $k).png; last=seq/$(printf %04d $k).png; else echo MISSING $k; [ -n "$last" ] && cp "$last" seq/$(printf %04d $k).png; fi; done
+          ffmpeg -y -framerate 24 -i seq/%04d.png -vf "scale=1080:1920:flags=lanczos,format=yuv420p" -c:v libx264 -preset medium -crf 20 -r 24 -movflags +faststart sample.mp4
+          ffprobe -v error -show_entries stream=width,height,r_frame_rate,duration -of csv=p=0 sample.mp4
+          mkdir pub; cp sample.mp4 pub/; for t in 0.5 2 3.5 5 6.5 8 9.5; do ffmpeg -y -ss $t -i sample.mp4 -frames:v 1 pub/t$t.png -v error; done
+          cd pub && git init -q -b f1-sample && git config user.name bot && git config user.email b@x.y && git add . && git commit -qm sample && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" f1-sample

@@ -1,6 +1,6 @@
 import bpy, bmesh, math, sys, os, random, json
 from mathutils import Vector
-FRAME=int(sys.argv[1]); OUT=sys.argv[2]; RES=int(sys.argv[3]); SMP=int(sys.argv[4])
+FRAME=float(sys.argv[1]); OUT=sys.argv[2]; RES=int(sys.argv[3]); SMP=int(sys.argv[4])
 T=FRAME/30.0
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
 clamp=lambda v,a=0.0,b=1.0: max(a,min(b,v))
