@@ -61,13 +61,12 @@ def bump(m, scale=300, strength=0.1, detail=10, dist=0.003):
     nt.links.new(bm.outputs["Normal"], b.inputs["Normal"])
 
 
-def skin_mat(name, base=(0.90, 0.46, 0.38, 1), tint_attrs=True):
-    m = mat(name, base, rough=0.45, sss=0.3, sss_rad=(1.0, 0.3, 0.15), sss_scale=0.18, coat=0.12,
-            coat_rough=0.3, sheen=0.2)
+def skin_mat(name, base=(0.96, 0.58, 0.50, 1), tint_attrs=True):
+    m = mat(name, base, rough=0.34, sss=0.35, sss_rad=(1.0, 0.3, 0.15), sss_scale=0.18, coat=0.4,
+            coat_rough=0.18, sheen=0.2)
     nt = m.node_tree
     b = nt.nodes["Principled BSDF"]
-    bump(m, 420, 0.18, 14, 0.004)
-    bump(m, 22, 0.05, 4, 0.01)
+    bump(m, 420, 0.07, 14, 0.004)
     if tint_attrs:
         def attr(n):
             a = nt.nodes.new("ShaderNodeAttribute")
@@ -133,50 +132,43 @@ def build_head():
         return amp * np.exp(-(((x - cx) / sx) ** 2 + ((z - cz) / sz) ** 2 + ((y - cy) / sy) ** 2))
 
     s = np.zeros(len(x))
-    # nose
-    s += G(0, -0.13, 0.085, 0.13, 0.07)           # bridge
-    s += G(0, -0.23, 0.115, 0.085, 0.17)         # tip
+    # cute vinyl-baby proportions: big round head, low features, button nose, chubby cheeks
+    s += G(0, -0.19, 0.095, 0.08, 0.13)            # button nose tip
+    s += G(0, -0.08, 0.07, 0.10, 0.03)             # tiny bridge
     for sg in (-1, 1):
-        s += G(sg * 0.115, -0.27, 0.07, 0.055, 0.075)   # alae
-        s += G(sg * 0.07, -0.30, 0.028, 0.03, -0.045) # nostril dark
-    # eye sockets / brow
-    for sg in (-1, 1):
-        s += G(sg * 0.31, 0.04, 0.16, 0.10, -0.085)
-        s += G(sg * 0.31, 0.20, 0.20, 0.06, 0.06)
-        s += G(sg * 0.50, -0.32, 0.26, 0.22, 0.15)   # cheeks
-        s += G(sg * 0.22, -0.33, 0.10, 0.07, 0.03)    # nasolabial fold ridge
-    # lips and mouth
-    s += G(0, -0.455, 0.19, 0.05, 0.085)         # upper lip
-    s += G(0, -0.585, 0.17, 0.065, 0.095)          # lower lip
-    s += G(0, -0.515, 0.20, 0.013, -0.07)        # mouth line
-    s += G(0, -0.72, 0.15, 0.07, -0.025)          # chin crease
-    s += G(0, -0.80, 0.20, 0.13, 0.07)            # chin
+        s += G(sg * 0.10, -0.22, 0.06, 0.05, 0.045)   # alae
+        s += G(sg * 0.36, -0.02, 0.18, 0.15, -0.03)   # eye sockets (shallow)
+        s += G(sg * 0.54, -0.30, 0.28, 0.24, 0.17)    # big chubby cheeks
+        s += G(sg * 0.30, 0.22, 0.2, 0.05, 0.03)      # soft brow
+    s += G(0, -0.40, 0.14, 0.045, 0.06)            # upper lip
+    s += G(0, -0.51, 0.13, 0.055, 0.07)            # lower lip
+    s += G(0, -0.455, 0.15, 0.012, -0.05)          # mouth line
+    s += G(0, -0.62, 0.10, 0.07, -0.02)            # chin crease
+    s += G(0, -0.72, 0.18, 0.12, 0.06)             # round chin
     # philtrum groove + ridges
-    s += G(0, -0.37, 0.033, 0.065, -0.04)
+    s += G(0, -0.30, 0.03, 0.06, -0.035)
     for sg in (-1, 1):
-        s += G(sg * 0.075, -0.38, 0.03, 0.06, 0.03)
-    # cranium bulge, temples
-    s += G(0, 0.65, 0.7, 0.35, 0.07, sy=1.0)
-    # soft baby forehead
-    s += G(0, 0.40, 0.3, 0.14, 0.03)
+        s += G(sg * 0.065, -0.31, 0.027, 0.055, 0.026)
+    s += G(0, 0.65, 0.7, 0.35, 0.09, sy=1.0)       # big cranium
+    s += G(0, 0.38, 0.35, 0.16, 0.04)              # puffy forehead
 
     cleft_w = np.zeros(len(x))
     if CLEFT:
         cx = 0.055
-        gw = np.exp(-(((x - cx) / 0.017) ** 2 + ((z + 0.37) / 0.16) ** 2 + ((y + 1) / 0.5) ** 2))
+        gw = np.exp(-(((x - cx) / 0.017) ** 2 + ((z + 0.30) / 0.14) ** 2 + ((y + 1) / 0.5) ** 2))
         s += -0.10 * gw
         cleft_w = gw
         # lip notch + widen the gap
-        gn = np.exp(-(((x - cx) / 0.05) ** 2 + ((z + 0.455) / 0.07) ** 2 + ((y + 1) / 0.5) ** 2))
+        gn = np.exp(-(((x - cx) / 0.05) ** 2 + ((z + 0.40) / 0.06) ** 2 + ((y + 1) / 0.5) ** 2))
         s += -0.03 * gn
-        shift = -np.sign(x - cx) * 0.028 * np.exp(-(((x - cx) / 0.09) ** 2 + ((z + 0.38) / 0.15) ** 2))
+        shift = -np.sign(x - cx) * 0.028 * np.exp(-(((x - cx) / 0.09) ** 2 + ((z + 0.31) / 0.14) ** 2))
         x = x + shift
     # attributes
-    lip = np.exp(-((z + 0.455) / 0.05) ** 2 - (x / 0.19) ** 2 - ((y + 1) / 0.5) ** 2) + \
-          np.exp(-((z + 0.585) / 0.06) ** 2 - (x / 0.17) ** 2 - ((y + 1) / 0.5) ** 2)
+    lip = np.exp(-((z + 0.40) / 0.045) ** 2 - (x / 0.16) ** 2 - ((y + 1) / 0.5) ** 2) + \
+          np.exp(-((z + 0.51) / 0.055) ** 2 - (x / 0.14) ** 2 - ((y + 1) / 0.5) ** 2)
     cheek = np.clip(np.exp(-(((np.abs(x) - 0.52) / 0.25) ** 2 + ((z + 0.30) / 0.2) ** 2 + ((y + 0.8) / 0.5) ** 2)), 0, 1)
 
-    brow = np.exp(-(((np.abs(x) - 0.32) / 0.15) ** 2 + ((z - 0.19) / 0.028) ** 2 + ((y + 1) / 0.5) ** 2))
+    brow = np.exp(-(((np.abs(x) - 0.34) / 0.15) ** 2 + ((z - 0.20) / 0.022) ** 2 + ((y + 1) / 0.5) ** 2))
     sc_x = 0.95
     taper = np.where(z < -0.3, 1 - 0.10 * np.clip((-0.3 - z) / 0.7, 0, 1), 1.0)
     r = 1 + s
@@ -286,7 +278,7 @@ if not S['pieces'] or S['yaw'] != 0:
         e.parent = head_root
 
 # nostril holes
-if not S['pieces'] and not S.get('embryo'):
+if False:
     for sg in (-1, 1):
         bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=24, ring_count=12, location=(sg * 0.085, -1.03, -0.305))
         nh = bpy.context.object
@@ -313,10 +305,10 @@ def eye_mat():
     ce = ramp.color_ramp
     ce.interpolation = 'LINEAR'
     # sclera -> limbal ring -> iris -> pupil by cos(angle)
-    ce.elements[0].position = 0.80; ce.elements[0].color = (0.92, 0.88, 0.88, 1)
+    ce.elements[0].position = 0.70; ce.elements[0].color = (0.95, 0.93, 0.94, 1)
     ce.elements[1].position = 1.0; ce.elements[1].color = (0.01, 0.01, 0.012, 1)
-    for pos, c in ((0.855, (0.9, 0.86, 0.86, 1)), (0.87, (0.04, 0.07, 0.14, 1)), (0.90, (0.28, 0.48, 0.72, 1)),
-                   (0.935, (0.45, 0.65, 0.85, 1)), (0.955, (0.14, 0.26, 0.42, 1)), (0.962, (0.01, 0.01, 0.012, 1))):
+    for pos, c in ((0.78, (0.93, 0.9, 0.9, 1)), (0.80, (0.03, 0.06, 0.12, 1)), (0.84, (0.20, 0.42, 0.70, 1)),
+                   (0.90, (0.40, 0.66, 0.90, 1)), (0.925, (0.10, 0.22, 0.40, 1)), (0.935, (0.005, 0.005, 0.008, 1))):
         el = ce.elements.new(pos)
         el.color = c
     nt.links.new(dt.outputs["Value"], ramp.inputs["Fac"])
@@ -333,22 +325,28 @@ EYE = eye_mat()
 mp = min(1.0, max(0.0, (M - 0.15) / 0.65)) if S['pieces'] else 1.0
 for sg in (-1, 1):
     lat = Vector((sg * 0.93, -0.32, 0.10))
-    fro = Vector((sg * 0.31, -0.855, 0.03))
+    fro = Vector((sg * 0.36, -0.80, -0.02))
     pos = lat.lerp(fro, mp)
     # eyes ride on the maxillary wing offset while parts are apart
     if S['pieces']:
         pos = pos + Vector((sg * 0.20 * (1 - M), 0, 0))
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.118, segments=64, ring_count=32, location=pos)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.17, segments=64, ring_count=32, location=pos)
     eb = bpy.context.object
     eb.data.materials.append(EYE)
     for p in eb.data.polygons:
         p.use_smooth = True
     eb.rotation_euler = (0, 0, sg * math.radians(78 * (1 - mp)) + math.radians(sg * -3))
     eb.parent = head_root
+    for (cx_, cz_, rr_, st_) in ((-0.06, 0.07, 0.034, 10), (0.06, -0.06, 0.016, 6)):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=rr_, segments=16, ring_count=8, location=(0, 0, 0))
+        cl = bpy.context.object
+        cl.data.materials.append(mat("catch", (1, 1, 1, 1), emis=(1, 1, 1, 1), emis_str=st_))
+        cl.parent = eb
+        cl.location = (cx_, -0.165, cz_)
     # eyelids (upper, lower) as open shells
     for kind in ('up', 'lo'):
         b3 = bmesh.new()
-        bmesh.ops.create_uvsphere(b3, u_segments=48, v_segments=24, radius=0.130)
+        bmesh.ops.create_uvsphere(b3, u_segments=48, v_segments=24, radius=0.188)
         kill = [v for v in b3.verts if (v.co.z < 0.02 if kind == 'up' else v.co.z > -0.07)]
         bmesh.ops.delete(b3, geom=kill, context='VERTS')
         lid = mesh_obj(b3, f"lid{kind}", SKIN)
@@ -389,7 +387,7 @@ def metaball(name, elems, material, res=0.012):
 
 
 if S['finger']:
-    tipz = -0.335
+    tipz = -0.30
     f_el = []
     for i in range(9):
         t = i / 8
