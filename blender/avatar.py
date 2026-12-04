@@ -64,17 +64,18 @@ _t.links.new(_m2.outputs[0],_bp.inputs["Height"]); _t.links.new(_bp.outputs["Nor
 rind=mat("rd",(0.92,0.50,0.10),0.55,0.2,0.15); tex(rind,"n",90,0.5,0.004)
 inner=mat("in",(0.95,0.62,0.06),0.4,0.6,0.5)
 cap=mat("cp",(0.97,0.30,0.25),0.4,0,0.4); earm=mat("er",(0.90,0.52,0.40),0.5,0.0,0.05); 
-HAIR_TONES=[(0.13,0.075,0.035),(0.23,0.125,0.060),(0.31,0.175,0.080),(0.42,0.255,0.115),(0.18,0.100,0.045)]
-hrd=mat("hrd",(0.25,0.14,0.062),0.5,0,0.15)
+HAIR_TONES=[(0.40,0.25,0.11)]*5
+hrd=mat("hrd",(0.40,0.25,0.11),0.5,0,0.15)
 _t=hrd.node_tree; _b=_t.nodes["Principled BSDF"]; _tc=_t.nodes.new("ShaderNodeTexCoord"); _mp=_t.nodes.new("ShaderNodeMapping"); _mp.inputs["Scale"].default_value=(1,1,0.04)
 _n=_t.nodes.new("ShaderNodeTexNoise"); _n.inputs["Scale"].default_value=1100; _n.inputs["Detail"].default_value=5
 _bp=_t.nodes.new("ShaderNodeBump"); _bp.inputs["Strength"].default_value=0.9; _bp.inputs["Distance"].default_value=0.004
 _t.links.new(_tc.outputs["Object"],_mp.inputs["Vector"]); _t.links.new(_mp.outputs["Vector"],_n.inputs["Vector"]); _t.links.new(_n.outputs["Fac"],_bp.inputs["Height"]); _t.links.new(_bp.outputs["Normal"],_b.inputs["Normal"])
-_cr=_t.nodes.new("ShaderNodeValToRGB"); _cr.color_ramp.elements[0].color=(0.17,0.09,0.04,1); _cr.color_ramp.elements[1].color=(0.34,0.20,0.09,1)
+_cr=_t.nodes.new("ShaderNodeValToRGB"); _cr.color_ramp.elements[0].color=(0.34,0.21,0.092,1); _cr.color_ramp.elements[1].color=(0.43,0.27,0.12,1)
 _t.links.new(_n.outputs["Fac"],_cr.inputs["Fac"]); _t.links.new(_cr.outputs["Color"],_b.inputs["Base Color"])
 def hlf(x,y):
-    if y>=0: return 1.425-0.095*min(1.0,y/0.14)
-    t=min(1.0,-y/0.10); top=1.46+0.030*max(0.0,min(1.0,(0.14-abs(x))/0.05))
+    if y>=0:
+        sv=min(1.0,y/0.14); return 1.425-0.095*sv*(1.0-0.55*min(1.0,abs(x)/0.15)**2)
+    t=min(1.0,-y/0.10); top=1.42+0.07*max(0.0,min(1.0,(0.14-abs(x))/0.06))
     return 1.425+(top-1.425)*t
 def keep(p):
     return p[2]>=hlf(p[0],p[1])
@@ -132,6 +133,8 @@ def make_hair(pre,cx,hr_unused):
             if dn.length>1e-4: dn.normalize()
             w=max(0.0,min(1.0,(0.95-n.z)/0.5))
             d=away*(1-w)*0.7+dn*w; d.normalize()
+            ang=0.55*math.sin(16*p.x+8*p.y+1.3)+0.25*math.sin(31*p.x-12*p.y)
+            d=d*math.cos(ang)+n.cross(d)*math.sin(ang)
             d+=Vector((math.sin(wob+i),math.cos(wob+i*0.7),0))*jit
             p=p+d*(L/steps)
             if not hang: p=surf(p)
@@ -152,8 +155,8 @@ def make_hair(pre,cx,hr_unused):
     for i in range(8 if A else 26):
         u=-1+2*i/(7 if A else 25)+rs.uniform(-0.03,0.03)
         x0=0.102*u; sw=(0.020+0.014*u)*rs.uniform(0.8,1.25); zt=rs.uniform(1.463,1.488)
-        yk=-0.158-0.003*(i%3)
-        pts=[(x0,-0.118,1.520),(x0+0.2*sw,-0.150,1.516),(x0+0.6*sw,yk+0.002,1.506-0.004*(i%2)),(x0+sw,yk,(1.490+zt)/2),(x0+1.4*sw,yk+0.002,zt)]
+        yk=-0.150-0.002*(i%3)
+        pts=[(x0,-0.130,1.522),(x0+0.2*sw,-0.145,1.516),(x0+0.6*sw,yk,1.506-0.004*(i%2)),(x0+sw,yk,(1.490+zt)/2),(x0+1.4*sw,yk,zt)]
         add(fr,pts)
     # temple locks: close the bays at the hairline
     for sd in (-1,1):
@@ -178,6 +181,13 @@ def make_hair(pre,cx,hr_unused):
             big=(i%4==0)
             pts=path(root,rs.uniform(0.03,0.07),0.004+rs.uniform(0,0.004) if big else 0.003+rs.uniform(0,0.006),jit=0.10,steps=5)
             if len(pts)>=3: add((locks if big else thin)[tone()],pts)
+    # a few flyaways so the hair does not look frozen
+    for i in range(46):
+        th=rs.uniform(0,2*math.pi); ph=rs.uniform(0.1,1.0)
+        root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
+        if not keep(tuple(root)): continue
+        n=nrm(root); r=Vector((rs.uniform(-1,1),rs.uniform(-1,1),rs.uniform(-0.2,1)))*0.03
+        add(thin[0],[tuple(root-n*0.004),tuple(root+n*0.012+r*0.3),tuple(root+n*0.026+r*0.8),tuple(root+n*0.036+r*1.4)])
     # crown: dense short strands around the whorl so no bald spot shows
     for i in range(10 if A else 160):
         th=rs.uniform(0,2*math.pi); ph=rs.uniform(0.0,0.45)
