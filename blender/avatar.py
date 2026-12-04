@@ -4,7 +4,7 @@ from mathutils import Vector
 ANG=float(sys.argv[1]); OUT=sys.argv[2]; RES=int(sys.argv[3]); SMP=int(sys.argv[4]); random.seed(7)
 LOC="avatar"
 STYLE=sys.argv[6] if len(sys.argv)>6 else "strands"
-ANIME=(STYLE=="anime")
+ANIME=(STYLE=="anime"); MASS=(STYLE=="mass")
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
 clamp=lambda v,a=0.0,b=1.0: max(a,min(b,v))
 def tex(m,kind,scale,strength,dist=0.003,mix=None):
@@ -45,7 +45,7 @@ def cyl(n,a,b_,r,m):
     a=Vector(a); b_=Vector(b_); d=b_-a; bpy.ops.mesh.primitive_cylinder_add(location=(a+b_)/2,radius=r,depth=d.length,vertices=32)
     o=bpy.context.object; o.name=n; o.rotation_euler=d.to_track_quat('Z','Y').to_euler(); return fin(o,m,1)
 # ---------- materials
-skin=mat("skin",(0.93,0.62,0.46),0.42,0.5,0.12,(1.0,0.35,0.2)); tex(skin,"n",300,0.12,0.0004)
+skin=mat("skin",(0.85,0.54,0.38),0.42,0.5,0.12,(1.0,0.35,0.2)); tex(skin,"n",300,0.12,0.0004)
 sweater=mat("sw",(0.86,0.24,0.26),0.95,0.0,0.0,spec=0.2); tex(sweater,"knit",260,0.9,0.004); tex(sweater,"fold",7,0.18,0.006)
 pants=mat("pn",(0.20,0.30,0.27),0.85,0,0,spec=0.2); tex(pants,"n",900,0.5,0.002); tex(pants,"fold",6,0.15,0.005)
 shoe=mat("sh",(0.09,0.09,0.11),0.3,0,0.7); soleM=mat("so",(0.96,0.95,0.92),0.6)
@@ -63,7 +63,7 @@ _t.links.new(_v.outputs["Distance"],_m2.inputs[0]); _bp=_t.nodes.new("ShaderNode
 _t.links.new(_m2.outputs[0],_bp.inputs["Height"]); _t.links.new(_bp.outputs["Normal"],_b.inputs["Normal"])
 rind=mat("rd",(0.92,0.50,0.10),0.55,0.2,0.15); tex(rind,"n",90,0.5,0.004)
 inner=mat("in",(0.95,0.62,0.06),0.4,0.6,0.5)
-cap=mat("cp",(0.97,0.30,0.25),0.4,0,0.4); earm=mat("er",(0.90,0.52,0.40),0.5,0.0,0.05); 
+cap=mat("cp",(0.97,0.30,0.25),0.4,0,0.4); earm=mat("er",(0.82,0.47,0.34),0.5,0.0,0.05); 
 HAIR_TONES=[(0.40,0.25,0.11)]*5
 hrd=mat("hrd",(0.40,0.25,0.11),0.5,0,0.15)
 _t=hrd.node_tree; _b=_t.nodes["Principled BSDF"]; _tc=_t.nodes.new("ShaderNodeTexCoord"); _mp=_t.nodes.new("ShaderNodeMapping"); _mp.inputs["Scale"].default_value=(1,1,0.04)
@@ -79,6 +79,29 @@ def hlf(x,y):
     return 1.425+(top-1.425)*t
 def keep(p):
     return p[2]>=hlf(p[0],p[1])
+def hlm(x,y):
+    ax=abs(x)
+    if y<-0.02:
+        base=1.468-0.05*min(1.0,max(0.0,(ax-0.06)/0.09))
+        tri=abs(((x*55)%2.0)-1.0)*0.008
+        return base-tri
+    if y<0.03: return 1.405+0.0*ax
+    sv=min(1.0,(y-0.03)/0.12); return 1.405-0.085*sv*(1.0-0.5*min(1.0,ax/0.15)**2)
+def make_cap_mass(pre,cx):
+    import bmesh
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=160,ring_count=110,location=(cx,0.0,1.38))
+    o=bpy.context.object; o.name=pre+"cap"; o.scale=(0.176,0.168,0.158); bpy.ops.object.transform_apply(scale=True)
+    bm=bmesh.new(); bm.from_mesh(o.data)
+    bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.calc_center_median().z<hlm(f.calc_center_median().x-cx,f.calc_center_median().y)],context='FACES')
+    bm.to_mesh(o.data); bm.free()
+    for p in o.data.polygons: p.use_smooth=True
+    sl=o.modifiers.new("sol","SOLIDIFY"); sl.thickness=0.010; sl.offset=-1
+    ss=o.modifiers.new("ss","SUBSURF"); ss.levels=1; ss.render_levels=1
+    o.data.materials.append(hrd)
+    hrd.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value=0.38
+    for n_ in hrd.node_tree.nodes:
+        if n_.bl_idname=="ShaderNodeBump": n_.inputs["Strength"].default_value=0.5
+    return o
 def make_cap(pre,cx):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=128,ring_count=96,location=(cx,0.02,1.385))
     o=bpy.context.object; o.name=pre+"cap"; o.scale=(0.200,0.192,0.170); bpy.ops.object.transform_apply(scale=True)
@@ -373,15 +396,16 @@ def person(pre,X,Y,sc,sw,pn,hr,sk,glasses=False,detail=1,coat=False):
         for k in range(14):
             u=k/13
             hs("brow%d_%d"%(sd,k),(cx+sd*(0.040+0.055*u),-0.1445,1.440+0.010*math.sin(u*math.pi)-0.006*u),0.0072,brow,(1.3,0.5,0.9))
-        hs("blush%d"%sd,(cx+sd*0.100,-0.1395,1.322),0.030,blush,(1,0.08,0.75))
         hs("glintL%d"%sd,(cx+sd*0.062,-0.1478,1.393),0.0075,glint)
     mouthm=mat(pre+"mo",(0.50,0.12,0.14),0.4)
     for k in range(21):
         u=-1+2*k/20
         hs("sm%d"%k,(cx+0.040*u,-0.1445,1.288+0.014*u*u),0.0046,mouthm,(1,0.6,0.9))
-    hs("lowlip",(cx,-0.1445,1.272),0.016,blush,(1.2,0.5,0.35))
-    H.append(make_cap(pre,cx))
-    H.extend(make_hair_anime(pre,cx) if ANIME else make_hair(pre,cx,hr))
+    hs("lowlip",(cx,-0.1445,1.272),0.016,mouthm,(1.2,0.5,0.35))
+    if MASS: H.append(make_cap_mass(pre,cx))
+    else:
+        H.append(make_cap(pre,cx))
+        H.extend(make_hair_anime(pre,cx) if ANIME else make_hair(pre,cx,hr))
     if glasses:
         gm=mat(pre+"gl",(0.1,0.1,0.12),0.3,0,0.4)
         for sd in (-1,1):
