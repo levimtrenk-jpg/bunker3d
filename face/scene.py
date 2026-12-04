@@ -99,7 +99,7 @@ def skin_mat(name, base=(0.96, 0.58, 0.50, 1), tint_attrs=True):
 # ---------------- scene table ----------------
 # cam, look, lens, fstop, yaw(head), m (merge 0..1), pieces?, finger?, env, cleft?, embryo?
 S = {
-    1: dict(cam=(0.4, -4.4, -0.3), look=(0, 0, -0.85), lens=50, fs=2.8, yaw=-8, m=1, pieces=False, finger=True, env='womb'),
+    1: dict(cam=(0.0, -7.6, -1.5), look=(0, 0, -1.9), lens=50, fs=2.8, yaw=-8, m=1, pieces=False, finger=True, env='womb'),
     2: dict(cam=(0.0, -2.5, -0.30), look=(0, -1.0, -0.40), lens=70, fs=2.0, yaw=0, m=1, pieces=False, finger=True, env='womb'),
     3: dict(cam=(0.0, -4.4, 0.05), look=(0, 0, 0.0), lens=70, fs=4.0, yaw=0, m=1, pieces=False, finger=False, env='blue'),
     4: dict(cam=(0.5, -4.5, 0.15), look=(0, 0, -0.05), lens=70, fs=4.0, yaw=-18, m=0.0, pieces=True, finger=False, env='blue'),
@@ -108,7 +108,7 @@ S = {
     7: dict(cam=(0.0, -5.2, -0.05), look=(0, 0, -0.1), lens=70, fs=4.0, yaw=0, m=0.3, pieces=True, finger=False, env='blue'),
     8: dict(cam=(0.0, -5.0, -0.05), look=(0, 0, -0.15), lens=70, fs=4.0, yaw=0, m=0.75, pieces=True, finger=False, env='blue'),
     9: dict(cam=(0.0, -4.1, -0.25), look=(0, 0, -0.2), lens=70, fs=4.0, yaw=0, m=1, pieces=False, finger=False, env='blue', cleft=True),
-    10: dict(cam=(0.0, -3.2, -0.25), look=(0, -0.2, -0.35), lens=70, fs=2.4, yaw=-4, m=1, pieces=False, finger=True, env='womb'),
+    10: dict(cam=(0.0, -3.6, -0.4), look=(0, -0.2, -0.45), lens=70, fs=2.4, yaw=-4, m=1, pieces=False, finger=True, env='womb'),
 }[SCN]
 M = S['m']
 CLEFT = S.get('cleft', False)
@@ -132,45 +132,51 @@ def build_head():
         return amp * np.exp(-(((x - cx) / sx) ** 2 + ((z - cz) / sz) ** 2 + ((y - cy) / sy) ** 2))
 
     s = np.zeros(len(x))
-    # cute vinyl-baby proportions: big round head, low features, button nose, chubby cheeks
-    s += G(0, -0.19, 0.095, 0.08, 0.13)            # button nose tip
-    s += G(0, -0.08, 0.07, 0.10, 0.03)             # tiny bridge
+    # chubby baby, matched to the reference: tall forehead, wide soft nose, small mouth, big cheeks + jowls
+    s += G(0, -0.20, 0.125, 0.09, 0.15)             # wide round nose tip
+    s += G(0, -0.08, 0.09, 0.12, 0.04)              # soft bridge
     for sg in (-1, 1):
-        s += G(sg * 0.10, -0.22, 0.06, 0.05, 0.045)   # alae
-        s += G(sg * 0.36, -0.02, 0.18, 0.15, -0.03)   # eye sockets (shallow)
-        s += G(sg * 0.54, -0.30, 0.28, 0.24, 0.17)    # big chubby cheeks
-        s += G(sg * 0.30, 0.22, 0.2, 0.05, 0.03)      # soft brow
-    s += G(0, -0.40, 0.14, 0.045, 0.06)            # upper lip
-    s += G(0, -0.51, 0.13, 0.055, 0.07)            # lower lip
-    s += G(0, -0.455, 0.15, 0.012, -0.05)          # mouth line
-    s += G(0, -0.62, 0.10, 0.07, -0.02)            # chin crease
-    s += G(0, -0.72, 0.18, 0.12, 0.06)             # round chin
-    # philtrum groove + ridges
-    s += G(0, -0.30, 0.03, 0.06, -0.035)
+        s += G(sg * 0.14, -0.23, 0.08, 0.06, 0.07)     # nose wings
+        s += G(sg * 0.075, -0.27, 0.03, 0.03, -0.05)   # nostril dimples
+        s += G(sg * 0.33, 0.03, 0.16, 0.10, -0.06)     # eye sockets
+        s += G(sg * 0.33, 0.115, 0.14, 0.018, -0.03)   # upper eyelid crease
+        s += G(sg * 0.33, -0.075, 0.14, 0.04, 0.03)    # under-eye puff
+        s += G(sg * 0.58, 0.00, 0.03, 0.07, -0.025)    # crow's feet fold
+        s += G(sg * 0.58, 0.03, 0.03, 0.05, -0.02)
+        s += G(sg * 0.55, -0.30, 0.30, 0.24, 0.18)     # big cheeks
+        s += G(sg * 0.56, -0.54, 0.20, 0.14, 0.11)     # jowls
+        s += G(sg * 0.26, -0.31, 0.05, 0.12, -0.035)   # nasolabial fold
+        s += G(sg * 0.30, 0.22, 0.2, 0.05, 0.04)       # brow ridge
+    s += G(0, -0.42, 0.12, 0.04, 0.065)             # upper lip
+    s += G(0, -0.505, 0.11, 0.05, 0.075)            # lower lip
+    s += G(0, -0.457, 0.13, 0.011, -0.045)          # mouth line
+    s += G(0, -0.60, 0.10, 0.04, -0.03)             # chin crease
+    s += G(0, -0.69, 0.17, 0.11, 0.07)              # small round chin
+    s += G(0, -0.32, 0.03, 0.05, -0.03)             # philtrum
     for sg in (-1, 1):
-        s += G(sg * 0.065, -0.31, 0.027, 0.055, 0.026)
-    s += G(0, 0.65, 0.7, 0.35, 0.09, sy=1.0)       # big cranium
-    s += G(0, 0.38, 0.35, 0.16, 0.04)              # puffy forehead
+        s += G(sg * 0.065, -0.33, 0.027, 0.05, 0.024)
+    s += G(0, 0.62, 0.7, 0.4, 0.10, sy=1.0)         # big cranium
+    s += G(0, 0.40, 0.38, 0.2, 0.05)                # tall forehead
 
     cleft_w = np.zeros(len(x))
     if CLEFT:
         cx = 0.055
-        gw = np.exp(-(((x - cx) / 0.017) ** 2 + ((z + 0.30) / 0.14) ** 2 + ((y + 1) / 0.5) ** 2))
+        gw = np.exp(-(((x - cx) / 0.017) ** 2 + ((z + 0.32) / 0.14) ** 2 + ((y + 1) / 0.5) ** 2))
         s += -0.10 * gw
         cleft_w = gw
         # lip notch + widen the gap
-        gn = np.exp(-(((x - cx) / 0.05) ** 2 + ((z + 0.40) / 0.06) ** 2 + ((y + 1) / 0.5) ** 2))
+        gn = np.exp(-(((x - cx) / 0.05) ** 2 + ((z + 0.42) / 0.06) ** 2 + ((y + 1) / 0.5) ** 2))
         s += -0.03 * gn
-        shift = -np.sign(x - cx) * 0.028 * np.exp(-(((x - cx) / 0.09) ** 2 + ((z + 0.31) / 0.14) ** 2))
+        shift = -np.sign(x - cx) * 0.028 * np.exp(-(((x - cx) / 0.09) ** 2 + ((z + 0.33) / 0.14) ** 2))
         x = x + shift
     # attributes
-    lip = np.exp(-((z + 0.40) / 0.045) ** 2 - (x / 0.16) ** 2 - ((y + 1) / 0.5) ** 2) + \
-          np.exp(-((z + 0.51) / 0.055) ** 2 - (x / 0.14) ** 2 - ((y + 1) / 0.5) ** 2)
+    lip = np.exp(-((z + 0.42) / 0.045) ** 2 - (x / 0.13) ** 2 - ((y + 1) / 0.5) ** 2) + \
+          np.exp(-((z + 0.505) / 0.055) ** 2 - (x / 0.12) ** 2 - ((y + 1) / 0.5) ** 2)
     cheek = np.clip(np.exp(-(((np.abs(x) - 0.52) / 0.25) ** 2 + ((z + 0.30) / 0.2) ** 2 + ((y + 0.8) / 0.5) ** 2)), 0, 1)
 
     brow = np.exp(-(((np.abs(x) - 0.34) / 0.15) ** 2 + ((z - 0.20) / 0.022) ** 2 + ((y + 1) / 0.5) ** 2))
-    sc_x = 0.95
-    taper = np.where(z < -0.3, 1 - 0.10 * np.clip((-0.3 - z) / 0.7, 0, 1), 1.0)
+    sc_x = 0.98
+    taper = np.where(z < -0.3, 1 - 0.05 * np.clip((-0.3 - z) / 0.7, 0, 1), 1.0)
     r = 1 + s
     X = x * r * sc_x * taper
     Y = y * r
@@ -265,24 +271,32 @@ else:
         pieces_info.append(o)
     bm_full.free()
 
-# ears
-if not S['pieces'] or S['yaw'] != 0:
-    for sg in (-1, 1):
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=48, ring_count=24, location=(sg * 0.9, 0.12, -0.12))
-        e = bpy.context.object
-        e.scale = (0.09, 0.2, 0.28)
-        e.rotation_euler = (0, 0, sg * math.radians(-12))
-        e.data.materials.append(SKIN if not S['pieces'] else bpy.data.materials['p_max'])
-        for p in e.data.polygons:
-            p.use_smooth = True
-        e.parent = head_root
+# ears (prominent, like the reference)
+for sg in (-1, 1):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=48, ring_count=24, location=(sg * 0.96, 0.02, -0.08))
+    e = bpy.context.object
+    e.scale = (0.085, 0.19, 0.27)
+    e.rotation_euler = (0, 0, sg * math.radians(-16))
+    e.data.materials.append(SKIN if not S['pieces'] else bpy.data.materials['p_max'])
+    for p in e.data.polygons:
+        p.use_smooth = True
+    e.parent = head_root
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.15, minor_radius=0.032, major_segments=48, minor_segments=16,
+                                     location=(sg * 1.0, 0.0, -0.075), rotation=(0, math.radians(90), 0))
+    hx = bpy.context.object
+    hx.scale = (1.0, 0.8, 1.35)
+    hx.rotation_euler = (0, math.radians(90), sg * math.radians(-16))
+    hx.data.materials.append(SKIN if not S['pieces'] else bpy.data.materials['p_max'])
+    for p in hx.data.polygons:
+        p.use_smooth = True
+    hx.parent = head_root
 
 # nostril holes
-if False:
+if not S['pieces'] and not S.get('embryo'):
     for sg in (-1, 1):
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=24, ring_count=12, location=(sg * 0.085, -1.03, -0.305))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=24, ring_count=12, location=(sg * 0.075, -1.045, -0.28))
         nh = bpy.context.object
-        nh.scale = (0.035, 0.03, 0.022)
+        nh.scale = (0.04, 0.035, 0.026)
         nh.data.materials.append(mat("nostril", (0.12, 0.02, 0.02, 1), rough=0.6))
         nh.parent = head_root
 
@@ -305,10 +319,10 @@ def eye_mat():
     ce = ramp.color_ramp
     ce.interpolation = 'LINEAR'
     # sclera -> limbal ring -> iris -> pupil by cos(angle)
-    ce.elements[0].position = 0.70; ce.elements[0].color = (0.95, 0.93, 0.94, 1)
+    ce.elements[0].position = 0.78; ce.elements[0].color = (0.95, 0.93, 0.94, 1)
     ce.elements[1].position = 1.0; ce.elements[1].color = (0.01, 0.01, 0.012, 1)
-    for pos, c in ((0.78, (0.93, 0.9, 0.9, 1)), (0.80, (0.03, 0.06, 0.12, 1)), (0.84, (0.20, 0.42, 0.70, 1)),
-                   (0.90, (0.40, 0.66, 0.90, 1)), (0.925, (0.10, 0.22, 0.40, 1)), (0.935, (0.005, 0.005, 0.008, 1))):
+    for pos, c in ((0.82, (0.93, 0.9, 0.9, 1)), (0.85, (0.03, 0.06, 0.12, 1)), (0.88, (0.20, 0.42, 0.70, 1)),
+                   (0.925, (0.42, 0.66, 0.90, 1)), (0.945, (0.10, 0.22, 0.40, 1)), (0.955, (0.005, 0.005, 0.008, 1))):
         el = ce.elements.new(pos)
         el.color = c
     nt.links.new(dt.outputs["Value"], ramp.inputs["Fac"])
@@ -325,34 +339,34 @@ EYE = eye_mat()
 mp = min(1.0, max(0.0, (M - 0.15) / 0.65)) if S['pieces'] else 1.0
 for sg in (-1, 1):
     lat = Vector((sg * 0.93, -0.32, 0.10))
-    fro = Vector((sg * 0.36, -0.80, -0.02))
+    fro = Vector((sg * 0.33, -0.855, 0.02))
     pos = lat.lerp(fro, mp)
     # eyes ride on the maxillary wing offset while parts are apart
     if S['pieces']:
         pos = pos + Vector((sg * 0.20 * (1 - M), 0, 0))
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.17, segments=64, ring_count=32, location=pos)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.125, segments=64, ring_count=32, location=pos)
     eb = bpy.context.object
     eb.data.materials.append(EYE)
     for p in eb.data.polygons:
         p.use_smooth = True
     eb.rotation_euler = (0, 0, sg * math.radians(78 * (1 - mp)) + math.radians(sg * -3))
     eb.parent = head_root
-    for (cx_, cz_, rr_, st_) in ((-0.06, 0.07, 0.034, 10), (0.06, -0.06, 0.016, 6)):
+    for (cx_, cz_, rr_, st_) in ((-0.045, 0.05, 0.025, 10), (0.045, -0.045, 0.012, 6)):
         bpy.ops.mesh.primitive_uv_sphere_add(radius=rr_, segments=16, ring_count=8, location=(0, 0, 0))
         cl = bpy.context.object
         cl.data.materials.append(mat("catch", (1, 1, 1, 1), emis=(1, 1, 1, 1), emis_str=st_))
         cl.parent = eb
-        cl.location = (cx_, -0.165, cz_)
+        cl.location = (cx_, -0.121, cz_)
     # eyelids (upper, lower) as open shells
     for kind in ('up', 'lo'):
         b3 = bmesh.new()
-        bmesh.ops.create_uvsphere(b3, u_segments=48, v_segments=24, radius=0.188)
+        bmesh.ops.create_uvsphere(b3, u_segments=48, v_segments=24, radius=0.142)
         kill = [v for v in b3.verts if (v.co.z < 0.02 if kind == 'up' else v.co.z > -0.07)]
         bmesh.ops.delete(b3, geom=kill, context='VERTS')
         lid = mesh_obj(b3, f"lid{kind}", SKIN)
         lid.location = pos
         lid.rotation_euler = eb.rotation_euler
-        lid.rotation_euler.x = math.radians(-3 if kind == 'up' else 4)
+        lid.rotation_euler.x = math.radians(-9 if kind == 'up' else 5)
         so = lid.modifiers.new("sol", 'SOLIDIFY'); so.thickness = 0.012
         lid.parent = head_root
         lid.scale = (1.02, 1.02, 1.0)
@@ -388,12 +402,7 @@ def metaball(name, elems, material, res=0.012):
 
 if S['finger']:
     tipz = -0.30
-    f_el = []
-    for i in range(9):
-        t = i / 8
-        co = (0.0 + 0.04 * t, -1.07 - 0.20 * t, tipz - 0.62 * t)
-        f_el.append((co, 0.115 + 0.03 * t, 2.0))
-    ALL = list(f_el)
+
     def chain(pts, r0, r1, n=8):
         out = []
         P = [np.array(p) for p in pts]
@@ -405,24 +414,49 @@ if S['finger']:
             c = P[k] * (1 - u) + P[k + 1] * u
             out.append((tuple(c), r0 + (r1 - r0) * t, 2.0))
         return out
-    hand = [((0.10, -1.25, -1.12), 0.30, 2), ((-0.02, -1.22, -1.0), 0.13, 2), ((-0.10, -1.20, -0.93), 0.11, 2)]
+    # chubby index finger + fist (fine resolution)
+    f_el = []
+    for i in range(9):
+        t = i / 8
+        f_el.append(((0.0 + 0.04 * t, -1.07 - 0.20 * t, tipz - 0.62 * t), 0.135 + 0.03 * t, 2.0))
+    hand = [((0.10, -1.30, -1.12), 0.36, 2), ((-0.04, -1.25, -1.0), 0.16, 2), ((-0.12, -1.22, -0.93), 0.13, 2)]
     for k in range(3):
-        zz = -1.02 - 0.13 * k
-        hand += [((0.28, -1.32, zz), 0.115, 2), ((0.44, -1.38, zz), 0.105, 2), ((0.52, -1.30, zz + 0.02), 0.095, 2)]
-    ALL += hand
-    ALL += chain([(0.72, 0.3, -1.65), (1.05, -0.55, -2.1), (0.25, -1.25, -1.4)], 0.26, 0.17, 8)
+        zz = -1.04 - 0.15 * k
+        hand += [((0.30, -1.36, zz), 0.14, 2), ((0.47, -1.42, zz), 0.125, 2), ((0.56, -1.34, zz + 0.02), 0.11, 2)]
+    ALL = f_el + hand
+    ALL += chain([(0.40, -1.35, -1.45), (0.28, -1.30, -1.2)], 0.30, 0.28, 4)   # wrist
+    metaball("handall", ALL, SKIN, res=0.012)
+    # fat upper body, arms, knee (coarser resolution)
+    BODY = [((0.0, 0.4, -3.0), 1.55, 2), ((0.0, 0.1, -2.2), 1.25, 2), ((0.0, 0.15, -1.35), 0.58, 2),
+            ((1.25, 0.2, -2.05), 0.68, 2), ((-1.25, 0.2, -2.05), 0.68, 2), ((0.0, -0.4, -3.5), 1.3, 2),
+            ((1.7, -1.0, -3.9), 0.85, 2)]
+    BODY += chain([(1.25, 0.2, -2.05), (1.6, -0.7, -2.8), (0.45, -1.35, -1.55)], 0.5, 0.28, 9)
+    BODY += chain([(-1.25, 0.2, -2.05), (-1.65, -0.55, -2.9), (-0.65, -1.0, -3.1)], 0.5, 0.3, 8)
+    metaball("bodyall", BODY, SKIN, res=0.024)
+    # baby-fat creases: dark thin rings at knuckles, wrist, neck, elbow
+    crease_m = mat("crease", (0.55, 0.20, 0.18, 1), rough=0.6)
+
+    def crease(loc, major, minor, rot=(0, 0, 0), sc=(1, 1, 1)):
+        bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=minor, major_segments=36, minor_segments=8,
+                                         location=loc, rotation=rot)
+        c = bpy.context.object
+        c.scale = sc
+        c.data.materials.append(crease_m)
+        for p in c.data.polygons:
+            p.use_smooth = True
+    for zk in (-0.52, -0.74):
+        t = (tipz - zk) / 0.62
+        crease((0.0 + 0.04 * (-(zk - tipz) / 0.62), -1.07 - 0.20 * (-(zk - tipz) / 0.62), zk), 0.128, 0.012)
+    crease((0.0, 0.1, -1.62), 0.62, 0.035, sc=(1.0, 0.8, 1.0))      # chin / neck fold
+    crease((0.36, -1.33, -1.33), 0.27, 0.02, rot=(math.radians(60), 0, math.radians(25)))  # wrist
+    crease((1.58, -0.72, -2.8), 0.42, 0.03, rot=(0, math.radians(90), 0))  # elbow
     # fingernail
     bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=32, ring_count=16, location=(0.0, -1.17, tipz - 0.02))
     nail = bpy.context.object
-    nail.scale = (0.065, 0.02, 0.085)
+    nail.scale = (0.07, 0.02, 0.09)
     nail.data.materials.append(mat("nail", (1.0, 0.88, 0.78, 1), rough=0.25, sss=0.3, coat=0.5))
     for p in nail.data.polygons:
         p.use_smooth = True
-    body = [((0.0, 0.35, -2.3), 1.0, 2), ((0.0, 0.1, -1.3), 0.42, 2), ((0.78, 0.3, -1.75), 0.5, 2), ((-0.78, 0.3, -1.75), 0.5, 2),
-            ((-0.55, -0.6, -2.3), 0.24, 2)]
-    ALL += body
-    ALL += chain([(-0.78, 0.3, -1.75), (-1.0, -0.3, -2.2), (-0.55, -0.6, -2.3)], 0.26, 0.2, 6)
-    metaball("bodyall", ALL, SKIN, res=0.014)
 elif S['env'] == 'womb':
     pass
 
