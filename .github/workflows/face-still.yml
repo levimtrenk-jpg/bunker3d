@@ -36,6 +36,7 @@ jobs:
       - name: render
         working-directory: face
         run: |
+          set -o pipefail
           SCN=${{ matrix.scn }} RES=${{ inputs.res }} SMP=${{ inputs.smp }} python3 scene.py 2>&1 | tail -25
           ls -la
       - uses: actions/upload-artifact@v4

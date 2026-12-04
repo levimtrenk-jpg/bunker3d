@@ -112,6 +112,11 @@ CLEFT = S.get('cleft', False)
 def build_head():
     bm = bmesh.new()
     bmesh.ops.create_uvsphere(bm, u_segments=192, v_segments=128, radius=1.0)
+    lay_l = bm.verts.layers.float.new("lip")
+    lay_c = bm.verts.layers.float.new("cheek")
+    lay_k = bm.verts.layers.float.new("cleft")
+    bm.verts.ensure_lookup_table()
+    bm.verts.index_update()
     verts = list(bm.verts)
     P = np.array([v.co[:] for v in verts])
     x, y, z = P[:, 0], P[:, 1], P[:, 2]
@@ -172,9 +177,6 @@ def build_head():
     Z = z * r * 1.02
     for i, v in enumerate(verts):
         v.co = (X[i], Y[i], Z[i])
-    lay_l = bm.verts.layers.float.new("lip")
-    lay_c = bm.verts.layers.float.new("cheek")
-    lay_k = bm.verts.layers.float.new("cleft")
     for i, v in enumerate(verts):
         v[lay_l] = float(min(1, lip[i]))
         v[lay_c] = float(cheek[i] * 0.8)
@@ -547,7 +549,10 @@ sc.render.resolution_y = 1920
 sc.render.resolution_percentage = RES
 sc.render.image_settings.file_format = 'PNG'
 sc.view_settings.view_transform = 'AgX'
-sc.view_settings.look = 'AgX - Medium High Contrast'
+try:
+    sc.view_settings.look = 'AgX - Medium High Contrast'
+except Exception:
+    pass
 sc.render.filepath = os.path.abspath(OUT)
 bpy.ops.render.render(write_still=True)
 print("DONE", OUT, flush=True)
