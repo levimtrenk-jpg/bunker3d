@@ -73,9 +73,9 @@ _t.links.new(_tc.outputs["Object"],_mp.inputs["Vector"]); _t.links.new(_mp.outpu
 _cr=_t.nodes.new("ShaderNodeValToRGB"); _cr.color_ramp.elements[0].color=(0.17,0.09,0.04,1); _cr.color_ramp.elements[1].color=(0.34,0.20,0.09,1)
 _t.links.new(_n.outputs["Fac"],_cr.inputs["Fac"]); _t.links.new(_cr.outputs["Color"],_b.inputs["Base Color"])
 def hlf(x,y):
-    if y>=0: return 1.40-0.125*min(1.0,y/0.14)
+    if y>=0: return 1.425-0.095*min(1.0,y/0.14)
     t=min(1.0,-y/0.10); top=1.46+0.030*max(0.0,min(1.0,(0.14-abs(x))/0.05))
-    return 1.40+(top-1.40)*t
+    return 1.425+(top-1.425)*t
 def keep(p):
     return p[2]>=hlf(p[0],p[1])
 def make_cap(pre,cx):
@@ -95,6 +95,7 @@ def make_cap(pre,cx):
     return o
 def make_hair(pre,cx,hr_unused):
     rs=random.Random(5); A=ANIME
+    sf=lambda ph: 1.0 if ph<0.9 else max(0.5,1.0-(ph-0.9)*0.55)
     def mk_taper(name,pts):
         tp=bpy.data.curves.new(name,"CURVE"); tp.dimensions='2D'; sp=tp.splines.new('POLY'); sp.points.add(len(pts)-1)
         for p,(x,y) in zip(sp.points,pts): p.co=(x,y,0,1)
@@ -134,7 +135,7 @@ def make_hair(pre,cx,hr_unused):
             d+=Vector((math.sin(wob+i),math.cos(wob+i*0.7),0))*jit
             p=p+d*(L/steps)
             if not hang: p=surf(p)
-            if p.z<1.27 or (p.y<-0.06 and p.z<1.468) or (p.y<0.03 and p.z<hlf(p.x,p.y)-0.010): break
+            if p.z<1.325 or (p.y<-0.06 and p.z<1.468) or (p.y<0.03 and p.z<hlf(p.x,p.y)-0.010): break
             if p.z<1.40 and p.y>0.03 and not hang: hang=True
             pts.append(tuple(p+(nrm(p)*off if not hang else Vector((0,0.012,0)))))
             if hang: p=p+Vector((0,0,-L/steps*0.5))
@@ -144,7 +145,7 @@ def make_hair(pre,cx,hr_unused):
         th=rs.uniform(0,2*math.pi); ph=math.acos(1-rs.uniform(0,1)*(1-math.cos(2.1)))
         root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
         if not keep(tuple(root)): continue
-        pts=path(root,rs.uniform(0.10,0.21),(0.007+rs.uniform(0,0.004)) if A else 0.003+rs.uniform(0,0.004),jit=0.03 if A else 0.10)
+        pts=path(root,rs.uniform(0.10,0.21)*sf(ph),(0.007+rs.uniform(0,0.004)) if A else 0.003+rs.uniform(0,0.004),jit=0.03 if A else 0.10)
         if len(pts)>=3: add(locks[tone()],pts)
     # side-swept fringe: smooth overlapping locks (one tone family)
     fr=mkcu(pre+"fringe",0.0150 if A else 0.0072,tl)
@@ -165,7 +166,7 @@ def make_hair(pre,cx,hr_unused):
         th=rs.uniform(0,2*math.pi); ph=math.acos(1-rs.uniform(0,1)*(1-math.cos(2.1)))
         root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
         if not keep(tuple(root)): continue
-        pts=path(root,rs.uniform(0.11,0.21),0.002+rs.uniform(0,0.008),jit=0.22)
+        pts=path(root,rs.uniform(0.11,0.21)*sf(ph),0.002+rs.uniform(0,0.008),jit=0.22)
         if len(pts)>=3: add(thin[tone()],pts)
     # temples/sideburns: strands that close the bay between fringe and ear
     for sd in (-1,1):
