@@ -97,9 +97,9 @@ S = {
     1: dict(cam=(0.4, -4.4, -0.3), look=(0, 0, -0.85), lens=50, fs=2.8, yaw=-8, m=1, pieces=False, finger=True, env='womb'),
     2: dict(cam=(0.0, -2.5, -0.30), look=(0, -1.0, -0.40), lens=70, fs=2.0, yaw=0, m=1, pieces=False, finger=True, env='womb'),
     3: dict(cam=(0.0, -4.4, 0.05), look=(0, 0, 0.0), lens=70, fs=4.0, yaw=0, m=1, pieces=False, finger=False, env='blue'),
-    4: dict(cam=(0.5, -5.4, 0.15), look=(0, 0, -0.05), lens=70, fs=4.0, yaw=-18, m=0.0, pieces=True, finger=False, env='blue'),
+    4: dict(cam=(0.5, -4.5, 0.15), look=(0, 0, -0.05), lens=70, fs=4.0, yaw=-18, m=0.0, pieces=True, finger=False, env='blue'),
     5: dict(cam=(0.0, -5.4, 0.0), look=(0, 0, 0), lens=60, fs=3.5, yaw=0, m=1, pieces=False, finger=False, env='blue', embryo=True),
-    6: dict(cam=(-2.8, -1.8, 0.18), look=(-0.7, -0.1, 0.1), lens=70, fs=2.8, yaw=-48, m=0.0, pieces=True, finger=False, env='blue'),
+    6: dict(cam=(-3.7, -2.5, 0.2), look=(-0.4, -0.2, 0.1), lens=60, fs=2.8, yaw=-48, m=0.0, pieces=True, finger=False, env='blue'),
     7: dict(cam=(0.0, -5.2, -0.05), look=(0, 0, -0.1), lens=70, fs=4.0, yaw=0, m=0.3, pieces=True, finger=False, env='blue'),
     8: dict(cam=(0.0, -5.0, -0.05), look=(0, 0, -0.15), lens=70, fs=4.0, yaw=0, m=0.75, pieces=True, finger=False, env='blue'),
     9: dict(cam=(0.0, -4.1, -0.25), look=(0, 0, -0.2), lens=70, fs=4.0, yaw=0, m=1, pieces=False, finger=False, env='blue', cleft=True),
@@ -216,38 +216,58 @@ else:
     mats = {k: skin_mat(f"p_{k}", v, tint_attrs=False) for k, v in cols.items()}
     for k, mm in mats.items():
         setin(mm.node_tree.nodes["Principled BSDF"], "Coat Weight", 0.6)
-    # classify faces by ORIGINAL unit-sphere centroid
-    uv = {v.index: P0[v.index] for v in bm_full.verts}
-
-    def region(c):
-        cx, cy, cz = c
-        if cy < 0.55 and cz < -0.52 + 0.35 * cx * cx:
-            return 'mandL' if cx >= 0 else 'mandR'
-        stem = 0.17 + 0.03 * max(0.0, -cz)
-        wing = ((abs(cx) - 0.62) / 0.42) ** 2 + ((cz + 0.18) / 0.38) ** 2
-        if cy < 0.55 and abs(cx) > stem and wing < 1.0:
-            return 'maxL' if cx >= 0 else 'maxR'
-        return 'front'
     d0 = 1 - M
     offs = {
         'front': (0, 0, 0.06 * d0), 'maxL': (0.20 * d0, -0.02 * d0, 0), 'maxR': (-0.20 * d0, -0.02 * d0, 0),
         'mandL': (0.09 * d0, -0.02 * d0, -0.14 * d0), 'mandR': (-0.09 * d0, -0.02 * d0, -0.14 * d0),
     }
+
+    def solid(kind, parent):
+        if kind in ('wingL', 'wingR'):
+            sg = 1 if kind == 'wingL' else -1
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=64, ring_count=32)
+            o = bpy.context.object
+            o.scale = (0.45, 1.15, 0.40)
+            loc = (sg * 0.62, -0.6, -0.18)
+        elif kind == 'mand':
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=64, ring_count=32)
+            o = bpy.context.object
+            o.scale = (1.3, 1.15, 1.03)
+            loc = (0, -0.6, -1.55)
+        else:
+            sg = 1 if kind == 'halfL' else -1
+            bpy.ops.mesh.primitive_cube_add(size=1)
+            o = bpy.context.object
+            o.scale = (3.0, 4.0, 4.0)
+            loc = (sg * 1.512, 0, -0.5)
+        o.parent = parent
+        o.location = loc
+        o.hide_render = True
+        o.display_type = 'WIRE'
+        return o
+
+    def boolm(o, kind, op):
+        m = o.modifiers.new("b_" + kind, 'BOOLEAN')
+        m.operation = op
+        m.solver = 'EXACT'
+        m.object = solid(kind, o)
+
+    recipe = {
+        'front': [('wingL', 'DIFFERENCE'), ('wingR', 'DIFFERENCE'), ('mand', 'DIFFERENCE')],
+        'maxL': [('wingL', 'INTERSECT'), ('mand', 'DIFFERENCE')],
+        'maxR': [('wingR', 'INTERSECT'), ('mand', 'DIFFERENCE')],
+        'mandL': [('mand', 'INTERSECT'), ('halfL', 'INTERSECT')],
+        'mandR': [('mand', 'INTERSECT'), ('halfR', 'INTERSECT')],
+    }
     for rname in ['front', 'maxL', 'maxR', 'mandL', 'mandR']:
         b2 = bm_full.copy()
-        kill = []
-        for f in b2.faces:
-            c = sum((P0[v.index] for v in f.verts), np.zeros(3)) / len(f.verts)
-            if region(c) != rname:
-                kill.append(f)
-        bmesh.ops.delete(b2, geom=kill, context='FACES')
         key = 'front' if rname == 'front' else ('max' if rname.startswith('max') else 'mand')
         o = mesh_obj(b2, rname, mats[key])
         o.parent = head_root
         o.location = offs[rname]
         so = o.modifiers.new("sol", 'SOLIDIFY'); so.thickness = 0.07; so.offset = -1
-        bv = o.modifiers.new("bev", 'BEVEL'); bv.width = 0.012; bv.segments = 2
-        ss = o.modifiers.new("s", 'SUBSURF'); ss.levels = 1; ss.render_levels = 1
+        for kind, op in recipe[rname]:
+            boolm(o, kind, op)
         pieces_info.append(o)
     bm_full.free()
 
@@ -365,14 +385,23 @@ if S['finger']:
         co = (0.0 + 0.04 * t, -1.07 - 0.20 * t, tipz - 0.62 * t)
         f_el.append((co, 0.115 + 0.03 * t, 2.0))
     ALL = list(f_el)
-    # knuckle bumps / creases hint
-    k_el = [((0.03, -1.17, -0.62), 0.105, 2), ((0.04, -1.24, -0.80), 0.115, 2)]
-    # hand: palm and curled fingers
-    hand = [((0.10, -1.42, -1.12), 0.36, 2), ((0.34, -1.35, -1.05), 0.17, 2), ((0.40, -1.43, -1.22), 0.16, 2),
-            ((0.28, -1.50, -1.32), 0.16, 2), ((-0.12, -1.30, -1.03), 0.15, 2), ((0.55, -1.2, -0.95), 0.14, 2)]
+    def chain(pts, r0, r1, n=8):
+        out = []
+        P = [np.array(p) for p in pts]
+        segs = len(P) - 1
+        for i in range(n * segs + 1):
+            t = i / (n * segs)
+            k = min(int(t * segs), segs - 1)
+            u = t * segs - k
+            c = P[k] * (1 - u) + P[k + 1] * u
+            out.append((tuple(c), r0 + (r1 - r0) * t, 2.0))
+        return out
+    hand = [((0.10, -1.25, -1.12), 0.30, 2), ((-0.02, -1.22, -1.0), 0.13, 2), ((-0.10, -1.20, -0.93), 0.11, 2)]
+    for k in range(3):
+        zz = -1.02 - 0.13 * k
+        hand += [((0.28, -1.32, zz), 0.115, 2), ((0.44, -1.38, zz), 0.105, 2), ((0.52, -1.30, zz + 0.02), 0.095, 2)]
     ALL += hand
-    arm = [((0.28 + 0.18 * t, -1.1 + 0.2 * t, -1.35 - 0.55 * t), 0.2 + 0.05 * t, 2) for t in np.linspace(0, 1, 7)]
-    ALL += arm
+    ALL += chain([(0.72, 0.3, -1.65), (1.05, -0.55, -2.1), (0.25, -1.25, -1.4)], 0.26, 0.17, 8)
     # fingernail
     bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=32, ring_count=16, location=(0.0, -1.17, tipz - 0.02))
     nail = bpy.context.object
@@ -380,9 +409,10 @@ if S['finger']:
     nail.data.materials.append(mat("nail", (1.0, 0.88, 0.78, 1), rough=0.25, sss=0.3, coat=0.5))
     for p in nail.data.polygons:
         p.use_smooth = True
-    # torso + shoulder + shadow body
-    body = [((0.0, 0.25, -1.95), 0.85, 2), ((0.55, 0.0, -1.7), 0.42, 2), ((-0.55, 0.05, -1.7), 0.42, 2), ((0.0, -0.05, -1.35), 0.38, 2)]
+    body = [((0.0, 0.35, -2.3), 1.0, 2), ((0.0, 0.1, -1.3), 0.42, 2), ((0.78, 0.3, -1.75), 0.5, 2), ((-0.78, 0.3, -1.75), 0.5, 2),
+            ((-0.55, -0.6, -2.3), 0.24, 2)]
     ALL += body
+    ALL += chain([(-0.78, 0.3, -1.75), (-1.0, -0.3, -2.2), (-0.55, -0.6, -2.3)], 0.26, 0.2, 6)
     metaball("bodyall", ALL, SKIN, res=0.014)
 elif S['env'] == 'womb':
     pass
@@ -464,7 +494,7 @@ if S['env'] == 'blue':
     rr.color_ramp.elements[1].position = 0.65; rr.color_ramp.elements[1].color = (0.10, 0.52, 0.95, 1)
     wn.links.new(sep.outputs["Z"], rr.inputs["Fac"])
     wn.links.new(rr.outputs["Color"], bg.inputs["Color"])
-    bg.inputs["Strength"].default_value = 0.45
+    bg.inputs["Strength"].default_value = 0.35
 else:
     bg.inputs["Color"].default_value = (0.12, 0.0, 0.0, 1)
     bg.inputs["Strength"].default_value = 0.6
@@ -514,8 +544,8 @@ def area(name, loc, power, size, color=(1, 1, 1), look=(0, 0, 0)):
 
 
 if S['env'] == 'blue':
-    area("key", (-3.5, -5, 3.2), 420, 4.0, (1.0, 0.95, 0.9))
-    area("fill", (4.5, -4, 0.0), 110, 5.0, (0.85, 0.92, 1.0))
+    area("key", (-3.5, -5, 3.2), 260, 4.0, (1.0, 0.95, 0.9))
+    area("fill", (4.5, -4, 0.0), 70, 5.0, (0.85, 0.92, 1.0))
     area("rim", (1.5, 4.5, 3.5), 380, 3.0, (0.7, 0.9, 1.0))
     area("under", (0, -3.5, -3.5), 50, 4.0, (1.0, 0.9, 0.9))
 else:
@@ -550,11 +580,8 @@ sc.render.resolution_x = 1080
 sc.render.resolution_y = 1920
 sc.render.resolution_percentage = RES
 sc.render.image_settings.file_format = 'PNG'
-sc.view_settings.view_transform = 'AgX'
-try:
-    sc.view_settings.look = 'AgX - Medium High Contrast'
-except Exception:
-    pass
+sc.view_settings.view_transform = 'Standard'
+
 sc.render.filepath = os.path.abspath(OUT)
 bpy.ops.render.render(write_still=True)
 print("DONE", OUT, flush=True)
