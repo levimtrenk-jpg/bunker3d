@@ -99,7 +99,7 @@ def skin_mat(name, base=(0.96, 0.58, 0.50, 1), tint_attrs=True):
 # ---------------- scene table ----------------
 # cam, look, lens, fstop, yaw(head), m (merge 0..1), pieces?, finger?, env, cleft?, embryo?
 S = {
-    1: dict(cam=(0.0, -7.6, -1.5), look=(0, 0, -1.9), lens=50, fs=2.8, yaw=-8, m=1, pieces=False, finger=True, env='womb'),
+    1: dict(cam=(0.0, -6.0, -1.2), look=(0, 0, -1.55), lens=50, fs=2.8, yaw=-8, m=1, pieces=False, finger=True, env='womb'),
     2: dict(cam=(0.0, -2.5, -0.30), look=(0, -1.0, -0.40), lens=70, fs=2.0, yaw=0, m=1, pieces=False, finger=True, env='womb'),
     3: dict(cam=(0.0, -4.4, 0.05), look=(0, 0, 0.0), lens=70, fs=4.0, yaw=0, m=1, pieces=False, finger=False, env='blue'),
     4: dict(cam=(0.5, -4.5, 0.15), look=(0, 0, -0.05), lens=70, fs=4.0, yaw=-18, m=0.0, pieces=True, finger=False, env='blue'),
@@ -131,6 +131,7 @@ def build_head():
         cy = -math.sqrt(max(1e-4, 1 - cx * cx - cz * cz))
         return amp * np.exp(-(((x - cx) / sx) ** 2 + ((z - cz) / sz) ** 2 + ((y - cy) / sy) ** 2))
 
+    W = 0.0 if S['pieces'] else 1.0
     s = np.zeros(len(x))
     # chubby baby, matched to the reference: tall forehead, wide soft nose, small mouth, big cheeks + jowls
     s += G(0, -0.20, 0.125, 0.09, 0.15)             # wide round nose tip
@@ -139,13 +140,13 @@ def build_head():
         s += G(sg * 0.14, -0.23, 0.08, 0.06, 0.07)     # nose wings
         s += G(sg * 0.075, -0.27, 0.03, 0.03, -0.05)   # nostril dimples
         s += G(sg * 0.33, 0.03, 0.16, 0.10, -0.06)     # eye sockets
-        s += G(sg * 0.33, 0.115, 0.14, 0.018, -0.03)   # upper eyelid crease
-        s += G(sg * 0.33, -0.075, 0.14, 0.04, 0.03)    # under-eye puff
-        s += G(sg * 0.58, 0.00, 0.03, 0.07, -0.025)    # crow's feet fold
-        s += G(sg * 0.58, 0.03, 0.03, 0.05, -0.02)
+        s += G(sg * 0.33, 0.115, 0.14, 0.018, -0.03 * W)   # upper eyelid crease
+        s += G(sg * 0.33, -0.075, 0.14, 0.04, 0.03 * W)    # under-eye puff
+        s += G(sg * 0.58, 0.00, 0.03, 0.07, -0.025 * W)    # crow's feet fold
+        s += G(sg * 0.58, 0.03, 0.03, 0.05, -0.02 * W)
         s += G(sg * 0.55, -0.30, 0.30, 0.24, 0.18)     # big cheeks
         s += G(sg * 0.56, -0.54, 0.20, 0.14, 0.11)     # jowls
-        s += G(sg * 0.26, -0.31, 0.05, 0.12, -0.035)   # nasolabial fold
+        s += G(sg * 0.26, -0.31, 0.05, 0.12, -0.035 * W)   # nasolabial fold
         s += G(sg * 0.30, 0.22, 0.2, 0.05, 0.04)       # brow ridge
     s += G(0, -0.42, 0.12, 0.04, 0.065)             # upper lip
     s += G(0, -0.505, 0.11, 0.05, 0.075)            # lower lip
@@ -427,11 +428,11 @@ if S['finger']:
     ALL += chain([(0.40, -1.35, -1.45), (0.28, -1.30, -1.2)], 0.30, 0.28, 4)   # wrist
     metaball("handall", ALL, SKIN, res=0.012)
     # fat upper body, arms, knee (coarser resolution)
-    BODY = [((0.0, 0.4, -3.0), 1.55, 2), ((0.0, 0.1, -2.2), 1.25, 2), ((0.0, 0.15, -1.35), 0.58, 2),
-            ((1.25, 0.2, -2.05), 0.68, 2), ((-1.25, 0.2, -2.05), 0.68, 2), ((0.0, -0.4, -3.5), 1.3, 2),
-            ((1.7, -1.0, -3.9), 0.85, 2)]
-    BODY += chain([(1.25, 0.2, -2.05), (1.6, -0.7, -2.8), (0.45, -1.35, -1.55)], 0.5, 0.28, 9)
-    BODY += chain([(-1.25, 0.2, -2.05), (-1.65, -0.55, -2.9), (-0.65, -1.0, -3.1)], 0.5, 0.3, 8)
+    BODY = [((0.0, 0.3, -2.75), 1.1, 2), ((0.0, 0.1, -2.05), 1.0, 2), ((0.0, 0.15, -1.3), 0.52, 2),
+            ((1.0, 0.15, -1.95), 0.58, 2), ((-1.0, 0.15, -1.95), 0.58, 2), ((0.0, -0.3, -3.2), 1.0, 2),
+            ((1.5, -0.9, -3.3), 0.62, 2)]
+    BODY += chain([(1.0, 0.15, -1.95), (1.35, -0.65, -2.5), (0.45, -1.35, -1.55)], 0.5, 0.3, 9)
+    BODY += chain([(-1.0, 0.15, -1.95), (-1.35, -0.5, -2.6), (-0.5, -0.95, -2.8)], 0.5, 0.3, 8)
     metaball("bodyall", BODY, SKIN, res=0.024)
     # baby-fat creases: dark thin rings at knuckles, wrist, neck, elbow
     crease_m = mat("crease", (0.55, 0.20, 0.18, 1), rough=0.6)
@@ -449,7 +450,7 @@ if S['finger']:
         crease((0.0 + 0.04 * (-(zk - tipz) / 0.62), -1.07 - 0.20 * (-(zk - tipz) / 0.62), zk), 0.128, 0.012)
     crease((0.0, 0.1, -1.62), 0.62, 0.035, sc=(1.0, 0.8, 1.0))      # chin / neck fold
     crease((0.36, -1.33, -1.33), 0.27, 0.02, rot=(math.radians(60), 0, math.radians(25)))  # wrist
-    crease((1.58, -0.72, -2.8), 0.42, 0.03, rot=(0, math.radians(90), 0))  # elbow
+    crease((1.38, -0.7, -2.5), 0.4, 0.03, rot=(0, math.radians(90), 0))  # elbow
     # fingernail
     bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=32, ring_count=16, location=(0.0, -1.17, tipz - 0.02))
     nail = bpy.context.object
