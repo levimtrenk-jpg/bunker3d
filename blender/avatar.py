@@ -58,7 +58,76 @@ _t.links.new(_v.outputs["Distance"],_m2.inputs[0]); _bp=_t.nodes.new("ShaderNode
 _t.links.new(_m2.outputs[0],_bp.inputs["Height"]); _t.links.new(_bp.outputs["Normal"],_b.inputs["Normal"])
 rind=mat("rd",(0.92,0.50,0.10),0.55,0.2,0.15); tex(rind,"n",90,0.5,0.004)
 inner=mat("in",(0.95,0.62,0.06),0.4,0.6,0.5)
-cap=mat("cp",(0.97,0.30,0.25),0.4,0,0.4); earm=mat("er",(0.90,0.52,0.40),0.5,0.0,0.05); blush=mat("bl",(0.98,0.45,0.42),0.6,0.4)
+cap=mat("cp",(0.97,0.30,0.25),0.4,0,0.4); earm=mat("er",(0.90,0.52,0.40),0.5,0.0,0.05); 
+HAIR_TONES=[(0.13,0.075,0.035),(0.23,0.125,0.060),(0.31,0.175,0.080),(0.42,0.255,0.115),(0.18,0.100,0.045)]
+hrd=mat("hrd",(0.10,0.055,0.025),0.6)
+def make_hair(pre,cx,hr_unused):
+    rs=random.Random(5)
+    tp=bpy.data.curves.new("tp","CURVE"); tp.dimensions='2D'; sp=tp.splines.new('POLY'); sp.points.add(3)
+    for p,(x,y) in zip(sp.points,[(0,1.0),(0.45,0.95),(0.8,0.55),(1.0,0.02)]): p.co=(x,y,0,1)
+    tpo=bpy.data.objects.new(pre+"taper",tp); S.collection.objects.link(tpo)
+    mats=[]
+    for j,c in enumerate(HAIR_TONES):
+        m=mat(pre+"hair%d"%j,c,0.34,0,0.25); b=m.node_tree.nodes["Principled BSDF"]
+        b.inputs["Sheen Weight"].default_value=0.5; b.inputs["Sheen Tint"].default_value=(0.9,0.7,0.5,1)
+        b.inputs["Anisotropic"].default_value=0.7; b.inputs["Coat Roughness"].default_value=0.25
+        mats.append(m)
+    cus=[]
+    for j in range(5):
+        cu=bpy.data.curves.new(pre+"hc%d"%j,"CURVE"); cu.dimensions='3D'; cu.bevel_depth=0.0042; cu.bevel_resolution=2; cu.resolution_u=4
+        cu.taper_object=tpo; cu.use_fill_caps=False; cus.append(cu)
+    def add(ci,pts):
+        cu=cus[ci]; spl=cu.splines.new('BEZIER'); spl.bezier_points.add(len(pts)-1)
+        for bp,p in zip(spl.bezier_points,pts):
+            bp.co=(cx+p[0],p[1],p[2]); bp.handle_left_type=bp.handle_right_type='AUTO'
+    crown=Vector((0.0,0.02,1.53)); ctr=Vector((0,0.0,1.37))
+    def tone(): r=rs.random(); return 0 if r<0.2 else 1 if r<0.55 else 2 if r<0.8 else 3 if r<0.93 else 4
+    def strand(root,flow,L,G,ci,wav):
+        n=(root-ctr); n.normalize(); pts=[tuple(root-0.004*n)]
+        ph=rs.uniform(0,6.28)
+        for k in range(1,6):
+            u=k/5
+            pos=root+n*(0.011+0.010*math.sin(math.pi*min(1,u*1.2)))+flow*(L*u)+Vector((0,0,-1))*(G*u*u)
+            pos+=Vector((math.sin(ph+u*5)*wav,math.cos(ph+u*4)*wav,0))*u
+            pts.append(tuple(pos))
+        add(ci,pts)
+    # main mass: clumps of strands flowing from a crown point, gravity at the ends
+    for cl in range(70):
+        th=rs.uniform(0,2*math.pi); ph_=math.acos(1-rs.uniform(0,1)*(1-math.cos(1.55)))
+        L0=rs.uniform(0.055,0.105); G0=rs.uniform(0.03,0.085); ci0=tone()
+        for q in range(8):
+            th2=th+rs.uniform(-0.09,0.09); ph2=min(1.6,max(0.05,ph_+rs.uniform(-0.07,0.07)))
+            root=Vector((0.150*math.sin(ph2)*math.cos(th2),0.138*math.sin(ph2)*math.sin(th2),1.37+0.150*math.cos(ph2)))
+            if root.y<-0.05 and root.z<1.475: continue
+            if abs(root.x)>0.10 and root.z<1.405: continue
+            if root.z<1.325: continue
+            fl=root-crown; fl.z=0; 
+            if fl.length<1e-4: fl=Vector((0.01,0.0,0))
+            fl.normalize(); fl=fl*0.9+Vector((0,0,-0.1))
+            ci=ci0 if rs.random()<0.75 else tone()
+            strand(root,fl,L0*rs.uniform(0.85,1.15),G0*rs.uniform(0.85,1.15),ci,0.004)
+    # crown spikes/volume: short upward-swept strands on top
+    for i in range(60):
+        th=rs.uniform(0,2*math.pi); ph2=rs.uniform(0.05,0.55)
+        root=Vector((0.150*math.sin(ph2)*math.cos(th),0.138*math.sin(ph2)*math.sin(th)+0.01,1.37+0.150*math.cos(ph2)))
+        fl=Vector((rs.uniform(-0.5,0.8),rs.uniform(-0.3,0.4),0.5)); fl.normalize()
+        strand(root,fl,rs.uniform(0.04,0.075),rs.uniform(0.01,0.03),tone(),0.006)
+    # side-swept fringe: from the front hairline, sweeping across the forehead
+    for i in range(34):
+        u=-1+2*i/33+rs.uniform(-0.03,0.03)
+        root=Vector((0.112*u,-0.126+0.020*abs(u),1.508-0.020*abs(u)))
+        fl=Vector((0.55+0.35*u,-0.55,0.0)); fl.normalize()
+        strand(root,fl,rs.uniform(0.075,0.115),rs.uniform(0.030,0.055),tone() if rs.random()<0.5 else 3,0.005)
+    # short sideburns/temples
+    for sd in (-1,1):
+        for i in range(10):
+            root=Vector((sd*0.150,rs.uniform(-0.05,0.02),rs.uniform(1.405,1.45)))
+            strand(root,Vector((sd*0.3,-0.2,-0.9)),rs.uniform(0.03,0.055),rs.uniform(0.01,0.02),tone(),0.003)
+    out=[]
+    for j,cu in enumerate(cus):
+        o=bpy.data.objects.new(pre+"hairobj%d"%j,cu); S.collection.objects.link(o); o.data.materials.append(mats[j]); out.append(o)
+    return out
+blush=mat("bl",(0.98,0.45,0.42),0.6,0.4)
 # ---------- environment: curved cyclorama
 bpy.ops.mesh.primitive_plane_add(size=1); cy=bpy.context.object; cy.name="cyc"
 bm=bmesh.new(); N=48; W=14
@@ -127,7 +196,7 @@ def person(pre,X,Y,sc,sw,pn,hr,sk,glasses=False,detail=1,coat=False):
     hb("head",(cx,0,1.37),(0.31,0.285,0.30),sk,0.085,12)
     for sd in (-1,1):
         hs("ear%d"%sd,(cx+sd*0.152,0.012,1.36),0.032,earm,(0.40,0.8,1.05))
-        hs("eye%d"%sd,(cx+sd*0.068,-0.1415,1.385),0.036,white,(1,0.07,1.15)); hs("pup%d"%sd,(cx+sd*0.066,-0.1445,1.385),0.016,pup,(1,0.05,1.1))
+        hs("eye%d"%sd,(cx+sd*0.068,-0.1415,1.385),0.031,white,(1,0.07,1.15)); hs("pup%d"%sd,(cx+sd*0.066,-0.1445,1.385),0.0145,pup,(1,0.05,1.1))
     hs("nose",(cx,-0.150,1.335),0.021,earm,(1,0.55,0.8))
     hs("nostrilL",(cx-0.008,-0.164,1.326),0.005,pup,(1,0.3,0.5)); hs("nostrilR",(cx+0.008,-0.164,1.326),0.005,pup,(1,0.3,0.5))
     brow=mat(pre+"brow",(0.16,0.08,0.04),0.6)
@@ -142,23 +211,8 @@ def person(pre,X,Y,sc,sw,pn,hr,sk,glasses=False,detail=1,coat=False):
         u=-1+2*k/8
         hs("sm%d"%k,(cx+0.040*u,-0.1445,1.288+0.014*u*u),0.0075,mouthm,(1,0.6,0.9))
     hs("lowlip",(cx,-0.1445,1.272),0.016,blush,(1.2,0.5,0.35))
-    hs("hairdome",(cx,0.030,1.405),0.165,hr,(1.04,0.99,0.95))
-    hs("hairback",(cx,0.060,1.34),0.150,hr,(1.0,0.95,1.0))
-    for sd in (-1,1):
-        hs("sideburn%d"%sd,(cx+sd*0.150,-0.040,1.385),0.030,hr,(0.5,1.5,2.0))
-        hs("sidehair%d"%sd,(cx+sd*0.140,0.040,1.40),0.060,hr,(0.7,1.5,1.5))
-    rs=random.Random(sum(map(ord,pre))*7)
-    for i in range(60 if detail else 14):
-        th=rs.uniform(-math.pi*0.95,math.pi*0.95); ph=rs.uniform(0.2,1.1)
-        x=cx+0.155*math.sin(th)*math.sin(ph); y=0.01-0.15*math.cos(th)*math.sin(ph)*0.9; z=1.37+0.15*math.cos(ph)+0.05
-        if y<-0.07 and z<1.50: continue
-        hs("tuft%d"%i,(x,y,z),rs.uniform(0.020,0.032),hr,(1,1,rs.uniform(1.2,2.2)),rot=(rs.random()*3,rs.random()*3,rs.random()*3))
-    for i in range(11):
-        u=-1+2*i/10
-        hs("fr%d"%i,(cx+0.112*u,-0.128+0.020*abs(u),1.492-0.020*abs(u)),0.033,hr,(1.15,0.9,1.0),rot=(0.5,0.35*u,0.25*u))
-    for i in range(6):
-        u=-1+2*i/5
-        hs("fl%d"%i,(cx+0.10*u-0.02,-0.133,1.485-0.012*abs(u)),0.024,hr,(0.9,0.8,1.8),rot=(0.3,0.2*u,0.5*u))
+    hs("hairdome",(cx,0.028,1.385),0.158,hrd,(1.0,0.95,0.90))
+    H.extend(make_hair(pre,cx,hr))
     if glasses:
         gm=mat(pre+"gl",(0.1,0.1,0.12),0.3,0,0.4)
         for sd in (-1,1):
