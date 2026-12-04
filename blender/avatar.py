@@ -196,6 +196,94 @@ def make_hair(pre,cx,hr_unused):
         for cu,tag in ((locks[j],"lk"),(thin[j],"th")):
             o=bpy.data.objects.new(pre+tag+"obj%d"%j,cu); S.collection.objects.link(o); o.data.materials.append(mats[j]); out.append(o)
     return out
+
+def make_hair_anime(pre,cx):
+    """solid sculpted anime hair: flat pointed blade-locks layered over a smooth cap"""
+    rs=random.Random(9)
+    ctr=Vector((0,0.02,1.385)); RAD=(0.200,0.192,0.170); crown=Vector((0.0,0.06,1.57))
+    TON=[(0.17,0.09,0.04),(0.26,0.145,0.065),(0.35,0.20,0.09),(0.44,0.275,0.12)]
+    mats=[]
+    for j,c in enumerate(TON):
+        m=mat(pre+"ah%d"%j,c,0.27,0,0.55); m.node_tree.nodes["Principled BSDF"].inputs["Sheen Weight"].default_value=0.5; mats.append(m)
+    bms=[bmesh.new() for _ in TON]
+    def surf(q):
+        v=q-ctr; k=math.sqrt((v.x/RAD[0])**2+(v.y/RAD[1])**2+(v.z/RAD[2])**2); return ctr+v/max(k,1e-6)
+    def nrm(p):
+        v=p-ctr; n=Vector((v.x/RAD[0]**2,v.y/RAD[1]**2,v.z/RAD[2]**2)); n.normalize(); return n
+    def sp(root,L,steps=8):
+        p=Vector(root); pts=[surf(p)]; ns=[nrm(p)]; free=False
+        for i in range(steps):
+            n=nrm(p); away=p-crown; away.z=0
+            if away.length<1e-4: away=Vector((0.01,0,0))
+            away.normalize()
+            dn=Vector((0,0,-1))-n*(-n.z)
+            if dn.length>1e-4: dn.normalize()
+            w=max(0.0,min(1.0,(0.95-n.z)/0.5)); d=away*(1-w)*0.7+dn*w; d.normalize()
+            p=p+d*(L/steps)
+            if not free: p=surf(p)
+            else: p=p+Vector((0,0,-L/steps*0.5))
+            if p.z<hlf(p.x,p.y)-0.004:
+                if p.y>=0.03: free=True
+                else: break
+            if p.z<1.27: break
+            pts.append(p+(Vector((0,0,0)) if not free else Vector((0,0.0,0)))); ns.append(nrm(p) if not free else Vector((0,1,0)))
+        return pts,ns
+    def blade(pts,ns,w0,layer,ti):
+        if len(pts)<3: return
+        bm=bms[ti]; N=len(pts); rows=[]
+        for k in range(N):
+            c=Vector(pts[k]); t=Vector(pts[min(k+1,N-1)])-Vector(pts[max(k-1,0)])
+            if t.length>1e-6: t.normalize()
+            n=ns[k]; sd=t.cross(n)
+            if sd.length>1e-6: sd.normalize()
+            u=k/(N-1); w=w0*((1-u)**0.8)*(0.6+0.4*min(1.0,u*5)); off=0.003+layer*0.0028
+            if k==N-1: rows.append([bm.verts.new(c+n*off)])
+            else: rows.append([bm.verts.new(c+n*off-sd*w),bm.verts.new(c+n*(off+0.0045*(w/w0))),bm.verts.new(c+n*off+sd*w)])
+        fs=[]
+        for k in range(N-2):
+            a,b=rows[k],rows[k+1]
+            fs+=[bm.faces.new((a[0],a[1],b[1],b[0])),bm.faces.new((a[1],a[2],b[2],b[1]))]
+        a=rows[N-2]; tip=rows[N-1][0]
+        fs+=[bm.faces.new((a[0],a[1],tip)),bm.faces.new((a[1],a[2],tip))]
+        navg=sum(ns,Vector((0,0,0))); 
+        for f in fs:
+            if f.normal.dot(ns[N//2])<0: f.normal_flip()
+    def tone(): r=rs.random(); return 0 if r<0.2 else 1 if r<0.55 else 2 if r<0.85 else 3
+    rings=[(0.30,7,0.15,0.040),(0.65,12,0.16,0.040),(1.00,16,0.15,0.038),(1.35,18,0.13,0.036),(1.70,14,0.11,0.034),(2.00,12,0.09,0.032)]
+    for ri,(ph,cnt,L,w0) in enumerate(rings):
+        for i in range(cnt):
+            th=2*math.pi*(i+rs.uniform(-0.3,0.3))/cnt
+            root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
+            if not keep(tuple(root)): continue
+            pts,ns=sp(root,L*rs.uniform(0.85,1.2)); blade(pts,ns,w0*rs.uniform(0.85,1.15),5-ri,tone())
+    # side-swept fringe blades
+    def cr(p0,p1,p2,p3,u): return tuple(0.5*((2*b)+(-a+c)*u+(2*a-5*b+4*c-d)*u*u+(-a+3*b-3*c+d)*u**3) for a,b,c,d in zip(p0,p1,p2,p3))
+    for i in range(8):
+        u=-1+2*i/7; x0=0.095*u; sw=0.030+0.020*u; zt=rs.uniform(1.462,1.485)
+        cp=[(x0-0.01,-0.100,1.535),(x0,-0.118,1.522),(x0+0.4*sw,-0.152,1.508),(x0+sw,-0.162,(1.495+zt)/2),(x0+1.6*sw,-0.160,zt),(x0+2.0*sw,-0.158,zt-0.004)]
+        pts=[]
+        for seg in range(1,4):
+            for q in range(3):
+                pts.append(Vector(cr(cp[seg-1],cp[seg],cp[seg+1],cp[min(seg+2,5)],q/3)))
+        pts.append(Vector(cp[4]))
+        nv=Vector((sw*0.5,-0.93,0.32)); nv.normalize()
+        blade(pts,[nv]*len(pts),0.026,5+(i%2)*0.5,2 if i%3 else 3)
+    # temple locks in front of the ears
+    for sd in (-1,1):
+        for i in range(3):
+            th=rs.uniform(-0.6,0.1); ph=rs.uniform(1.0,1.2)
+            if sd<0: th=math.pi-th
+            root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
+            if not keep(tuple(root)): continue
+            pts,ns=sp(root,0.06); blade(pts,ns,0.026,3,tone())
+    out=[]
+    for j,bm in enumerate(bms):
+        me=bpy.data.meshes.new(pre+"ahm%d"%j); bm.to_mesh(me); bm.free()
+        o=bpy.data.objects.new(pre+"ahobj%d"%j,me); S.collection.objects.link(o)
+        for p in me.polygons: p.use_smooth=True
+        sl=o.modifiers.new("sol","SOLIDIFY"); sl.thickness=0.005; sl.offset=-1
+        o.data.materials.append(mats[j]); out.append(o)
+    return out
 blush=mat("bl",(0.98,0.45,0.42),0.6,0.4)
 # ---------- environment: curved cyclorama
 bpy.ops.mesh.primitive_plane_add(size=1); cy=bpy.context.object; cy.name="cyc"
@@ -281,7 +369,7 @@ def person(pre,X,Y,sc,sw,pn,hr,sk,glasses=False,detail=1,coat=False):
         hs("sm%d"%k,(cx+0.040*u,-0.1445,1.288+0.014*u*u),0.0046,mouthm,(1,0.6,0.9))
     hs("lowlip",(cx,-0.1445,1.272),0.016,blush,(1.2,0.5,0.35))
     H.append(make_cap(pre,cx))
-    H.extend(make_hair(pre,cx,hr))
+    H.extend(make_hair_anime(pre,cx) if ANIME else make_hair(pre,cx,hr))
     if glasses:
         gm=mat(pre+"gl",(0.1,0.1,0.12),0.3,0,0.4)
         for sd in (-1,1):
