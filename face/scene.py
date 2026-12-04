@@ -253,11 +253,12 @@ if not S['pieces']:
     sub = h.modifiers.new("s", 'SUBSURF'); sub.levels = 1; sub.render_levels = 1
 else:
     cols = {
-        'front': (1.0, 0.60, 0.38, 1), 'max': (1.0, 0.38, 0.50, 1), 'mand': (0.70, 0.40, 0.98, 1),
+        'front': (1.0, 0.47, 0.18, 1), 'max': (1.0, 0.22, 0.40, 1), 'mand': (0.60, 0.26, 0.98, 1),
     }
     mats = {k: skin_mat(f"p_{k}", v, tint_attrs=False) for k, v in cols.items()}
     for k, mm in mats.items():
-        setin(mm.node_tree.nodes["Principled BSDF"], "Coat Weight", 0.6)
+        setin(mm.node_tree.nodes["Principled BSDF"], "Coat Weight", 0.3)
+        setin(mm.node_tree.nodes["Principled BSDF"], "Subsurface Weight", 0.12)
     def region(c):
         cx, cy, cz = c
         if cy < 0.55 and cz < -0.52 + 0.35 * cx * cx:
@@ -301,8 +302,7 @@ else:
         o = mesh_obj(b2, rname, mats[key])
         o.parent = head_root
         o.location = offs[rname]
-        so = o.modifiers.new("sol", 'SOLIDIFY'); so.thickness = 0.14; so.offset = -1
-        bv = o.modifiers.new("bev", 'BEVEL'); bv.width = 0.035; bv.segments = 3
+        so = o.modifiers.new("sol", 'SOLIDIFY'); so.thickness = 0.10; so.offset = -1
         pieces_info.append(o)
     bm_full.free()
 
@@ -557,7 +557,7 @@ if S['env'] == 'blue':
     rr.color_ramp.elements[1].position = 0.65; rr.color_ramp.elements[1].color = (0.10, 0.52, 0.95, 1)
     wn.links.new(sep.outputs["Z"], rr.inputs["Fac"])
     wn.links.new(rr.outputs["Color"], bg.inputs["Color"])
-    bg.inputs["Strength"].default_value = 0.35
+    bg.inputs["Strength"].default_value = 0.22
 else:
     bg.inputs["Color"].default_value = (0.12, 0.0, 0.0, 1)
     bg.inputs["Strength"].default_value = 0.6
@@ -607,7 +607,7 @@ def area(name, loc, power, size, color=(1, 1, 1), look=(0, 0, 0)):
 
 
 if S['env'] == 'blue':
-    area("key", (-3.5, -5, 3.2), 260, 4.0, (1.0, 0.95, 0.9))
+    area("key", (-3.5, -5, 3.2), 330, 4.0, (1.0, 0.9, 0.82))
     area("fill", (4.5, -4, 0.0), 70, 5.0, (0.85, 0.92, 1.0))
     area("rim", (1.5, 4.5, 3.5), 380, 3.0, (0.7, 0.9, 1.0))
     area("under", (0, -3.5, -3.5), 50, 4.0, (1.0, 0.9, 0.9))
