@@ -1,0 +1,12 @@
+name: f1-assets
+on: workflow_dispatch
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - run: |
+          mkdir pub && cd pub
+          curl -fsS -o voice.mp3 'https://elevenlabsusercontent.com/database/workspace/f2aee75a260f486b86a81400eb468c60/content_generation/L3bEIPinv7AUGegQoMoL/ddkK7igSEpeqsyEXDn03/content.mp3?Expires=1796400000&KeyName=assets-cdn-key-1&Signature=SrlybukO81cu3_0nxZXuP48C1rE='
+          ls -la
+          git init -q -b f1-assets && git config user.name bot && git config user.email b@x.y && git add . && git commit -qm assets && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" f1-assets
