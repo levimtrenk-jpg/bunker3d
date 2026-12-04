@@ -4,6 +4,7 @@ on:
     inputs:
       res: { default: '40' }
       smp: { default: '32' }
+      close: { default: '0' }
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -22,7 +23,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p aout
-          python3 avatar.py ${{ matrix.a }} $PWD/aout/a_${{ matrix.a }}.png ${{ inputs.res }} ${{ inputs.smp }} 2>&1 | tail -15
+          python3 avatar.py ${{ matrix.a }} $PWD/aout/a_${{ matrix.a }}.png ${{ inputs.res }} ${{ inputs.smp }} ${{ inputs.close }} 2>&1 | tail -15
           ls aout
       - uses: actions/upload-artifact@v4
         with: { name: 'av-${{ matrix.a }}', path: 'blender/aout/*.png', retention-days: 1, if-no-files-found: error }

@@ -284,12 +284,14 @@ w=S.world=bpy.data.worlds.new("w"); w.use_nodes=True; w.node_tree.nodes["Backgro
 a=math.radians(ANG); R=2.6
 def rot(p): return (p[0]*math.cos(a)-p[1]*math.sin(a), p[0]*math.sin(a)+p[1]*math.cos(a), p[2])
 area("key",rot((-2.6,-3.2,3.0)),(0,0,0.8),330,2.2,(1.0,0.90,0.76)); area("rim",rot((2.8,2.6,2.4)),(0,0,0.9),420,2.0,(0.62,0.80,1.0)); area("fill",rot((1.6,-3.6,1.0)),(0,0,0.7),70,4.0,(0.85,0.90,1.0))
-loc=rot((0,-R,0.80)); tgt=(0,0,0.76)
+CLOSE=len(sys.argv)>5 and sys.argv[5]=="1"
+if CLOSE: R=0.95
+loc=rot((0,-R,1.42 if CLOSE else 0.80)); tgt=(0,0,1.38 if CLOSE else 0.76)
 bpy.ops.object.camera_add(location=loc); cam=bpy.context.object; S.camera=cam
-cam.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); cam.data.lens=40
+cam.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); cam.data.lens=62 if CLOSE else 40
 cam.data.dof.use_dof=True; cam.data.dof.focus_distance=(Vector(tgt)-Vector(loc)).length; cam.data.dof.aperture_fstop=8
 S.render.engine='CYCLES'; S.cycles.samples=SMP; S.cycles.use_denoising=True; S.cycles.denoiser="OPENIMAGEDENOISE"; S.cycles.max_bounces=6
-S.render.resolution_x=1080; S.render.resolution_y=1920; S.render.resolution_percentage=RES
+S.render.resolution_x=1080; S.render.resolution_y=1080 if CLOSE else 1920; S.render.resolution_percentage=RES
 S.view_settings.view_transform='Khronos PBR Neutral'; S.view_settings.exposure=-0.35
 S.render.filepath=OUT
 bpy.ops.render.render(write_still=True)
