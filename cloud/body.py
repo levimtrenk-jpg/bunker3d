@@ -34,8 +34,9 @@ CB,CM,CT=cloudmats(CD)
 # ---- world
 w=S.world=bpy.data.worlds.new("w"); w.use_nodes=True; wn=w.node_tree.nodes; wl=w.node_tree.links; bg=wn["Background"]
 tc=wn.new("ShaderNodeTexCoord"); sp_=wn.new("ShaderNodeSeparateXYZ"); rp=wn.new("ShaderNodeValToRGB")
-rp.color_ramp.elements[0].color=(*mix3((1.0,0.7,0.38),(0.55,0.5,0.5),CD),1); rp.color_ramp.elements[1].color=(*mix3((0.42,0.42,0.62),(0.3,0.3,0.4),CD),1)
-rp.color_ramp.elements[0].position=0.47; rp.color_ramp.elements[1].position=0.82
+rp.color_ramp.elements[0].color=(*mix3((1.0,0.8,0.58),(0.55,0.5,0.5),CD),1); rp.color_ramp.elements[1].color=(*mix3((0.1,0.3,0.74),(0.3,0.3,0.4),CD),1)
+rp.color_ramp.elements[0].position=0.47; rp.color_ramp.elements[1].position=0.9
+me=rp.color_ramp.elements.new(0.64); me.color=(*mix3((0.42,0.66,0.95),(0.5,0.5,0.55),CD),1)
 wl.new(tc.outputs["Generated"],sp_.inputs[0]); wl.new(sp_.outputs["Z"],rp.inputs["Fac"]); wl.new(rp.outputs["Color"],bg.inputs[0]); bg.inputs[1].default_value=0.75
 bpy.ops.object.light_add(type='SUN',rotation=(math.radians(62),math.radians(10),math.radians(-30))); sun=bpy.context.object
 sun.data.energy=lerp(3.4,1.2,CD); sun.data.angle=math.radians(3); sun.data.color=(1.0,0.82,0.58)
@@ -157,8 +158,8 @@ if SID in (1,7,8,9,14): village(R); tufts(R,0,-4,260,14) if SID==8 else None
 if SID in (1,9): cloud((0,60,30),9.0,3)
 def sun_disc():
     P=(150,330,105)
-    for i,(r_,al,en) in enumerate([(14,1.0,16.0),(26,0.12,2.0),(50,0.05,1.2),(90,0.025,0.8)]):
-        o=sph(P,r_,mat("sun%d"%i,(1.0,0.82,0.5),0.5,alpha=al,emit=((1.0,0.8,0.45),en))); o.visible_shadow=False
+    for i,(r_,al,en) in enumerate([(12,1.0,18.0),(20,0.10,2.5)]):
+        o=sph(P,r_,mat("sun%d"%i,(1.0,0.9,0.65),0.5,alpha=al,emit=((1.0,0.88,0.6),en))); o.visible_shadow=False
 FLM=[mat("fl%d"%i,c,0.6) for i,c in enumerate([(1,0.9,0.3),(1,1,1),(0.95,0.45,0.5),(0.7,0.55,0.95)])]
 def bushes(R,n):
     for i in range(n):
@@ -187,11 +188,18 @@ def platform(c,W,D,n,seed):
         x=R.uniform(-0.9,0.9)*W; y=R.uniform(-0.9,0.9)*D; r_=R.uniform(3,5)
         inst('sph',(c[0]+x,c[1]+y,c[2]-4.5-R.uniform(0,2)),(r_,r_,r_*0.6),(0,0,0),CB)
 if SID==2:
-    Z0=60.0
-    platform((0,35,Z0),38,30,1500,61)
-    platform((-70,170,Z0-26),60,34,500,62); platform((90,210,Z0-34),70,36,500,63)
-    elephants((0,13,Z0+0.75),rr(9),100)
-    camk=([(-26,-14,Z0+2.4),(12,-12,Z0+3.6)],(0,32,Z0+5.5))
+    NE=int(os.environ.get("N_ELE","100")); COLS=10; ROWS=NE//COLS; Z0=60.0; XS=3.9; YS=3.4; ZS=2.7
+    e_=make_elephant(); Rq=rr(9)
+    for r_ in range(ROWS):
+        yy=10+r_*YS; zz=Z0+r_*ZS
+        platform((0,yy,zz),COLS*XS/2+3,2.6,60,70+r_)
+        for q in range(COLS):
+            o=bpy.data.objects.new("el",e_.data); S.collection.objects.link(o); ph=Rq.uniform(0,6.28)
+            o.location=((q-(COLS-1)/2)*XS+Rq.uniform(-0.15,0.15),yy+Rq.uniform(-0.3,0.3),zz+0.6-ZMIN[0]*2.0+0.03*abs(math.sin(T*1.4+ph)))
+            o.rotation_euler=(0,0,math.radians(-62)+0.08*math.sin(T*0.6+ph)+Rq.uniform(-0.12,0.12)); kk=Rq.uniform(1.85,2.0); o.scale=(kk,kk,kk)
+    for (fx,fy,fz,fs,sd) in [(-110,160,70,6.0,41),(120,180,95,7.0,42),(0,260,40,8.0,43),(-60,220,120,5.0,44)]: cloud((fx,fy,fz),fs,sd)
+    platform((0,45,Z0-12),60,40,600,66)
+    camk=([(-4,-48,Z0+10),(4,-36,Z0+16)],(0,22,Z0+14))
 if SID==3:
     B=(70,0,40); backdrop(B,(1.0,0.74,0.46),(0.82,0.52,0.42),70,1.0); lights_at(B,1100,300); bokeh(B,26,rr(3),[(1,0.85,0.6),(1,0.8,0.55),(1,0.7,0.6)])
     wob=0.06*math.sin(T*3)
