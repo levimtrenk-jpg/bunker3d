@@ -98,7 +98,7 @@ def make_hair(pre,cx,hr_unused):
         spl=cu.splines.new('BEZIER'); spl.bezier_points.add(len(pts)-1)
         for bp,p in zip(spl.bezier_points,pts):
             bp.co=(cx+p[0],p[1],p[2]); bp.handle_left_type=bp.handle_right_type='AUTO'
-    crown=Vector((0.0,0.02,1.53)); ctr=Vector((0,0.0,1.37)); RAD=(0.153,0.143,0.150)
+    crown=Vector((0.0,0.02,1.55)); ctr=Vector((0,0.022,1.395)); RAD=(0.170,0.165,0.158)
     def surf(q):
         v=q-ctr; k=math.sqrt((v.x/RAD[0])**2+(v.y/RAD[1])**2+(v.z/RAD[2])**2); return ctr+v/max(k,1e-6)
     def nrm(p):
@@ -125,9 +125,9 @@ def make_hair(pre,cx,hr_unused):
     # chunky locks following the scalp, layered
     for i in range(100):
         th=rs.uniform(0,2*math.pi); ph=math.acos(1-rs.uniform(0,1)*(1-math.cos(1.55)))
-        root=Vector((0.150*math.sin(ph)*math.cos(th),0.140*math.sin(ph)*math.sin(th),1.37+0.150*math.cos(ph)))
+        root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
         if not keep(tuple(root)): continue
-        pts=path(root,rs.uniform(0.07,0.15),0.012+rs.uniform(0,0.006),jit=0.12)
+        pts=path(root,rs.uniform(0.07,0.15),0.007+rs.uniform(0,0.005),jit=0.12)
         if len(pts)>=3: add(locks[tone()],pts)
     # side-swept fringe locks across the forehead
     for i in range(16):
@@ -139,9 +139,9 @@ def make_hair(pre,cx,hr_unused):
     # fine strands (hair-thin) for texture and flyaways, same flow
     for i in range(520):
         th=rs.uniform(0,2*math.pi); ph=math.acos(1-rs.uniform(0,1)*(1-math.cos(1.55)))
-        root=Vector((0.150*math.sin(ph)*math.cos(th),0.140*math.sin(ph)*math.sin(th),1.37+0.150*math.cos(ph)))
+        root=ctr+Vector((RAD[0]*math.sin(ph)*math.cos(th),RAD[1]*math.sin(ph)*math.sin(th),RAD[2]*math.cos(ph)))
         if not keep(tuple(root)): continue
-        pts=path(root,rs.uniform(0.09,0.17),0.013+rs.uniform(0,0.012),jit=0.22)
+        pts=path(root,rs.uniform(0.09,0.17),0.004+rs.uniform(0,0.010),jit=0.22)
         if len(pts)>=3: add(thin[tone()],pts)
     out=[]
     for j in range(5):
