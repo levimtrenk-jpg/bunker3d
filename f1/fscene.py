@@ -238,6 +238,7 @@ lane=mat("lane",(0.92,0.9,0.85),0.6); lanes=mat("lanes",(0.9,0.7,0.2),0.6)
 glassd=mat("glassd",(0.02,0.03,0.04),0.05,coat=1.0,metal=0.4)
 sedm=mat("sedm",(0.4,0.58,0.64),0.3,coat=1.0,metal=0.2)
 skin=bump(mat("skin",(0.86,0.6,0.46),0.5,coat=0.1,sss=0.35),"noise",220,0.6,0.002,color=((0.78,0.5,0.38),(0.9,0.68,0.54)))
+darkskin=mat("darkskin",(0.45,0.26,0.2),0.7); veinm=mat("veinm",(0.62,0.62,0.74),0.5,sss=0.2); scratch=mat("scratch",(0.55,0.15,0.12),0.6); hairskin=mat("hairskin",(0.18,0.1,0.06),0.5)
 nail=mat("nail",(0.95,0.78,0.72),0.2,coat=0.8)
 cloth=bump(mat("cloth",(0.12,0.22,0.3),0.9),"noise",300,0.5,0.003)
 floorg=mat("floorg",(0.03,0.12,0.13),0.45,coat=0.0)
@@ -303,6 +304,14 @@ def wheel(pos,R,w_,spin,rimm):
         bpy.ops.mesh.primitive_torus_add(major_radius=R*0.57,minor_radius=0.012,location=(0,0,sgn*hw*0.82)); r_=bpy.context.object; fin(r_,rimm); r_.parent=g
         nutm=cyl((0,0,sgn*hw*0.8),(0,0,sgn*hw*0.97),R*0.09,yel,24); nutm.parent=g
     return e
+def wrinkle(m,scale,strength):
+    n,l,b=nodes(m); t=n.new("ShaderNodeTexWave"); t.wave_type='BANDS'; t.bands_direction='X'; t.inputs["Scale"].default_value=scale; t.inputs["Distortion"].default_value=4.0; t.inputs["Detail"].default_value=3
+    tc=n.new("ShaderNodeTexCoord"); l.new(tc.outputs["Object"],t.inputs["Vector"])
+    bp=n.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=strength; bp.inputs["Distance"].default_value=0.001
+    l.new(t.outputs["Fac"],bp.inputs["Height"])
+    for lk in list(l):
+        if lk.to_socket==b.inputs["Normal"]: l.new(lk.from_socket,bp.inputs["Normal"]); l.remove(lk)
+    l.new(bp.outputs["Normal"],b.inputs["Normal"])
 def build_f1(loc,rot,spin=0.0):
     before=set(S.collection.objects)
     loft([(2.55,.05,.18,.25),(2.1,.14,.17,.31),(1.5,.24,.16,.42),(.9,.31,.14,.55),(.3,.34,.13,.62),(-.3,.3,.12,.74),(-1,.24,.14,.82),(-1.8,.14,.2,.62),(-2.45,.09,.3,.5)],liv)
@@ -452,19 +461,45 @@ if SID==7:                                    # hand out of the car window
     tilt=0.5*seg(t0_+1.0,t0_+2.4)-0.05
     H=bpy.data.objects.new("hand",None); S.collection.objects.link(H); H.location=(C[0],C[1],C[2]); H.rotation_euler=(0,-tilt,0)
     before=set(S.collection.objects)
-    ph=sph((0.055,0,0),.05,skin,(1.1,.4,1.0)); box((0.06,0,0),(.09,.024,.085),skin,0.02)
-    sk=[]
-    for i,(yy,L1,L2,L3) in enumerate([(.042,.07,.042,.03),(.014,.078,.047,.032),(-.014,.072,.044,.031),(-.04,.058,.036,.026)]):
-        x=.105; z=0.0; rad=.0092-.0005*i; pts=[(x,yy,z)]
-        for L,bend in ((L1,.05),(L2,.12),(L3,.2)):
-            x+=L*math.cos(bend); z-=L*math.sin(bend)*0.4; pts.append((x,yy,z))
-        for a,b in zip(pts,pts[1:]): cyl(a,b,rad,skin,16)
-        for p in pts: sph(p,rad*1.02,skin)
-        sph((pts[-1][0]-.003,yy,pts[-1][2]+.004),.0085,nail,(1.2,.9,.45))
-    th=[(.03,.05,-.005),(.07,.078,-.003),(.098,.1,0.0)]
-    for a,b in zip(th,th[1:]): cyl(a,b,.011,skin,16)
-    for p in th: sph(p,.0112,skin)
-    cyl((-.04,0,0),(.02,0,0),.03,skin,24); cyl((-.45,0,0),(-.04,0,0),.042,cloth,24); sph((-.04,0,0),.043,cloth)
+    wrinkle(skin,900,0.5)
+    bm=bmesh.new(); lay=bm.verts.layers.skin.verify(); tips=[]
+    def chain(pts,rads):
+        vs=[]
+        for p,r in zip(pts,rads):
+            v=bm.verts.new(p); v[lay].radius=(r,r*0.9); vs.append(v)
+        for p_,q_ in zip(vs,vs[1:]): bm.edges.new((p_,q_))
+        vs[0][lay].use_root=True
+    for (y,xm,segs,r0,yaw,bend) in [(-.030,.097,(.042,.024,.019),.0088,-.07,.06),(-.009,.100,(.046,.027,.020),.0093,-.01,.08),(.012,.096,(.043,.025,.020),.0088,.05,.10),(.032,.088,(.034,.019,.018),.0075,.14,.13)]:
+        x=xm; yy=y; z=0.0; pts=[(xm-.035,y*0.75,0.0),(x,yy,z)]; rads=[r0*1.6,r0*1.05]
+        for k,L in enumerate(segs):
+            ang=yaw+0.02*k; x+=L*math.cos(ang); yy+=L*math.sin(ang); z-=L*math.sin(bend*(k+1))
+            pts.append((x,yy,z)); rads.append(r0*(0.95,0.86,0.76)[k])
+        chain(pts,rads); tips.append((x,yy,z,rads[-1]))
+    chain([(.008,-.012,-.006),(.02,-.03,-.006),(.056,-.052,-.008),(.083,-.063,-.004),(.103,-.068,-.002)],[.02,.0125,.0105,.009,.0078])
+    me_=bpy.data.meshes.new("hskin"); bm.to_mesh(me_); bm.free()
+    ho=bpy.data.objects.new("hskin",me_); S.collection.objects.link(ho)
+    sk_=ho.modifiers.new("skin",'SKIN'); sk_.branch_smoothing=0.8; sk_.use_smooth_shade=True
+    ss_=ho.modifiers.new("ss",'SUBSURF'); ss_.levels=2; ss_.render_levels=2; me_.materials.append(skin)
+    pm_=sph((0.052,0,0.0),1.0,skin,(0.064,0.044,0.0165)); bpy.ops.object.transform_apply(scale=True)
+    cyl((-.06,0,0),(.03,0,0),.029,skin,32); cyl((-.5,0,0),(-.06,0,0),.047,cloth,32)
+    bpy.ops.mesh.primitive_torus_add(major_radius=.047,minor_radius=.0045,location=(-.06,0,0),rotation=(0,math.pi/2,0)); fin(bpy.context.object,cloth)
+    for (y,xm,r0) in [(-.030,.097,.0088),(-.009,.100,.0093),(.012,.096,.0088),(.032,.088,.0075)]:
+        sph((xm,y,.006),r0*1.1,skin,(1.0,1.0,.8))
+        sph((xm-.045,y,.0152),1.0,skin,(0.05,0.0022,0.0014))
+        for dx in (.044,.069):
+            for k in range(3): box((xm+dx+k*.0016,y,r0*0.93),(.0006,r0*1.5,.0005),darkskin,0)
+    for (x,y,r) in [(.045,-.016,.0016),(.04,.008,.0014),(.07,.022,.0013)]: sph((x,y,.0148),1.0,veinm,(.03,r,.0009))
+    for (tx,ty,tz,rr_) in tips: sph((tx-.0075,ty,tz+rr_*0.82),1.0,nail,(.0072,.0058,.0014))
+    for (x,y,L) in [(.075,-.012,.012),(.05,.026,.009),(.104,-.026,.006)]: box((x,y,.0166),(L,.0004,.0004),scratch,0)
+    try:
+        vg=pm_.vertex_groups.new(name="back")
+        for v in pm_.data.vertices:
+            if v.co.z>0.004: vg.add([v.index],1.0,'REPLACE')
+        pm_.data.materials.append(hairskin)
+        ps=pm_.modifiers.new("hair",'PARTICLE_SYSTEM'); st=ps.particle_system.settings; st.type='HAIR'; st.count=700; st.hair_length=0.0075
+        st.child_type='INTERPOLATED'; st.child_percent=4; st.rendered_child_count=5
+        ps.particle_system.vertex_group_density="back"; st.material=2
+    except Exception as ex: print("HAIRFAIL",ex)
     for o in list(S.collection.objects):
         if o not in before and o.parent is None and o is not H: o.parent=H
     box((C[0]-.62,C[1],C[2]-.35),(.4,.16,.5),sedm,0.02); box((C[0]-.62,C[1],C[2]-.05),(.4,.2,.06),carbon,0.02)
@@ -475,7 +510,8 @@ if SID==7:                                    # hand out of the car window
         near=math.exp(-((d0-.15)/.15)**2)
         zz2=zz+(0.04 if zz>0 else -0.03)*near
         inst('sph',(C[0]+d0,yy,zz2),(0.09,0.0025,0.0025),(0,0,0),windm)
-    setcam((C[0]+.6,C[1]-.45,C[2]+.5),(C[0]+.5,C[1]-.35,C[2]+.42),(C[0]+.12,C[1],C[2]-.03),(C[0]+.12,C[1],C[2]-.03),50,5.0)
+    if os.environ.get('HANDCLOSE'): setcam((C[0]+.24,C[1]-.22,C[2]+.2),(C[0]+.22,C[1]-.2,C[2]+.18),(C[0]+.1,C[1],C[2]),(C[0]+.1,C[1],C[2]),60,3.0)
+    else: setcam((C[0]+.6,C[1]-.45,C[2]+.5),(C[0]+.5,C[1]-.35,C[2]+.42),(C[0]+.12,C[1],C[2]-.03),(C[0]+.12,C[1],C[2]-.03),50,5.0)
 if SID==8:                                    # under the floor, air rushes
     C=(0,-600,0); studio(C,(0.08,0.3,0.34),(0.02,0.09,0.1),1500,400)
     build_f1((C[0],C[1],0),(0,0,math.radians(-8)),T*30/0.36)
