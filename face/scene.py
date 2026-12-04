@@ -66,7 +66,7 @@ def skin_mat(name, base=(0.90, 0.46, 0.38, 1), tint_attrs=True):
             coat_rough=0.3, sheen=0.2)
     nt = m.node_tree
     b = nt.nodes["Principled BSDF"]
-    bump(m, 260, 0.12, 12, 0.004)
+    bump(m, 420, 0.18, 14, 0.004)
     if tint_attrs:
         def attr(n):
             a = nt.nodes.new("ShaderNodeAttribute")
@@ -94,7 +94,7 @@ def skin_mat(name, base=(0.90, 0.46, 0.38, 1), tint_attrs=True):
 # ---------------- scene table ----------------
 # cam, look, lens, fstop, yaw(head), m (merge 0..1), pieces?, finger?, env, cleft?, embryo?
 S = {
-    1: dict(cam=(0.5, -6.2, -0.4), look=(0, 0, -0.75), lens=50, fs=2.8, yaw=-8, m=1, pieces=False, finger=True, env='womb'),
+    1: dict(cam=(0.4, -4.4, -0.3), look=(0, 0, -0.85), lens=50, fs=2.8, yaw=-8, m=1, pieces=False, finger=True, env='womb'),
     2: dict(cam=(0.0, -2.5, -0.30), look=(0, -1.0, -0.40), lens=70, fs=2.0, yaw=0, m=1, pieces=False, finger=True, env='womb'),
     3: dict(cam=(0.0, -4.4, 0.05), look=(0, 0, 0.0), lens=70, fs=4.0, yaw=0, m=1, pieces=False, finger=False, env='blue'),
     4: dict(cam=(0.5, -5.4, 0.15), look=(0, 0, -0.05), lens=70, fs=4.0, yaw=-18, m=0.0, pieces=True, finger=False, env='blue'),
@@ -111,7 +111,7 @@ CLEFT = S.get('cleft', False)
 # ---------------- head geometry ----------------
 def build_head():
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=192, v_segments=128, radius=1.0)
+    bmesh.ops.create_uvsphere(bm, u_segments=288, v_segments=192, radius=1.0)
     lay_l = bm.verts.layers.float.new("lip")
     lay_c = bm.verts.layers.float.new("cheek")
     lay_k = bm.verts.layers.float.new("cleft")
@@ -127,27 +127,27 @@ def build_head():
 
     s = np.zeros(len(x))
     # nose
-    s += G(0, -0.05, 0.11, 0.26, 0.10)           # bridge
-    s += G(0, -0.23, 0.10, 0.075, 0.115)         # tip
+    s += G(0, -0.05, 0.10, 0.24, 0.07)           # bridge
+    s += G(0, -0.23, 0.115, 0.085, 0.17)         # tip
     for sg in (-1, 1):
-        s += G(sg * 0.105, -0.27, 0.06, 0.05, 0.05)   # alae
+        s += G(sg * 0.115, -0.27, 0.07, 0.055, 0.075)   # alae
         s += G(sg * 0.07, -0.30, 0.028, 0.03, -0.045) # nostril dark
     # eye sockets / brow
     for sg in (-1, 1):
-        s += G(sg * 0.35, 0.10, 0.17, 0.11, -0.055)
-        s += G(sg * 0.35, 0.26, 0.20, 0.07, 0.035)
-        s += G(sg * 0.52, -0.30, 0.24, 0.20, 0.095)   # cheeks
+        s += G(sg * 0.35, 0.10, 0.17, 0.11, -0.085)
+        s += G(sg * 0.35, 0.27, 0.22, 0.07, 0.06)
+        s += G(sg * 0.50, -0.32, 0.26, 0.22, 0.15)   # cheeks
         s += G(sg * 0.22, -0.33, 0.10, 0.07, 0.03)    # nasolabial fold ridge
     # lips and mouth
-    s += G(0, -0.455, 0.19, 0.045, 0.055)         # upper lip
-    s += G(0, -0.585, 0.17, 0.06, 0.06)           # lower lip
-    s += G(0, -0.512, 0.20, 0.012, -0.045)        # mouth line
+    s += G(0, -0.455, 0.19, 0.05, 0.085)         # upper lip
+    s += G(0, -0.585, 0.17, 0.065, 0.095)          # lower lip
+    s += G(0, -0.515, 0.20, 0.013, -0.07)        # mouth line
     s += G(0, -0.72, 0.15, 0.07, -0.025)          # chin crease
-    s += G(0, -0.83, 0.18, 0.12, 0.05)            # chin
+    s += G(0, -0.80, 0.20, 0.13, 0.07)            # chin
     # philtrum groove + ridges
-    s += G(0, -0.37, 0.033, 0.065, -0.028)
+    s += G(0, -0.37, 0.033, 0.065, -0.04)
     for sg in (-1, 1):
-        s += G(sg * 0.075, -0.38, 0.03, 0.06, 0.022)
+        s += G(sg * 0.075, -0.38, 0.03, 0.06, 0.03)
     # cranium bulge, temples
     s += G(0, 0.65, 0.7, 0.35, 0.07, sy=1.0)
     # soft baby forehead
@@ -169,8 +169,8 @@ def build_head():
           np.exp(-((z + 0.585) / 0.06) ** 2 - (x / 0.17) ** 2 - ((y + 1) / 0.5) ** 2)
     cheek = np.clip(np.exp(-(((np.abs(x) - 0.52) / 0.25) ** 2 + ((z + 0.30) / 0.2) ** 2 + ((y + 0.8) / 0.5) ** 2)), 0, 1)
 
-    sc_x = 0.90
-    taper = np.where(z < -0.3, 1 - 0.28 * np.clip((-0.3 - z) / 0.7, 0, 1), 1.0)
+    sc_x = 0.95
+    taper = np.where(z < -0.3, 1 - 0.10 * np.clip((-0.3 - z) / 0.7, 0, 1), 1.0)
     r = 1 + s
     X = x * r * sc_x * taper
     Y = y * r
@@ -307,7 +307,7 @@ for sg in (-1, 1):
     # eyes ride on the maxillary wing offset while parts are apart
     if S['pieces']:
         pos = pos + Vector((sg * 0.20 * (1 - M), 0, 0))
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.118, segments=64, ring_count=32, location=pos)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.135, segments=64, ring_count=32, location=pos)
     eb = bpy.context.object
     eb.data.materials.append(EYE)
     for p in eb.data.polygons:
@@ -317,7 +317,7 @@ for sg in (-1, 1):
     # eyelids (upper, lower) as open shells
     for kind in ('up', 'lo'):
         b3 = bmesh.new()
-        bmesh.ops.create_uvsphere(b3, u_segments=48, v_segments=24, radius=0.128)
+        bmesh.ops.create_uvsphere(b3, u_segments=48, v_segments=24, radius=0.147)
         kill = [v for v in b3.verts if (v.co.z < 0.02 if kind == 'up' else v.co.z > -0.07)]
         bmesh.ops.delete(b3, geom=kill, context='VERTS')
         lid = mesh_obj(b3, f"lid{kind}", SKIN)
@@ -345,7 +345,7 @@ def metaball(name, elems, material, res=0.012):
     mb = bpy.data.metaballs.new(name)
     mb.resolution = res
     mb.render_resolution = res
-    mb.threshold = 0.6
+    mb.threshold = 0.25
     for (co, r, st) in elems:
         e = mb.elements.new(type='BALL')
         e.co = co
@@ -397,7 +397,7 @@ if S.get('embryo'):
     for i in range(N):
         t = i / (N - 1)
         a = math.radians(60 + 240 * t)
-        r = 0.34 - 0.22 * t ** 1.4
+        r = 0.36 - 0.25 * t ** 1.3
         el.append(((0.6 * math.cos(a), 0.0, 0.6 * math.sin(a)), r, 3))
     emb_m = skin_mat("emb", (0.98, 0.66, 0.56, 1), tint_attrs=False)
     emb = metaball("embryo", el, emb_m, res=0.01)
