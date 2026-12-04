@@ -1,0 +1,68 @@
+name: f1-v2
+on: { workflow_dispatch: {} }
+env:
+  NF: 1693
+  DUR: "56.43"
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { m: '${{ steps.p.outputs.m }}' }
+    steps:
+      - id: p
+        run: |
+          python3 - <<'PY' >> $GITHUB_OUTPUT
+          import json
+          fr=list(range(1693))
+          sh=[fr[i::20] for i in range(20)]
+          print("m="+json.dumps({"include":[{"i":i,"fr":" ".join(map(str,s))} for i,s in enumerate(sh)]}))
+          PY
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy: { fail-fast: false, matrix: '${{ fromJson(needs.plan.outputs.m) }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0
+          pip install bpy==5.3.0 pillow numpy
+      - working-directory: f1
+        run: |
+          mkdir -p out
+          for k in ${{ matrix.fr }}; do python3 fscene.py $k out/f_$(printf %04d $k).png 70 28 || true; done
+      - uses: actions/upload-artifact@v4
+        with: { name: 'fv-${{ matrix.i }}', path: 'f1/out/*.png', retention-days: 2 }
+  join:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: f1-assets, path: assets }
+      - uses: actions/download-artifact@v4
+        with: { path: fr, pattern: 'fv-*', merge-multiple: true }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libraqm0
+          pip install pillow fonttools brotli
+          python3 - <<'PY'
+          from fontTools.ttLib import TTFont
+          for n in ('he','la'):
+              f=TTFont('fonts/rubik-%s-900.woff2'%n); f.flavor=None; f.save('rubik-%s.ttf'%n)
+          PY
+          ls fr | wc -l
+          mkdir seq; last=""
+          for k in $(seq 0 1692); do f=fr/f_$(printf %04d $k).png; if [ -f "$f" ]; then cp "$f" seq/$(printf %04d $k).png; last=seq/$(printf %04d $k).png; else echo MISSING $k; [ -n "$last" ] && cp "$last" seq/$(printf %04d $k).png; fi; done
+          python3 f1/captions.py f1/assets/words.json cap rubik-he.ttf $DUR
+          python3 f1/labels.py f1/shots.json lab rubik-he.ttf rubik-la.ttf $DUR
+          ffmpeg -y -framerate 30 -i seq/%04d.png -f concat -safe 0 -i cap/list.txt -f concat -safe 0 -i lab/list.txt -i assets/voice.mp3 \
+            -filter_complex "[0:v]scale=1080:1920:flags=lanczos,format=yuv420p[a];[1:v]format=rgba,fps=30[c];[2:v]format=rgba,fps=30[l];[a][l]overlay=0:0[b];[b][c]overlay=0:0:shortest=0[v];[3:a]apad,loudnorm=I=-17:TP=-2.5:LRA=11[au]" \
+            -map "[v]" -map "[au]" -t $DUR -c:v libx264 -preset slow -crf 17 -maxrate 12M -bufsize 24M -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -movflags +faststart final.mp4
+          ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,duration -of csv=p=0 final.mp4; ls -la final.mp4
+          ffmpeg -i final.mp4 -af loudnorm=print_format=summary -f null - 2>&1 | grep -E 'Input Integrated|Input True Peak'
+          mkdir pub; cp final.mp4 pub/; for t in 1 3 6 8 12 14 17 20 23 27 29 33 38 43 47 52 55; do ffmpeg -y -ss $t -i final.mp4 -frames:v 1 pub/t$t.png -v error; done
+          cd pub && git init -q -b f1-v2 && git config user.name bot && git config user.email b@x.y && git add . && git commit -qm full && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" f1-v2

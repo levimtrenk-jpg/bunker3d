@@ -1,6 +1,6 @@
 import json,sys,os
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
-W,H=1080,1920; FPS=24
+W,H=1080,1920; FPS=30
 shots=json.load(open(sys.argv[1])); out=sys.argv[2]; fhe=sys.argv[3]; fla=sys.argv[4]; dur=float(sys.argv[5])
 os.makedirs(out,exist_ok=True)
 GOLD=(255,217,61); ORG=(255,140,70); WHITE=(255,255,255)

@@ -1,6 +1,6 @@
 import json,sys,os
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
-W,H=1080,1920; FPS=24
+W,H=1080,1920; FPS=30
 words=json.load(open(sys.argv[1])); out=sys.argv[2]; ttf=sys.argv[3]; dur=float(sys.argv[4])
 KEY={"הפוך","נדבקת","מאות","קילו","הפוכות","מרימה","דוחפת","שואב","מאתיים","ארבע","מצמיד","להאט","מנהרות","פורמולה","הרוח","התחתית"}
 os.makedirs(out,exist_ok=True)
