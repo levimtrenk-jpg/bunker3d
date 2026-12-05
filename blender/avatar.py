@@ -81,12 +81,11 @@ def keep(p):
     return p[2]>=hlf(p[0],p[1])
 def hlm(x,y):
     ax=abs(x)
-    if y<-0.02:
-        base=1.468-0.05*min(1.0,max(0.0,(ax-0.06)/0.09))
-        tri=abs(((x*26)%2.0)-1.0)*0.004
-        return base-tri
-    if y<0.03: return 1.405+0.0*ax
-    sv=min(1.0,(y-0.03)/0.12); return 1.405-0.085*sv*(1.0-0.5*min(1.0,ax/0.15)**2)
+    fr=1.490-0.034*min(1.0,max(0.0,(ax-0.08)/0.07))-0.007*abs(math.sin(x*38))
+    if y<0.0:
+        t=min(1.0,max(0.0,(y+0.11)/0.11)); t=t*t*(3-2*t)
+        return fr+(1.405-fr)*t
+    sv=min(1.0,y/0.15); return 1.405-0.085*sv*(1.0-0.5*min(1.0,ax/0.15)**2)
 def make_cap_mass(pre,cx):
     import bmesh
     C=Vector((cx,0.0,1.37)); HF=(0.155,0.1425,0.15); RR=0.085
@@ -101,7 +100,10 @@ def make_cap_mass(pre,cx):
             m=(lo+hi)/2
             if sdf((d.x*m,d.y*m,d.z*m))>0: hi=m
             else: lo=m
-        off=0.011+0.007*max(0.0,d.z)**2
+        th=math.atan2(d.y+0.15*0, d.x); rr=math.sqrt(d.x*d.x+d.y*d.y)
+        sweep=1.6*d.x*(1 if d.y<0 else 0)   # fringe swept sideways
+        rid=0.0040*math.sin(th*26+sweep*9)*min(1.0,0.4+rr)+0.0020*math.sin(th*61+d.z*20)
+        off=0.011+0.007*max(0.0,d.z)**2+rid
         r=lo+off
         v.co=Vector((cx+d.x*r,d.y*r,1.37+d.z*r))
     bm=bmesh.new(); bm.from_mesh(o.data)
@@ -117,7 +119,7 @@ def make_cap_mass(pre,cx):
     o.data.materials.append(hrd)
     hrd.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value=0.7; hrd.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value=0.15
     for n_ in hrd.node_tree.nodes:
-        if n_.bl_idname=="ShaderNodeBump": n_.inputs["Strength"].default_value=0.5
+        if n_.bl_idname=="ShaderNodeBump": n_.inputs["Strength"].default_value=0.9
     return o
 def make_cap(pre,cx):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=128,ring_count=96,location=(cx,0.02,1.385))
