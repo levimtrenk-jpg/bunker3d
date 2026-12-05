@@ -3,7 +3,9 @@ import numpy as np
 kind=sys.argv[1]
 from faster_whisper import WhisperModel
 m=WhisperModel("small.en",compute_type="int8")
-segs,_=m.transcribe("voice.mp3",word_timestamps=True,language="en")
+import subprocess
+aud=np.frombuffer(subprocess.run(["ffmpeg","-v","error","-i","voice.mp3","-f","f32le","-ac","1","-ar","16000","-"],capture_output=True).stdout,dtype=np.float32)
+segs,_=m.transcribe(aud,word_timestamps=True,language="en")
 W=[[w.word.strip(),round(w.start,3),round(w.end,3)] for s in segs for w in s.words]
 spec=json.load(open(("f1" if kind=="f1" else "cloud")+"/en_spec.json"))
 keys={re.sub(r"[^a-z']","",k.lower()) for c in spec for k in c["keys"]}
