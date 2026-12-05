@@ -1,0 +1,138 @@
+[
+ {
+  "id": "01",
+  "start": 0,
+  "slot": 5.12,
+  "text": "A Formula One car can drive upside down on a tunnel ceiling, and not fall.",
+  "keys": [
+   "upside",
+   "down",
+   "ceiling"
+  ]
+ },
+ {
+  "id": "02",
+  "start": 5.52,
+  "slot": 3.92,
+  "text": "In fact, the faster it goes, the harder it sticks.",
+  "keys": [
+   "faster",
+   "harder"
+  ]
+ },
+ {
+  "id": "03",
+  "start": 9.84,
+  "slot": 5.6,
+  "text": "The car weighs about eight hundred kilos, and upside down, all that weight wants to fall.",
+  "keys": [
+   "eight",
+   "hundred",
+   "fall"
+  ]
+ },
+ {
+  "id": "04",
+  "start": 15.84,
+  "slot": 3.44,
+  "text": "But its wings are like airplane wings, flipped.",
+  "keys": [
+   "flipped"
+  ]
+ },
+ {
+  "id": "05",
+  "start": 19.76,
+  "slot": 2.32,
+  "text": "An airplane wing lifts it up.",
+  "keys": [
+   "lifts",
+   "up"
+  ]
+ },
+ {
+  "id": "06",
+  "start": 22.16,
+  "slot": 3.0,
+  "text": "This wing pushes the car down.",
+  "keys": [
+   "pushes",
+   "down"
+  ]
+ },
+ {
+  "id": "07",
+  "start": 25.44,
+  "slot": 3.04,
+  "text": "Stick a hand out of a car window, and tilt it.",
+  "keys": [
+   "tilt"
+  ]
+ },
+ {
+  "id": "08",
+  "start": 28.56,
+  "slot": 1.44,
+  "text": "The wind pushes it.",
+  "keys": [
+   "pushes"
+  ]
+ },
+ {
+  "id": "09",
+  "start": 30.4,
+  "slot": 5.84,
+  "text": "Underneath, the floor makes air flow so fast, it sucks the car onto the road.",
+  "keys": [
+   "sucks"
+  ]
+ },
+ {
+  "id": "10",
+  "start": 36.72,
+  "slot": 4.88,
+  "text": "At around two hundred kilometers per hour, that push is bigger than the car's weight.",
+  "keys": [
+   "two",
+   "hundred",
+   "bigger"
+  ]
+ },
+ {
+  "id": "11",
+  "start": 42.08,
+  "slot": 2.8,
+  "text": "Double the speed, and the push becomes four times bigger.",
+  "keys": [
+   "four"
+  ]
+ },
+ {
+  "id": "12",
+  "start": 45.28,
+  "slot": 4.88,
+  "text": "So on the ceiling, the air presses it harder than gravity pulls it down.",
+  "keys": [
+   "harder",
+   "gravity"
+  ]
+ },
+ {
+  "id": "13",
+  "start": 50.48,
+  "slot": 2.24,
+  "text": "It simply can never slow down.",
+  "keys": [
+   "never"
+  ]
+ },
+ {
+  "id": "14",
+  "start": 53.2,
+  "slot": 2.96,
+  "text": "Send this to whoever drives too slowly in tunnels.",
+  "keys": [
+   "slowly"
+  ]
+ }
+]

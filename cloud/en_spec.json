@@ -1,0 +1,149 @@
+[
+ {
+  "id": "01",
+  "start": 0,
+  "slot": 2.4,
+  "text": "This cloud weighs five hundred tons.",
+  "keys": [
+   "tons",
+   "five",
+   "hundred"
+  ]
+ },
+ {
+  "id": "02",
+  "start": 2.56,
+  "slot": 2.88,
+  "text": "Like a hundred elephants, floating right over your head.",
+  "keys": [
+   "hundred",
+   "elephants"
+  ]
+ },
+ {
+  "id": "03",
+  "start": 5.84,
+  "slot": 1.36,
+  "text": "So why doesn't it fall on us?",
+  "keys": [
+   "fall"
+  ]
+ },
+ {
+  "id": "04",
+  "start": 7.6,
+  "slot": 1.76,
+  "text": "Because there is no single lump of water.",
+  "keys": [
+   "no",
+   "single"
+  ]
+ },
+ {
+  "id": "05",
+  "start": 9.68,
+  "slot": 2.88,
+  "text": "The water is spread across billions of tiny droplets.",
+  "keys": [
+   "billions",
+   "tiny"
+  ]
+ },
+ {
+  "id": "06",
+  "start": 12.96,
+  "slot": 3.2,
+  "text": "Each droplet is three and a half times thinner than a hair.",
+  "keys": [
+   "thinner",
+   "hair"
+  ]
+ },
+ {
+  "id": "07",
+  "start": 16.56,
+  "slot": 2.48,
+  "text": "And it's so small, it doesn't really fall.",
+  "keys": [
+   "small"
+  ]
+ },
+ {
+  "id": "08",
+  "start": 19.28,
+  "slot": 2.72,
+  "text": "It swims in the air, one centimeter per second.",
+  "keys": [
+   "swims",
+   "centimeter"
+  ]
+ },
+ {
+  "id": "09",
+  "start": 22.48,
+  "slot": 3.6,
+  "text": "So slowly, it would evaporate long before reaching you.",
+  "keys": [
+   "evaporate"
+  ]
+ },
+ {
+  "id": "10",
+  "start": 26.48,
+  "slot": 5.04,
+  "text": "Plus, warm air rising from the ground keeps pushing it back up.",
+  "keys": [
+   "warm",
+   "up"
+  ]
+ },
+ {
+  "id": "11",
+  "start": 31.84,
+  "slot": 1.92,
+  "text": "So when does it actually rain?",
+  "keys": [
+   "rain"
+  ]
+ },
+ {
+  "id": "12",
+  "start": 33.92,
+  "slot": 2.16,
+  "text": "When droplets collide and merge.",
+  "keys": [
+   "collide",
+   "merge"
+  ]
+ },
+ {
+  "id": "13",
+  "start": 36.48,
+  "slot": 3.92,
+  "text": "It takes about a million cloud droplets to build one raindrop.",
+  "keys": [
+   "million",
+   "raindrop"
+  ]
+ },
+ {
+  "id": "14",
+  "start": 40.8,
+  "slot": 2.96,
+  "text": "Then it's too heavy, and the air can't hold it anymore.",
+  "keys": [
+   "heavy"
+  ]
+ },
+ {
+  "id": "15",
+  "start": 44.16,
+  "slot": 7.64,
+  "text": "Next time a drop falls on you, remember: a million droplets, in a cloud weighing a hundred elephants.",
+  "keys": [
+   "million",
+   "hundred",
+   "elephants"
+  ]
+ }
+]
