@@ -3,7 +3,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from bidi.algorithm import get_display
 SP=1.0; W,H=540,960; SR=48000
-words=json.load(open("words.json")); KEY={"עשרות","שנים","לעבוד.","למכור","אותה.","מעיל,","מההתחלה."}
+words=json.load(open("words.json")); KEY={"עשרות","שנים","לעבוד.","למכור","אותה.","מעיל,","מההתחלה.","1851","1893","סאנדבק,","מארבע","לכעשר","זיפר.","עובד.","נעלם.","קונה.","רוכסן,"}
 FONT=None
 for p in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]:
     if os.path.exists(p): FONT=p
@@ -23,17 +23,17 @@ for i,(t,a,b) in enumerate(words):
 capimg("המצאה שכמעט נעלמה",(255,217,61,255),"caps/hook.png",y=150,size=50,f=ImageFont.truetype(FONT,38))
 ins+=["-i","caps/hook.png"]; flt.append(f"[{last}][{k}:v]overlay=0:0:enable='between(t,0.2,3.6)'[v{k}]"); last=f"v{k}"; k+=1
 # sfx
-n=int(10.6*SR); sfx=np.zeros(n,dtype=np.float32); rng=np.random.default_rng(1)
+DUR=74.5; n=int(DUR*SR); sfx=np.zeros(n,dtype=np.float32); rng=np.random.default_rng(1)
 def add(t,x):
     i=int(t*SR); sfx[i:i+len(x)]+=x[:max(0,n-i)]
 def whoosh(t,d=0.4):
     m=int(d*SR); x=rng.standard_normal(m).astype(np.float32); env=np.sin(np.linspace(0,math.pi,m))**2
-    x=np.convolve(x,np.ones(40)/40,mode="same"); add(t-d*0.5,x*env*0.5)
+    x=np.convolve(x,np.ones(40)/40,mode="same"); add(max(0,t-d*0.5),x*env*0.35)
 def click(t,f=2400,v=0.6):
     m=int(0.06*SR); tt=np.arange(m)/SR; x=np.sin(2*math.pi*f*tt)*np.exp(-tt*90)+0.4*rng.standard_normal(m)*np.exp(-tt*200); add(t,(x*v).astype(np.float32))
-for t in (4.3,7.6): whoosh(t)
-m=int(10.6*SR); wn=rng.standard_normal(m).astype(np.float32); wn=np.convolve(wn,np.ones(300)/300,mode="same"); env=np.minimum(1,np.linspace(0,1,m)*4)*np.minimum(1,np.linspace(1,0,m)*4)
-sfx[:m]+=wn*env*9.0
+for t in (4.3,7.6,15.2,27.1,40.4,46.3,52.1,56.2,62.1,70.9): whoosh(t)
+for i in range(10): click(52.4+i*0.09,1400+i*160,0.25)
+click(55.2,900,0.4)
 def sm(t): t=min(1,max(0,t)); return t*t*(3-2*t)
 sfx=np.clip(sfx*0.55,-1,1)
 np.save("sfx.npy",sfx)
@@ -41,5 +41,5 @@ import wave
 with wave.open("sfx.wav","wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((sfx*32767).astype(np.int16).tobytes())
 subprocess.check_call(["ffmpeg","-v","error","-y","-i","silent.mp4"]+ins+["-filter_complex",";".join(flt)+f";[{last}]scale=1080:1920:flags=lanczos,vignette=PI/5,tpad=stop_mode=clone:stop_duration=0.5[vout]","-map","[vout]","-c:v","libx264","-crf","16","-preset","veryfast","-pix_fmt","yuv420p","cap.mp4"])
 subprocess.check_call(["ffmpeg","-v","error","-y","-i","cap.mp4","-i","vo.mp3","-i","sfx.wav","-filter_complex",
- f"[1:a]atempo={SP},loudnorm=I=-14:TP=-1.5:LRA=7[v];[2:a]volume=0.8[s];[v][s]amix=inputs=2:duration=longest:normalize=0[a]","-map","0:v","-map","[a]","-t","10.6","-c:v","copy","-c:a","aac","-b:a","192k","final.mp4"])
+ f"[1:a]atempo={SP},loudnorm=I=-14:TP=-1.5:LRA=7[v];[2:a]volume=0.8[s];[v][s]amix=inputs=2:duration=longest:normalize=0[a]","-map","0:v","-map","[a]","-t","74.5","-c:v","copy","-c:a","aac","-b:a","192k","final.mp4"])
 print("ok")
