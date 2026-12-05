@@ -1,0 +1,53 @@
+name: lock-cams
+on:
+  workflow_dispatch:
+    inputs:
+      res: { description: 'RES percent', default: '40' }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        c: ["6:1:0.5","6:2:0.5","6:3:0.5","7:1:0.5","7:3:0.5","8:2:0.5","9:1:0.5","10:2:0.5","5:3:0.5","9:3:0.5"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0
+          pip install bpy==5.3.0 pillow numpy
+      - name: render
+        working-directory: lock
+        run: |
+          IFS=: read S V T <<< "${{ matrix.c }}"
+          N=$(printf "c%02d_%d" $S $V)
+          if [ "$S" = 6 ]; then export ANIM=1 KEYX=-0.10; fi
+          SCN=$S CAMV=$V CT=$T RES=${{ inputs.res }} SMP=24 OUT=$PWD/$N.png python3 scene.py 2>&1 | tail -5
+      - uses: actions/upload-artifact@v4
+        with: { name: cam-${{ strategy.job-index }}, path: "lock/c*.png", retention-days: 2 }
+  join:
+    needs: render
+    if: always() && needs.render.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/st, pattern: cam-*, merge-multiple: true }
+      - run: |
+          pip install pillow
+          mkdir -p /tmp/pub && cp /tmp/st/*.png /tmp/pub/
+          python3 - <<'P'
+          from PIL import Image, ImageDraw
+          import glob
+          fs=sorted(glob.glob('/tmp/pub/c*.png'))
+          ims=[Image.open(f).convert('RGB') for f in fs]
+          w,h=ims[0].size; tw=w*2//3; th=h*2//3; cols=5; rows=(len(ims)+cols-1)//cols
+          S=Image.new('RGB',(tw*cols,th*rows),'black')
+          for i,(f,im) in enumerate(zip(fs,ims)):
+              t=im.resize((tw,th)); ImageDraw.Draw(t).text((8,8),f.split('/')[-1],fill=(255,255,0)); S.paste(t,((i%cols)*tw,(i//cols)*th))
+          S.save('/tmp/pub/contact.png')
+          P
+          cd /tmp/pub && git init -q -b lock-cams && git config user.name film-bot && git config user.email bot@users.noreply.github.com && git add . && git commit -qm cams
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" && git push -f origin lock-cams
