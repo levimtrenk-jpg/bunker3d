@@ -92,14 +92,14 @@ cr=wt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color=(0.30,0.1
 # ---------- materials
 M=dict(
  teal=mat("teal",(0.04,0.30,0.33),0.75), wood=mat("wood",(0.60,0.36,0.14),0.45,coat=0.2), door=mat("door",(0.42,0.18,0.08),0.5,coat=0.25),
- frame=mat("frame",(0.30,0.13,0.06),0.55), brass=mat("brass",(0.90,0.62,0.18),0.22,m=1.0), steel=mat("steel",(0.36,0.38,0.43),0.34,m=1.0),
- dark=mat("dark",(0.05,0.05,0.06),0.6), nickel=mat("nickel",(0.82,0.84,0.88),0.2,m=1.0),
+ frame=mat("frame",(0.30,0.13,0.06),0.55), brass=mat("brass",(0.80,0.52,0.15),0.40,m=1.0), steel=mat("steel",(0.34,0.36,0.40),0.50,m=1.0),
+ dark=mat("dark",(0.05,0.05,0.06),0.6), nickel=mat("nickel",(0.70,0.72,0.76),0.36,m=1.0),
  kpin=mat("kpin",(1.0,0.42,0.04),0.28,m=0.8), dpin=mat("dpin",(0.25,0.55,0.95),0.3,m=0.7),
  spool=mat("spool",(0.85,0.2,0.85),0.3,m=0.6,em=0.6,emc=(0.9,0.2,0.9)),
  red=mat("red",(0.95,0.1,0.08),0.3,m=0.4,em=2.5,emc=(1,0.1,0.05)),
  line=mat("line",(1,0.85,0.2),0.3,em=14,emc=(1,0.85,0.25)), glove=mat("glove",(0.07,0.07,0.08),0.7),
  skin=mat("skin",(0.85,0.54,0.38),0.45), white=mat("white",(0.95,0.95,0.95),0.4), hair=mat("hair",(0.40,0.25,0.11),0.5),
- plugm=mat("plugm",(0.50,0.30,0.10),0.4,m=1.0), pine=mat("pine",(0.42,0.24,0.10),0.55), jacket=mat("jacket",(0.10,0.14,0.26),0.7), green=mat("green",(0.12,0.42,0.18),0.6), pot=mat("pot",(0.75,0.35,0.2),0.6), mat_=mat("mat",(0.55,0.12,0.1),0.9), lamp=mat("lamp",(1,0.8,0.45),0.4,em=6,emc=(1,0.78,0.4)), hole=mat("hole",(0.01,0.01,0.012),0.9), plinth=mat("plinth",(0.55,0.33,0.15),0.4,coat=0.25),
+ plugm=mat("plugm",(0.46,0.28,0.10),0.5,m=1.0), pine=mat("pine",(0.42,0.24,0.10),0.55), jacket=mat("jacket",(0.10,0.14,0.26),0.7), green=mat("green",(0.12,0.42,0.18),0.6), pot=mat("pot",(0.75,0.35,0.2),0.6), mat_=mat("mat",(0.55,0.12,0.1),0.9), lamp=mat("lamp",(1,0.8,0.45),0.4,em=6,emc=(1,0.78,0.4)), hole=mat("hole",(0.01,0.01,0.012),0.9), plinth=mat("plinth",(0.55,0.33,0.15),0.4,coat=0.25),
  num=mat("num",(1,0.85,0.25),0.3,em=2.2,emc=(1,0.8,0.2)))
 noise_bump(M["pine"],38,0.35,0.0025,"woodz"); noise_bump(M["mat_"],400,0.4,0.002); noise_bump(M["jacket"],250,0.2,0.001); noise_bump(M["wood"],8,0.35,0.004,"wood"); noise_bump(M["door"],12,0.4,0.004,"wood"); noise_bump(M["teal"],60,0.15,0.001); noise_bump(M["brass"],200,0.1,0.0004); noise_bump(M["steel"],300,0.12,0.0004)
 # ---------- shared lock section
@@ -160,17 +160,14 @@ def lock_section(state="empty",key_x=0.0,wrong=None,spool=None,plug_rot=0.0):
             m=gmat("gr%d"%i,gcol,14*lit[i]**2,min(1,lit[i]*1.1)); r=cyl("ring%d"%i,(-0.0,y,-0.0012),(0.0,y,0.0012),0.0110,m,32)
             # flat ring facing camera: thin annular disc on cut face
             parts.append(r)
-            halo=gmat("gh%d"%i,gcol,4*lit[i]**2,0.35*lit[i]); parts.append(cyl("halo%d"%i,(-0.0015,y,-0.0008),(-0.0012,y,0.0008),0.0200,halo,32))
         if bad[i]>0.03:
             m=gmat("rr%d"%i,rcol,16,1.0); parts.append(cyl("rring%d"%i,(0.0,y,-0.0012),(0.0,y,0.0012),0.0110,m,32))
-            halo=gmat("rh%d"%i,rcol,5,0.4); parts.append(cyl("rhalo%d"%i,(-0.0015,y,-0.0008),(-0.0012,y,0.0008),0.0200,halo,32))
     # shear line: yellow idle -> green when all aligned -> red when wrong/picking fail
     if anyb>0: lc=rcol; ls=12
     elif allg>0.97: lc=gcol; ls=18
     else:
         lc=(1.0,0.75+0.25*allg*0,0.2); lc=tuple(lc[j]*(1-allg)+gcol[j]*allg for j in range(3)); ls=5+10*allg
-    lnm=gmat("shl",lc,ls,1.0); parts.append(box("shear",(-0.0012,0.0,0.0),(0.0022,0.26,0.0030),lnm))
-    lng=gmat("shg",lc,ls*0.35,0.30); parts.append(box("shearglow",(-0.0016,0.0,0.0),(0.0014,0.28,0.012),lng))
+    lnm=gmat("shl",lc,ls,1.0); parts.append(box("shear",(-0.0012,0.0,0.0),(0.0022,0.235,0.0016),lnm))
     parts.append(P)
     # key
     keyparts=[]
@@ -358,10 +355,10 @@ else:
         digs=[1,3,2,4,2]
         for i,y in enumerate(YP): text("n%d"%i,str(round(digs[i]*min(1,CT*2.2))),(-0.06,y,0.10),0.04,M["num"],0.006,rot=(math.pi/2,0,-math.pi/2))
     spot("key",(-0.55,-0.50,0.55),(0,0,-0.02),38,34,(1.0,0.82,0.6),0.012); area("rim",(0.30,0.55,0.30),(0,0,0),12,0.4,(1.0,0.7,0.45)); area("fill",(-0.8,0.5,-0.1),(0,0,0),3,0.8,(0.55,0.8,1.0)); area("under",(-0.5,-0.1,-0.45),(0,0,0),2.5,0.6,(1.0,0.75,0.5))
-    cams={5:((-0.85,-0.20,0.10),(0,0.02,-0.01)),6:((-0.85,-0.20,0.10),(0,0.02,-0.02)),7:((-0.75,-0.02,0.28),(0.10,0.13,-0.05)),
+    cams={5:((-0.85,-0.20,0.10),(0,0.02,-0.01)),6:((-0.85,-0.20,0.10),(0,0.02,-0.02)),7:((-0.85,-0.20,0.16),(0.0,0.02,-0.03)),
           8:((-0.85,-0.20,0.10),(0,0.02,-0.02)),9:((-0.85,-0.22,0.10),(0,0.02,-0.02)),10:((-0.88,-0.20,0.12),(0,0.02,-0.02))}[SCN]
-    cams2={7:((-0.75,-0.02,0.28),(-0.60,-0.10,0.22)),8:((-0.9,-0.25,0.12),(-0.7,-0.1,0.06)),9:((-0.9,-0.25,0.12),(-0.65,-0.12,0.06)),10:((-0.95,-0.3,0.14),(-0.75,-0.1,0.08)),5:((-0.95,-0.30,0.14),(-0.70,-0.12,0.08)),6:((-0.80,-0.28,0.12),(-0.62,-0.08,0.06))}
+    cams2={7:((-0.85,-0.20,0.16),(-0.72,-0.12,0.10)),8:((-0.9,-0.25,0.12),(-0.7,-0.1,0.06)),9:((-0.9,-0.25,0.12),(-0.65,-0.12,0.06)),10:((-0.95,-0.3,0.14),(-0.75,-0.1,0.08)),5:((-0.95,-0.30,0.14),(-0.70,-0.12,0.08)),6:((-0.80,-0.28,0.12),(-0.62,-0.08,0.06))}
     c0=cams[0]
     if SCN in cams2: c0=lerp(cams2[SCN][0],cams2[SCN][1],CT)
-    camera(c0,cams[1],lens=(35 if SCN==7 else 46),fstop=3.0)
+    camera(c0,cams[1],lens=(40 if SCN==7 else 46),fstop=3.0)
 S.render.filepath=OUT; bpy.ops.render.render(write_still=True); print("saved",OUT)
