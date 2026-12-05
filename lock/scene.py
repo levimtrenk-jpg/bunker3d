@@ -18,8 +18,8 @@ def mat(n,c,r=0.5,m=0.0,em=0.0,emc=None,coat=0.0,spec=0.5):
     return x
 def noise_bump(x,scale,st,dist=0.002,kind="noise"):
     t=x.node_tree; b=t.nodes["Principled BSDF"]; tc=t.nodes.new("ShaderNodeTexCoord")
-    if kind=="wood":
-        w=t.nodes.new("ShaderNodeTexWave"); w.wave_type='BANDS'; w.bands_direction='X'; w.inputs["Scale"].default_value=scale; w.inputs["Distortion"].default_value=6; w.inputs["Detail"].default_value=4
+    if kind in("wood","woodz"):
+        w=t.nodes.new("ShaderNodeTexWave"); w.wave_type='BANDS'; w.bands_direction=('Z' if kind=='woodz' else 'X'); w.inputs["Scale"].default_value=scale; w.inputs["Distortion"].default_value=6; w.inputs["Detail"].default_value=4
         t.links.new(tc.outputs["Object"],w.inputs["Vector"]); h=w.outputs["Fac"]
     else:
         n=t.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value=scale; n.inputs["Detail"].default_value=8
@@ -83,9 +83,9 @@ M=dict(
  red=mat("red",(0.95,0.1,0.08),0.3,m=0.4,em=2.5,emc=(1,0.1,0.05)),
  line=mat("line",(1,0.85,0.2),0.3,em=14,emc=(1,0.85,0.25)), glove=mat("glove",(0.07,0.07,0.08),0.7),
  skin=mat("skin",(0.85,0.54,0.38),0.45), white=mat("white",(0.95,0.95,0.95),0.4), hair=mat("hair",(0.40,0.25,0.11),0.5),
- plugm=mat("plugm",(0.50,0.30,0.10),0.4,m=1.0), hole=mat("hole",(0.01,0.01,0.012),0.9), plinth=mat("plinth",(0.55,0.33,0.15),0.4,coat=0.25),
+ plugm=mat("plugm",(0.50,0.30,0.10),0.4,m=1.0), pine=mat("pine",(0.60,0.40,0.20),0.6), jacket=mat("jacket",(0.10,0.14,0.26),0.7), green=mat("green",(0.12,0.42,0.18),0.6), pot=mat("pot",(0.75,0.35,0.2),0.6), mat_=mat("mat",(0.55,0.12,0.1),0.9), lamp=mat("lamp",(1,0.8,0.45),0.4,em=6,emc=(1,0.78,0.4)), hole=mat("hole",(0.01,0.01,0.012),0.9), plinth=mat("plinth",(0.55,0.33,0.15),0.4,coat=0.25),
  num=mat("num",(1,0.85,0.25),0.3,em=2.2,emc=(1,0.8,0.2)))
-noise_bump(M["wood"],8,0.35,0.004,"wood"); noise_bump(M["door"],12,0.4,0.004,"wood"); noise_bump(M["teal"],60,0.15,0.001); noise_bump(M["brass"],200,0.1,0.0004); noise_bump(M["steel"],300,0.12,0.0004)
+noise_bump(M["pine"],22,0.5,0.004,"woodz"); noise_bump(M["mat_"],400,0.4,0.002); noise_bump(M["jacket"],250,0.2,0.001); noise_bump(M["wood"],8,0.35,0.004,"wood"); noise_bump(M["door"],12,0.4,0.004,"wood"); noise_bump(M["teal"],60,0.15,0.001); noise_bump(M["brass"],200,0.1,0.0004); noise_bump(M["steel"],300,0.12,0.0004)
 # ---------- shared lock section
 YP=[-0.09,-0.045,0.0,0.045,0.09]; DEP=[0.010,0.028,0.018,0.036,0.022]   # key cut depths
 KP_BASE=-0.062
@@ -150,12 +150,41 @@ def lock_section(state="empty",key_x=0.0,wrong=None,spool=None,plug_rot=0.0):
         keyparts=[ko,bow,sh]
         for o in keyparts: o.location.y+=key_x
     return parts,keyparts,P
-def plinth_and_room():
-    box("plinth",(0.03,0,-0.17),(0.5,0.65,0.1),M["plinth"],0.012,4)
-    box("floor",(0.3,0,-0.25),(4,4,0.1),M["wood"])
-    box("wall",(1.2,0,0.8),(0.1,6,3),M["teal"])
+BOLT_Y=(0.125,0.178); BOLT_Z=(-0.075,-0.025)
+def cut_door(bolt_out=True):
+    core=box("core",(0.16,0.02,0.0),(0.32,0.32,1.3),M["pine"])
+    cav=[box("cav",(0.025,-0.007,-0.002),(0.07,0.275,0.228),M["pine"]),
+         box("chan",(0.16,0.1515,-0.05),(0.34,0.053,0.058),M["pine"])]
+    bool_diff(core,cav)
+    # veneer skins
+    fs=box("skinF",(0.16,-0.1575,0.0),(0.32,0.031,1.3),M["door"]); bs=box("skinB",(0.16,0.1965,0.0),(0.32,0.031,1.3),M["door"])
+    bool_diff(fs,[cyl("bore",(0,-0.2,-0.05),(0,-0.1,-0.05),0.0545,M["door"],64),box("cutx",(-0.06,0,0),(0.12,1,1.4),M["door"])])
+    # edge strip + frame/strike side
+    box("edge",(0.325,0.02,0.0),(0.012,0.40,1.3),M["frame"],0.002)
+    fr=box("frame",(0.43,0.02,0.0),(0.19,0.46,1.4),M["frame"],0.004)
+    bool_diff(fr,[box("hole",(0.37,0.1515,-0.05),(0.10,0.058,0.062),M["frame"])])
+    box("wallx",(0.70,0.0,0.0),(0.10,3,3),M["teal"])
+    # escutcheon + screws
+    esc=cyl("esc",(0,-0.1895,-0.05),(0,-0.1725,-0.05),0.085,M["brass"],64); bool_diff(esc,[box("cx",(-0.1,0,0),(0.2,1,1),M["brass"]),cyl("eb",(0,-0.2,-0.05),(0,-0.1,-0.05),0.0525,M["brass"],64)])
+    for sz in (0.03,-0.13):
+        sc=cyl("scr",(0.0,-0.1895,sz),(0.0,-0.1935,sz),0.007,M["nickel"],16); sc.rotation_euler=(math.pi/2,0,0)
+    # bolt + cam
+    x0=0.12 if bolt_out else 0.0
+    bolt=box("bolt",(x0+0.13,0.1515,-0.05),(0.26,0.052,0.050),M["steel"],0.004)
+    box("boltface",(x0+0.262,0.1515,-0.05),(0.004,0.054,0.052),M["brass"],0.001)
+    return bolt
+if SCN in (5,6,7,8,9,10):
+    cut_door(bolt_out=(SCN!=7))
 # ---------- door set
+def decor():
+    box("skirtL",(-2.27,0.07,0.06),(3.46,0.02,0.12),M["frame"],0.004); box("skirtR",(2.27,0.07,0.06),(3.46,0.02,0.12),M["frame"],0.004)
+    box("doormat",(0,-0.55,0.012),(0.8,0.5,0.024),M["mat_"],0.008,3)
+    cyl("pot",(0.85,-0.2,0.0),(0.85,-0.2,0.28),0.13,M["pot"],32)
+    for i in range(9):
+        a=i*0.7; sph("leaf%d"%i,(0.85+0.12*math.cos(a),-0.2+0.12*math.sin(a),0.42+0.05*(i%3)),0.09,M["green"],(0.7,0.7,1.6))
+    cyl("lampb",(-0.85,0.04,1.55),(-0.85,0.075,1.55),0.05,M["brass"],24); sph("lampg",(-0.85,0.03,1.55),0.06,M["lamp"])
 def door_room(open_deg=0.0):
+    decor()
     box("floor",(0,0.5,-0.05),(8,6,0.1),M["wood"])
     box("wallL",(-2.27,0.12,1.3),(3.46,0.1,2.6),M["teal"]); box("wallR",(2.27,0.12,1.3),(3.46,0.1,2.6),M["teal"]); box("wallT",(0,0.12,2.35),(1.1,0.1,0.55),M["teal"])
     box("frameL",(-0.50,0.04,1.02),(0.07,0.12,2.05),M["frame"],0.006); box("frameR",(0.50,0.04,1.02),(0.07,0.12,2.05),M["frame"],0.006); box("frameT",(0,0.04,2.06),(1.07,0.12,0.07),M["frame"],0.006)
@@ -166,20 +195,18 @@ def door_room(open_deg=0.0):
         for xc in (0.25,0.67):
             p=box("pan",(xc,-0.042,zc),(0.30,0.012,h),M["frame"],0.004); p.parent=pivot
     return pivot
-if SCN in (5,6,7,8,9,10):
-    plinth_and_room()
 # ---------- scenes
 if SCN==1:
     pv=door_room(55)
     box("interior",(0.35,0.7,1.0),(0.7,1.2,2.0),M["dark"])
-    area("k",(-1.8,-2.0,2.6),(0.2,0,1.2),110,3,(0.7,0.8,1.0)); area("rim",(1.8,-1.2,2.0),(0,0,1.1),40,2,(1.0,0.75,0.5)); area("fill",(0.3,-1.8,0.5),(0,0,1),16,3,(0.8,0.6,0.4)); area("in",(0.1,1.4,1.6),(0.1,0.3,1.4),60,1.5,(1.0,0.8,0.5))
+    area("lamp",(-0.85,-0.2,1.6),(-0.5,0.0,1.3),25,0.5,(1.0,0.75,0.4)); area("k",(-1.8,-2.0,2.6),(0.2,0,1.2),110,3,(0.7,0.8,1.0)); area("rim",(1.8,-1.2,2.0),(0,0,1.1),40,2,(1.0,0.75,0.5)); area("fill",(0.3,-1.8,0.5),(0,0,1),16,3,(0.8,0.6,0.4)); area("in",(0.1,1.4,1.6),(0.1,0.3,1.4),60,1.5,(1.0,0.8,0.5))
     # thief standing inside the doorway
     hx=-0.02
     box("head",(hx,0.28,1.52),(0.20,0.19,0.20),M["skin"],0.06,5)
     sph("beanie",(hx,0.28,1.61),0.118,M["glove"],(1,0.95,0.80))
     for sd in (-1,1): sph("eye",(hx+sd*0.04,0.178,1.54),0.014,M["white"],(1,0.4,1)); sph("pu",(hx+sd*0.04,0.168,1.54),0.007,M["dark"],(1,0.4,1))
-    box("body",(hx,0.32,1.02),(0.34,0.22,0.90),M["glove"],0.08,4)
-    cyl("arm",(hx+0.10,0.22,1.25),(0.07,-0.66,1.24),0.040,M["glove"]); sph("fist",(0.07,-0.70,1.24),0.055,M["glove"],(1,1,1.2))
+    box("body",(hx,0.32,1.02),(0.34,0.22,0.90),M["jacket"],0.08,4)
+    cyl("arm",(hx+0.10,0.22,1.25),(0.07,-0.66,1.24),0.040,M["jacket"]); sph("fist",(0.07,-0.70,1.24),0.055,M["glove"],(1,1,1.2))
     camera((0.55,-2.0,1.5),(0.02,0.0,1.3),lens=40,fstop=3.2)
 elif SCN==2:
     door_room(0)
@@ -221,15 +248,16 @@ else:
         for o in [P]+kp+[x for x in parts if x.name.startswith("kp")]: 
             o.parent=piv
         piv.rotation_euler=(0,math.radians(28),0)
-        # bolt sliding at back
-        box("bolt",(0.0,0.17,0.0),(0.05,0.10,0.05),M["steel"],0.006); box("cam",(0,0.135,-0.05),(0.03,0.03,0.09),M["brass"],0.004)
+    camarm=box("camarm",(0.03,0.145,-0.05),(0.06,0.014,0.014),M["brass"],0.003)
+    if SCN==7:
+        camarm.parent=piv; camarm.location=(0.03,0.145,0.0)
     if SCN==9:
         cyl("pick",(0,-0.30,-0.115),(0,0.045,-0.025),0.0028,M["nickel"],16); cyl("tens",(0,-0.20,-0.095),(0,-0.14,-0.09),0.0022,M["nickel"],16)
     if SCN==10:
         digs=[1,3,2,4,2]
         for i,y in enumerate(YP): text("n%d"%i,str(digs[i]),(-0.06,y,0.10),0.04,M["num"],0.006,rot=(math.pi/2,0,-math.pi/2))
     area("k",(-0.7,-0.3,0.5),(0,0,0),14,0.6,(1.0,0.85,0.65)); area("r",(0.1,-0.7,0.35),(0,0,0),5,0.4,(0.7,0.85,1.0)); area("f",(-0.5,0.6,0.3),(0,0,0),5,0.5,(1.0,0.8,0.6))
-    cams={5:((-0.80,-0.26,0.16),(0,0,0.0)),6:((-0.78,-0.20,0.12),(0,-0.04,-0.015)),7:((-0.80,0.10,0.10),(0,0.03,-0.02)),
-          8:((-0.78,-0.22,0.14),(0,-0.02,-0.01)),9:((-0.78,-0.24,0.12),(0,-0.03,-0.01)),10:((-0.82,-0.20,0.16),(0,-0.03,-0.01))}[SCN]
-    camera(cams[0],cams[1],lens=50,fstop=3.5)
+    cams={5:((-0.85,-0.20,0.10),(0,0.02,-0.01)),6:((-0.85,-0.20,0.10),(0,0.02,-0.02)),7:((-0.55,0.50,0.14),(0.05,0.12,-0.05)),
+          8:((-0.85,-0.20,0.10),(0,0.02,-0.02)),9:((-0.85,-0.22,0.10),(0,0.02,-0.02)),10:((-0.88,-0.20,0.12),(0,0.02,-0.02))}[SCN]
+    camera(cams[0],cams[1],lens=(50 if SCN==7 else 35),fstop=3.5)
 S.render.filepath=OUT; bpy.ops.render.render(write_still=True); print("saved",OUT)
