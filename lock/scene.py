@@ -200,16 +200,36 @@ def make_thief(X,Y,arm_deg=40):
     ns=load_avatar()
     jk=ns["cmat"]("jk",(0.12,0.15,0.26),"knit",0.85,220,0.5); pd=ns["cmat"]("pd",(0.09,0.09,0.12),"n",0.85,900,0.4)
     fig=ns["person"]("th_",X,Y,1.0,jk,pd,ns["hair"],ns["skin"])
-    oh=ns["hlm"]; osf=ns["style_off"]
-    def hlm2(x,y):
-        if ns["STYLE"]=="beanie": return 1.474-0.010*min(1.0,abs(x)/0.14) if y<0 else 1.40-0.05*min(1.0,y/0.15)
-        return oh(x,y)
-    def off2(d,x,y,z):
-        return (0.030+0.010*max(0.0,z)**2) if ns["STYLE"]=="beanie" else osf(d,x,y,z)
-    ns["hlm"]=hlm2; ns["style_off"]=off2; ns["STYLE"]="beanie"
-    bn=ns["make_cap_mass"]("bn_",0.0)
-    bm=ns["cmat"]("bn",(0.04,0.04,0.05),"knit",0.9,420,0.9); bn.data.materials.clear(); bn.data.materials.append(bm)
-    bn.parent=fig["root"]
+    import bmesh
+    HF=(0.155,0.1425,0.15); RR=0.085
+    def sdf(p):
+        q=[abs(p[i])-(HF[i]-RR) for i in range(3)]
+        return math.sqrt(sum(max(c,0)**2 for c in q))+min(max(q),0)-RR
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=128,ring_count=90,location=(0,0,0)); mk=bpy.context.object; mk.name="balaclava"
+    for v in mk.data.vertices:
+        d=Vector(v.co); d.normalize(); lo,hi=0.0,0.5
+        for _ in range(24):
+            m=(lo+hi)/2
+            if sdf((d.x*m,d.y*m,d.z*m))>0: hi=m
+            else: lo=m
+        p0=d*lo; off=0.011
+        if p0.y<0: off+=0.024*math.exp(-((p0.x/0.030)**2+((p0.z+0.035)/0.032)**2))
+        r=lo+off; v.co=Vector((d.x*r,d.y*r,1.37+d.z*r))
+    bm=bmesh.new(); bm.from_mesh(mk.data)
+    def inwin(c): return c.y<-0.05 and abs(c.x)<0.118 and 1.358<c.z<1.414
+    bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.calc_center_median().z<1.215 or inwin(f.calc_center_median())],context='FACES')
+    bm.to_mesh(mk.data); bm.free()
+    for p in mk.data.polygons: p.use_smooth=True
+    sl=mk.modifiers.new("sol","SOLIDIFY"); sl.thickness=0.007; sl.offset=-1; ss=mk.modifiers.new("ss","SUBSURF"); ss.levels=1; ss.render_levels=1
+    bk=ns["cmat"]("bn",(0.035,0.035,0.045),"knit",0.9,380,0.9); mk.data.materials.append(bk); mk.parent=fig["root"]
+    dk=mat("brow_dark",(0.02,0.015,0.015),0.6)
+    for sd in (-1,1):
+        o=cyl("abrow%d"%sd,(sd*0.020,-0.160,1.428),(sd*0.098,-0.158,1.462),0.0095,dk,16); o.parent=fig["root"]
+        for e in ((sd*0.020,-0.160,1.428),(sd*0.098,-0.158,1.462)): q=sph("abe",e,0.0095,dk); q.parent=fig["root"]
+        lid=box("lid%d"%sd,(sd*0.066,-0.1575,1.4085),(0.075,0.010,0.022),bk,0.004,3,rot=(0,math.radians(-sd*24),0)); lid.parent=fig["root"]
+    for o in list(bpy.data.objects):
+        if o.name.startswith(("th_cap","th_sm","th_lowlip","th_nostril","th_hair")) or o.name.startswith("th_hr"):
+            bpy.data.objects.remove(o,do_unlink=True)
     fig["arm"][1].rotation_euler=(math.radians(-arm_deg),0,0)
     return fig
 # ---------- door set
