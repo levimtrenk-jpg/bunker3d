@@ -1,0 +1,17 @@
+name: lock-compose
+on:
+  workflow_dispatch:
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install pillow numpy python-bidi
+          git fetch origin lock-sample && git show origin/lock-sample:silent.mp4 > lock/silent.mp4
+          cd lock && curl -sSf -o vo.mp3 "$(cat vo_url.txt)" && ls -la vo.mp3
+          python3 compose.py
+          mkdir -p /tmp/pub && cp final.mp4 /tmp/pub/
+          cd /tmp/pub && git init -q -b lock-final && git config user.name film-bot && git config user.email bot@users.noreply.github.com && git add . && git commit -qm final
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" && git push -f origin lock-final
