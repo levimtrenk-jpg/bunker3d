@@ -70,11 +70,17 @@ def boot(X,Y,rot=0.0):
     box("zstop",(X,yf-0.006,0.555),(0.03,0.01,0.012),M["zsil"],0.002,2)
 def zip_slider(x,y,z0,L,pitch,zs,tw=0.022,td=0.012,m=None,tapem=None):
     m=m or M["zsil"]; tapem=tapem or M["tape"]; n=int(L/pitch)
+    import bmesh as _bm
     for sd in (-1,1):
-        for k in range(14):
-            z=z0+L*k/13
-            off=tw*1.7+(max(0,z-zs)*0.45)
-            box("tp",(x+sd*off,y+0.004,z),(tw*1.9,0.004,L/13*1.2),tapem,0.0008,1,rot=(0,0,sd*0.0))
+        me=bpy.data.meshes.new("tape"); ob=bpy.data.objects.new("tape",me); link(ob); bm=_bm.new(); N=40; rows=[]
+        for k in range(N+1):
+            z=z0+L*k/N; off=tw*0.15+(max(0,z-zs)*0.45)
+            inner=x+sd*off; outer=x+sd*(off+tw*2.6)
+            rows.append((bm.verts.new((inner,y+0.004,z)),bm.verts.new((outer,y+0.004,z))))
+        for k in range(N): bm.faces.new((rows[k][0],rows[k][1],rows[k+1][1],rows[k+1][0]))
+        bm.to_mesh(me); bm.free()
+        for p in me.polygons: p.use_smooth=True
+        sl=ob.modifiers.new("s","SOLIDIFY"); sl.thickness=0.003; me.materials.append(tapem)
     for i in range(n):
         z=z0+i*pitch+pitch/2
         if z<zs:
@@ -86,7 +92,7 @@ def zip_slider(x,y,z0,L,pitch,zs,tw=0.022,td=0.012,m=None,tapem=None):
             for sd in (-1,1):
                 side=(i%2==0)==(sd==1)
                 box("t",(x+sd*(sp+tw*0.0),y,z+(pitch*0.25 if side else -pitch*0.25)),(tw,td,pitch*0.5),m,pitch*0.1,3,rot=(0,0,-sd*ang))
-    slider(x,y,zs,1.5,m)
+    slider(x,y,zs,1.15,m)
 def plane(n,c,sz,m): return box(n,c,(sz[0],sz[1],0.02),m,0.0,1)
 def lights(key,fill=None,rim=None):
     area("key",*key); 
@@ -252,7 +258,7 @@ elif SCN==6:    # 4 vs 10 teeth per inch, ruler
     spot("key",(-0.15,-0.25,0.35),(0,0,0),45,60,(1.0,0.85,0.6),0.02); area("rim",(0.2,0.3,0.15),(0,0,0),6,0.3,(1,0.7,0.4)); area("fill",(0.3,-0.3,0.2),(0,0,0),3,0.5,(0.6,0.7,1))
     camera((-0.03,-0.15,0.15),(0.0,0.0,0.0),lens=50,fstop=11)
 elif SCN==7:    # slider closeup
-    world((0.07,0.08,0.1),(0.02,0.02,0.03)); box("tab",(0,0.1,-0.03),(2,2,0.06),mat("slate",(0.12,0.13,0.16),0.5,coat=0.2),0.01)
+    world((0.07,0.08,0.1),(0.02,0.02,0.03)); 
     box("cloth7",(0,0.02,-0.01),(0.5,0.02,0.6),M["coat"],0.004,1)
     zip_slider(0.0,-0.01,-0.2,0.45,0.0165,0.02)
     spot("key",(-0.25,-0.35,0.35),(0,0,0.0),45,50,(1.0,0.85,0.6),0.02); area("rim",(0.3,0.3,0.2),(0,0,0),8,0.4,(1,0.7,0.4)); area("fill",(0.4,-0.3,0.1),(0,0,0),3,0.5,(0.6,0.7,1))
