@@ -2,7 +2,7 @@ import json, math, subprocess, sys, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from bidi.algorithm import get_display
-SP=1.0; W,H=540,960; SR=48000
+SP=1.0115; W,H=540,960; SR=48000
 words=json.load(open("words.json")); KEY={"וגנבים","בריח.","מנעול,","המפתח","הנכון.","סיכות","קפיצים.","הקו","מפתח.","קוד","סודי.","המספרים.","בטוח.","גנבים"}
 FONT=None
 for p in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]:
@@ -10,7 +10,7 @@ for p in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]:
 F=ImageFont.truetype(FONT,78)
 os.makedirs("caps",exist_ok=True)
 ins=[];flt=[];last="0:v";k=1
-def capimg(t,col,name,y=590,size=78,f=None):
+def capimg(t,col,name,y=700,size=78,f=None):
     f=f or F; im=Image.new("RGBA",(W,H),(0,0,0,0)); d=ImageDraw.Draw(im); tx=t.strip(",.?")
     w=d.textlength(tx,font=f); x=(W-w)/2
     d.text((x+3,y+5),tx,font=f,fill=(0,0,0,150),stroke_width=6,stroke_fill=(0,0,0,150))
