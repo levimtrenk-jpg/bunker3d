@@ -48,11 +48,12 @@ def slider(x,y,z,s=1.0,m=None):
     box("neck",(x,y-0.024*s,z+0.050*s),(0.020*s,0.016*s,0.018*s),m,0.004*s,3)                          # pull-tab bridge
     box("pull",(x,y-0.040*s,z-0.015*s),(0.034*s,0.006*s,0.100*s),m,0.004*s,3)
     sph("ring",(x,y-0.040*s,z-0.070*s),0.013*s,m,(1,0.5,1))
-def person_at(X,Y,coat=True,arm=0,sc=1.0,col=None):
+def person_at(X,Y,coat=True,arm=0,sc=1.0,col=None,tan=None):
     ns=load_avatar()
     jk=ns["cmat"]("jk",col or (0.70,0.28,0.10),"knit",0.85,220,0.5)
     pd=ns["cmat"]("pd",(0.09,0.09,0.12),"n",0.85,900,0.4)
-    fig=ns["person"]("pp_",X,Y,sc,jk,pd,ns["hair"],ns["skin"])
+    sk=ns["mat"]("tanskin",tan,0.45,0.2) if tan else ns["skin"]
+    fig=ns["person"]("pp_",X,Y,sc,jk,pd,ns["hair"],sk,coat=True)
     for o in list(bpy.data.objects):
         if o.name.startswith(("cyc","Circle")): bpy.data.objects.remove(o,do_unlink=True)
     if arm: fig["arm"][1].rotation_euler=(math.radians(-arm),0,0)
@@ -142,13 +143,24 @@ def street(wind=True):
             for cx in (-0.5,0.5):
                 lit=(i+r+int(cx*2))%3==0
                 box("win",(x+cx,4.17,0.9+r*1.15),(0.45,0.04,0.7),mat("wn%d%d"%(i,r),(1.0,0.75,0.35),0.2,em=3.0,emc=(1,0.7,0.3)) if lit else mat("wg",(0.12,0.17,0.22),0.1,m=0.3),0.01)
-                box("wfr",(x+cx,4.15,0.9+r*1.15),(0.54,0.03,0.80),M["frame"],0.01)
+                box("wfr",(x+cx,4.19,0.9+r*1.15),(0.54,0.03,0.80),M["frame"],0.01)
         box("cornice",(x,4.15,h),(2.0,0.15,0.12),M["stone"],0.03)
     box("shopfront",(-1.5,4.1,0.9),(1.8,0.05,1.6),mat("shopw",(0.1,0.2,0.18),0.3,m=0.2),0.02); box("awn",(-1.5,3.7,1.8),(2.0,0.7,0.07),M["cloth"],0.02,3,rot=(0.35,0,0))
-    tree(2.8,2.0,3.0); tree(-3.2,1.8,2.8,(0.75,0.3,0.1)); tree(5.0,2.1,3.2,(0.7,0.5,0.1))
+    tree(3.4,2.4,3.2,(0.20,0.42,0.15)); tree(-4.6,2.4,3.0,(0.18,0.38,0.14)); tree(6.0,2.5,3.4,(0.22,0.45,0.16))
     for lx in (-1.6,3.9): 
         cyl("lpost",(lx,1.6,0),(lx,1.6,2.8),0.045,M["dark"],12); sph("lglass",(lx,1.6,2.9),0.17,mat("lg",(1,0.85,0.5),0.3,em=6,emc=(1,0.8,0.4)))
     box("bin",(-2.4,1.7,0.35),(0.4,0.4,0.7),M["steel"],0.04); box("hyd",(1.2,2.2,0.3),(0.2,0.2,0.6),M["red"],0.04)
+def street_extras():
+    cb=mat("carb",(0.15,0.25,0.4),0.35,coat=0.4)
+    box("car",(4.6,-1.9,0.45),(2.2,1.0,0.5),cb,0.12,5); box("cabin",(4.5,-1.9,0.95),(1.2,0.9,0.4),cb,0.12,5); box("cglass",(4.5,-2.36,0.95),(1.0,0.03,0.3),mat("cgl",(0.25,0.3,0.35),0.1,m=0.5),0.02,3)
+    for wx in (-1,1):
+        for wy in (-2.4,-1.4): cyl("wh",(4.6+wx*0.7,wy,0.2),(4.6+wx*0.7,wy+0.001,0.2),0.2,M["dark"],24).rotation_euler=(math.pi/2,0,0)
+    for i,x in enumerate((-4.3,-0.2,2.2)):
+        cyl("pot%d"%i,(x,2.3,0),(x,2.3,0.4),0.22,M["pot"],24); sph("plant%d"%i,(x,2.3,0.62),0.26,M["green"],(1,1,0.9))
+    box("sign",(-1.5,3.5,2.4),(1.4,0.05,0.35),M["frame"],0.02); text("shopn","CAFE",(-1.5,3.46,2.4),0.2,M["brass"],0.01)
+    for k in range(3): box("flagp%d"%k,(-0.2+k*0.12,3.9,3.0),(0.1,0.02,0.16),[M["cloth"],M["white"],M["green"]][k],0.004,2)
+    box("poster",(2.5,4.12,1.6),(0.5,0.02,0.75),M["paper"],0.004,2)
+    box("mailbox",(-3.0,1.9,0.55),(0.3,0.25,0.5),mat("mbx",(0.1,0.2,0.5),0.4),0.04)
 def leaves(n=14,spread=2.0,seed=2):
     rr=random.Random(seed)
     for i in range(n):
@@ -169,26 +181,27 @@ def dress(X,Y,vest=(0.08,0.07,0.08),tie=True,moustache=False,hat=False,beard=Fal
 def coat_flaps(X,Y,ang=38):
     lin=mat("lining",(0.75,0.65,0.5),0.9)
     for sd in (-1,1):
-        o=box("flap%d"%sd,(X+sd*0.255,Y-0.14,0.85),(0.18,0.03,0.52),M["coat"],0.012,3,rot=(0,0,math.radians(sd*ang)))
-        box("lin%d"%sd,(X+sd*0.245,Y-0.125,0.85),(0.17,0.01,0.50),lin,0.004,2,rot=(0,0,math.radians(sd*ang)))
-    box("shirt",(X,Y-0.112,0.88),(0.15,0.008,0.50),M["white"],0.004,2)
+        o=box("flap%d"%sd,(X+sd*0.255,Y-0.14,0.85),(0.11,0.03,0.52),M["coat"],0.012,3,rot=(0,0,math.radians(sd*ang)))
+        box("lin%d"%sd,(X+sd*0.245,Y-0.125,0.85),(0.10,0.01,0.50),lin,0.004,2,rot=(0,0,math.radians(sd*ang)))
 def scarf(X,Y):
     box("sknot",(X,Y-0.10,1.14),(0.20,0.14,0.08),M["cloth"],0.03,4)
     for i in range(18):
         t=i/17; box("sc%d"%i,(X+0.06+t*0.55,Y-0.10+0.02*math.sin(t*9),1.12+0.10*math.sin(t*7)+0.05*t),(0.05,0.03,0.09-0.03*t),M["cloth"],0.008,2,rot=(0,0.4*math.cos(t*7),0.2*math.sin(t*9)))
 SCEN_CODE=1
 if SCN==1:
-    street(); fig,ns=person_at(0,0.4,arm=0)
-    coat_flaps(0,0.4,40)
+    street(); street_extras(); fig,ns=person_at(0,0.4,arm=0,tan=(0.78,0.47,0.32))
+    box('openstrip',(0,0.2865,0.89),(0.075,0.004,0.47),mat('inner',(0.12,0.08,0.06),0.9),0.002,1)
+    zipper(0.0,0.2835,0.66,0.46,0.03,0.0,tw=0.02,td=0.006,tape=False)
+    slider(-0.0,0.2835,0.70,0.7)
     area("k",(-2.2,-2.6,3.4),(0,0.4,1.2),260,3,(1.0,0.9,0.75)); area("f",(2.5,-2.0,1.0),(0,0.4,1.2),50,3,(0.6,0.75,1.0)); area("r",(1.5,4,3.0),(0,0.4,1.4),90,2,(1.0,0.9,0.8))
-    camera(lerp((0.7,-2.9,1.45),(0.3,-1.8,1.4),0.7),(0,0.4,1.25),lens=42,fstop=3.2)
+    camera(lerp((0.9,-3.4,1.5),(0.25,-1.7,1.4),sm(CT)),(0,0.4,1.25),lens=42,fstop=3.2)
 elif SCN==2:
-    street(); fig,ns=person_at(0.3,0.5,arm=70)
+    street(); street_extras(); fig,ns=person_at(0.3,0.5,arm=70,tan=(0.78,0.47,0.32))
     for i in range(5): sph("btn%d"%i,(0.3,0.388,1.30-i*0.09),0.015,M["dark"])
-    box("hatfly",(1.1,0.2,1.9),(0.3,0.3,0.12),mat("hatf",(0.1,0.1,0.12),0.6),0.05,3,rot=(0.5,0.3,0.8))
+    box("hatfly",(0.6+1.4*CT,0.2-0.3*CT,1.5+0.9*CT),(0.3,0.3,0.12),mat("hatf",(0.1,0.1,0.12),0.6),0.05,3,rot=(0.5,0.3,0.8))
     box("bench",(-1.6,1.6,0.3),(1.2,0.4,0.08),M["wood"],0.01); box("bl1",(-2.1,1.6,0.15),(0.06,0.3,0.3),M["steel"]); box("bl2",(-1.1,1.6,0.15),(0.06,0.3,0.3),M["steel"]); box("bback",(-1.6,1.78,0.55),(1.2,0.05,0.3),M["wood"],0.01)
     area("k",(-3,-3.2,3.8),(0,0.5,1.0),330,4,(1.0,0.9,0.75)); area("f",(3,-2.5,1.0),(0,0.5,1.0),60,3,(0.6,0.75,1.0)); area("r",(2,5,3),(0,0.5,1.3),90,2,(1,0.9,0.8))
-    camera((2.4,-4.4,1.8),(0.1,0.4,1.0),lens=34,fstop=3.5)
+    camera(lerp((3.0,-5.0,1.9),(1.8,-3.6,1.6),sm(CT)),(0.1,0.4,1.0),lens=34,fstop=3.5)
 elif SCN==3:    # Howe 1851 study
     world((0.3,0.2,0.12),(0.12,0.08,0.05)); box("fl",(0,0,-0.05),(8,8,0.1),M["floor"]); box("rug",(0,0.8,0.005),(3.4,2.4,0.01),mat("rug",(0.35,0.1,0.08),0.95),0.003,1); noise_bump(bpy.data.materials["rug"],300,0.5,0.002)
     wp=mat("wp",(0.42,0.27,0.17),0.9); noise_bump(wp,40,0.2,0.002)
@@ -219,7 +232,7 @@ elif SCN==3:    # Howe 1851 study
     desk_props(-0.45,1.1,0.76,3); wall_clock(1.3,2.1,2.3)
     fig,ns=person_at(0.0,1.55,arm=0,col=(0.85,0.8,0.7)); dress(0.0,1.55,vest=(0.12,0.08,0.06),moustache=True,beard=False)
     area("c",(0.55,1.15,1.5),(0.0,0.5,1.0),150,1.2,(1.0,0.65,0.3)); area("rim",(-2,2,2.4),(0,0.5,1.2),45,2,(0.9,0.7,0.45)); area("fill",(-1.2,-2.5,1.8),(0,0.5,1.1),10,3,(0.9,0.7,0.5)); spot("moon",(-1.9,0.3,2.6),(0.0,1.0,0.8),900,45,(0.75,0.85,1.0),0.03); spot("cand",(0.55,0.7,1.6),(0.1,1.0,0.8),160,70,(1.0,0.6,0.25),0.02)
-    camera(lerp((0.7,-0.55,1.2),(0.35,-0.2,1.1),0.5),(-0.1,0.95,0.85),lens=34,fstop=3.2)
+    camera(lerp((0.9,-0.9,1.25),(0.35,-0.2,1.1),sm(CT)),(-0.1,0.95,0.85),lens=34,fstop=3.2)
 elif SCN==4:    # Judson 1893 fair booth
     world((0.6,0.55,0.45),(0.25,0.2,0.14)); box("fl",(0,0,-0.05),(16,16,0.1),M["floor"])
     box("back",(0,4.0,2.0),(10,0.1,4.0),mat("bb",(0.8,0.75,0.65),0.9),0,1)
@@ -317,7 +330,7 @@ elif SCN==9:    # wide, closing coat
     box("lamp9",(-1.0,2.3,0.55),(0.3,0.3,0.05),M["brass"],0.01); cyl("lp9",(-1.0,2.3,0.55),(-1.0,2.3,1.2),0.02,M["brass"],8); sph("lh9",(-1.0,2.3,1.25),0.14,M["flame"])
     box("hook",(1.3,2.5,1.7),(0.3,0.05,0.04),M["brass"],0.01); box("coatbk",(1.3,2.45,1.2),(0.3,0.06,0.9),M["coat"],0.05)
     box("shoe",(-1.2,2.0,0.1),(0.5,0.3,0.2),M["wood"],0.02); box("mirror",(-0.2,2.54,1.4),(0.8,0.04,1.4),M["frame"],0.03); box("mi",(-0.2,2.51,1.4),(0.7,0.01,1.3),mat("mir",(0.7,0.8,0.85),0.05,m=1.0))
-    fig,ns=person_at(0.0,0.6,arm=25)
+    fig,ns=person_at(0.0,0.6,arm=25,tan=(0.78,0.47,0.32))
     zipper(0.0,0.484,0.66,0.46,0.03,0.7,tw=0.02,td=0.006,m=M["zsil"],tape=False); slider(0.0,0.484,0.98,0.8)
     area("k",(-2.4,-2.2,3.0),(0,0.6,1.1),180,3,(1.0,0.88,0.7)); area("f",(2.5,-1.5,1.0),(0,0.6,1.1),30,3,(0.8,0.85,1)); area("r",(1,3,2.6),(0,0.6,1.3),50,2,(1,0.9,0.7))
     camera((1.2,-2.4,1.55),(0.0,0.6,1.2),lens=38,fstop=2.8)
