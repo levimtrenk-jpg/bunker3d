@@ -427,7 +427,7 @@ def person(pre,X,Y,sc,sw,pn,hr,sk,glasses=False,detail=1,coat=False):
         arm_parts[sd].append(cyl(pre+"thumb%d"%sd,(hx-sd*0.036,-0.014,0.545),(hx-sd*0.050,-0.034,0.506),0.0125,sk)); arm_parts[sd].append(sph_("thtip%d"%sd,(hx-sd*0.050,-0.034,0.506),0.0125,sk))
     box_("torso",(cx,0,0.88),(0.37,0.22,0.52),sw,0.10,10); box_("yoke",(cx,0,1.060),(0.37,0.20,0.075),sw,0.034,6)
     for sd in (-1,1): arm_parts[sd].append(box_("seam%d"%sd,(cx+sd*(0.232+0.0595),0,0.90),(0.004,0.012,0.36),belt,0.002,2))
-    box_("hem",(cx,0,0.635),(0.375,0.225,0.035),sw,0.018,4)
+    box_("hem",(cx,0,0.635),(0.368,0.218,0.035),sw,0.018,4)
     box_("belt",(cx,0,0.605),(0.355,0.215,0.040),belt,0.012,4); box_("buckle",(cx,-0.110,0.605),(0.045,0.010,0.034),gold,0.004,3)
     if not coat:
         box_("pocket",(cx+0.07,-0.112,0.75),(0.09,0.012,0.07),sw,0.010,4)
@@ -435,16 +435,14 @@ def person(pre,X,Y,sc,sw,pn,hr,sk,glasses=False,detail=1,coat=False):
     P.append(cyl(pre+"neck",(cx,0,1.12),(cx,0,1.22),0.050,sk)); box_("collar",(cx,0,1.14),(0.17,0.12,0.05),sw,0.022,5)
     if coat:
         byn={o.name:o for o in P}
-        body=[byn[pre+n] for n in ("torso","yoke","hem","collar","shoulder-1","shoulder1")]
+        body=[byn[pre+n] for n in ("torso","yoke","hem","collar")]
         for o in body: P.remove(o)
+        P.append(fuse(body,pre+"bodyfused",0.0045,12))
         for sd in (-1,1):
-            if byn[pre+"shoulder%d"%sd] in arm_parts[sd]: arm_parts[sd].remove(byn[pre+"shoulder%d"%sd])
-        P.append(fuse(body,pre+"bodyfused"))
-        for sd in (-1,1):
-            ar=[byn[pre+n+str(sd)] for n in ("uarm","elbow","farm","scuff")]
+            ar=[byn[pre+n+str(sd)] for n in ("shoulder","uarm","elbow","farm","scuff")]
             for o in ar:
                 P.remove(o); arm_parts[sd].remove(o)
-            arm_parts[sd].append(fuse(ar,pre+"armfused%d"%sd,0.0045,6))
+            arm_parts[sd].append(fuse(ar,pre+"armfused%d"%sd,0.0045,14))
     H=[]
     def hb(n,loc,sz,m,bev,seg_): H.append(box(pre+n,loc,sz,m,bev,seg_,sub=detail))
     def hs(n,loc,r,m,scl=(1,1,1),rot=(0,0,0)): H.append(sph(pre+n,loc,r,m,scl,rot))
