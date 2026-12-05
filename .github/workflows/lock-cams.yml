@@ -26,7 +26,10 @@ jobs:
           if [ "$S" = 6 ]; then export ANIM=1 KEYX=-0.10; fi
           SCN=$S CAMV=$V CT=$T RES=${{ inputs.res }} SMP=24 OUT=$PWD/$N.png python3 scene.py 2>&1 | tail -5
       - uses: actions/upload-artifact@v4
-        with: { name: cam-${{ strategy.job-index }}, path: "lock/c*.png", retention-days: 2 }
+        with:
+          name: cam-${{ strategy.job-index }}
+          path: lock/c*.png
+          retention-days: 2
   join:
     needs: render
     if: always() && needs.render.result != 'cancelled'
