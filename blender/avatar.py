@@ -83,22 +83,39 @@ def hlm(x,y):
     ax=abs(x)
     if y<-0.02:
         base=1.468-0.05*min(1.0,max(0.0,(ax-0.06)/0.09))
-        tri=abs(((x*55)%2.0)-1.0)*0.008
+        tri=abs(((x*26)%2.0)-1.0)*0.004
         return base-tri
     if y<0.03: return 1.405+0.0*ax
     sv=min(1.0,(y-0.03)/0.12); return 1.405-0.085*sv*(1.0-0.5*min(1.0,ax/0.15)**2)
 def make_cap_mass(pre,cx):
     import bmesh
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=160,ring_count=110,location=(cx,0.0,1.38))
-    o=bpy.context.object; o.name=pre+"cap"; o.scale=(0.176,0.168,0.158); bpy.ops.object.transform_apply(scale=True)
+    C=Vector((cx,0.0,1.37)); HF=(0.155,0.1425,0.15); RR=0.085
+    def sdf(p):
+        q=[abs(p[i])-(HF[i]-RR) for i in range(3)]
+        return math.sqrt(sum(max(c,0)**2 for c in q))+min(max(q),0)-RR
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=160,ring_count=110,location=(0,0,0))
+    o=bpy.context.object; o.name=pre+"cap"
+    for v in o.data.vertices:
+        d=Vector(v.co); d.normalize(); lo,hi=0.0,0.5
+        for _ in range(26):
+            m=(lo+hi)/2
+            if sdf((d.x*m,d.y*m,d.z*m))>0: hi=m
+            else: lo=m
+        off=0.011+0.007*max(0.0,d.z)**2
+        r=lo+off
+        v.co=Vector((cx+d.x*r,d.y*r,1.37+d.z*r))
     bm=bmesh.new(); bm.from_mesh(o.data)
-    bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.calc_center_median().z<hlm(f.calc_center_median().x-cx,f.calc_center_median().y)],context='FACES')
+    cl=set()
+    for v in bm.verts:
+        h=hlm(v.co.x-cx,v.co.y)
+        if v.co.z<h: v.co.z=h; cl.add(v.index)
+    bm.verts.ensure_lookup_table()
+    bmesh.ops.delete(bm,geom=[f for f in bm.faces if all(v.index in cl for v in f.verts)],context='FACES')
     bm.to_mesh(o.data); bm.free()
     for p in o.data.polygons: p.use_smooth=True
-    sl=o.modifiers.new("sol","SOLIDIFY"); sl.thickness=0.010; sl.offset=-1
-    ss=o.modifiers.new("ss","SUBSURF"); ss.levels=1; ss.render_levels=1
+    sl=o.modifiers.new("sol","SOLIDIFY"); sl.thickness=0.008; sl.offset=-1
     o.data.materials.append(hrd)
-    hrd.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value=0.38
+    hrd.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value=0.7; hrd.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value=0.15
     for n_ in hrd.node_tree.nodes:
         if n_.bl_idname=="ShaderNodeBump": n_.inputs["Strength"].default_value=0.5
     return o
