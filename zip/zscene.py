@@ -17,10 +17,11 @@ M.update(coat=mat("coat",(0.70,0.28,0.10),0.8), tape=mat("tape",(0.12,0.14,0.2),
 noise_bump(M["tape"],600,0.5,0.001); noise_bump(M["floor"],8,0.4,0.004,"wood"); noise_bump(M["paper"],200,0.25,0.001); noise_bump(M["road"],80,0.4,0.004); noise_bump(M["rubber"],300,0.15,0.001); noise_bump(M["coat"],300,0.25,0.002)
 def world(top,bot):
     cr.color_ramp.elements[0].color=(*bot,1); cr.color_ramp.elements[1].color=(*top,1)
-def zipper(x,y,z0,L,pitch,closed=1.0,tw=0.035,gap=0.012,td=0.01,m=None,tape=True,hot=True):
+def zipper(x,y,z0,L,pitch,closed=1.0,tw=0.035,gap=0.012,td=0.01,m=None,tape=True,hot=True,tapem=None):
+    tapem=tapem or M['tape']
     m=m or M["zbrass"]; n=int(L/pitch)
     if tape:
-        for sd in (-1,1): box("tp%d"%sd,(x+sd*(tw*1.7+gap*0+0.02+(1-closed)*0.04),y+0.003,z0+L/2),(tw*2.4,0.004,L+0.02),M["tape"],0.001)
+        for sd in (-1,1): box("tp%d"%sd,(x+sd*(tw*1.7+gap*0+0.02+(1-closed)*0.04),y+0.003,z0+L/2),(tw*2.4,0.004,L+0.02),tapem,0.001)
     for i in range(n):
         z=z0+i*pitch+pitch/2; cl=sm(closed*1.3-(i/n)*0.3) if closed<1 else 1.0
         op=(1-cl)*0.012
@@ -190,9 +191,9 @@ def scarf(X,Y):
 SCEN_CODE=1
 if SCN==1:
     street(); street_extras(); fig,ns=person_at(0,0.4,arm=0,tan=(0.78,0.47,0.32))
-    box('openstrip',(0,0.2865,0.89),(0.075,0.004,0.47),mat('inner',(0.12,0.08,0.06),0.9),0.002,1)
-    zipper(0.0,0.2835,0.66,0.46,0.0125,0.0,tw=0.011,td=0.004,tape=False)
-    slider(-0.0,0.2835,0.70,0.42)
+    box('openstrip',(0,0.2865,1.015),(0.10,0.004,0.22),mat('inner',(0.12,0.08,0.06),0.9),0.002,1)
+    zipper(0.0,0.2835,0.66,0.46,0.014,0.65,tw=0.014,td=0.006,tape=True,tapem=mat("tapec",(0.42,0.16,0.06),0.85))
+    slider(-0.0,0.2835,0.90,0.55)
     area("k",(-2.2,-2.6,3.4),(0,0.4,1.2),260,3,(1.0,0.9,0.75)); area("f",(2.5,-2.0,1.0),(0,0.4,1.2),50,3,(0.6,0.75,1.0)); area("r",(1.5,4,3.0),(0,0.4,1.4),90,2,(1.0,0.9,0.8))
     camera(lerp((0.9,-3.4,1.5),(0.25,-1.7,1.4),sm(CT)),(0,0.4,1.25),lens=42,fstop=3.2)
 elif SCN==2:
@@ -331,7 +332,7 @@ elif SCN==9:    # wide, closing coat
     box("hook",(1.3,2.5,1.7),(0.3,0.05,0.04),M["brass"],0.01); box("coatbk",(1.3,2.45,1.2),(0.3,0.06,0.9),M["coat"],0.05)
     box("shoe",(-1.2,2.0,0.1),(0.5,0.3,0.2),M["wood"],0.02); box("mirror",(-0.2,2.54,1.4),(0.8,0.04,1.4),M["frame"],0.03); box("mi",(-0.2,2.51,1.4),(0.7,0.01,1.3),mat("mir",(0.7,0.8,0.85),0.05,m=1.0))
     fig,ns=person_at(0.0,0.6,arm=25,tan=(0.78,0.47,0.32))
-    zipper(0.0,0.484,0.66,0.46,0.0125,0.7,tw=0.011,td=0.004,m=M["zsil"],tape=False); slider(0.0,0.484,0.98,0.45)
+    zipper(0.0,0.484,0.66,0.46,0.014,0.7,tw=0.014,td=0.006,m=M["zsil"],tape=True,tapem=mat("tapec",(0.42,0.16,0.06),0.85)); slider(0.0,0.484,0.98,0.55)
     area("k",(-2.4,-2.2,3.0),(0,0.6,1.1),180,3,(1.0,0.88,0.7)); area("f",(2.5,-1.5,1.0),(0,0.6,1.1),30,3,(0.8,0.85,1)); area("r",(1,3,2.6),(0,0.6,1.3),50,2,(1,0.9,0.7))
     camera((1.2,-2.4,1.55),(0.0,0.6,1.2),lens=38,fstop=2.8)
 else:           # 10 fade-out closeup
