@@ -6,7 +6,7 @@ from post import old
 from PIL import Image
 SH=[(0,4.3,1),(4.3,7.6,3),(7.6,15.2,2),(15.2,27.1,3),(27.1,40.4,4),(40.4,46.3,5),(46.3,52.1,6),(52.1,56.2,7),(56.2,62.1,8),(62.1,70.9,9),(70.9,99,10)]   # start,end,scene
 for f in range(a,b):
-    T=f/12.0
+    T=f/float(os.environ.get("FPS","12"))
     for s,e_,scn in SH:
         if T<e_: break
     l=min(1,(T-s)/(e_-s)); out=os.path.abspath(f"{OD}/f{f:04d}.png")

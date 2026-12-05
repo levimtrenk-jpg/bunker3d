@@ -2,25 +2,26 @@ import json, math, subprocess, sys, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from bidi.algorithm import get_display
-SP=1.0; W,H=540,960; SR=48000
+S2=2 if os.environ.get('HI') else 1; SP=1.0; W,H=540*S2,960*S2; SR=48000
 words=json.load(open("words.json")); KEY={"עשרות","שנים","לעבוד.","למכור","אותה.","מעיל,","מההתחלה.","1851","1893","סאנדבק,","מארבע","לכעשר","זיפר.","עובד.","נעלם.","קונה.","רוכסן,"}
 FONT=None
 for p in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]:
     if os.path.exists(p): FONT=p
-F=ImageFont.truetype(FONT,78)
+F=ImageFont.truetype(FONT,78*S2)
 os.makedirs("caps",exist_ok=True)
 ins=[];flt=[];last="0:v";k=1
 def capimg(t,col,name,y=590,size=78,f=None):
+    y=y*S2
     f=f or F; im=Image.new("RGBA",(W,H),(0,0,0,0)); d=ImageDraw.Draw(im); tx=t.strip(",.?")
     w=d.textlength(tx,font=f); x=(W-w)/2
-    d.text((x+3,y+5),tx,font=f,fill=(0,0,0,150),stroke_width=6,stroke_fill=(0,0,0,150))
-    d.text((x,y),tx,font=f,fill=col,stroke_width=6,stroke_fill=(18,14,10,255)); im.save(name)
+    d.text((x+3*S2,y+5*S2),tx,font=f,fill=(0,0,0,150),stroke_width=6*S2,stroke_fill=(0,0,0,150))
+    d.text((x,y),tx,font=f,fill=col,stroke_width=6*S2,stroke_fill=(18,14,10,255)); im.save(name)
 for i,(t,a,b) in enumerate(words):
     fn=f"caps/w{i}.png"; capimg(t,(255,217,61,255) if t in KEY else (255,255,255,255),fn)
     a2=a/SP; b2=(words[i+1][1]/SP if i+1<len(words) else b/SP+0.2)-0.01
     ins+=["-i",fn]; flt.append(f"[{last}][{k}:v]overlay=0:0:enable='between(t,{a2:.3f},{b2:.3f})'[v{k}]"); last=f"v{k}"; k+=1
 # hook title
-capimg("המצאה שכמעט נעלמה",(255,217,61,255),"caps/hook.png",y=150,size=50,f=ImageFont.truetype(FONT,38))
+capimg("המצאה שכמעט נעלמה",(255,217,61,255),"caps/hook.png",y=150,size=50,f=ImageFont.truetype(FONT,38*S2))
 ins+=["-i","caps/hook.png"]; flt.append(f"[{last}][{k}:v]overlay=0:0:enable='between(t,0.2,3.6)'[v{k}]"); last=f"v{k}"; k+=1
 # sfx
 DUR=74.5; n=int(DUR*SR); sfx=np.zeros(n,dtype=np.float32); rng=np.random.default_rng(1)
