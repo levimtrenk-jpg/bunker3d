@@ -21,6 +21,13 @@ def mat(n,c,r=0.5,m=0.0,em=0.0,emc=None,coat=0.0,spec=0.5):
     if em>0:
         b.inputs["Emission Color"].default_value=(*(emc or c),1); b.inputs["Emission Strength"].default_value=em
     return x
+def gmat(n,c,st,alpha=1.0):
+    x=bpy.data.materials.new(n); x.use_nodes=True; t=x.node_tree
+    for nd in list(t.nodes): t.nodes.remove(nd)
+    em=t.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value=(*c,1); em.inputs["Strength"].default_value=st
+    tr=t.nodes.new("ShaderNodeBsdfTransparent"); mx=t.nodes.new("ShaderNodeMixShader"); mx.inputs["Fac"].default_value=alpha
+    o=t.nodes.new("ShaderNodeOutputMaterial")
+    t.links.new(tr.outputs[0],mx.inputs[1]); t.links.new(em.outputs[0],mx.inputs[2]); t.links.new(mx.outputs[0],o.inputs["Surface"]); return x
 def noise_bump(x,scale,st,dist=0.002,kind="noise"):
     t=x.node_tree; b=t.nodes["Principled BSDF"]; tc=t.nodes.new("ShaderNodeTexCoord")
     if kind in("wood","woodz"):
@@ -110,7 +117,7 @@ def lock_section(state="empty",key_x=0.0,wrong=None,spool=None,plug_rot=0.0):
     # plug
     P=cyl("plug",(0,-0.15,-0.05),(0,0.125,-0.05),0.05,M["plugm"],64)
     pc=[box("cut2",(-0.06,0,0),(0.12,0.6,0.4),M["brass"]),
-        box("kw",(0,-0.0,-0.056),(0.0095,0.6,0.078),M["brass"])]
+        box("kw",(0,-0.0,-0.0525),(0.0095,0.6,0.085),M["brass"])]
     for y in YP: pc.append(cyl("pc",(0,y,-0.095),(0,y,0.004),0.0090,M["brass"],24))
     bool_diff(P,pc)
     parts=[H]
@@ -119,7 +126,6 @@ def lock_section(state="empty",key_x=0.0,wrong=None,spool=None,plug_rot=0.0):
             sc_=cyl("hs",(sx,sy,0.111),(sx,sy,0.117),0.0075,M["nickel"],16); sl_=box("hsl",(sx,sy,0.1175),(0.011,0.0016,0.0018),M["dark"]); parts+=[sc_,sl_]
     parts.append(box("plate",(0.0305,-0.0,0.1112),(0.058,0.13,0.0016),M["brass"],0.0008))
     # shear line marker
-    ln=box("shear",(-0.001,0.0,0.0),(0.0025,0.30,0.0016),M["line"]); parts.append(ln)
     # pins + springs
     for i,y in enumerate(YP):
         Lk=0.012+DEP[i]; Ld=0.028
@@ -138,7 +144,33 @@ def lock_section(state="empty",key_x=0.0,wrong=None,spool=None,plug_rot=0.0):
             parts+=[a,b,c]
         else: parts.append(cyl("dp%d"%i,(0,y,top),(0,y,dtop),0.0072,dm,24))
         parts.append(kp)
+        cch=cyl("kpc%d"%i,(0,y,top-Lk-0.0035),(0,y,top-Lk),0.0052,(M["red"] if (state=="wrong" and i==wrong) else M["kpin"]),24); parts.append(cch)
         helix("spr%d"%i,0,y,dtop,0.090,0.0058,6,0.0011,M["steel"])
+    # ---- glow: per-pin ring + shear line
+    if state=="empty": lit=[0]*5; bad=[0]*5
+    elif state=="keyed": lit=[1]*5; bad=[0]*5
+    elif state=="wrong": lit=[0 if i==wrong else 1 for i in range(5)]; bad=[1 if i==wrong else 0 for i in range(5)]
+    elif state=="anim": lit=[sm(((0.115+key_x)-y+0.012)/0.035) for y in YP]; bad=[0]*5
+    else: lit=[1,1,0,0,0]; bad=[0,0,1,0,0]
+    allg=min(lit) if state!="wrong" else 0.0
+    anyb=max(bad)
+    gcol=(0.10,1.0,0.25); rcol=(1.0,0.08,0.05)
+    for i,y in enumerate(YP):
+        if lit[i]>0.03:
+            m=gmat("gr%d"%i,gcol,14*lit[i]**2,min(1,lit[i]*1.1)); r=cyl("ring%d"%i,(-0.0,y,-0.0012),(0.0,y,0.0012),0.0110,m,32)
+            # flat ring facing camera: thin annular disc on cut face
+            parts.append(r)
+            halo=gmat("gh%d"%i,gcol,4*lit[i]**2,0.35*lit[i]); parts.append(cyl("halo%d"%i,(-0.0015,y,-0.0008),(-0.0012,y,0.0008),0.0200,halo,32))
+        if bad[i]>0.03:
+            m=gmat("rr%d"%i,rcol,16,1.0); parts.append(cyl("rring%d"%i,(0.0,y,-0.0012),(0.0,y,0.0012),0.0110,m,32))
+            halo=gmat("rh%d"%i,rcol,5,0.4); parts.append(cyl("rhalo%d"%i,(-0.0015,y,-0.0008),(-0.0012,y,0.0008),0.0200,halo,32))
+    # shear line: yellow idle -> green when all aligned -> red when wrong/picking fail
+    if anyb>0: lc=rcol; ls=12
+    elif allg>0.97: lc=gcol; ls=18
+    else:
+        lc=(1.0,0.75+0.25*allg*0,0.2); lc=tuple(lc[j]*(1-allg)+gcol[j]*allg for j in range(3)); ls=5+10*allg
+    lnm=gmat("shl",lc,ls,1.0); parts.append(box("shear",(-0.0012,0.0,0.0),(0.0022,0.26,0.0030),lnm))
+    lng=gmat("shg",lc,ls*0.35,0.30); parts.append(box("shearglow",(-0.0016,0.0,0.0),(0.0014,0.28,0.012),lng))
     parts.append(P)
     # key
     keyparts=[]
@@ -146,12 +178,12 @@ def lock_section(state="empty",key_x=0.0,wrong=None,spool=None,plug_rot=0.0):
         K=bpy.data.meshes.new("key"); bm=bmesh.new()
         pts=[(-0.31,-0.085),(-0.15,-0.085),(0.115,-0.085),(0.115,-0.012-0.004)]
         # top contour from tip back to shoulder
-        prof=[(0.115,-0.085),(0.115,-0.026)]
+        prof=[(0.115,-0.085),(0.115,-0.040),(0.105,-0.012)]
         for i in (4,3,2,1,0):
             y=YP[i]; d=DEP[i]-(0.012 if (state=="wrong" and i==wrong) else 0.0)
             z=-0.012-d if not (state=="wrong" and i==wrong) else -0.012-DEP[i]+0.014
-            prof+= [(y+0.020,-0.016),(y+0.008,z),(y-0.008,z),(y-0.020,-0.016)]
-        prof+=[(-0.14,-0.016),(-0.14,-0.085)]
+            dd=(-0.012-z); prof+= [(y+0.0055+0.4*dd,-0.012),(y+0.0055,z),(y-0.0055,z),(y-0.0055-0.4*dd,-0.012)]
+        prof+=[(-0.14,-0.012),(-0.14,-0.085)]
         vs=[bm.verts.new((-0.0035,p[0],p[1])) for p in prof]; vs2=[bm.verts.new((0.0035,p[0],p[1])) for p in prof]
         bm.faces.new(vs); bm.faces.new(list(reversed(vs2)))
         n=len(vs)
@@ -161,7 +193,17 @@ def lock_section(state="empty",key_x=0.0,wrong=None,spool=None,plug_rot=0.0):
         bow=box("bow",(0,-0.24,-0.05),(0.008,0.15,0.11),M["nickel"],0.012,4)
         hole=cyl("bh",(-0.02,-0.255,-0.05),(0.02,-0.255,-0.05),0.012,M["dark"],24); hole.rotation_euler=(0,math.pi/2,0)
         sh=box("shoulder",(0,-0.162,-0.05),(0.011,0.02,0.07),M["nickel"],0.003)
-        keyparts=[ko,bow,sh]
+        bv=ko.modifiers.new("bv","BEVEL"); bv.width=0.0007; bv.segments=2
+        for gy in (0.0,):
+            pass
+        g1=box("grv1",(-0.0036,-0.02,-0.050),(0.0012,0.40,0.0016),M["nickel"]); g2=box("grv2",(-0.0036,-0.02,-0.066),(0.0012,0.40,0.0016),M["nickel"])
+        g3=box("grv3",(0.0036,-0.02,-0.058),(0.0012,0.40,0.0016),M["nickel"])
+        bool_diff(ko,[g1,g2,g3]) if False else None
+        gl=[box("gl%d"%q,(xx,-0.02,zz),(0.0010,0.34,0.0012),M["dark"]) for q,(xx,zz) in enumerate([(-0.0033,-0.050),(-0.0033,-0.068),(0.0033,-0.058)])]
+        for o in (g1,g2,g3): bpy.data.objects.remove(o,do_unlink=True)
+        eng=text("keytxt","KEY 5",(-0.0042,-0.20,-0.03),0.022,M["dark"],0.0008,rot=(math.pi/2,0,-math.pi/2))
+        bowring=cyl("bowring",(-0.0045,-0.255,-0.05),(0.0045,-0.255,-0.05),0.019,M["nickel"],40); bowring.rotation_euler=(0,math.pi/2,0)
+        keyparts=[ko,bow,sh,bowring,eng]+gl
         for o in keyparts: o.location.y+=key_x
     return parts,keyparts,P
 BOLT_Y=(0.125,0.178); BOLT_Z=(-0.075,-0.025)
