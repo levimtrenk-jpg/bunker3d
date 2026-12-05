@@ -85,7 +85,7 @@ M=dict(
  skin=mat("skin",(0.85,0.54,0.38),0.45), white=mat("white",(0.95,0.95,0.95),0.4), hair=mat("hair",(0.40,0.25,0.11),0.5),
  plugm=mat("plugm",(0.50,0.30,0.10),0.4,m=1.0), pine=mat("pine",(0.60,0.40,0.20),0.6), jacket=mat("jacket",(0.10,0.14,0.26),0.7), green=mat("green",(0.12,0.42,0.18),0.6), pot=mat("pot",(0.75,0.35,0.2),0.6), mat_=mat("mat",(0.55,0.12,0.1),0.9), lamp=mat("lamp",(1,0.8,0.45),0.4,em=6,emc=(1,0.78,0.4)), hole=mat("hole",(0.01,0.01,0.012),0.9), plinth=mat("plinth",(0.55,0.33,0.15),0.4,coat=0.25),
  num=mat("num",(1,0.85,0.25),0.3,em=2.2,emc=(1,0.8,0.2)))
-noise_bump(M["pine"],22,0.5,0.004,"woodz"); noise_bump(M["mat_"],400,0.4,0.002); noise_bump(M["jacket"],250,0.2,0.001); noise_bump(M["wood"],8,0.35,0.004,"wood"); noise_bump(M["door"],12,0.4,0.004,"wood"); noise_bump(M["teal"],60,0.15,0.001); noise_bump(M["brass"],200,0.1,0.0004); noise_bump(M["steel"],300,0.12,0.0004)
+noise_bump(M["pine"],9,0.18,0.002,"woodz"); noise_bump(M["mat_"],400,0.4,0.002); noise_bump(M["jacket"],250,0.2,0.001); noise_bump(M["wood"],8,0.35,0.004,"wood"); noise_bump(M["door"],12,0.4,0.004,"wood"); noise_bump(M["teal"],60,0.15,0.001); noise_bump(M["brass"],200,0.1,0.0004); noise_bump(M["steel"],300,0.12,0.0004)
 # ---------- shared lock section
 YP=[-0.09,-0.045,0.0,0.045,0.09]; DEP=[0.010,0.028,0.018,0.036,0.022]   # key cut depths
 KP_BASE=-0.062
@@ -257,7 +257,7 @@ else:
         digs=[1,3,2,4,2]
         for i,y in enumerate(YP): text("n%d"%i,str(digs[i]),(-0.06,y,0.10),0.04,M["num"],0.006,rot=(math.pi/2,0,-math.pi/2))
     area("k",(-0.7,-0.3,0.5),(0,0,0),14,0.6,(1.0,0.85,0.65)); area("r",(0.1,-0.7,0.35),(0,0,0),5,0.4,(0.7,0.85,1.0)); area("f",(-0.5,0.6,0.3),(0,0,0),5,0.5,(1.0,0.8,0.6))
-    cams={5:((-0.85,-0.20,0.10),(0,0.02,-0.01)),6:((-0.85,-0.20,0.10),(0,0.02,-0.02)),7:((-0.55,0.50,0.14),(0.05,0.12,-0.05)),
+    cams={5:((-0.85,-0.20,0.10),(0,0.02,-0.01)),6:((-0.85,-0.20,0.10),(0,0.02,-0.02)),7:((-0.75,-0.02,0.28),(0.10,0.13,-0.05)),
           8:((-0.85,-0.20,0.10),(0,0.02,-0.02)),9:((-0.85,-0.22,0.10),(0,0.02,-0.02)),10:((-0.88,-0.20,0.12),(0,0.02,-0.02))}[SCN]
-    camera(cams[0],cams[1],lens=(50 if SCN==7 else 35),fstop=3.5)
+    camera(cams[0],cams[1],lens=35,fstop=3.5)
 S.render.filepath=OUT; bpy.ops.render.render(write_still=True); print("saved",OUT)
