@@ -221,7 +221,7 @@ def make_thief(X,Y,arm_deg=40):
     bm.to_mesh(mk.data); bm.free()
     for p in mk.data.polygons: p.use_smooth=True
     sl=mk.modifiers.new("sol","SOLIDIFY"); sl.thickness=0.007; sl.offset=-1; ss=mk.modifiers.new("ss","SUBSURF"); ss.levels=1; ss.render_levels=1
-    bk=ns["cmat"]("bn",(0.035,0.035,0.045),"knit",0.9,380,0.9); mk.data.materials.append(bk); mk.parent=fig["root"]
+    bk=ns["cmat"]("bn",(0.13,0.15,0.22),"knit",0.9,380,0.9); mk.data.materials.append(bk); mk.parent=fig["root"]
     dk=mat("brow_dark",(0.02,0.015,0.015),0.6)
     for sd in (-1,1):
         o=cyl("abrow%d"%sd,(sd*0.020,-0.160,1.428),(sd*0.098,-0.158,1.462),0.0095,dk,16); o.parent=fig["root"]
