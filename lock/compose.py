@@ -15,9 +15,35 @@ def capimg(t,col,name,y=700,size=78,f=None):
     w=d.textlength(tx,font=f); x=(W-w)/2
     d.text((x+3,y+5),tx,font=f,fill=(0,0,0,150),stroke_width=6,stroke_fill=(0,0,0,150))
     d.text((x,y),tx,font=f,fill=col,stroke_width=6,stroke_fill=(18,14,10,255)); im.save(name)
-for i,(t,a,b) in enumerate(words):
-    fn=f"caps/w{i}.png"; capimg(t,(255,217,61,255) if t in KEY else (255,255,255,255),fn)
-    a2=a/SP; b2=(words[i+1][1]/SP if i+1<len(words) else b/SP+0.2)-0.01
+KEYS={"גנבים","וגנבים","בריח.","מנעול,","המפתח","הנכון.","סיכות","קפיצים.","הקו","מפתח.","קוד","סודי.","המספרים.","בטוח.","חשמל."}
+def phrases(ws):
+    out=[];cur=[]
+    for i,(t,a,b) in enumerate(ws):
+        cur.append((t,a,b))
+        end=t[-1] in ".,?:" or len(cur)>=3
+        if end: out.append(cur);cur=[]
+    if cur: out.append(cur)
+    # merge dangling single short words into next phrase
+    return out
+FS=ImageFont.truetype(FONT,70)
+def phrase_img(ph,name):
+    im=Image.new("RGBA",(W,H),(0,0,0,0)); d=ImageDraw.Draw(im)
+    toks=[t.strip(",.?:") for t,_,_ in ph]
+    wds=[d.textlength(t,font=FS) for t in toks]; sp=d.textlength(" ",font=FS)
+    tot=sum(wds)+sp*(len(toks)-1)
+    if tot>W-40:
+        sc=(W-40)/tot; f2=ImageFont.truetype(FONT,int(70*sc)); wds=[d.textlength(t,font=f2) for t in toks]; sp=d.textlength(" ",font=f2); tot=sum(wds)+sp*(len(toks)-1)
+    else: f2=FS
+    x=(W+tot)/2; y=705
+    for (t0,_,_),tx,w_ in zip(ph,toks,wds):  # RTL: first word on the right
+        x-=w_; col=(255,217,61,255) if t0 in KEYS else (255,255,255,255)
+        d.text((x+3,y+5),tx,font=f2,fill=(0,0,0,150),stroke_width=7,stroke_fill=(0,0,0,150))
+        d.text((x,y),tx,font=f2,fill=col,stroke_width=7,stroke_fill=(18,14,10,255)); x-=sp
+    im.save(name)
+PH=phrases(words)
+for i,ph in enumerate(PH):
+    fn=f"caps/w{i}.png"; phrase_img(ph,fn)
+    a2=ph[0][1]/SP; b2=(PH[i+1][0][1]/SP if i+1<len(PH) else ph[-1][2]/SP+0.2)-0.01
     ins+=["-i",fn]; flt.append(f"[{last}][{k}:v]overlay=0:0:enable='between(t,{a2:.3f},{b2:.3f})'[v{k}]"); last=f"v{k}"; k+=1
 # hook title
 capimg("איך מנעול עוצר אותו?",(255,217,61,255),"caps/hook.png",y=150,size=50,f=ImageFont.truetype(FONT,52))
@@ -49,5 +75,5 @@ import wave
 with wave.open("sfx.wav","wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((sfx*32767).astype(np.int16).tobytes())
 subprocess.check_call(["ffmpeg","-v","error","-y","-i","silent.mp4"]+ins+["-filter_complex",";".join(flt)+f";[{last}]scale=1080:1920:flags=lanczos,vignette=PI/5,tpad=stop_mode=clone:stop_duration=0.5[vout]","-map","[vout]","-c:v","libx264","-crf","16","-preset","veryfast","-pix_fmt","yuv420p","cap.mp4"])
 subprocess.check_call(["ffmpeg","-v","error","-y","-i","cap.mp4","-i","vo.mp3","-i","sfx.wav","-filter_complex",
- f"[1:a]atempo={SP},loudnorm=I=-14:TP=-1.5:LRA=7[v];[2:a]volume=0.8[s];[v][s]amix=inputs=2:duration=longest:normalize=0[a]","-map","0:v","-map","[a]","-t","70.2","-c:v","copy","-c:a","aac","-b:a","192k","final.mp4"])
+ f"[1:a]atempo={SP},loudnorm=I=-14:TP=-1.5:LRA=7[v];[2:a]volume=0.8[s];[v][s]amix=inputs=2:duration=longest:normalize=0[a]","-map","0:v","-map","[a]","-t","70.7","-c:v","copy","-c:a","aac","-b:a","192k","final.mp4"])
 print("ok")
