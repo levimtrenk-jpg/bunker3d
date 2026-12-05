@@ -1,0 +1,235 @@
+import os, sys, math, random
+import bpy, bmesh
+from mathutils import Vector, Euler
+SCN=int(os.environ.get("SCN","5")); RES=int(os.environ.get("RES","40")); SMP=int(os.environ.get("SMP","24"))
+OUT=os.environ.get("OUT",f"s{SCN:02d}.png")
+random.seed(3)
+bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
+S.render.engine='CYCLES'; S.cycles.samples=SMP; S.cycles.use_denoising=True
+S.render.resolution_x=1080; S.render.resolution_y=1920; S.render.resolution_percentage=RES
+S.view_settings.view_transform='Khronos PBR Neutral'
+# ---------- helpers
+def mat(n,c,r=0.5,m=0.0,em=0.0,emc=None,coat=0.0,spec=0.5):
+    x=bpy.data.materials.new(n); x.use_nodes=True; b=x.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value=(*c,1); b.inputs["Roughness"].default_value=r; b.inputs["Metallic"].default_value=m
+    b.inputs["Coat Weight"].default_value=coat; b.inputs["Specular IOR Level"].default_value=spec
+    if em>0:
+        b.inputs["Emission Color"].default_value=(*(emc or c),1); b.inputs["Emission Strength"].default_value=em
+    return x
+def noise_bump(x,scale,st,dist=0.002,kind="noise"):
+    t=x.node_tree; b=t.nodes["Principled BSDF"]; tc=t.nodes.new("ShaderNodeTexCoord")
+    if kind=="wood":
+        w=t.nodes.new("ShaderNodeTexWave"); w.wave_type='BANDS'; w.bands_direction='X'; w.inputs["Scale"].default_value=scale; w.inputs["Distortion"].default_value=6; w.inputs["Detail"].default_value=4
+        t.links.new(tc.outputs["Object"],w.inputs["Vector"]); h=w.outputs["Fac"]
+    else:
+        n=t.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value=scale; n.inputs["Detail"].default_value=8
+        t.links.new(tc.outputs["Object"],n.inputs["Vector"]); h=n.outputs["Fac"]
+    bp=t.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=st; bp.inputs["Distance"].default_value=dist
+    t.links.new(h,bp.inputs["Height"]); t.links.new(bp.outputs["Normal"],b.inputs["Normal"]); return h
+def link(o): 
+    S.collection.objects.link(o); return o
+def box(n,c,sz,m,bev=0.0,seg=3,rot=(0,0,0)):
+    bpy.ops.mesh.primitive_cube_add(location=c,rotation=rot); o=bpy.context.object; o.name=n; o.scale=(sz[0]/2,sz[1]/2,sz[2]/2); bpy.ops.object.transform_apply(scale=True)
+    if bev>0:
+        b=o.modifiers.new("b","BEVEL"); b.width=bev; b.segments=seg; b.limit_method='NONE'
+    for p in o.data.polygons: p.use_smooth=True
+    o.data.materials.append(m); return o
+def cyl(n,p0,p1,r,m,v=40,cap=True):
+    p0=Vector(p0); p1=Vector(p1); d=p1-p0; L=d.length
+    bpy.ops.mesh.primitive_cylinder_add(vertices=v,radius=r,depth=L,location=(p0+p1)/2); o=bpy.context.object; o.name=n
+    o.rotation_euler=d.to_track_quat('Z','Y').to_euler()
+    for p in o.data.polygons: p.use_smooth=True
+    o.data.materials.append(m); return o
+def sph(n,c,r,m,sc=(1,1,1)):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r,location=c,segments=48,ring_count=24); o=bpy.context.object; o.name=n; o.scale=sc
+    for p in o.data.polygons: p.use_smooth=True
+    o.data.materials.append(m); return o
+def bool_diff(o,cutters):
+    for c in cutters:
+        m=o.modifiers.new("bd","BOOLEAN"); m.operation='DIFFERENCE'; m.object=c; m.solver='EXACT'
+        bpy.context.view_layer.objects.active=o
+        bpy.ops.object.modifier_apply(modifier=m.name)
+        bpy.data.objects.remove(c,do_unlink=True)
+    for p in o.data.polygons: p.use_smooth=True
+    return o
+def helix(n,x,y,z0,z1,r,turns,wire,m):
+    cu=bpy.data.curves.new(n,'CURVE'); cu.dimensions='3D'; cu.bevel_depth=wire; cu.bevel_resolution=3; cu.resolution_u=2
+    sp=cu.splines.new('POLY'); N=int(turns*14)+1; sp.points.add(N-1)
+    for i,p in enumerate(sp.points):
+        t=i/(N-1); a=t*turns*2*math.pi
+        p.co=(x+r*math.cos(a), y+r*math.sin(a), z0+(z1-z0)*t, 1)
+    o=bpy.data.objects.new(n,cu); link(o); cu.materials.append(m); return o
+def text(n,s,loc,size,m,ext=0.01,rot=(math.pi/2,0,0)):
+    cu=bpy.data.curves.new(n,'FONT'); cu.body=s; cu.size=size; cu.extrude=ext; cu.bevel_depth=ext*0.25; cu.align_x='CENTER'; cu.align_y='CENTER'
+    o=bpy.data.objects.new(n,cu); link(o); o.location=loc; o.rotation_euler=rot; cu.materials.append(m); return o
+def area(n,loc,tgt,energy,size,col):
+    l=bpy.data.lights.new(n,'AREA'); l.energy=energy; l.size=size; l.color=col; o=bpy.data.objects.new(n,l); link(o); o.location=loc
+    o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); return o
+def camera(loc,tgt,lens=50,fstop=4.0,focus=None):
+    c=bpy.data.cameras.new("cam"); c.lens=lens; c.sensor_width=36; o=bpy.data.objects.new("cam",c); link(o); o.location=loc
+    o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); S.camera=o
+    c.dof.use_dof=True; c.dof.aperture_fstop=fstop; c.dof.focus_distance=focus or (Vector(tgt)-Vector(loc)).length
+    return o
+# ---------- world
+S.world=bpy.data.worlds.new("w"); S.world.use_nodes=True; wb=S.world.node_tree.nodes["Background"]
+wb.inputs["Color"].default_value=(0.55,0.42,0.32,1); wb.inputs["Strength"].default_value=0.35
+# ---------- materials
+M=dict(
+ teal=mat("teal",(0.04,0.30,0.33),0.75), wood=mat("wood",(0.60,0.36,0.14),0.45,coat=0.2), door=mat("door",(0.42,0.18,0.08),0.5,coat=0.25),
+ frame=mat("frame",(0.30,0.13,0.06),0.55), brass=mat("brass",(0.90,0.62,0.18),0.22,m=1.0), steel=mat("steel",(0.62,0.65,0.70),0.28,m=1.0),
+ dark=mat("dark",(0.05,0.05,0.06),0.6), nickel=mat("nickel",(0.82,0.84,0.88),0.2,m=1.0),
+ kpin=mat("kpin",(1.0,0.42,0.04),0.28,m=0.8), dpin=mat("dpin",(0.25,0.55,0.95),0.3,m=0.7),
+ spool=mat("spool",(0.85,0.2,0.85),0.3,m=0.6,em=0.6,emc=(0.9,0.2,0.9)),
+ red=mat("red",(0.95,0.1,0.08),0.3,m=0.4,em=2.5,emc=(1,0.1,0.05)),
+ line=mat("line",(1,0.85,0.2),0.3,em=14,emc=(1,0.85,0.25)), glove=mat("glove",(0.07,0.07,0.08),0.7),
+ skin=mat("skin",(0.85,0.54,0.38),0.45), white=mat("white",(0.95,0.95,0.95),0.4), hair=mat("hair",(0.40,0.25,0.11),0.5),
+ plugm=mat("plugm",(0.50,0.30,0.10),0.4,m=1.0), hole=mat("hole",(0.01,0.01,0.012),0.9), plinth=mat("plinth",(0.55,0.33,0.15),0.4,coat=0.25),
+ num=mat("num",(1,0.85,0.25),0.3,em=2.2,emc=(1,0.8,0.2)))
+noise_bump(M["wood"],8,0.35,0.004,"wood"); noise_bump(M["door"],12,0.4,0.004,"wood"); noise_bump(M["teal"],60,0.15,0.001); noise_bump(M["brass"],200,0.1,0.0004); noise_bump(M["steel"],300,0.12,0.0004)
+# ---------- shared lock section
+YP=[-0.09,-0.045,0.0,0.045,0.09]; DEP=[0.010,0.028,0.018,0.036,0.022]   # key cut depths
+KP_BASE=-0.062
+def lock_section(state="empty",key_x=0.0,wrong=None,spool=None,plug_rot=0.0):
+    """state: empty | keyed | wrong | picking"""
+    cutters=[]
+    # housing
+    H=box("housing",(0.03,0.0,-0.002),(0.06,0.27,0.226),M["steel"],0.004)
+    ch=[cyl("hb",(0,-0.2,-0.05),(0,0.2,-0.05),0.0502,M["steel"],64)]
+    ch.append(box("cut",(-0.06,0,0),(0.12,0.6,0.6),M["steel"]))
+    for y in YP: ch.append(cyl("dc",(0,y,-0.003),(0,y,0.092),0.0090,M["steel"],24))
+    bool_diff(H,ch)
+    # plug
+    P=cyl("plug",(0,-0.15,-0.05),(0,0.125,-0.05),0.05,M["plugm"],64)
+    pc=[box("cut2",(-0.06,0,0),(0.12,0.6,0.4),M["brass"]),
+        box("kw",(0,-0.0,-0.056),(0.0095,0.6,0.078),M["brass"])]
+    for y in YP: pc.append(cyl("pc",(0,y,-0.095),(0,y,0.004),0.0090,M["brass"],24))
+    bool_diff(P,pc)
+    parts=[H]
+    # shear line marker
+    ln=box("shear",(-0.001,0.0,0.0),(0.0025,0.30,0.0016),M["line"]); parts.append(ln)
+    # pins + springs
+    for i,y in enumerate(YP):
+        Lk=0.012+DEP[i]; Ld=0.028
+        if state=="empty": top=KP_BASE+Lk
+        elif state=="keyed": top=0.0
+        elif state=="wrong": top=0.0 + (0.014 if i==wrong else 0.0)
+        else: top=[0.0,0.0,-0.004,KP_BASE+Lk,KP_BASE+Lk][i]
+        kp=cyl("kp%d"%i,(0,y,top-Lk),(0,y,top),0.0072,M["red"] if (state=="wrong" and i==wrong) else M["kpin"],24)
+        sp_i=(spool==i)
+        dtop=top+Ld
+        dm=M["spool"] if sp_i else M["dpin"]
+        if sp_i:
+            # hourglass driver
+            a=cyl("dpA%d"%i,(0,y,top),(0,y,top+0.009),0.0072,dm,24); b=cyl("dpB%d"%i,(0,y,top+0.009),(0,y,top+0.019),0.0036,dm,24); c=cyl("dpC%d"%i,(0,y,top+0.019),(0,y,top+0.028),0.0072,dm,24)
+            parts+=[a,b,c]
+        else: parts.append(cyl("dp%d"%i,(0,y,top),(0,y,dtop),0.0072,dm,24))
+        parts.append(kp)
+        helix("spr%d"%i,0,y,dtop,0.090,0.0058,6,0.0011,M["steel"])
+    parts.append(P)
+    # key
+    keyparts=[]
+    if state in("keyed","wrong"):
+        K=bpy.data.meshes.new("key"); bm=bmesh.new()
+        pts=[(-0.31,-0.085),(-0.15,-0.085),(0.115,-0.085),(0.115,-0.012-0.004)]
+        # top contour from tip back to shoulder
+        prof=[(0.115,-0.085),(0.115,-0.026)]
+        for i in (4,3,2,1,0):
+            y=YP[i]; d=DEP[i]-(0.012 if (state=="wrong" and i==wrong) else 0.0)
+            z=-0.012-d if not (state=="wrong" and i==wrong) else -0.012-DEP[i]+0.014
+            prof+= [(y+0.020,-0.016),(y+0.008,z),(y-0.008,z),(y-0.020,-0.016)]
+        prof+=[(-0.14,-0.016),(-0.14,-0.085)]
+        vs=[bm.verts.new((-0.0035,p[0],p[1])) for p in prof]; vs2=[bm.verts.new((0.0035,p[0],p[1])) for p in prof]
+        bm.faces.new(vs); bm.faces.new(list(reversed(vs2)))
+        n=len(vs)
+        for i in range(n): bm.faces.new([vs[i],vs[(i+1)%n],vs2[(i+1)%n],vs2[i]])
+        bm.to_mesh(K); bm.free(); ko=bpy.data.objects.new("key",K); link(ko); ko.data.materials.append(M["nickel"])
+        for p in ko.data.polygons: p.use_smooth=False
+        bow=box("bow",(0,-0.24,-0.05),(0.008,0.15,0.11),M["nickel"],0.012,4)
+        hole=cyl("bh",(-0.02,-0.255,-0.05),(0.02,-0.255,-0.05),0.012,M["dark"],24); hole.rotation_euler=(0,math.pi/2,0)
+        sh=box("shoulder",(0,-0.162,-0.05),(0.011,0.02,0.07),M["nickel"],0.003)
+        keyparts=[ko,bow,sh]
+        for o in keyparts: o.location.y+=key_x
+    return parts,keyparts,P
+def plinth_and_room():
+    box("plinth",(0.03,0,-0.17),(0.5,0.65,0.1),M["plinth"],0.012,4)
+    box("floor",(0.3,0,-0.25),(4,4,0.1),M["wood"])
+    box("wall",(1.2,0,0.8),(0.1,6,3),M["teal"])
+# ---------- door set
+def door_room(open_deg=0.0):
+    box("floor",(0,0.5,-0.05),(8,6,0.1),M["wood"])
+    box("wallL",(-2.27,0.12,1.3),(3.46,0.1,2.6),M["teal"]); box("wallR",(2.27,0.12,1.3),(3.46,0.1,2.6),M["teal"]); box("wallT",(0,0.12,2.35),(1.1,0.1,0.55),M["teal"])
+    box("frameL",(-0.50,0.04,1.02),(0.07,0.12,2.05),M["frame"],0.006); box("frameR",(0.50,0.04,1.02),(0.07,0.12,2.05),M["frame"],0.006); box("frameT",(0,0.04,2.06),(1.07,0.12,0.07),M["frame"],0.006)
+    pivot=bpy.data.objects.new("pv",None); link(pivot); pivot.location=(-0.455,0,0); pivot.rotation_euler=(0,0,math.radians(-open_deg))
+    d=box("doorslab",(0.455,-0.015,1.0),(0.91,0.045,2.0),M["door"],0.01,3); d.parent=pivot
+    # panels
+    for zc,h in ((0.55,0.7),(1.55,0.7)):
+        for xc in (0.25,0.67):
+            p=box("pan",(xc,-0.042,zc),(0.30,0.012,h),M["frame"],0.004); p.parent=pivot
+    return pivot
+if SCN in (5,6,7,8,9,10):
+    plinth_and_room()
+# ---------- scenes
+if SCN==1:
+    pv=door_room(55)
+    box("interior",(0.35,0.7,1.0),(0.7,1.2,2.0),M["dark"])
+    area("k",(-1.8,-2.0,2.6),(0.2,0,1.2),110,3,(0.7,0.8,1.0)); area("rim",(1.8,-1.2,2.0),(0,0,1.1),40,2,(1.0,0.75,0.5)); area("fill",(0.3,-1.8,0.5),(0,0,1),16,3,(0.8,0.6,0.4)); area("in",(0.1,1.4,1.6),(0.1,0.3,1.4),60,1.5,(1.0,0.8,0.5))
+    # thief standing inside the doorway
+    hx=0.10
+    box("head",(hx,0.28,1.52),(0.20,0.19,0.20),M["skin"],0.06,5)
+    sph("beanie",(hx,0.28,1.61),0.118,M["glove"],(1,0.95,0.80))
+    for sd in (-1,1): sph("eye",(hx+sd*0.04,0.178,1.54),0.014,M["white"],(1,0.4,1)); sph("pu",(hx+sd*0.04,0.168,1.54),0.007,M["dark"],(1,0.4,1))
+    box("body",(hx,0.32,1.02),(0.34,0.22,0.90),M["glove"],0.08,4)
+    cyl("arm",(hx+0.10,0.22,1.25),(0.10,-0.66,1.24),0.040,M["glove"]); sph("fist",(0.10,-0.70,1.24),0.055,M["glove"],(1,1,1.2))
+    camera((1.7,-2.1,1.5),(0.05,0.0,1.3),lens=40,fstop=3.2)
+elif SCN==2:
+    door_room(0)
+    # slide bolt
+    box("plate",(0,-0.045,1.45),(0.30,0.012,0.08),M["brass"],0.003)
+    cyl("rod",(-0.12,-0.062,1.45),(0.17,-0.062,1.45),0.011,M["steel"]); 
+    for sx in (-0.13,-0.03,0.07): box("guide",(sx,-0.056,1.45),(0.03,0.03,0.04),M["brass"],0.004)
+    sph("knob",(0.10,-0.085,1.45),0.018,M["brass"]); 
+    for sx in (-0.14,0.14): sph("scr",(sx,-0.053,1.45),0.007,M["nickel"])
+    box("strike",(-0.20,-0.04,1.45),(0.05,0.02,0.07),M["brass"],0.003)
+    sph("finger",(0.20,-0.12,1.43),0.022,M["skin"],(1,1.4,1))
+    area("k",(-1.2,-1.4,2.2),(0,0,1.4),45,2,(1.0,0.82,0.6)); area("f",(1.0,-1.0,1.2),(0,0,1.4),12,2,(0.6,0.8,1.0))
+    camera((0.28,-0.55,1.50),(-0.01,-0.05,1.45),lens=50,fstop=2.8)
+elif SCN==3:
+    door_room(0)
+    box("escut",(0.26,-0.04,1.15),(0.15,0.012,0.15),M["brass"],0.01,4)
+    cyl("cylface",(0.26,-0.047,1.15),(0.26,-0.075,1.15),0.036,M["brass"],64).rotation_euler=(math.pi/2,0,0)
+    cyl("ring",(0.26,-0.0755,1.15),(0.26,-0.0765,1.15),0.027,M["nickel"],64).rotation_euler=(math.pi/2,0,0)
+    box("kw",(0.26,-0.0775,1.15),(0.004,0.002,0.034),M["hole"])
+    for i in range(5): box("pinhole",(0.26+0.0,-0.0775,1.15+0.012-i*0.0),(0.001,0.001,0.001),M["hole"])
+    # key about to enter
+    kb=box("kblade",(0.26,-0.185,1.15),(0.004,0.16,0.026),M["nickel"],0.001)
+    box("kbow",(0.26,-0.31,1.15),(0.006,0.07,0.08),M["nickel"],0.012,4)
+    area("k",(-1.0,-1.2,1.8),(0.26,0,1.15),28,1.5,(1.0,0.82,0.6)); area("f",(1.2,-0.8,1.0),(0.26,0,1.15),8,1.5,(0.6,0.8,1.0))
+    camera((0.62,-0.75,1.26),(0.26,-0.09,1.15),lens=55,fstop=2.4)
+elif SCN==4:
+    door_room(0)
+    box("escut",(0.0,-0.04,1.15),(0.18,0.012,0.18),M["brass"],0.01,4)
+    cyl("cylface",(0,-0.047,1.15),(0,-0.075,1.15),0.04,M["brass"],64).rotation_euler=(math.pi/2,0,0)
+    box("kw",(0,-0.0765,1.15),(0.004,0.002,0.036),M["hole"])
+    text("q","?",(0.0,-0.20,1.46),0.30,M["num"],0.03)
+    area("k",(-1.0,-1.2,1.8),(0,0,1.2),28,1.5,(1.0,0.82,0.6)); area("f",(1.2,-0.8,1.0),(0,0,1.2),8,1.5,(0.6,0.8,1.0))
+    camera((0.2,-0.85,1.28),(0,-0.05,1.28),lens=45,fstop=2.8)
+else:
+    st={5:"empty",6:"keyed",7:"keyed",8:"wrong",9:"picking",10:"keyed"}[SCN]
+    parts,kp,P=lock_section(st,key_x=(-0.0 if SCN!=6 else -0.0),wrong=(2 if SCN==8 else None),spool=(3 if SCN==9 else None))
+    if SCN==7:
+        piv=bpy.data.objects.new("pv",None); link(piv); piv.location=(0,0,-0.05)
+        for o in [P]+kp+[x for x in parts if x.name.startswith("kp")]: 
+            o.parent=piv
+        piv.rotation_euler=(0,math.radians(50),0)
+        # bolt sliding at back
+        box("bolt",(0.0,0.17,0.0),(0.05,0.10,0.05),M["steel"],0.006); box("cam",(0,0.135,-0.05),(0.03,0.03,0.09),M["brass"],0.004)
+    if SCN==9:
+        cyl("pick",(0,-0.30,-0.115),(0,0.045,-0.025),0.0028,M["nickel"],16); cyl("tens",(0,-0.20,-0.095),(0,-0.14,-0.09),0.0022,M["nickel"],16)
+    if SCN==10:
+        digs=[1,3,2,4,2]
+        for i,y in enumerate(YP): text("n%d"%i,str(digs[i]),(-0.06,y,0.10),0.04,M["num"],0.006,rot=(math.pi/2,0,math.pi/2))
+    area("k",(-0.7,-0.3,0.5),(0,0,0),14,0.6,(1.0,0.85,0.65)); area("r",(0.1,-0.7,0.35),(0,0,0),5,0.4,(0.7,0.85,1.0)); area("f",(-0.5,0.6,0.3),(0,0,0),5,0.5,(1.0,0.8,0.6))
+    cams={5:((-0.80,-0.26,0.16),(0,0,0.0)),6:((-0.78,-0.20,0.12),(0,-0.04,-0.015)),7:((-0.80,0.10,0.10),(0,0.03,-0.02)),
+          8:((-0.78,-0.22,0.14),(0,-0.02,-0.01)),9:((-0.78,-0.24,0.12),(0,-0.03,-0.01)),10:((-0.82,-0.20,0.16),(0,-0.03,-0.01))}[SCN]
+    camera(cams[0],cams[1],lens=50,fstop=3.5)
+S.render.filepath=OUT; bpy.ops.render.render(write_still=True); print("saved",OUT)
