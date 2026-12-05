@@ -20,7 +20,7 @@ for i,(t,a,b) in enumerate(words):
     a2=a/SP; b2=(words[i+1][1]/SP if i+1<len(words) else b/SP+0.2)-0.01
     ins+=["-i",fn]; flt.append(f"[{last}][{k}:v]overlay=0:0:enable='between(t,{a2:.3f},{b2:.3f})'[v{k}]"); last=f"v{k}"; k+=1
 # hook title
-capimg("המצאה שכמעט נעלמה",(255,217,61,255),"caps/hook.png",y=150,size=50,f=ImageFont.truetype(FONT,52))
+capimg("המצאה שכמעט נעלמה",(255,217,61,255),"caps/hook.png",y=150,size=50,f=ImageFont.truetype(FONT,38))
 ins+=["-i","caps/hook.png"]; flt.append(f"[{last}][{k}:v]overlay=0:0:enable='between(t,0.2,3.6)'[v{k}]"); last=f"v{k}"; k+=1
 # sfx
 n=int(10.6*SR); sfx=np.zeros(n,dtype=np.float32); rng=np.random.default_rng(1)
