@@ -11,7 +11,7 @@ F=ImageFont.truetype(FONT,78)
 os.makedirs("caps",exist_ok=True)
 ins=[];flt=[];last="0:v";k=1
 def capimg(t,col,name,y=590,size=78,f=None):
-    f=f or F; im=Image.new("RGBA",(W,H),(0,0,0,0)); d=ImageDraw.Draw(im); tx=get_display(t.strip(",.?"))
+    f=f or F; im=Image.new("RGBA",(W,H),(0,0,0,0)); d=ImageDraw.Draw(im); tx=t.strip(",.?")
     w=d.textlength(tx,font=f); x=(W-w)/2
     d.text((x+3,y+5),tx,font=f,fill=(0,0,0,150),stroke_width=6,stroke_fill=(0,0,0,150))
     d.text((x,y),tx,font=f,fill=col,stroke_width=6,stroke_fill=(18,14,10,255)); im.save(name)
@@ -43,7 +43,7 @@ sfx=np.clip(sfx*0.55,-1,1)
 np.save("sfx.npy",sfx)
 import wave
 with wave.open("sfx.wav","wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((sfx*32767).astype(np.int16).tobytes())
-subprocess.check_call(["ffmpeg","-v","error","-y","-i","silent.mp4"]+ins+["-filter_complex",";".join(flt)+f";[{last}]scale=1080:1920:flags=lanczos,tpad=stop_mode=clone:stop_duration=0.5[vout]","-map","[vout]","-c:v","libx264","-crf","16","-preset","veryfast","-pix_fmt","yuv420p","cap.mp4"])
+subprocess.check_call(["ffmpeg","-v","error","-y","-i","silent.mp4"]+ins+["-filter_complex",";".join(flt)+f";[{last}]scale=1080:1920:flags=lanczos,vignette=PI/5,tpad=stop_mode=clone:stop_duration=0.5[vout]","-map","[vout]","-c:v","libx264","-crf","16","-preset","veryfast","-pix_fmt","yuv420p","cap.mp4"])
 subprocess.check_call(["ffmpeg","-v","error","-y","-i","cap.mp4","-i","vo.mp3","-i","sfx.wav","-filter_complex",
  f"[1:a]atempo={SP},loudnorm=I=-14:TP=-1.5:LRA=7[v];[2:a]volume=0.8[s];[v][s]amix=inputs=2:duration=longest:normalize=0[a]","-map","0:v","-map","[a]","-t","10.4","-c:v","copy","-c:a","aac","-b:a","192k","final.mp4"])
 print("ok")

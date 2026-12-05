@@ -10,7 +10,9 @@ random.seed(3)
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
 S.render.engine='CYCLES'; S.cycles.samples=SMP; S.cycles.use_denoising=True
 S.render.resolution_x=1080; S.render.resolution_y=1920; S.render.resolution_percentage=RES
-S.view_settings.view_transform='Khronos PBR Neutral'
+S.view_settings.view_transform='AgX'
+try: S.view_settings.look='AgX - Medium High Contrast'
+except Exception: pass
 # ---------- helpers
 def mat(n,c,r=0.5,m=0.0,em=0.0,emc=None,coat=0.0,spec=0.5):
     x=bpy.data.materials.new(n); x.use_nodes=True; b=x.node_tree.nodes["Principled BSDF"]
@@ -68,6 +70,9 @@ def text(n,s,loc,size,m,ext=0.01,rot=(math.pi/2,0,0)):
 def area(n,loc,tgt,energy,size,col):
     l=bpy.data.lights.new(n,'AREA'); l.energy=energy; l.size=size; l.color=col; o=bpy.data.objects.new(n,l); link(o); o.location=loc
     o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); return o
+def spot(n,loc,tgt,energy,deg,col,rad=0.01):
+    l=bpy.data.lights.new(n,'SPOT'); l.energy=energy; l.spot_size=math.radians(deg); l.spot_blend=0.5; l.color=col; l.shadow_soft_size=rad
+    o=bpy.data.objects.new(n,l); link(o); o.location=loc; o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); return o
 def camera(loc,tgt,lens=50,fstop=4.0,focus=None):
     c=bpy.data.cameras.new("cam"); c.lens=lens; c.sensor_width=36; o=bpy.data.objects.new("cam",c); link(o); o.location=loc
     o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); S.camera=o
@@ -75,20 +80,21 @@ def camera(loc,tgt,lens=50,fstop=4.0,focus=None):
     return o
 # ---------- world
 S.world=bpy.data.worlds.new("w"); S.world.use_nodes=True; wb=S.world.node_tree.nodes["Background"]
-wb.inputs["Color"].default_value=(0.55,0.42,0.32,1); wb.inputs["Strength"].default_value=0.35
+wt=S.world.node_tree; tcw=wt.nodes.new("ShaderNodeTexCoord"); sep=wt.nodes.new("ShaderNodeSeparateXYZ"); wt.links.new(tcw.outputs["Generated"],sep.inputs[0])
+cr=wt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color=(0.30,0.15,0.08,1); cr.color_ramp.elements[1].color=(0.10,0.22,0.26,1); wt.links.new(sep.outputs["Z"],cr.inputs["Fac"]); wt.links.new(cr.outputs["Color"],wb.inputs["Color"]); wb.inputs["Strength"].default_value=0.45
 # ---------- materials
 M=dict(
  teal=mat("teal",(0.04,0.30,0.33),0.75), wood=mat("wood",(0.60,0.36,0.14),0.45,coat=0.2), door=mat("door",(0.42,0.18,0.08),0.5,coat=0.25),
- frame=mat("frame",(0.30,0.13,0.06),0.55), brass=mat("brass",(0.90,0.62,0.18),0.22,m=1.0), steel=mat("steel",(0.62,0.65,0.70),0.28,m=1.0),
+ frame=mat("frame",(0.30,0.13,0.06),0.55), brass=mat("brass",(0.90,0.62,0.18),0.22,m=1.0), steel=mat("steel",(0.36,0.38,0.43),0.34,m=1.0),
  dark=mat("dark",(0.05,0.05,0.06),0.6), nickel=mat("nickel",(0.82,0.84,0.88),0.2,m=1.0),
  kpin=mat("kpin",(1.0,0.42,0.04),0.28,m=0.8), dpin=mat("dpin",(0.25,0.55,0.95),0.3,m=0.7),
  spool=mat("spool",(0.85,0.2,0.85),0.3,m=0.6,em=0.6,emc=(0.9,0.2,0.9)),
  red=mat("red",(0.95,0.1,0.08),0.3,m=0.4,em=2.5,emc=(1,0.1,0.05)),
  line=mat("line",(1,0.85,0.2),0.3,em=14,emc=(1,0.85,0.25)), glove=mat("glove",(0.07,0.07,0.08),0.7),
  skin=mat("skin",(0.85,0.54,0.38),0.45), white=mat("white",(0.95,0.95,0.95),0.4), hair=mat("hair",(0.40,0.25,0.11),0.5),
- plugm=mat("plugm",(0.50,0.30,0.10),0.4,m=1.0), pine=mat("pine",(0.60,0.40,0.20),0.6), jacket=mat("jacket",(0.10,0.14,0.26),0.7), green=mat("green",(0.12,0.42,0.18),0.6), pot=mat("pot",(0.75,0.35,0.2),0.6), mat_=mat("mat",(0.55,0.12,0.1),0.9), lamp=mat("lamp",(1,0.8,0.45),0.4,em=6,emc=(1,0.78,0.4)), hole=mat("hole",(0.01,0.01,0.012),0.9), plinth=mat("plinth",(0.55,0.33,0.15),0.4,coat=0.25),
+ plugm=mat("plugm",(0.50,0.30,0.10),0.4,m=1.0), pine=mat("pine",(0.42,0.24,0.10),0.55), jacket=mat("jacket",(0.10,0.14,0.26),0.7), green=mat("green",(0.12,0.42,0.18),0.6), pot=mat("pot",(0.75,0.35,0.2),0.6), mat_=mat("mat",(0.55,0.12,0.1),0.9), lamp=mat("lamp",(1,0.8,0.45),0.4,em=6,emc=(1,0.78,0.4)), hole=mat("hole",(0.01,0.01,0.012),0.9), plinth=mat("plinth",(0.55,0.33,0.15),0.4,coat=0.25),
  num=mat("num",(1,0.85,0.25),0.3,em=2.2,emc=(1,0.8,0.2)))
-noise_bump(M["pine"],9,0.18,0.002,"woodz"); noise_bump(M["mat_"],400,0.4,0.002); noise_bump(M["jacket"],250,0.2,0.001); noise_bump(M["wood"],8,0.35,0.004,"wood"); noise_bump(M["door"],12,0.4,0.004,"wood"); noise_bump(M["teal"],60,0.15,0.001); noise_bump(M["brass"],200,0.1,0.0004); noise_bump(M["steel"],300,0.12,0.0004)
+noise_bump(M["pine"],38,0.35,0.0025,"woodz"); noise_bump(M["mat_"],400,0.4,0.002); noise_bump(M["jacket"],250,0.2,0.001); noise_bump(M["wood"],8,0.35,0.004,"wood"); noise_bump(M["door"],12,0.4,0.004,"wood"); noise_bump(M["teal"],60,0.15,0.001); noise_bump(M["brass"],200,0.1,0.0004); noise_bump(M["steel"],300,0.12,0.0004)
 # ---------- shared lock section
 YP=[-0.09,-0.045,0.0,0.045,0.09]; DEP=[0.010,0.028,0.018,0.036,0.022]   # key cut depths
 KP_BASE=-0.062
@@ -264,11 +270,11 @@ else:
     if SCN==10:
         digs=[1,3,2,4,2]
         for i,y in enumerate(YP): text("n%d"%i,str(digs[i]),(-0.06,y,0.10),0.04,M["num"],0.006,rot=(math.pi/2,0,-math.pi/2))
-    area("k",(-0.7,-0.3,0.5),(0,0,0),14,0.6,(1.0,0.85,0.65)); area("r",(0.1,-0.7,0.35),(0,0,0),5,0.4,(0.7,0.85,1.0)); area("f",(-0.5,0.6,0.3),(0,0,0),5,0.5,(1.0,0.8,0.6))
+    spot("key",(-0.55,-0.50,0.55),(0,0,-0.02),55,34,(1.0,0.82,0.6),0.012); area("rim",(0.30,0.55,0.30),(0,0,0),18,0.4,(1.0,0.7,0.45)); area("fill",(-0.8,0.5,-0.1),(0,0,0),3,0.8,(0.55,0.8,1.0)); area("under",(-0.5,-0.1,-0.45),(0,0,0),2.5,0.6,(1.0,0.75,0.5))
     cams={5:((-0.85,-0.20,0.10),(0,0.02,-0.01)),6:((-0.85,-0.20,0.10),(0,0.02,-0.02)),7:((-0.75,-0.02,0.28),(0.10,0.13,-0.05)),
           8:((-0.85,-0.20,0.10),(0,0.02,-0.02)),9:((-0.85,-0.22,0.10),(0,0.02,-0.02)),10:((-0.88,-0.20,0.12),(0,0.02,-0.02))}[SCN]
     cams2={5:((-0.95,-0.30,0.14),(-0.70,-0.12,0.08)),6:((-0.80,-0.28,0.12),(-0.62,-0.08,0.06))}
     c0=cams[0]
     if SCN in cams2: c0=lerp(cams2[SCN][0],cams2[SCN][1],CT)
-    camera(c0,cams[1],lens=35,fstop=3.0)
+    camera(c0,cams[1],lens=(35 if SCN==7 else 46),fstop=3.0)
 S.render.filepath=OUT; bpy.ops.render.render(write_still=True); print("saved",OUT)
