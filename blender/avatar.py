@@ -4,7 +4,7 @@ from mathutils import Vector
 ANG=float(sys.argv[1]); OUT=sys.argv[2]; RES=int(sys.argv[3]); SMP=int(sys.argv[4]); random.seed(7)
 LOC="avatar"
 STYLE=sys.argv[6] if len(sys.argv)>6 else "strands"
-ANIME=(STYLE=="anime"); MASS=(STYLE=="mass")
+ANIME=(STYLE=="anime"); MASS=(STYLE=="mass" or STYLE.startswith("s"))
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
 clamp=lambda v,a=0.0,b=1.0: max(a,min(b,v))
 def tex(m,kind,scale,strength,dist=0.003,mix=None):
@@ -70,7 +70,7 @@ _t=hrd.node_tree; _b=_t.nodes["Principled BSDF"]; _tc=_t.nodes.new("ShaderNodeTe
 _n=_t.nodes.new("ShaderNodeTexNoise"); _n.inputs["Scale"].default_value=1100; _n.inputs["Detail"].default_value=5
 _bp=_t.nodes.new("ShaderNodeBump"); _bp.inputs["Strength"].default_value=0.9; _bp.inputs["Distance"].default_value=0.004
 _t.links.new(_tc.outputs["Object"],_mp.inputs["Vector"]); _t.links.new(_mp.outputs["Vector"],_n.inputs["Vector"]); _t.links.new(_n.outputs["Fac"],_bp.inputs["Height"]); _t.links.new(_bp.outputs["Normal"],_b.inputs["Normal"])
-_cr=_t.nodes.new("ShaderNodeValToRGB"); _cr.color_ramp.elements[0].color=(0.34,0.21,0.092,1); _cr.color_ramp.elements[1].color=(0.43,0.27,0.12,1)
+_cr=_t.nodes.new("ShaderNodeValToRGB"); _cr.color_ramp.elements[0].color=(0.40,0.25,0.11,1); _cr.color_ramp.elements[1].color=(0.40,0.25,0.11,1)
 _t.links.new(_n.outputs["Fac"],_cr.inputs["Fac"]); _t.links.new(_cr.outputs["Color"],_b.inputs["Base Color"])
 def hlf(x,y):
     if y>=0:
@@ -79,13 +79,24 @@ def hlf(x,y):
     return 1.425+(top-1.425)*t
 def keep(p):
     return p[2]>=hlf(p[0],p[1])
+def _sm(t): t=min(1.0,max(0.0,t)); return t*t*(3-2*t)
 def hlm(x,y):
-    ax=abs(x)
-    fr=1.490-0.034*min(1.0,max(0.0,(ax-0.08)/0.07))-0.007*abs(math.sin(x*38))
+    ax=abs(x); st=STYLE
+    if st=="s1": fr=1.484-0.030*_sm((ax-0.07)/0.08); sd=1.425; bk=1.355
+    elif st=="s2": fr=1.482-0.030*_sm((ax-0.07)/0.08)-0.022*_sm((-x+0.02)/0.10)+0.012*_sm((x-0.02)/0.06); sd=1.43; bk=1.36
+    elif st=="s3": fr=1.500-0.020*_sm((ax-0.08)/0.07); sd=1.455; bk=1.405
+    elif st=="s4": fr=1.476-0.026*_sm((ax-0.06)/0.09)+0.016*math.exp(-(x/0.03)**2); sd=1.385; bk=1.335
+    else: fr=1.490-0.034*_sm((ax-0.08)/0.07); sd=1.405; bk=1.32
     if y<0.0:
-        t=min(1.0,max(0.0,(y+0.11)/0.11)); t=t*t*(3-2*t)
-        return fr+(1.405-fr)*t
-    sv=min(1.0,y/0.15); return 1.405-0.085*sv*(1.0-0.5*min(1.0,ax/0.15)**2)
+        t=_sm((y+0.11)/0.11); return fr+(sd-fr)*t
+    sv=min(1.0,y/0.15); return sd-(sd-bk)*sv*(1.0-0.5*min(1.0,ax/0.15)**2)
+def style_off(d,x,y,z):
+    st=STYLE
+    if st=="s1": return 0.018+0.008*max(0.0,z)**2
+    if st=="s2": return 0.018+0.010*max(0.0,z)**2+0.012*_sm((-d.x*5+0.5))*_sm(-d.y*6)*max(0.0,z)
+    if st=="s3": return 0.014+0.014*max(0.0,z)**2+0.026*_sm((-d.y-0.1)*4)*_sm((d.z-0.55)*5)
+    if st=="s4": return 0.022+0.006*max(0.0,z)**2
+    return 0.011+0.007*max(0.0,z)**2
 def make_cap_mass(pre,cx):
     import bmesh
     C=Vector((cx,0.0,1.37)); HF=(0.155,0.1425,0.15); RR=0.085
@@ -100,10 +111,7 @@ def make_cap_mass(pre,cx):
             m=(lo+hi)/2
             if sdf((d.x*m,d.y*m,d.z*m))>0: hi=m
             else: lo=m
-        th=math.atan2(d.y+0.15*0, d.x); rr=math.sqrt(d.x*d.x+d.y*d.y)
-        sweep=1.6*d.x*(1 if d.y<0 else 0)   # fringe swept sideways
-        rid=0.0040*math.sin(th*26+sweep*9)*min(1.0,0.4+rr)+0.0020*math.sin(th*61+d.z*20)
-        off=0.011+0.007*max(0.0,d.z)**2+rid
+        off=style_off(d,d.x,d.y,d.z)
         r=lo+off
         v.co=Vector((cx+d.x*r,d.y*r,1.37+d.z*r))
     bm=bmesh.new(); bm.from_mesh(o.data)
@@ -115,11 +123,12 @@ def make_cap_mass(pre,cx):
     bmesh.ops.delete(bm,geom=[f for f in bm.faces if all(v.index in cl for v in f.verts)],context='FACES')
     bm.to_mesh(o.data); bm.free()
     for p in o.data.polygons: p.use_smooth=True
-    sl=o.modifiers.new("sol","SOLIDIFY"); sl.thickness=0.008; sl.offset=-1
+    sl=o.modifiers.new("sol","SOLIDIFY"); sl.thickness=0.014; sl.offset=-1
+    ss=o.modifiers.new("ss","SUBSURF"); ss.levels=2; ss.render_levels=2
     o.data.materials.append(hrd)
-    hrd.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value=0.7; hrd.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value=0.15
+    hrd.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value=0.5; hrd.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value=0.15
     for n_ in hrd.node_tree.nodes:
-        if n_.bl_idname=="ShaderNodeBump": n_.inputs["Strength"].default_value=0.9
+        if n_.bl_idname=="ShaderNodeBump": n_.inputs["Strength"].default_value=0.0
     return o
 def make_cap(pre,cx):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=128,ring_count=96,location=(cx,0.02,1.385))
