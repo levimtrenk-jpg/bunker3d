@@ -401,9 +401,14 @@ def person(pre,X,Y,sc,sw,pn,hr,sk,glasses=False,detail=1,coat=False):
         arm_parts[sd]+=[sph_("shoulder%d"%sd,(cx+sd*0.205,0,1.012),0.072,sw,(1.10,1.0,0.88)),
           box_("uarm%d"%sd,(ax,0,0.955),(0.118,0.118,0.24),sw,0.055,8,(0,sd*0.03,0)), sph_("elbow%d"%sd,(ax+sd*0.004,0,0.835),0.0585,sw,(1.0,1.0,0.92)),
           box_("farm%d"%sd,(ax+sd*0.008,0,0.725),(0.108,0.108,0.23),sw,0.050,8,(0,sd*0.03,0)), box_("scuff%d"%sd,(ax+sd*0.010,0,0.600),(0.120,0.120,0.040),sw,0.018,4),
-          sph_("hand%d"%sd,(ax+sd*0.012,0,0.535),0.062,sk,(1,0.92,1.2)), sph_("thumb%d"%sd,(ax+sd*0.012-sd*0.046,-0.034,0.545),0.022,sk,(1,1,1.5))]
+          box_("palm%d"%sd,(ax+sd*0.012,-0.004,0.553),(0.074,0.040,0.074),sk,0.020,6)]
+        hx=ax+sd*0.012
+        arm_parts[sd].append(sph_("wrist%d"%sd,(hx,0,0.598),0.034,sk,(1.0,0.8,0.7)))
         for fi in range(4):
-            arm_parts[sd].append(sph_("fing%d_%d"%(sd,fi),(ax+sd*0.012+sd*(-0.036+0.024*fi)*0.9,-0.012,0.458+0.008*abs(fi-1.5)),0.019,sk,(0.80,0.85,2.1)))
+            fx=hx+sd*(-0.027+0.018*fi); ln=[0.052,0.060,0.056,0.044][fi]
+            arm_parts[sd].append(cyl(pre+"fing%d_%d"%(sd,fi),(fx,-0.006,0.522),(fx,-0.016,0.522-ln),0.0105,sk))
+            arm_parts[sd].append(sph_("ftip%d_%d"%(sd,fi),(fx,-0.016,0.522-ln),0.0105,sk))
+        arm_parts[sd].append(cyl(pre+"thumb%d"%sd,(hx-sd*0.036,-0.014,0.545),(hx-sd*0.050,-0.034,0.506),0.0125,sk)); arm_parts[sd].append(sph_("thtip%d"%sd,(hx-sd*0.050,-0.034,0.506),0.0125,sk))
     box_("torso",(cx,0,0.88),(0.37,0.22,0.52),sw,0.10,10); box_("yoke",(cx,0,1.060),(0.37,0.20,0.075),sw,0.034,6)
     for sd in (-1,1): arm_parts[sd].append(box_("seam%d"%sd,(cx+sd*(0.232+0.0595),0,0.90),(0.004,0.012,0.36),belt,0.002,2))
     box_("hem",(cx,0,0.635),(0.375,0.225,0.035),sw,0.018,4)

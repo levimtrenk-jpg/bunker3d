@@ -30,10 +30,24 @@ def zipper(x,y,z0,L,pitch,closed=1.0,tw=0.035,gap=0.012,td=0.01,m=None,tape=True
             yy=y-0.0 + (0.0 if side else 0.0)
             box("t",(ox,yy,z+(pitch*0.25 if side else -pitch*0.25)*cl),(tw,td,pitch*0.5),m,pitch*0.12,3)
 def slider(x,y,z,s=1.0,m=None):
+    """Zipper slider: Y/trapezoid body - wide at top (teeth enter apart), narrow at bottom (teeth exit locked), centre divider, pull tab."""
+    import bmesh as _b
     m=m or M["zsil"]
-    box("sl",(x,y-0.012*s,z),(0.07*s,0.02*s,0.11*s),m,0.008*s,4)
-    box("pull",(x,y-0.035*s,z-0.03*s),(0.03*s,0.006*s,0.09*s),m,0.003*s,3)
-    sph("ring",(x,y-0.035*s,z-0.08*s),0.012*s,m)
+    def trap(name,wt,wb,h,zc,yc,th):
+        me=bpy.data.meshes.new(name); ob=bpy.data.objects.new(name,me); link(ob); bm=_b.new()
+        v=[bm.verts.new((x-wt/2,yc,zc+h/2)),bm.verts.new((x+wt/2,yc,zc+h/2)),bm.verts.new((x+wb/2,yc,zc-h/2)),bm.verts.new((x-wb/2,yc,zc-h/2))]
+        bm.faces.new(v); bm.to_mesh(me); bm.free()
+        sl=ob.modifiers.new("s","SOLIDIFY"); sl.thickness=th; sl.offset=0
+        bv=ob.modifiers.new("b","BEVEL"); bv.width=th*0.35; bv.segments=3
+        for p in me.polygons: p.use_smooth=True
+        me.materials.append(m); return ob
+    trap("sl_top",0.092*s,0.052*s,0.120*s,z,y-0.014*s,0.010*s)         # upper plate (Y silhouette)
+    trap("sl_wing",0.034*s,0.034*s,0.090*s,z,y-0.020*s,0.008*s)         # raised centre rib
+    for sd in (-1,1):                                                    # side rails
+        box("rail",(x+sd*0.040*s,y-0.006*s,z-0.012*s),(0.007*s,0.026*s,0.100*s),m,0.002*s,2,rot=(0,0,-sd*0.28))
+    box("neck",(x,y-0.024*s,z+0.050*s),(0.020*s,0.016*s,0.018*s),m,0.004*s,3)                          # pull-tab bridge
+    box("pull",(x,y-0.040*s,z-0.015*s),(0.034*s,0.006*s,0.100*s),m,0.004*s,3)
+    sph("ring",(x,y-0.040*s,z-0.070*s),0.013*s,m,(1,0.5,1))
 def person_at(X,Y,coat=True,arm=0,sc=1.0,col=None):
     ns=load_avatar()
     jk=ns["cmat"]("jk",col or (0.70,0.28,0.10),"knit",0.85,220,0.5)
@@ -93,6 +107,17 @@ def zip_slider(x,y,z0,L,pitch,zs,tw=0.022,td=0.012,m=None,tapem=None):
                 side=(i%2==0)==(sd==1)
                 box("t",(x+sd*(sp+tw*0.0),y,z+(pitch*0.25 if side else -pitch*0.25)),(tw,td,pitch*0.5),m,pitch*0.1,3,rot=(0,0,-sd*ang))
     slider(x,y,zs,1.15,m)
+def desk_props(x,y,z,seed=1):
+    rr=random.Random(seed)
+    for i in range(4): box("book",(x,y,z+0.02+i*0.035),(0.22-0.01*i,0.16,0.03),mat("bk%d_%d"%(seed,i),[(0.4,0.1,0.1),(0.1,0.25,0.3),(0.3,0.25,0.1),(0.15,0.3,0.15)][i],0.8),0.006,2,rot=(0,0,rr.uniform(-0.2,0.2)))
+    for i in range(3): box("paper",(x+0.3,y-0.1+i*0.002,z+0.003+i*0.002),(0.22,0.30,0.002),M["paper"],0,1,rot=(0,0,rr.uniform(-0.3,0.3)))
+    cyl("mag",(x-0.3,y,z+0.02),(x-0.3,y,z+0.022),0.05,M["brass"],24); cyl("magh",(x-0.3,y,z+0.02),(x-0.38,y-0.05,z+0.03),0.008,M["wood"],10)
+    cyl("pens",(x+0.55,y,z),(x+0.55,y,z+0.1),0.03,M["brass"],16)
+    for i in range(3): cyl("pen",(x+0.55,y,z+0.1),(x+0.55+0.02*(i-1),y,z+0.2),0.004,M["ink"],8)
+def wall_clock(x,y,z,r=0.17):
+    cyl("clk",(x,y,z),(x,y-0.04,z),r,M["frame"],40).rotation_euler=(math.pi/2,0,0)
+    cyl("clkf",(x,y-0.04,z),(x,y-0.05,z),r*0.85,M["paper"],40).rotation_euler=(math.pi/2,0,0)
+    box("ch1",(x,y-0.055,z+r*0.25),(0.008,0.004,r*0.55),M["ink"],0,1); box("ch2",(x+r*0.2,y-0.055,z),(r*0.45,0.004,0.008),M["ink"],0,1)
 def plane(n,c,sz,m): return box(n,c,(sz[0],sz[1],0.02),m,0.0,1)
 def lights(key,fill=None,rim=None):
     area("key",*key); 
@@ -153,14 +178,14 @@ def scarf(X,Y):
         t=i/17; box("sc%d"%i,(X+0.06+t*0.55,Y-0.10+0.02*math.sin(t*9),1.12+0.10*math.sin(t*7)+0.05*t),(0.05,0.03,0.09-0.03*t),M["cloth"],0.008,2,rot=(0,0.4*math.cos(t*7),0.2*math.sin(t*9)))
 SCEN_CODE=1
 if SCN==1:
-    street(); fig,ns=person_at(0,0.4,arm=0); leaves(16,1.4)
-    coat_flaps(0,0.4,40); scarf(0,0.4)
+    street(); fig,ns=person_at(0,0.4,arm=0)
+    coat_flaps(0,0.4,40)
     area("k",(-2.2,-2.6,3.4),(0,0.4,1.2),260,3,(1.0,0.9,0.75)); area("f",(2.5,-2.0,1.0),(0,0.4,1.2),50,3,(0.6,0.75,1.0)); area("r",(1.5,4,3.0),(0,0.4,1.4),90,2,(1.0,0.9,0.8))
     camera(lerp((0.7,-2.9,1.45),(0.3,-1.8,1.4),0.7),(0,0.4,1.25),lens=42,fstop=3.2)
 elif SCN==2:
-    street(); fig,ns=person_at(0.3,0.5,arm=70); leaves(20,2.2,5)
+    street(); fig,ns=person_at(0.3,0.5,arm=70)
     for i in range(5): sph("btn%d"%i,(0.3,0.388,1.30-i*0.09),0.015,M["dark"])
-    box("hatfly",(1.1,0.2,1.9),(0.3,0.3,0.12),mat("hatf",(0.1,0.1,0.12),0.6),0.05,3,rot=(0.5,0.3,0.8)); scarf(0.3,0.5)
+    box("hatfly",(1.1,0.2,1.9),(0.3,0.3,0.12),mat("hatf",(0.1,0.1,0.12),0.6),0.05,3,rot=(0.5,0.3,0.8))
     box("bench",(-1.6,1.6,0.3),(1.2,0.4,0.08),M["wood"],0.01); box("bl1",(-2.1,1.6,0.15),(0.06,0.3,0.3),M["steel"]); box("bl2",(-1.1,1.6,0.15),(0.06,0.3,0.3),M["steel"]); box("bback",(-1.6,1.78,0.55),(1.2,0.05,0.3),M["wood"],0.01)
     area("k",(-3,-3.2,3.8),(0,0.5,1.0),330,4,(1.0,0.9,0.75)); area("f",(3,-2.5,1.0),(0,0.5,1.0),60,3,(0.6,0.75,1.0)); area("r",(2,5,3),(0,0.5,1.3),90,2,(1,0.9,0.8))
     camera((2.4,-4.4,1.8),(0.1,0.4,1.0),lens=34,fstop=3.5)
@@ -191,8 +216,10 @@ elif SCN==3:    # Howe 1851 study
     for sd in (-1,1): box("curt",(-1.7+sd*0.55,2.05,1.7),(0.25,0.05,1.5),M["cloth"],0.04)
     sph("globe",(-0.7,1.3,0.97),0.14,mat("gl3",(0.3,0.4,0.5),0.4),(1,1,1)); cyl("gst",(-0.7,1.3,0.75),(-0.7,1.3,0.85),0.012,M["brass"],8)
     box("pic",(0.4,2.14,1.9),(0.5,0.04,0.65),M["frame"],0.02); box("pici",(0.4,2.11,1.9),(0.4,0.01,0.55),mat("pc",(0.35,0.3,0.22),0.8))
+    desk_props(-0.45,1.1,0.76,3); wall_clock(1.3,2.1,2.3)
+    for i in range(5): sph("wnd%d"%i,(-0.2+i*0.1,0.5,0.5),0.01,M["flame"])
     fig,ns=person_at(0.0,1.55,arm=0,col=(0.85,0.8,0.7)); dress(0.0,1.55,vest=(0.12,0.08,0.06),moustache=True,beard=False)
-    area("c",(0.55,1.15,1.5),(0.0,0.5,1.0),150,1.2,(1.0,0.65,0.3)); area("rim",(-2,2,2.4),(0,0.5,1.2),45,2,(0.9,0.7,0.45)); area("fill",(-1.2,-2.5,1.8),(0,0.5,1.1),22,3,(0.9,0.7,0.5)); area("top",(0,0.8,2.9),(0,0.8,0.8),35,2.5,(1,0.8,0.55))
+    area("c",(0.55,1.15,1.5),(0.0,0.5,1.0),150,1.2,(1.0,0.65,0.3)); area("rim",(-2,2,2.4),(0,0.5,1.2),45,2,(0.9,0.7,0.45)); area("fill",(-1.2,-2.5,1.8),(0,0.5,1.1),10,3,(0.9,0.7,0.5)); spot("moon",(-1.9,0.3,2.6),(0.0,1.0,0.8),900,45,(0.75,0.85,1.0),0.03); spot("cand",(0.55,0.7,1.6),(0.1,1.0,0.8),160,70,(1.0,0.6,0.25),0.02)
     camera(lerp((0.7,-0.55,1.2),(0.35,-0.2,1.1),0.5),(-0.1,0.95,0.85),lens=34,fstop=3.2)
 elif SCN==4:    # Judson 1893 fair booth
     world((0.6,0.55,0.45),(0.25,0.2,0.14)); box("fl",(0,0,-0.05),(16,16,0.1),M["floor"])
@@ -212,12 +239,15 @@ elif SCN==4:    # Judson 1893 fair booth
     box("sign",(-0.7,1.0,1.2),(0.55,0.02,0.34),M["paper"],0.005,2,rot=(0,0,0.1)); text("sg","CLASP LOCKER",(-0.7,0.985,1.2),0.05,M["ink"],0.002,rot=(math.pi/2,0,0.1))
     box("catalog",(0.9,1.2,0.84),(0.25,0.18,0.03),M["paper"],0.004)
     for i in range(3): box("shoe%d"%i,(-0.95+i*0.14,1.5,0.86+0.0),(0.12,0.28,0.1),mat("sh%d"%i,(0.2,0.12,0.08),0.5,coat=0.3),0.03)
+    for i in range(3): cyl("chain%d"%i,(-2+i*2,3.0,4.5),(-2+i*2,3.0,3.9),0.01,M["steel"],6); sph("chl%d"%i,(-2+i*2,3.0,3.8),0.14,mat("chm%d"%i,(1,0.85,0.5),0.3,em=8,emc=(1,0.8,0.4)))
+    desk_props(-0.85,1.35,0.82,4)
+    for i in range(4): box("crate",(1.5+0.0,3.3,0.25+i*0.01),(0.5,0.4,0.5),M["wood"],0.02)
     fig,ns=person_at(-0.55,2.4,col=(0.85,0.8,0.7)); dress(-0.55,2.4,vest=(0.1,0.1,0.12),moustache=True,hat=True)
     for i,(x,y) in enumerate([(-2.8,-0.6),(-1.6,-1.4),(1.9,-1.0),(3.0,-0.4),(0.8,-1.8),(-0.2,-1.2),(2.4,-2.2),(-2.2,-2.3)]):
         c=mat("cc%d"%i,(0.07+i*0.01,0.06,0.06),0.9)
         cyl("cr%d"%i,(x,y,0),(x,y,1.3),0.2,c,24); sph("ch%d"%i,(x,y,1.5),0.13,mat("chd%d"%i,(0.5,0.35,0.28),0.7)); cyl("hat%d"%i,(x,y,1.62),(x,y,1.72),0.17,c,24)
         if i%2==0: cyl("hcr%d"%i,(x,y,1.70),(x,y,1.82),0.11,c,24)
-    area("k",(-2.5,-2,4.0),(0,1.3,1.0),380,3,(1.0,0.9,0.7)); area("f",(3,-1.5,1.8),(0,1.3,1.0),40,3,(0.9,0.85,0.8)); area("r",(0,5,3.8),(0,1.5,1.4),90,2,(1,0.9,0.7)); area("top",(0,1.5,3.5),(0,1.4,0.8),70,2.5,(1,0.9,0.75))
+    area("k",(-2.5,-2,4.0),(0,1.3,1.0),380,3,(1.0,0.9,0.7)); area("f",(3,-1.5,1.8),(0,1.3,1.0),40,3,(0.9,0.85,0.8)); area("r",(0,5,3.8),(0,1.5,1.4),90,2,(1,0.9,0.7)); spot("top",(0.5,0.0,4.2),(0,1.4,0.9),1100,50,(1,0.9,0.7),0.05)
     camera(lerp((1.3,-0.6,1.4),(0.7,0.2,1.25),0.5),(0.0,1.35,1.0),lens=36,fstop=3.0)
 elif SCN==5:    # Sundback night
     world((0.1,0.1,0.15),(0.03,0.03,0.04)); box("fl",(0,0,-0.05),(8,8,0.1),M["floor"]); wp=mat("wp5",(0.3,0.2,0.14),0.9); noise_bump(wp,40,0.2,0.002); box("wall",(0,2.2,1.5),(8,0.1,3),wp,0,1); box("wallL",(-2.6,0.5,1.5),(0.1,5,3),wp,0,1)
@@ -237,8 +267,10 @@ elif SCN==5:    # Sundback night
     for i in range(7): sph("st%d"%i,(-2.1+i*0.1,2.1,1.5+(i%3)*0.2),0.012,M["flame"])
     for i in range(4): box("dr%d"%i,(-1.2+i*0.3,2.13,2.5),(0.22,0.01,0.3),mat("dr",(0.2,0.35,0.6),0.9),0,1)
     box("tbl2",(1.9,0.5,0.45),(0.9,0.5,0.9),M["wood"],0.02); box("vise",(1.9,0.5,0.95),(0.2,0.15,0.1),M["steel"],0.01)
+    desk_props(0.35,1.15,0.76,5); wall_clock(0.2,2.1,2.35)
+    for i in range(6): cyl("gear%d"%i,(1.6+i*0.12,0.5,0.95),(1.6+i*0.12,0.5,0.975),0.05,M["steel"],16)
     fig,ns=person_at(0.1,1.6,col=(0.85,0.8,0.7)); dress(0.1,1.6,vest=(0.12,0.12,0.14),moustache=False,tie=False)
-    area("l",(-0.5,1.1,1.12),(0.0,0.9,0.9),260,0.7,(1.0,0.65,0.3)); area("rim",(1.8,2,2.2),(0,0.7,1.2),50,2,(1.0,0.7,0.35)); area("f",(-1.5,-2,1.8),(0,0.5,1.1),45,3,(0.8,0.65,0.5)); area("top",(0,0.8,2.8),(0,0.8,0.8),70,2.5,(1,0.75,0.5))
+    area("l",(-0.5,1.1,1.12),(0.0,0.9,0.9),260,0.7,(1.0,0.65,0.3)); area("rim",(1.8,2,2.2),(0,0.7,1.2),50,2,(1.0,0.7,0.35)); area("f",(-1.5,-2,1.8),(0,0.5,1.1),45,3,(0.8,0.65,0.5)); spot("lampcone",(-0.5,1.1,1.6),(0.0,1.0,0.8),420,60,(1.0,0.7,0.35),0.04)
     camera(lerp((0.9,-0.8,1.5),(0.5,-0.4,1.4),0.6),(0.0,1.0,0.95),lens=34,fstop=3.0)
 elif SCN==6:    # 4 vs 10 teeth per inch, ruler
     world((0.08,0.09,0.11),(0.02,0.02,0.03)); box("tab",(0,0,-0.03),(3,3,0.06),mat("slate",(0.12,0.13,0.16),0.5,coat=0.2),0.01)

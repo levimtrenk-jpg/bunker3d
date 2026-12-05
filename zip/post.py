@@ -4,7 +4,7 @@ def old(im,seed=1):
     """Flashback film: brown/sepia toning, lifted blacks (everything visible), vertical scratches, flicker, dust, mild vignette."""
     rng=np.random.default_rng(seed)
     a=np.asarray(im.convert("L")).astype(float)/255
-    a=np.clip(a*1.12,0,1)**0.86; a=np.clip((a-0.5)*1.15+0.5,0,1)                                 # lift shadows so detail shows
+    a=np.clip(a*1.12,0,1)**0.86; a=np.clip((a-0.5)*1.25+0.5,0,1)                                 # lift shadows so detail shows
     bl=np.asarray(Image.fromarray((a*255).astype("uint8")).filter(ImageFilter.GaussianBlur(8))).astype(float)/255
     a=np.clip(a+0.12*np.clip(bl-0.6,0,1),0,1)
     h,w=a.shape
