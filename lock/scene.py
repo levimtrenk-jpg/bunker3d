@@ -361,10 +361,11 @@ else:
     c0=cams[0]
     if SCN in cams2: c0=lerp(cams2[SCN][0],cams2[SCN][1],CT)
     CV=int(os.environ.get("CAMV","0")); LN=(40 if SCN==7 else 46); TG=cams[1]
-    VAR={1:(((-0.30,-0.80,0.03),(-0.18,-0.62,0.03)),(0,0.02,-0.01),50),
-         2:(((-0.46,-0.17,0.07),(-0.36,-0.14,0.05)),(-0.14,0.0,-0.03),55),
-         3:(((0.30,0.02,0.01),(0.20,-0.02,0.0)),(-0.40,0.0,-0.02),28)}
+    VAR={1:(((-0.50,-0.80,0.0),(-0.40,-0.68,0.0)),(0,0.02,-0.01),80),
+         2:(((-0.50,-0.20,0.06),(-0.40,-0.17,0.04)),(-0.12,0.0,-0.03),50),
+         3:(((-0.25,0.32,0.30),(-0.20,0.26,0.25)),(-0.03,0.0,-0.02),45)}
+    FS=3.0
     if CV in VAR:
-        (a_,b_),TG,LN=VAR[CV]; c0=lerp(a_,b_,CT)
-    camera(c0,TG,lens=LN,fstop=3.0)
+        (a_,b_),TG,LN=VAR[CV]; c0=lerp(a_,b_,CT); FS=8.0
+    camera(c0,TG,lens=LN,fstop=FS)
 S.render.filepath=OUT; bpy.ops.render.render(write_still=True); print("saved",OUT)
