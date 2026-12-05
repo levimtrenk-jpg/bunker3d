@@ -3,6 +3,9 @@ import bpy, bmesh
 from mathutils import Vector, Euler
 SCN=int(os.environ.get("SCN","5")); RES=int(os.environ.get("RES","40")); SMP=int(os.environ.get("SMP","24"))
 OUT=os.environ.get("OUT",f"s{SCN:02d}.png")
+CT=float(os.environ.get("CT","0")); KEYX=float(os.environ.get("KEYX","0")); DOOR=float(os.environ.get("DOOR","55"))
+def lerp(a,b,t): return tuple(a[i]+(b[i]-a[i])*t for i in range(3))
+def sm(t): t=min(1.0,max(0.0,t)); return t*t*(3-2*t)
 random.seed(3)
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
 S.render.engine='CYCLES'; S.cycles.samples=SMP; S.cycles.use_denoising=True
@@ -112,6 +115,7 @@ def lock_section(state="empty",key_x=0.0,wrong=None,spool=None,plug_rot=0.0):
         Lk=0.012+DEP[i]; Ld=0.028
         if state=="empty": top=KP_BASE+Lk
         elif state=="keyed": top=0.0
+        elif state=="anim": top=(KP_BASE+Lk)*(1-sm(((0.115+key_x)-y+0.012)/0.035))
         elif state=="wrong": top=0.0 + (0.014 if i==wrong else 0.0)
         else: top=[0.0,0.0,-0.004,KP_BASE+Lk,KP_BASE+Lk][i]
         kp=cyl("kp%d"%i,(0,y,top-Lk),(0,y,top),0.0072,M["red"] if (state=="wrong" and i==wrong) else M["kpin"],24)
@@ -128,7 +132,7 @@ def lock_section(state="empty",key_x=0.0,wrong=None,spool=None,plug_rot=0.0):
     parts.append(P)
     # key
     keyparts=[]
-    if state in("keyed","wrong"):
+    if state in("keyed","wrong","anim"):
         K=bpy.data.meshes.new("key"); bm=bmesh.new()
         pts=[(-0.31,-0.085),(-0.15,-0.085),(0.115,-0.085),(0.115,-0.012-0.004)]
         # top contour from tip back to shoulder
@@ -197,7 +201,7 @@ def door_room(open_deg=0.0):
     return pivot
 # ---------- scenes
 if SCN==1:
-    pv=door_room(55)
+    pv=door_room(DOOR)
     box("interior",(0.35,0.7,1.0),(0.7,1.2,2.0),M["dark"])
     area("lamp",(-0.85,-0.2,1.6),(-0.5,0.0,1.3),25,0.5,(1.0,0.75,0.4)); area("k",(-1.8,-2.0,2.6),(0.2,0,1.2),110,3,(0.7,0.8,1.0)); area("rim",(1.8,-1.2,2.0),(0,0,1.1),40,2,(1.0,0.75,0.5)); area("fill",(0.3,-1.8,0.5),(0,0,1),16,3,(0.8,0.6,0.4)); area("in",(0.1,1.4,1.6),(0.1,0.3,1.4),60,1.5,(1.0,0.8,0.5))
     # thief standing inside the doorway
@@ -205,9 +209,12 @@ if SCN==1:
     box("head",(hx,0.28,1.52),(0.20,0.19,0.20),M["skin"],0.06,5)
     sph("beanie",(hx,0.28,1.61),0.118,M["glove"],(1,0.95,0.80))
     for sd in (-1,1): sph("eye",(hx+sd*0.04,0.178,1.54),0.014,M["white"],(1,0.4,1)); sph("pu",(hx+sd*0.04,0.168,1.54),0.007,M["dark"],(1,0.4,1))
+    sph("nose",(hx,0.175,1.51),0.022,M["skin"]); 
+    for sd in (-1,1): sph("ear",(hx+sd*0.105,0.28,1.52),0.03,M["skin"],(0.5,1,1.2))
+    box("scarf",(hx,0.24,1.38),(0.26,0.2,0.07),mat("scarf",(0.85,0.2,0.1),0.8),0.03,4)
     box("body",(hx,0.32,1.02),(0.34,0.22,0.90),M["jacket"],0.08,4)
     cyl("arm",(hx+0.10,0.22,1.25),(0.07,-0.66,1.24),0.040,M["jacket"]); sph("fist",(0.07,-0.70,1.24),0.055,M["glove"],(1,1,1.2))
-    camera((0.55,-2.0,1.5),(0.02,0.0,1.3),lens=40,fstop=3.2)
+    camera(lerp((0.9,-2.6,1.55),(0.35,-1.7,1.45),CT),lerp((0.05,0.0,1.3),(0.0,0.1,1.3),CT),lens=40,fstop=3.2)
 elif SCN==2:
     door_room(0)
     # slide bolt
@@ -228,10 +235,11 @@ elif SCN==3:
     box("kw",(0.26,-0.0775,1.15),(0.004,0.002,0.034),M["hole"])
     for i in range(5): box("pinhole",(0.26+0.0,-0.0775,1.15+0.012-i*0.0),(0.001,0.001,0.001),M["hole"])
     # key about to enter
-    kb=box("kblade",(0.26,-0.185,1.15),(0.004,0.16,0.026),M["nickel"],0.001)
-    box("kbow",(0.26,-0.31,1.15),(0.006,0.07,0.08),M["nickel"],0.012,4)
+    ky=-0.185-0.16*(1-sm(CT*1.1))
+    kb=box("kblade",(0.26,ky,1.15),(0.004,0.16,0.026),M["nickel"],0.001)
+    box("kbow",(0.26,ky-0.125,1.15),(0.006,0.07,0.08),M["nickel"],0.012,4)
     area("k",(-1.0,-1.2,1.8),(0.26,0,1.15),28,1.5,(1.0,0.82,0.6)); area("f",(1.2,-0.8,1.0),(0.26,0,1.15),8,1.5,(0.6,0.8,1.0))
-    camera((0.62,-0.75,1.26),(0.26,-0.09,1.15),lens=55,fstop=2.4)
+    camera(lerp((0.80,-0.80,1.30),(0.45,-0.62,1.22),CT),(0.26,-0.09,1.15),lens=55,fstop=2.4)
 elif SCN==4:
     door_room(0)
     box("escut",(0.0,-0.04,1.15),(0.18,0.012,0.18),M["brass"],0.01,4)
@@ -242,7 +250,7 @@ elif SCN==4:
     camera((0.2,-0.85,1.28),(0,-0.05,1.28),lens=45,fstop=2.8)
 else:
     st={5:"empty",6:"keyed",7:"keyed",8:"wrong",9:"picking",10:"keyed"}[SCN]
-    parts,kp,P=lock_section(st,key_x=(-0.0 if SCN!=6 else -0.0),wrong=(2 if SCN==8 else None),spool=(3 if SCN==9 else None))
+    parts,kp,P=lock_section(("anim" if (SCN==6 and os.environ.get("ANIM")) else st),key_x=(KEYX if SCN==6 else 0.0),wrong=(2 if SCN==8 else None),spool=(3 if SCN==9 else None))
     if SCN==7:
         piv=bpy.data.objects.new("pv",None); link(piv); piv.location=(0,0,-0.05)
         for o in [P]+kp+[x for x in parts if x.name.startswith("kp")]: 
@@ -259,5 +267,8 @@ else:
     area("k",(-0.7,-0.3,0.5),(0,0,0),14,0.6,(1.0,0.85,0.65)); area("r",(0.1,-0.7,0.35),(0,0,0),5,0.4,(0.7,0.85,1.0)); area("f",(-0.5,0.6,0.3),(0,0,0),5,0.5,(1.0,0.8,0.6))
     cams={5:((-0.85,-0.20,0.10),(0,0.02,-0.01)),6:((-0.85,-0.20,0.10),(0,0.02,-0.02)),7:((-0.75,-0.02,0.28),(0.10,0.13,-0.05)),
           8:((-0.85,-0.20,0.10),(0,0.02,-0.02)),9:((-0.85,-0.22,0.10),(0,0.02,-0.02)),10:((-0.88,-0.20,0.12),(0,0.02,-0.02))}[SCN]
-    camera(cams[0],cams[1],lens=35,fstop=3.5)
+    cams2={5:((-0.95,-0.30,0.14),(-0.70,-0.12,0.08)),6:((-0.80,-0.28,0.12),(-0.62,-0.08,0.06))}
+    c0=cams[0]
+    if SCN in cams2: c0=lerp(cams2[SCN][0],cams2[SCN][1],CT)
+    camera(c0,cams[1],lens=35,fstop=3.0)
 S.render.filepath=OUT; bpy.ops.render.render(write_still=True); print("saved",OUT)
