@@ -18,7 +18,7 @@ noise_bump(M["tape"],600,0.5,0.001); noise_bump(M["floor"],8,0.4,0.004,"wood"); 
 def world(top,bot):
     cr.color_ramp.elements[0].color=(*bot,1); cr.color_ramp.elements[1].color=(*top,1)
 def zipper(x,y,z0,L,pitch,closed=1.0,tw=0.035,gap=0.012,td=0.01,m=None,tape=True,hot=True,tapem=None):
-    tapem=tapem or M['tape']
+    tapem=tapem or M['tape']; y=y+0.004
     m=m or M["zbrass"]; n=int(L/pitch)
     if tape:
         for sd in (-1,1): box("tp%d"%sd,(x+sd*(tw*1.7+gap*0+0.02+(1-closed)*0.04),y+0.003,z0+L/2),(tw*2.4,0.004,L+0.02),tapem,0.001)
@@ -191,7 +191,7 @@ def scarf(X,Y):
 SCEN_CODE=1
 if SCN==1:
     street(); street_extras(); fig,ns=person_at(0,0.4,arm=0,tan=(0.78,0.47,0.32))
-    box('openstrip',(0,0.2865,1.015),(0.10,0.004,0.22),mat('inner',(0.12,0.08,0.06),0.9),0.002,1)
+    box('openstrip',(0,0.2915,1.015),(0.10,0.004,0.22),mat('inner',(0.12,0.08,0.06),0.9),0.002,1)
     zipper(0.0,0.2835,0.66,0.46,0.014,0.65,tw=0.014,td=0.006,tape=True,tapem=mat("tapec",(0.42,0.16,0.06),0.85))
     slider(-0.0,0.2835,0.90,0.55)
     area("k",(-2.2,-2.6,3.4),(0,0.4,1.2),260,3,(1.0,0.9,0.75)); area("f",(2.5,-2.0,1.0),(0,0.4,1.2),50,3,(0.6,0.75,1.0)); area("r",(1.5,4,3.0),(0,0.4,1.4),90,2,(1.0,0.9,0.8))

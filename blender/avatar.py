@@ -383,6 +383,22 @@ def belly_alpha(m,center,g,r0=0.05,r1=0.20):
     t.links.new(geo.outputs["Position"],vm.inputs[0]); t.links.new(vm.outputs["Value"],mr.inputs[0]); t.links.new(mr.outputs[0],ma.inputs[0]); t.links.new(ma.outputs[0],b.inputs["Alpha"])
 blush=mat("bl",(0.98,0.45,0.42),0.6,0.4)
 glint=bpy.data.materials.new("gl"); glint.use_nodes=True; _ge=glint.node_tree.nodes["Principled BSDF"]; _ge.inputs["Emission Color"].default_value=(1,1,1,1); _ge.inputs["Emission Strength"].default_value=6
+
+def fuse(objs,name,vox=0.0045,smooth=6):
+    """apply modifiers, join, voxel-remesh and smooth -> one seamless skin"""
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs:
+        o.select_set(True); bpy.context.view_layer.objects.active=o
+    bpy.ops.object.convert(target='MESH')
+    bpy.context.view_layer.objects.active=objs[0]
+    bpy.ops.object.join()
+    o=bpy.context.view_layer.objects.active; o.name=name
+    r=o.modifiers.new("r",'REMESH'); r.mode='VOXEL'; r.voxel_size=vox; r.use_smooth_shade=True
+    bpy.ops.object.modifier_apply(modifier="r")
+    sm=o.modifiers.new("sm",'SMOOTH'); sm.factor=0.9; sm.iterations=smooth
+    bpy.ops.object.modifier_apply(modifier="sm")
+    for q in o.data.polygons: q.use_smooth=True
+    return o
 def person(pre,X,Y,sc,sw,pn,hr,sk,glasses=False,detail=1,coat=False):
     cx=0.0
     """one fully built figure; returns dict with root, head, arms"""
@@ -417,6 +433,18 @@ def person(pre,X,Y,sc,sw,pn,hr,sk,glasses=False,detail=1,coat=False):
         box_("pocket",(cx+0.07,-0.112,0.75),(0.09,0.012,0.07),sw,0.010,4)
         for k in range(3): P.append(cyl(pre+"btn%d"%k,(cx,-0.112,0.84-0.06*k),(cx,-0.116,0.84-0.06*k),0.009,white))
     P.append(cyl(pre+"neck",(cx,0,1.12),(cx,0,1.22),0.050,sk)); box_("collar",(cx,0,1.14),(0.17,0.12,0.05),sw,0.022,5)
+    if coat:
+        byn={o.name:o for o in P}
+        body=[byn[pre+n] for n in ("torso","yoke","hem","collar","shoulder-1","shoulder1")]
+        for o in body: P.remove(o)
+        for sd in (-1,1):
+            if byn[pre+"shoulder%d"%sd] in arm_parts[sd]: arm_parts[sd].remove(byn[pre+"shoulder%d"%sd])
+        P.append(fuse(body,pre+"bodyfused"))
+        for sd in (-1,1):
+            ar=[byn[pre+n+str(sd)] for n in ("uarm","elbow","farm","scuff")]
+            for o in ar:
+                P.remove(o); arm_parts[sd].remove(o)
+            arm_parts[sd].append(fuse(ar,pre+"armfused%d"%sd,0.0045,6))
     H=[]
     def hb(n,loc,sz,m,bev,seg_): H.append(box(pre+n,loc,sz,m,bev,seg_,sub=detail))
     def hs(n,loc,r,m,scl=(1,1,1),rot=(0,0,0)): H.append(sph(pre+n,loc,r,m,scl,rot))
