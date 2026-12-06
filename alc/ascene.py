@@ -188,13 +188,14 @@ def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
     mn=bpy.data.meshes.new("nail"); nb.to_mesh(mn); nb.free(); no=bpy.data.objects.new("nail",mn); link(no); mn.materials.append(nail_mat())
     cc=(t.x+r*math.cos(th_c),t.y+yc,t.z+0.88*r*math.sin(th_c))
     bl_m=M["blood"]
-    for k in range(28):   # blood streak hugging the skin (half-embedded overlapping beads = continuous wet streak)
-        u=k/27.0; thk=th_c+math.radians(10+40*u)+random.uniform(-0.01,0.01); yk=yc-r*(0.05+0.62*u)
-        rk=r*(0.040-0.022*u); sph("trk",(t.x+r*0.985*math.cos(thk),t.y+yk,t.z+0.88*r*0.985*math.sin(thk)),rk,bl_m,(1,1.5,1))
-    thk=th_c+math.radians(52); sph("bdrop",(t.x+r*0.99*math.cos(thk),t.y+yc-0.72*r,t.z+0.88*r*0.99*math.sin(thk)),r*0.05,bl_m,(1,1.2,1))
-    for k in range(7):   # blood pooled inside the cut, sitting on its floor
-        rr=0.80+0.02*k%0.05; yy=yc+r*random.uniform(-0.8,0.8)*1.0; thp=th_c+random.uniform(-0.05,0.05)
-        sph("pool",(t.x+r*rr*math.cos(thp),t.y+yy,t.z+0.88*r*rr*math.sin(thp)),r*random.uniform(0.05,0.09),bl_m,(1,1.4,0.5))
+    def flat(n,th_,y_,rad,a,b,c):   # flattened blob lying on the surface, aligned to its normal
+        o=sph(n,(t.x+r*rad*math.cos(th_),t.y+y_,t.z+0.88*r*rad*math.sin(th_)),r,bl_m,(a,b,c)); o.rotation_euler=(0,math.pi/2-th_,0); return o
+    for k in range(40):   # wide wet blood streak running down from the cut
+        u=k/39.0; thk=th_c+math.radians(8+46*u); yk=yc-r*(0.05+0.7*u)
+        flat("trk",thk,yk,0.992,0.060*(1-0.5*u),0.075*(1-0.4*u),0.02)
+    thk=th_c+math.radians(56); flat("bdrop",thk,yc-0.80*r,1.0,0.045,0.06,0.04)
+    for k in range(4):   # blood filling the cut floor (flat, glossy, follows the cut axis)
+        flat("pool",th_c+random.uniform(-0.03,0.03),yc+r*(-0.55+0.37*k),0.835,0.11,0.30,0.02)
     if gel:   # thin gel film over the wound
         sph("gelfilm",(cc[0],cc[1],cc[2]+r*0.06),r*0.42,M["gel"],(0.8,1.25,0.12))
         for i in range(10): sph("gb",(cc[0]+random.uniform(-0.3,0.3)*r,cc[1]+random.uniform(-0.8,0.8)*r,cc[2]+r*0.08),random.uniform(0.003,0.007),M["gel"])
