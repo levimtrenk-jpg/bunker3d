@@ -117,7 +117,7 @@ def skin_mat(n,col=(0.80,0.56,0.45),scale=1000,st=1.0,sss=0.3,rough=0.48,tint=Fa
         t.links.new(wv.outputs["Fac"],bp2.inputs["Height"]); t.links.new(bp.outputs["Normal"],bp2.inputs["Normal"]); t.links.new(bp2.outputs["Normal"],b.inputs["Normal"])
     return x
 SKIN=skin_mat("skinA")
-SKINF=skin_mat("skinF",(0.42,0.25,0.18),scale=1000,st=0.55,sss=0.15,lines=0.10)
+SKINF=skin_mat("skinF",(0.52,0.32,0.23),scale=1000,st=0.55,sss=0.15,lines=0.10)
 SKINH=skin_mat("skinH",(0.80,0.57,0.46),scale=900,st=0.8,sss=0.35,tint=True,wrinkle=0.0)
 HAIRM=mat("hair",(0.035,0.022,0.015),0.45,spec=0.6)
 _hb=HAIRM.node_tree.nodes["Principled BSDF"]; _tc=HAIRM.node_tree.nodes.new("ShaderNodeTexCoord"); _nz=HAIRM.node_tree.nodes.new("ShaderNodeTexNoise"); _nz.inputs["Scale"].default_value=900; _nz.inputs["Detail"].default_value=3
@@ -727,7 +727,7 @@ if SCN==1:
     sy=(0.5-(1400+75)/2340.0)*0.1495
     tip=Vector((tipx,sy-0.0012,0.0054)); dirv=Vector((-0.14,0.90,-0.40)).normalized()
     for ob in finger_obj("idx",tip-dirv*0.115,tip,r0=0.0136,r1=0.0122,up=(0.05,0.40,0.92),curl=0.008,mt=SKINF): pass
-    area("key",(-0.22,-0.02,0.10),(0,-0.04,0.004),0.50,0.08,(1.0,0.90,0.80)); area("rimb",(0.20,0.15,0.20),(0,0,0),0.8,0.2,(0.5,0.6,1.0)); area("warm",(0.05,-0.25,0.15),(0,-0.03,0),0.10,0.3,(1.0,0.7,0.5))
+    area("key",(-0.22,-0.02,0.10),(0,-0.04,0.004),0.55,0.08,(1.0,0.90,0.80)); area("rimb",(0.20,0.15,0.20),(0,0,0),0.8,0.2,(0.5,0.6,1.0)); area("warm",(0.05,-0.25,0.15),(0,-0.03,0),0.10,0.3,(1.0,0.7,0.5))
     _c=camera((0.0,-0.05,0.26),(0.0,-0.05,0.0),lens=70,fstop=16.0); _c.rotation_euler=(math.radians(5),0,math.radians(-6))
 elif SCN==11:
     S.world.node_tree.nodes["Background"].inputs["Strength"].default_value=0.6
