@@ -746,10 +746,12 @@ CTT=CT
 def ang_cam(c,t,lens,fs): return camera(c,t,lens=lens,fstop=fs)
 if SCN==1:
     # top-down: finger drags the brightness slider
-    kn=0.88-0.62*sm(CTT)
+    T10=CT*10.0 if os.environ.get("CLIP10") else None
+    kn=(0.88-0.60*sm(min(1.0,T10/7.0))) if T10 is not None else 0.88-0.62*sm(CTT)
     S.world.node_tree.nodes["Background"].inputs["Strength"].default_value=0.6
     box("desk",(0,0,-0.01),(1.2,1.2,0.02),desk_mat(),0.003,2)
     br=0.10+0.32*kn
+    if T10 is not None and T10>7.4 and (int((T10-7.4)*24)//2)%2==1: br*=0.55   # flicker hint: not really dimmer
     phone2((0,0,0.0039),(math.radians(-90),0,0),ui="slider",kn=kn,bright=br)
     sx=-0.034+0.0680*(70+max(int(940*(0.04+0.96*kn)),150))/1080.0   # slider fill end on screen (local x)
     tipx=-0.034+0.068*((70+max(int(940*(0.04+0.96*kn)),150)-60)/1080.0)
@@ -757,7 +759,10 @@ if SCN==1:
     tip=Vector((tipx,sy-0.0012,0.0054)); dirv=Vector((-0.14,0.90,-0.40)).normalized()
     for ob in finger_obj("idx",tip-dirv*0.115,tip,r0=0.0136,r1=0.0122,up=(0.05,0.40,0.92),curl=0.008,mt=SKINF): pass
     area("key",(-0.22,-0.02,0.10),(0,-0.04,0.004),0.55,0.08,(1.0,0.90,0.80)); area("rimb",(0.20,0.15,0.20),(0,0,0),0.8,0.2,(0.5,0.6,1.0)); area("warm",(0.05,-0.25,0.15),(0,-0.03,0),0.10,0.3,(1.0,0.7,0.5))
-    _c=camera((0.0,-0.05,0.26),(0.0,-0.05,0.0),lens=70,fstop=16.0); _c.rotation_euler=(math.radians(5),0,math.radians(-6))
+    if T10 is not None:
+        _u=T10/10.0; _c=camera(lerp((0.0,-0.05,0.27),(0.014,-0.062,0.205),_u*_u*(3-2*_u)),(0.0,-0.05,0.0),lens=70,fstop=16.0); _c.rotation_euler=(math.radians(5-2*_u),0,math.radians(-6+3*_u))
+    else:
+        _c=camera((0.0,-0.05,0.26),(0.0,-0.05,0.0),lens=70,fstop=16.0); _c.rotation_euler=(math.radians(5),0,math.radians(-6))
 elif SCN==11:
     S.world.node_tree.nodes["Background"].inputs["Strength"].default_value=0.6
     box("desk",(0,0,-0.01),(1.2,1.2,0.02),desk_mat(),0.003,2)
