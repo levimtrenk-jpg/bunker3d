@@ -20,11 +20,7 @@ jobs:
           SH=(1 3 4 8 10)
           for k in 0 1 2 3 4 5; do
             f=$(( ${{ matrix.g }} * 6 + k ))
-            read sh t <<< $(python3 -c "
-B=[0,34,56,84,110,132]
-f=$f
-i=max(j for j in range(5) if f>=B[j])
-print(i, (f-B[i])/max(1,B[i+1]-B[i]-1))")
+            read sh t <<< $(python3 shot.py $f)
             python3 ascene.py ${SH[$sh]} "$PWD/out/f$(printf %03d $f).png" 50 48 $t 2>&1 | tail -2
           done
           ls out | wc -l
