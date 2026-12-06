@@ -3,6 +3,7 @@ import bpy, math, sys, random, os
 from mathutils import Vector
 SCN=int(sys.argv[1]); OUT=sys.argv[2]; RES=int(sys.argv[3]); SMP=int(sys.argv[4]); T=float(sys.argv[5]) if len(sys.argv)>5 else 0.5
 random.seed(5)
+PULSE=0.6+0.4*math.sin(T*6.2832*3)
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
 # ---- load the zipper-video scientist builder (same method as zip/zscene.py)
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -20,7 +21,7 @@ S.render.engine='CYCLES'; S.cycles.samples=SMP; S.cycles.use_denoising=True
 S.render.resolution_x=1080; S.render.resolution_y=1920; S.render.resolution_percentage=RES
 S.render.image_settings.file_format='PNG'
 S.view_settings.view_transform='Standard'; S.view_settings.exposure=0.0
-S.cycles.max_bounces=6; S.cycles.transmission_bounces=6; S.cycles.glossy_bounces=4; S.cycles.diffuse_bounces=3
+S.cycles.sample_clamp_indirect=2.5; S.cycles.sample_clamp_direct=12; S.cycles.max_bounces=6; S.cycles.transmission_bounces=6; S.cycles.glossy_bounces=4; S.cycles.diffuse_bounces=3
 try: S.view_settings.look='AgX - Medium High Contrast'
 except Exception: pass
 
@@ -62,7 +63,13 @@ def finger_skin(glow=False):
     m2=nd.new("ShaderNodeMix"); m2.data_type='RGBA'; m2.inputs["B"].default_value=(0.32,0.005,0.012,1); lk.new(cl.outputs[0],m2.inputs["Factor"]); lk.new(m1.outputs["Result"],m2.inputs["A"])
     lk.new(m2.outputs["Result"],b.inputs["Base Color"]); lk.new(cl.outputs[0],b.inputs["Coat Weight"])
     if glow:
-        e=nd.new("ShaderNodeMath"); e.operation='MULTIPLY'; e.inputs[1].default_value=3.0; lk.new(cl.outputs[0],e.inputs[0]); lk.new(e.outputs[0],b.inputs["Emission Strength"]); b.inputs["Emission Color"].default_value=(1,0.16,0.02,1)
+        e=nd.new("ShaderNodeMath"); e.operation='MULTIPLY'; e.inputs[1].default_value=3.0; lk.new(cl.outputs[0],e.inputs[0])
+        nz=nd.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=38; nz.inputs["Detail"].default_value=9; nz.inputs["Distortion"].default_value=1.2; lk.new(v,nz.inputs["Vector"])
+        rp=nd.new("ShaderNodeValToRGB"); rp.color_ramp.elements[0].position=0.40; rp.color_ramp.elements[1].position=0.62; lk.new(nz.outputs["Fac"],rp.inputs["Fac"])
+        bm_=nd.new("ShaderNodeMath"); bm_.operation='MULTIPLY'; lk.new(B,bm_.inputs[0]); lk.new(rp.outputs["Color"],bm_.inputs[1])
+        pm=nd.new("ShaderNodeMath"); pm.operation='MULTIPLY'; pm.inputs[1].default_value=PULSE*2.2; lk.new(bm_.outputs[0],pm.inputs[0])
+        ad=nd.new("ShaderNodeMath"); ad.operation='ADD'; lk.new(e.outputs[0],ad.inputs[0]); lk.new(pm.outputs[0],ad.inputs[1])
+        lk.new(ad.outputs[0],b.inputs["Emission Strength"]); b.inputs["Emission Color"].default_value=(1,0.06,0.015,1)
     inv=nd.new("ShaderNodeMath"); inv.operation='SUBTRACT'; inv.inputs[0].default_value=1.0; lk.new(cl.outputs[0],inv.inputs[1])
     h1=nd.new("ShaderNodeMath"); h1.operation='ADD'; lk.new(mx.outputs[0],h1.inputs[0]); lk.new(wr.outputs["Fac"],h1.inputs[1]); h1.inputs[1].default_value=0.0
     h2=nd.new("ShaderNodeMath"); h2.operation='MULTIPLY'; lk.new(h1.outputs[0],h2.inputs[0]); lk.new(inv.outputs[0],h2.inputs[1])
@@ -144,10 +151,10 @@ def world():
 # ---------- props
 def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
     import bmesh
-    t=Vector(tip); NR=192
+    t=Vector(tip); NR=360
     rings=[]   # (y, rho)
     for i in range(40): y=-length+(length-3*r)*i/40; rings.append((y,r))
-    for i in range(120): y=-3*r+2*r*i/120; rings.append((y,r))
+    for i in range(220): y=-3*r+2*r*i/220; rings.append((y,r))
     for i in range(91): ph=(math.pi/2)*i/90; rings.append((-r+r*math.sin(ph), max(r*math.cos(ph),1e-5)))
     th_c=math.radians(138); yc=-0.45*r; al=0.5
     bm=bmesh.new(); lw=bm.verts.layers.float.new("wd"); lb=bm.verts.layers.float.new("bl")
@@ -170,7 +177,7 @@ def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
                 dy=(y-yc)/(1.15*r); da=d*r/(0.21*r)
                 a1=dy*math.cos(al)+da*math.sin(al); a2=-dy*math.sin(al)+da*math.cos(al)
                 q2=a1*a1+a2*a2
-                q2+=0.30*math.sin(9*a1+1.0)*math.sin(7*a2+2.0)*min(1.0,q2)+0.12*math.sin(23*a1+a2*5)*min(1.0,q2)
+                q2+=0.30*math.sin(9*a1+1.0)*math.sin(7*a2+2.0)*min(1.0,q2)
                 if q2<1.0: m-=0.30*(1-q2)**0.6
                 elif q2<2.4: m+=0.05*sm_(1-(q2-1)/1.4)
                 wv=sm_((1-q2)*4); bl_=sm_(1-q2/12.0)**1.2
@@ -274,12 +281,8 @@ def s1():   # gel drop hanging over the cut fingertip, extreme close-up
 def s2():   # scientist wincing, holding up the glowing fingertip
     world(); scientist(0,0,1.0,arm_up=125); t=hand_tip(); sph("tipglow",(t.x,t.y-0.01,t.z+0.008),0.008,M["cutglow"]); sph("halo",(t.x,t.y-0.01,t.z+0.008),0.020,M["flame"])
     lights((0.1,0,1.2)); cam((0.15,-1.6,1.3),(0.12,0,1.25),lens=50,fstop=2.8)
-def s3():   # burning sensation: wound flares up as a pulsing red haze (no fire)
-    _alpha(M["haze"],0.10)
-    world(); finger(glow=True); pl=1.0+0.18*math.sin(T*6.28)
-    cc=(-0.126,-0.077,0.10)
-    for dx,dz,rr in [(0,0.0,0.045),(-0.03,0.03,0.04),(0.03,0.03,0.035),(-0.05,0.06,0.03),(0.0,0.07,0.028),(-0.02,0.0,0.06)]:
-        sph("haze",(cc[0]+dx*pl,cc[1],cc[2]+dz*pl),rr*pl,M["haze"],(1.0,1.5,1.0))
+def s3():   # burning sensation: the area around the cut flares up red and flickers (no fire, no blobs)
+    world(); finger(glow=True)
     lights((0,0,0.2),0.9); cam((-0.46,-0.52,0.62),(0.06,-0.06,0.08),lens=58,fstop=2.2)
 def s4():   # macro inside the cut: wet red flesh, glass sensors
     world(); flesh_field(); random.seed(2)
