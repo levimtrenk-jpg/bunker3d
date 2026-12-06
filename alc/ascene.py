@@ -192,9 +192,9 @@ def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
         o=sph(n,(t.x+r*rad*math.cos(th_),t.y+y_,t.z+0.88*r*rad*math.sin(th_)),r,bl_m,(a,b,c)); o.rotation_euler=(0,math.pi/2-th_,0); return o
     for k in range(40):   # wide wet blood streak running down from the cut
         u=k/39.0; thk=th_c+math.radians(8+46*u); yk=yc-r*(0.05+0.7*u)
-        flat("trk",thk,yk,0.992,0.060*(1-0.5*u),0.075*(1-0.4*u),0.02)
-    thk=th_c+math.radians(56); flat("bdrop",thk,yc-0.80*r,1.0,0.045,0.06,0.04)
-    for k in range(4):   # blood filling the cut floor (flat, glossy, follows the cut axis)
+        flat("trk",thk,yk,0.965,0.030*(1-0.5*u),0.040*(1-0.4*u),0.03)
+    thk=th_c+math.radians(56); flat("bdrop",thk,yc-0.80*r,0.97,0.035,0.045,0.04)
+    for k in range(0):   # blood filling the cut floor (flat, glossy, follows the cut axis)
         flat("pool",th_c+random.uniform(-0.03,0.03),yc+r*(-0.55+0.37*k),0.835,0.11,0.30,0.02)
     if gel:   # thin gel film over the wound
         sph("gelfilm",(cc[0],cc[1],cc[2]+r*0.06),r*0.42,M["gel"],(0.8,1.25,0.12))
