@@ -815,7 +815,7 @@ elif SCN in (3,4):
     z=lerp((0.0,-0.075,0.045),(0.012,-0.025,0.012),sm(CTT)) if SCN==3 else lerp((0.01,-0.06,0.03),(0.0,-0.03,0.0),CTT)
     camera(z,(0.0,0,0.0),lens=50,fstop=9.0)
 elif SCN in (5,12,14):
-    bg_floor()
+    box("floor",(0,0,-0.55),(3,3,0.01),mat("fl",(0.01,0.02,0.05),0.35,m=0.0,coat=0.3),0.002)
     CY=(0.15,0.85,1.0)
     def wave(zc,amp,duty,P,x0,x1,off,th=0.006,hh=9):
         segs=[]
