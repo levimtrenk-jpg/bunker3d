@@ -74,7 +74,7 @@ def ui_img(kind,kn=0.7,path=None):
         status()
     im=im.convert("RGB"); p=path or f"{TMP}/ui_{kind}.png"; im.save(p); return p
 # ---------------------------------------------------------------- materials
-def skin_mat(n,col=(0.80,0.56,0.45),scale=1000,st=1.0,sss=0.3,rough=0.48,tint=False,wrinkle=0.0):
+def skin_mat(n,col=(0.80,0.56,0.45),scale=1000,st=1.0,sss=0.3,rough=0.48,tint=False,wrinkle=0.0,lines=0.0):
     x=mat(n,col,rough,spec=0.45); t=x.node_tree; b=t.nodes["Principled BSDF"]
     try:
         b.inputs["Subsurface Weight"].default_value=sss; b.inputs["Subsurface Radius"].default_value=(1.0,0.35,0.2); b.inputs["Subsurface Scale"].default_value=0.004
@@ -86,11 +86,24 @@ def skin_mat(n,col=(0.80,0.56,0.45),scale=1000,st=1.0,sss=0.3,rough=0.48,tint=Fa
     t.links.new(tc.outputs["Object"],vo.inputs["Vector"]); t.links.new(tc.outputs["Object"],nz.inputs["Vector"])
     t.links.new(vo.outputs["Distance"],ml.inputs[0]); t.links.new(nz.outputs["Fac"],ml.inputs[2])
     bp=t.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=st; bp.inputs["Distance"].default_value=0.0008
-    t.links.new(ml.outputs[0],bp.inputs["Height"]); t.links.new(bp.outputs["Normal"],b.inputs["Normal"])
+    hout=ml.outputs[0]
+    if lines>0:
+        n3=t.nodes.new("ShaderNodeTexNoise"); n3.inputs["Scale"].default_value=scale*0.22; n3.inputs["Detail"].default_value=3; n3.inputs["Distortion"].default_value=0.6
+        t.links.new(tc.outputs["Object"],n3.inputs["Vector"])
+        sb=t.nodes.new("ShaderNodeMath"); sb.operation='SUBTRACT'; sb.inputs[1].default_value=0.5; t.links.new(n3.outputs["Fac"],sb.inputs[0])
+        ab=t.nodes.new("ShaderNodeMath"); ab.operation='ABSOLUTE'; t.links.new(sb.outputs[0],ab.inputs[0])
+        lt=t.nodes.new("ShaderNodeMath"); lt.operation='LESS_THAN'; lt.inputs[1].default_value=0.0035; t.links.new(ab.outputs[0],lt.inputs[0])
+        LM=lt
+        ms=t.nodes.new("ShaderNodeMath"); ms.operation='MULTIPLY'; ms.inputs[1].default_value=lines*1.6; t.links.new(lt.outputs[0],ms.inputs[0])
+        hs=t.nodes.new("ShaderNodeMath"); hs.operation='SUBTRACT'; t.links.new(ml.outputs[0],hs.inputs[0]); t.links.new(ms.outputs[0],hs.inputs[1]); hout=hs.outputs[0]
+    t.links.new(hout,bp.inputs["Height"]); t.links.new(bp.outputs["Normal"],b.inputs["Normal"])
     # redness mottling
     n2=t.nodes.new("ShaderNodeTexNoise"); n2.inputs["Scale"].default_value=40; n2.inputs["Detail"].default_value=4; t.links.new(tc.outputs["Object"],n2.inputs["Vector"])
     mx=t.nodes.new("ShaderNodeMix"); mx.data_type='RGBA'; mx.inputs["A"].default_value=(*col,1); mx.inputs["B"].default_value=(col[0]*1.05,col[1]*0.78,col[2]*0.74,1)
     t.links.new(n2.outputs["Fac"],mx.inputs["Factor"]); colout=mx.outputs[2]
+    if lines>0:
+        dk=t.nodes.new("ShaderNodeMix"); dk.data_type='RGBA'; dk.inputs["B"].default_value=(col[0]*0.45,col[1]*0.30,col[2]*0.28,1)
+        t.links.new(LM.outputs[0],dk.inputs["Factor"]); t.links.new(colout,dk.inputs["A"]); colout=dk.outputs[2]
     if tint:
         at=t.nodes.new("ShaderNodeAttribute"); at.attribute_name="tint"
         mm=t.nodes.new("ShaderNodeMix"); mm.data_type='RGBA'; mm.blend_type='MULTIPLY'; mm.inputs["Factor"].default_value=1.0
@@ -104,7 +117,7 @@ def skin_mat(n,col=(0.80,0.56,0.45),scale=1000,st=1.0,sss=0.3,rough=0.48,tint=Fa
         t.links.new(wv.outputs["Fac"],bp2.inputs["Height"]); t.links.new(bp.outputs["Normal"],bp2.inputs["Normal"]); t.links.new(bp2.outputs["Normal"],b.inputs["Normal"])
     return x
 SKIN=skin_mat("skinA")
-SKINF=skin_mat("skinF",(0.70,0.44,0.32),scale=1000,st=1.2,sss=0.3)
+SKINF=skin_mat("skinF",(0.58,0.36,0.26),scale=1000,st=1.2,sss=0.3,lines=0.45)
 SKINH=skin_mat("skinH",(0.80,0.57,0.46),scale=900,st=0.8,sss=0.35,tint=True,wrinkle=0.0)
 HAIRM=mat("hair",(0.035,0.022,0.015),0.45,spec=0.6)
 _hb=HAIRM.node_tree.nodes["Principled BSDF"]; _tc=HAIRM.node_tree.nodes.new("ShaderNodeTexCoord"); _nz=HAIRM.node_tree.nodes.new("ShaderNodeTexNoise"); _nz.inputs["Scale"].default_value=900; _nz.inputs["Detail"].default_value=3
@@ -167,10 +180,11 @@ def finger_obj(name,p0,p1,r0=0.0092,r1=0.0080,up=(0,0,1),nail=True,curl=0.0,crea
     p0=Vector(p0); p1=Vector(p1); T=p1-p0; L=T.length; T.normalize(); upv=Vector(up).normalized(); B=T.cross(upv).normalized(); N=B.cross(T).normalized()
     rnd=random.Random(hash(name)&0xffff)
     joints=[(0.0185,0.0016),(0.0445,0.0020),(0.0865,0.0016)]
-    sub=[(-0.0016,0.5),(0.0,1.0),(0.0017,0.55),(0.0033,0.35)]
+    sub=[(-0.0034,0.25),(-0.0016,0.5),(0.0,1.0),(0.0017,0.55),(0.0033,0.35),(0.0050,0.22)]
     cdat=[]
     for sj,dj in joints:
         for off,fa in sub: cdat.append((sj+off+rnd.uniform(-0.0004,0.0004),dj*fa*rnd.uniform(0.7,1.2)*crease))
+    for _k in range(9): cdat.append((rnd.uniform(0.006,0.095),0.0005*rnd.uniform(0.6,1.4)*crease))
     RT=0.0074
     def surf(s,ang,extra=0.0):
         t=1.0-s/L; base=r0+(r1-r0)*t
@@ -342,6 +356,21 @@ def eye_patch(gap=0.0165,y0=-0.0112):
             d+=0.0100*sg(x,z,0.047,0.0,0.014,0.040)                            # nose bridge side
             d-=0.0030*sg(x,z,0.0,0.026,0.030,0.006)                            # socket
             d+=0.0010*sg(x,z,0,-0.0135,0.020,0.003)                            # lower lid roll
+            zc=-0.0255+9.0*x*x
+            d+=0.0016*sg(x,z+0.0,0,-0.0165+6.0*x*x,0.024,0.0042)              # under-eye bag (curved)
+            d-=0.0013*math.exp(-((z-zc)/0.0022)**2)*math.exp(-(x/0.030)**2)    # tear-trough groove
+            d-=0.0005*math.exp(-((z-zc+0.0042)/0.0010)**2)*math.exp(-(x/0.026)**2)
+            d-=0.0004*math.exp(-((z-zc-0.0055)/0.0010)**2)*math.exp(-(x/0.028)**2)
+            # crow's feet radiating from outer corner
+            ox_=-(x+0.0185); oz_=z-0.001; rr_=math.hypot(ox_,oz_)
+            if ox_>0.0 and 0.003<rr_<0.024:
+                aa=math.atan2(oz_,ox_); env=math.sin(math.pi*min(1.0,(rr_-0.003)/0.021))
+                for ak in (-0.62,-0.34,-0.08,0.20,0.46):
+                    d-=0.0007*env*math.exp(-((aa-ak)/0.040)**2)
+            # forehead / upper-lid fine lines
+            for zl,amp in ((0.052,0.0005),(0.062,0.0004),(0.071,0.0003)):
+                d-=amp*math.exp(-((z-zl-0.006*math.cos(x*40))/0.0016)**2)*math.exp(-(x/0.040)**2)
+            d-=0.0005*math.exp(-((z-0.0305-4.0*x*x)/0.0010)**2)*math.exp(-(x/0.024)**2)
             row.append(bm.verts.new((x,y0-d,z)))
         g.append(row)
     for j in range(nz):
@@ -409,7 +438,7 @@ if SCN==1:
     tipx=-0.034+0.068*((70+max(int(940*(0.04+0.96*kn)),150)-60)/1080.0)
     sy=(0.5-(1400+75)/2340.0)*0.1495
     tip=Vector((tipx,sy-0.0012,0.0054)); dirv=Vector((-0.14,0.90,-0.40)).normalized()
-    for ob in finger_obj("idx",tip-dirv*0.115,tip,r0=0.0102,r1=0.0090,up=(0.05,0.40,0.92),curl=0.008,mt=SKINF): pass
+    for ob in finger_obj("idx",tip-dirv*0.115,tip,r0=0.0116,r1=0.0103,up=(0.05,0.40,0.92),curl=0.008,mt=SKINF): pass
     area("key",(-0.22,-0.02,0.10),(0,-0.04,0.004),0.7,0.08,(1.0,0.90,0.80)); area("rimb",(0.20,0.15,0.20),(0,0,0),0.8,0.2,(0.5,0.6,1.0)); area("warm",(0.05,-0.25,0.15),(0,-0.03,0),0.25,0.3,(1.0,0.7,0.5))
     _c=camera((0.0,-0.05,0.26),(0.0,-0.05,0.0),lens=70,fstop=16.0); _c.rotation_euler=(math.radians(5),0,math.radians(-6))
 elif SCN==11:
@@ -481,8 +510,8 @@ elif SCN in (6,7):
     eye_patch(gap); eyeball2((0,0.0030,0),1.27); eye_interior()
     _a=area("scr",(-0.09,-0.12,-0.05),(0,0,0),0.09,0.04,(0.8,0.85,1.0)); _a.data.shape="DISK"
     area("fill",(-0.10,-0.12,0.05),(0,0,0),0.08,0.10,(1.0,0.82,0.70)); _b=area("hi",(-0.05,-0.10,0.06),(0,0,0),0.030,0.014,(1,1,1)); area("top",(0.02,-0.09,0.09),(0,0,0),0.08,0.05,(1.0,0.9,0.85))
-    if SCN==6: camera(lerp((0.0,-0.10,0.0),(0.0,-0.078,0.0),sm(CTT)),(0,0,0),lens=50,fstop=16.0)
-    else: camera(lerp((0.0,-0.062,0.0),(0.0,-0.052,0.0),CTT),(0,-0.008,0),lens=50,fstop=18.0)
+    if SCN==6: camera(lerp((0.0,-0.130,0.0),(0.0,-0.105,0.0),sm(CTT)),(0,0,0.0),lens=50,fstop=16.0)
+    else: camera(lerp((0.0,-0.092,0.0),(0.0,-0.078,0.0),CTT),(0,-0.008,-0.002),lens=50,fstop=18.0)
 elif SCN==8:
     S.world.node_tree.nodes["Background"].inputs["Strength"].default_value=0.5
     box("desk",(0,0,-0.0785),(0.9,0.5,0.01),desk_mat(),0.002,2)
