@@ -1,7 +1,7 @@
 # alcohol / sensors video - one still per scene (SCN 1..10). Blender bpy, runs on GitHub Actions only.
 import bpy, math, sys, random, os
 from mathutils import Vector
-SCN=int(sys.argv[1]); OUT=sys.argv[2]; RES=int(sys.argv[3]); SMP=int(sys.argv[4])
+SCN=int(sys.argv[1]); OUT=sys.argv[2]; RES=int(sys.argv[3]); SMP=int(sys.argv[4]); T=float(sys.argv[5]) if len(sys.argv)>5 else 0.5
 random.seed(5)
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
 # ---- load the zipper-video scientist builder (same method as zip/zscene.py)
@@ -106,7 +106,7 @@ M=dict(skin=skin_mat(), flesh=flesh_mat(0), fleshhot=flesh_mat(1),
  chili=solid("chili",(0.75,0.04,0.03),0.18,coat=1.0), leaf=solid("leaf",(0.10,0.40,0.14),0.4),
  dish=solid("dish",(0.8,0.9,1.0),0.05,coat=0.0), cell=solid("cell",(0.95,0.70,0.45),0.35,coat=0.6), cellw=solid("cellw",(0.95,0.78,0.55),0.3,coat=0.8), nucl=solid("nucl",(0.45,0.15,0.25),0.3,coat=0.5),
  line=solid("line",(1,0.6,0.15),0.3,em=4,emc=(1,0.5,0.1),coat=0), alarm=solid("alarm",(1,0.08,0.05),0.3,em=7,emc=(1,0.08,0.05)),
- merc=solid("merc",(0.9,0.1,0.05),0.2,em=3,emc=(1,0.1,0.05)), tick=solid("tick",(0.1,0.1,0.12),0.4))
+ blood=solid("blood",(0.30,0.005,0.008),0.06,coat=1.0), merc=solid("merc",(0.9,0.1,0.05),0.2,em=3,emc=(1,0.1,0.05)), tick=solid("tick",(0.1,0.1,0.12),0.4))
 
 def _alpha(m,a):
     m.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value=a
@@ -125,6 +125,7 @@ def cyl(n,p0,p1,r,m,v=64):
     o=bpy.context.object; o.name=n; o.rotation_euler=d.to_track_quat('Z','Y').to_euler(); bpy.ops.object.shade_smooth(); o.data.materials.append(m); return o
 def cam(loc,tgt,lens=50,fstop=2.8):
     c=bpy.data.cameras.new("cam"); c.lens=lens; c.sensor_width=36; c.dof.use_dof=True; c.dof.aperture_fstop=fstop
+    L_=Vector(loc); G_=Vector(tgt); L_=L_+(G_-L_)*(0.22*(0.5-T)); L_.x+=0.06*(T-0.5); loc=tuple(L_)
     o=bpy.data.objects.new("cam",c); link(o); o.location=loc
     d=Vector(tgt)-Vector(loc); o.rotation_euler=d.to_track_quat('-Z','Y').to_euler(); c.dof.focus_distance=d.length; S.camera=o
 def area(n,loc,tgt,e,size,col):
@@ -186,6 +187,12 @@ def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
     me=bpy.data.meshes.new("finger"); bm.to_mesh(me); bm.free(); fo=bpy.data.objects.new("finger",me); link(fo); me.materials.append(finger_skin(glow))
     mn=bpy.data.meshes.new("nail"); nb.to_mesh(mn); nb.free(); no=bpy.data.objects.new("nail",mn); link(no); mn.materials.append(nail_mat())
     cc=(t.x+r*math.cos(th_c),t.y+yc,t.z+0.88*r*math.sin(th_c))
+    bl_m=M["blood"]
+    for k in range(9):   # blood trickle running down the finger side + pooled blood in the cut
+        u=k/8.0; thk=th_c+math.radians(14+30*u); yk=yc-r*(0.10+0.5*u)+random.uniform(-0.01,0.01)*r
+        rk=r*(0.045-0.025*u); sph("trk",(t.x+r*1.012*math.cos(thk),t.y+yk,t.z+0.88*r*1.012*math.sin(thk)),rk,bl_m,(1,1.6,0.5))
+    thk=th_c+math.radians(48); sph("bdrop",(t.x+r*1.02*math.cos(thk),t.y+yc-0.62*r,t.z+0.88*r*1.02*math.sin(thk)),r*0.05,bl_m,(1,1.3,0.8))
+    for k in range(6): sph("pool",(cc[0]+random.uniform(-0.2,0.2)*r,cc[1]+random.uniform(-0.8,0.8)*r,cc[2]+r*0.01),r*random.uniform(0.04,0.08),bl_m,(1,1.3,0.4))
     if gel:   # thin gel film over the wound
         sph("gelfilm",(cc[0],cc[1],cc[2]+r*0.06),r*0.42,M["gel"],(0.8,1.25,0.12))
         for i in range(10): sph("gb",(cc[0]+random.uniform(-0.3,0.3)*r,cc[1]+random.uniform(-0.8,0.8)*r,cc[2]+r*0.08),random.uniform(0.003,0.007),M["gel"])
@@ -243,22 +250,22 @@ def chili(base,L=0.30,tilt=0.35):
     o=bpy.data.objects.new("chili",cu); link(o); cu.materials.append(M["chili"])
     sph("calyx",(b.x,b.y,b.z-0.002),0.026,M["leaf"],(1,1,0.5)); cyl("cstem",(b.x,b.y,b.z),(b.x-0.012,b.y,b.z-0.06),0.007,M["leaf"])
 def flame(x,y,z0,h=0.5):
-    tg=[(-0.09,0.26,-0.25,0.05),(0.09,0.30,0.3,0.055),(-0.04,0.38,-0.1,0.06),(0.04,0.46,0.12,0.065),(0.0,0.56,0.0,0.07),(0.13,0.2,0.5,0.04),(-0.14,0.18,-0.5,0.04)]
+    tg=[(-0.12,0.24,-0.3,0.085),(0.12,0.27,0.3,0.09),(-0.05,0.34,-0.1,0.10),(0.06,0.38,0.12,0.10),(0.0,0.44,0.0,0.11),(0.19,0.18,0.55,0.07),(-0.20,0.16,-0.55,0.07)]
     for dx,hh,tl,rr in tg:
         bpy.ops.mesh.primitive_cone_add(vertices=32,radius1=rr,radius2=0.0,depth=hh,location=(x+dx,y,z0+hh/2),rotation=(0,tl,0)); t=bpy.context.object; smooth(t,2); t.data.materials.append(M["flame"])
-    bpy.ops.mesh.primitive_cone_add(vertices=48,radius1=0.075,radius2=0.0,depth=0.32,location=(x,y,z0+0.16)); t=bpy.context.object; smooth(t,2); t.data.materials.append(M["flamec"])
+    bpy.ops.mesh.primitive_cone_add(vertices=48,radius1=0.11,radius2=0.0,depth=0.30,location=(x,y,z0+0.16)); t=bpy.context.object; smooth(t,2); t.data.materials.append(M["flamec"])
     sph("flb",(x,y,z0+0.02),0.055,M["flameb"],(1.3,1,0.6))
 
 # ---------- scenes (shot list copied from the reference video; Blender sensor-fit is on the long side, so width = 20/lens * distance)
 SENS=[(0.08,0.45,0.13),(-0.2,0.05,0.12),(0.2,-0.2,0.14),(-0.12,-0.5,0.10),(0.25,0.62,0.09)]
 def s1():   # gel drop hanging over the cut fingertip, extreme close-up
-    world(); finger(); gel_drop((-0.126,-0.08,0.30),0.045); bottle_nozzle(-0.126,-0.08,0.66)
-    lights((0,0,0.2)); cam((-0.58,-0.58,0.72),(-0.13,-0.09,0.10),lens=50,fstop=2.4)
+    world(); finger(); gel_drop((-0.03,-0.08,0.50-0.28*T*T),0.045); bottle_nozzle(-0.03,-0.08,0.66)
+    lights((0,0,0.2)); cam((-0.50,-0.58,0.72),(-0.045,-0.09,0.10),lens=50,fstop=2.4)
 def s2():   # scientist wincing, holding up the glowing fingertip
     world(); scientist(0,0,1.0,arm_up=125); t=hand_tip(); sph("tipglow",(t.x,t.y-0.01,t.z+0.008),0.008,M["cutglow"]); sph("halo",(t.x,t.y-0.01,t.z+0.008),0.020,M["flame"])
     lights((0.1,0,1.2)); cam((0.15,-1.6,1.3),(0.12,0,1.25),lens=50,fstop=2.8)
 def s3():   # flame on the fingertip (no real fire: just the sensation)
-    world(); finger(); flame(-0.126,-0.08,0.08,0.42)
+    world(); finger(); flame(-0.126,-0.08,0.08,0.42); random.seed(int(T*50))
     lights((0,0,0.2),0.8); cam((-1.25,-0.2,0.45),(-0.05,-0.08,0.28),lens=45,fstop=2.2)
 def s4():   # macro inside the cut: wet red flesh, glass sensors
     world(); flesh_field(); random.seed(2)
@@ -298,7 +305,7 @@ def s9():   # glowing nerve signal racing up + alarm
     lights((0,-0.3,0),0.6); cam((0.0,-1.7,0.0),(0.0,-0.3,0.0),lens=40,fstop=2.8)
 def s10():  # back to the finger: gel on top, cut glowing orange underneath
     world(); finger(glow=True,gel=True)
-    lights((0,0,0.2),0.9); cam((-0.60,-0.52,0.62),(-0.14,-0.06,0.08),lens=60,fstop=2.0)
+    lights((0,0,0.2),0.9); cam((-0.52,-0.52,0.62),(-0.02,-0.06,0.08),lens=58,fstop=2.0)
 
 world_done=None
 {1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10}[SCN]()
