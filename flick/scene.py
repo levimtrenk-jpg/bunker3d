@@ -141,31 +141,47 @@ def finger(tip,dirv=(0,-1,0.35),L=0.06,r=0.0075):
     d=Vector(dirv).normalized(); base=Vector(tip)-d*L
     f=cyl("fing",base,tip,r,SK,32); s=sph("ftip",tip,r,SK); n=sph("nail",Vector(tip)-d*0.0015+Vector((0,0.0035,0.0035)),r*0.8,mat("nail",(0.9,0.7,0.65),0.3),(1,0.6,0.9))
     hand=sph("palm",base-d*0.03,0.026,SK,(1.2,1,0.9)); return f
-def eye(loc,look=(0,0,0),open_=1.0):
-    ey=bpy.data.objects.new("eye",None); link(ey); ey.location=loc
+def eye(loc,sc=1.0):
+    ey=bpy.data.objects.new("eye",None); link(ey); ey.location=loc; ey.scale=(sc,sc,sc)
     P=[]
-    P.append(sph("sclera",(0,0,0),0.0125,mat("scl",(0.92,0.86,0.84),0.35,spec=0.6)))
-    ir=cyl("iris",(0,-0.0113,0),(0,-0.0121,0),0.0062,mat("iris",(0.25,0.45,0.35),0.4),48); P.append(ir)
-    im=ir.data.materials[0]; t=im.node_tree; b=t.nodes["Principled BSDF"]; tc=t.nodes.new("ShaderNodeTexCoord"); nz=t.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=90; nz.inputs["Detail"].default_value=10
-    rp=t.nodes.new("ShaderNodeValToRGB"); rp.color_ramp.elements[0].color=(0.10,0.22,0.12,1); rp.color_ramp.elements[1].color=(0.55,0.60,0.30,1); t.links.new(tc.outputs["Object"],nz.inputs["Vector"]); t.links.new(nz.outputs["Fac"],rp.inputs["Fac"]); t.links.new(rp.outputs["Color"],b.inputs["Base Color"])
-    P.append(cyl("pupil",(0,-0.0121,0),(0,-0.0128,0),0.0028,mat("pup",(0,0,0),0.2),32))
+    P.append(sph("sclera",(0,0,0),0.0125,mat("scl",(0.90,0.84,0.80),0.3,spec=0.6)))
+    ir=cyl("iris",(0,-0.0112,0),(0,-0.0120,0),0.0058,mat("iris",(0.3,0.15,0.05),0.35),64); P.append(ir)
+    t=ir.data.materials[0].node_tree; b=t.nodes["Principled BSDF"]
+    tc=t.nodes.new("ShaderNodeTexCoord"); sp=t.nodes.new("ShaderNodeSeparateXYZ"); t.links.new(tc.outputs["Object"],sp.inputs[0])
+    at=t.nodes.new("ShaderNodeMath"); at.operation='ARCTAN2'; t.links.new(sp.outputs[2],at.inputs[0]); t.links.new(sp.outputs[0],at.inputs[1])
+    am=t.nodes.new("ShaderNodeMath"); am.operation='MULTIPLY'; am.inputs[1].default_value=14.0; t.links.new(at.outputs[0],am.inputs[0])
+    cx=t.nodes.new("ShaderNodeCombineXYZ"); t.links.new(sp.outputs[0],cx.inputs[0]); t.links.new(sp.outputs[2],cx.inputs[2])
+    ln=t.nodes.new("ShaderNodeVectorMath"); ln.operation='LENGTH'; t.links.new(cx.outputs[0],ln.inputs[0])
+    rm=t.nodes.new("ShaderNodeMath"); rm.operation='MULTIPLY'; rm.inputs[1].default_value=110.0; t.links.new(ln.outputs["Value"],rm.inputs[0])
+    nv=t.nodes.new("ShaderNodeCombineXYZ"); t.links.new(am.outputs[0],nv.inputs[0]); t.links.new(rm.outputs[0],nv.inputs[1])
+    nz=t.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=1.0; nz.inputs["Detail"].default_value=5; nz.inputs["Roughness"].default_value=0.65
+    t.links.new(nv.outputs[0],nz.inputs["Vector"])
+    rp=t.nodes.new("ShaderNodeValToRGB"); rp.color_ramp.elements[0].color=(0.06,0.025,0.01,1); rp.color_ramp.elements[1].color=(0.55,0.30,0.09,1)
+    t.links.new(nz.outputs["Fac"],rp.inputs["Fac"])
+    lm=t.nodes.new("ShaderNodeMapRange"); lm.inputs[1].default_value=0.0042; lm.inputs[2].default_value=0.0058; t.links.new(ln.outputs["Value"],lm.inputs[0])
+    mx=t.nodes.new("ShaderNodeMix"); mx.data_type='RGBA'; mx.inputs["B"].default_value=(0.015,0.008,0.005,1)
+    t.links.new(lm.outputs[0],mx.inputs["Factor"]); t.links.new(rp.outputs["Color"],mx.inputs["A"]); t.links.new(mx.outputs[2],b.inputs["Base Color"])
+    P.append(cyl("pupil",(0,-0.0120,0),(0,-0.0127,0),0.0026,mat("pup",(0,0,0),0.2),40))
     P.append(sph("cornea",(0,-0.0085,0),0.0085,GLS,(1,0.55,1)))
     for p in P: p.parent=ey
     return ey
 def lids(loc,gap=0.014):
-    sk=box("lidblock",(loc[0],loc[1]+0.004,loc[2]),(0.09,0.016,0.07),SK2,0.01,3)
-    cut=sph("cut",(loc[0],loc[1]-0.004,loc[2]),0.0185,SK,(1.45,1.0,gap/0.0185*0.5+0.0))
-    bool_diff(sk,[cut]); return sk
-def pixels(nx,ny,pitch,onmask=None,z=0.0,y=0.0,seed=1):
+    sk=sph("lidskin",(loc[0],loc[1]+0.006,loc[2]),1.0,SK,(0.07,0.0225,0.055))
+    cut=sph("cut",(loc[0],loc[1]-0.004,loc[2]),1.0,SK,(0.019,0.03,gap/2))
+    bool_diff(sk,[cut])
+    sph("brow",(loc[0],loc[1]-0.0150,loc[2]+0.036),1.0,mat("brw",(0.05,0.03,0.02),0.7),(0.03,0.0035,0.0065))
+    sph("lash",(loc[0],loc[1]-0.0158,loc[2]+gap/2),1.0,mat("lsh",(0.02,0.015,0.012),0.6),(0.019,0.0016,0.0010))
+    return sk
+def pixels(nx,ny,pitch,onmask=None,z=0.0,y=0.0,seed=1,st=1.1):
     random.seed(seed); outs=[]
-    for ch,(c,off) in enumerate([((1,0.1,0.1),-0.28),((0.1,1,0.2),0.0),((0.15,0.3,1),0.28)]):
+    for ch,(c,off) in enumerate([((1,0.08,0.08),-0.30),((0.1,1,0.2),0.0),((0.12,0.28,1),0.30)]):
         bm=bmesh.new()
         for i in range(nx):
             for j in range(ny):
                 if onmask is not None and not onmask(i,j): continue
-                cx=(i-nx/2)*pitch+off*pitch*0.8; cz=(j-ny/2)*pitch
-                bmesh.ops.create_cube(bm,size=1.0,matrix=__import__("mathutils").Matrix.Translation((cx,y,cz))@__import__("mathutils").Matrix.Diagonal((pitch*0.24,pitch*0.10,pitch*0.78,1.0)))
-        me=bpy.data.meshes.new("px%d"%ch); bm.to_mesh(me); bm.free(); o=bpy.data.objects.new("px%d"%ch,me); link(o); o.data.materials.append(emi("pxm%d"%ch,c,2.0)); outs.append(o)
+                cx=(i-nx/2)*pitch+off*pitch; cz=(j-ny/2)*pitch
+                bmesh.ops.create_cube(bm,size=1.0,matrix=__import__("mathutils").Matrix.Translation((cx,y,cz))@__import__("mathutils").Matrix.Diagonal((pitch*0.20,pitch*0.10,pitch*0.66,1.0)))
+        me=bpy.data.meshes.new("px%d"%ch); bm.to_mesh(me); bm.free(); o=bpy.data.objects.new("px%d"%ch,me); link(o); o.data.materials.append(emi("pxm%d"%ch,c,st)); outs.append(o)
     return outs
 def housing(nx,ny,pitch,y=0.0):
     return box("matrix",(0,y+pitch*0.1,0),(nx*pitch*1.1,pitch*0.12,ny*pitch*1.1),mat("blk",(0.004,0.004,0.006),0.5),0.0)
@@ -178,28 +194,48 @@ if SCN==1:
     area("rim",(0.25,0.35,0.25),(0,0,0),30,0.3,(0.2,0.4,1.0)); area("kick",(-0.3,-0.4,0.1),(0,0,0),6,0.3,(0.4,0.5,1.0))
     camera(lerp((0.06,-0.42,0.03),(0.03,-0.30,0.01),CTT),(0,0,0.0),lens=50,fstop=3.5)
 elif SCN==2:
-    bg_floor((0.03,0.03,0.07),sz=4)
-    box("mattress",(0,0.0,-0.25),(1.5,0.8,0.18),mat("mat",(0.12,0.16,0.30),0.8),0.05,3)
-    box("pillow",(-0.20,0.0,-0.115),(0.40,0.30,0.09),mat("pil",(0.55,0.58,0.75),0.8),0.04,3)
-    sph("blanket",(0.30,0.0,-0.12),0.22,mat("bl",(0.10,0.22,0.55),0.85),(2.0,1.7,0.34))
-    sph("head",(-0.20,0.0,-0.02),0.082,SK,(1,1.0,1.0)); sph("hair",(-0.20,0.022,-0.045),0.086,mat("hr",(0.04,0.03,0.025),0.7),(1,0.95,0.9))
-    sph("nose",(-0.20,0.0,0.062),0.011,SK); 
-    for ex in(-0.036,0.036): sph("ew%d"%int(ex*1000),(-0.20+ex,-0.032,0.050),0.012,mat("ew",(0.9,0.9,0.9),0.3),(1,1,0.6)); sph("pu%d"%int(ex*1000),(-0.20+ex,-0.032,0.0545),0.0055,mat("pu",(0.05,0.03,0.02),0.3),(1,1,0.4))
-    sph("lipf",(-0.20,-0.045,0.035),0.012,mat("lp",(0.6,0.25,0.25),0.5),(1.6,0.5,0.5))
-    sph("shoulder",(-0.20,0.0,-0.12),0.11,mat("tsh",(0.2,0.2,0.28),0.8),(2.4,1.2,0.5))
-    phone((-0.20,0.0,0.27),(math.radians(90),0,0),bright=1.5,ui=True)
-    box("hl",(-0.275,0.0,0.19),(0.02,0.03,0.12),SK,0.008,2,rot=(0,math.radians(18),0)); box("hr_",(-0.125,0.0,0.19),(0.02,0.03,0.12),SK,0.008,2,rot=(0,math.radians(-18),0))
-    area("pglow",(-0.20,0.0,0.25),(-0.20,0,0.0),9,0.16,(0.3,0.55,1.0)); area("rim",(0.6,-0.5,0.4),(0,0,0),3,0.8,(0.2,0.3,0.8))
-    a=math.radians(-30+60*sm(CTT)); R=0.62
-    camera((-0.20+R*math.sin(a),-R*math.cos(a),0.10),(-0.20,0.0,0.09),lens=40,fstop=3.0)
+    bg_floor((0.02,0.025,0.05),sz=4)
+    wood=mat("wd",(0.22,0.12,0.06),0.5,coat=0.2); lin=mat("lin",(0.30,0.34,0.50),0.9); blk_=mat("blkt",(0.07,0.12,0.30),0.85); wall=mat("wall",(0.05,0.07,0.13),0.8)
+    box("wall",(0,0.60,0.10),(2.6,0.02,1.2),wall,0.01,2)
+    box("headboard",(0,0.52,0.05),(1.0,0.05,0.6),wood,0.02,3)
+    box("mattress",(0,0.18,-0.28),(1.3,0.80,0.14),lin,0.04,3)
+    sph("pillow",(0,0.40,-0.04),0.22,mat("pil",(0.55,0.58,0.72),0.9),(1.3,0.5,0.75))
+    sph("pillow2",(0.30,0.42,-0.10),0.18,mat("pil2",(0.42,0.46,0.66),0.9),(1.2,0.45,0.7))
+    sph("blanket",(0,-0.10,-0.14),0.55,blk_,(1.2,0.8,0.28))
+    box("night",(0.82,0.38,-0.20),(0.30,0.28,0.45),wood,0.01,3)
+    cyl("glassw",(0.82,0.34,0.04),(0.82,0.34,0.10),0.025,mat("gl2",(0.7,0.8,1.0),0.05,spec=1.0),32)
+    box("book",(0.80,0.42,0.035),(0.14,0.10,0.025),mat("bk",(0.5,0.1,0.1),0.7),0.004,2)
+    cyl("clk",(0.9,0.30,0.035),(0.9,0.30,0.075),0.03,emi("clkm",(1.0,0.2,0.1),2.0),24)
+    box("window",(-0.9,0.58,0.15),(0.5,0.01,0.7),emi("win",(0.15,0.25,0.6),1.2),0.005,2)
+    hx,hz=0.0,0.25
+    sph("head",(hx,0.36,hz),0.092,SK,(0.88,1.0,1.12)); sph("hair",(hx,0.395,hz+0.020),0.096,mat("hr",(0.05,0.03,0.02),0.7),(0.92,0.95,1.05))
+    sph("nose",(hx,0.262,hz-0.012),0.011,SK,(0.8,1.2,1.3)); sph("lip",(hx,0.272,hz-0.055),0.012,mat("lp",(0.55,0.25,0.25),0.5),(1.7,0.5,0.55))
+    sph("earL",(hx-0.082,0.37,hz-0.01),0.020,SK,(0.4,0.8,1.2)); sph("earR",(hx+0.082,0.37,hz-0.01),0.020,SK,(0.4,0.8,1.2))
+    cyl("neck",(hx,0.38,hz-0.07),(hx,0.40,hz-0.17),0.036,SK,28)
+    sph("torso",(hx,0.40,hz-0.27),0.17,mat("tsh",(0.16,0.17,0.24),0.85),(1.6,0.75,0.9))
+    for ex in (-0.031,0.031):
+        sc_=0.78; ey=eye((hx+ex,0.276,hz+0.020),sc_)
+        sph("lidU%d"%int(ex*1000),(hx+ex,0.2685,hz+0.027),0.0125,SK,(1.15,0.7,0.5)); sph("lidL%d"%int(ex*1000),(hx+ex,0.2695,hz+0.0075),0.0115,SK,(1.1,0.7,0.35))
+        sph("brw%d"%int(ex*1000),(hx+ex,0.2705,hz+0.047),0.01,mat("brw2",(0.05,0.03,0.02),0.7),(1.6,0.4,0.35))
+    # phone held in two hands, screen facing the face (screen faces +Y)
+    phone((0,0.06,0.0),(math.radians(-12),0,math.radians(180)),bright=2.2,ui=True)
+    for k,(zz) in enumerate([0.040,0.012,-0.016,-0.044]):
+        cyl("fR%d"%k,(0.068,0.050,zz),(0.010,0.052,zz),0.0085,SK,24); sph("fRt%d"%k,(0.010,0.052,zz),0.0085,SK)
+        cyl("fL%d"%k,(-0.068,0.050,zz),(-0.010,0.052,zz),0.0085,SK,24); sph("fLt%d"%k,(-0.010,0.052,zz),0.0085,SK)
+    for sx in (1,-1):
+        sph("palm%d"%sx,(sx*0.075,0.056,-0.003),0.034,SK,(0.8,1.1,1.5)); cyl("arm%d"%sx,(sx*0.085,0.058,-0.04),(sx*0.16,0.14,-0.30),0.024,SK,28)
+        sph("thumb%d"%sx,(sx*0.040,0.075,0.040),0.009,SK,(1,1.5,1.0))
+    area("pglow",(0,0.10,0.07),(0,0.34,0.22),3.0,0.12,(0.35,0.55,1.0)); area("rim",(0.9,-0.4,0.4),(0,0.3,0.1),4,0.8,(0.2,0.3,0.8)); area("moon",(-0.9,0.40,0.35),(0,0.3,0.1),6,0.6,(0.25,0.35,0.7))
+    a=math.radians(-28+56*sm(CTT)); R=0.80
+    camera((R*math.sin(a),0.20-R*math.cos(a),0.02),(0,0.26,0.10),lens=40,fstop=4.0)
 elif SCN in (3,4):
     nx,ny,p=34,46,0.0016; housing(nx,ny,p)
-    if SCN==3: pixels(nx,ny,p)
+    if SCN==3: pixels(nx,ny,p,st=0.9)
     else:
-        ph=int(CTT*14); pixels(nx,ny,p,lambda i,j:((i*7+j*13+ph)%3!=0)==((ph%2)==0 or True),seed=ph)
-    area("amb",(0,-0.2,0.1),(0,0,0),0.4,0.3,(0.3,0.4,0.9))
+        ph=int(CTT*14); pixels(nx,ny,p,lambda i,j:(ph%3!=0) or ((i+j)%5==0),seed=ph,st=0.9)
+    area("amb",(0,-0.2,0.1),(0,0,0),0.15,0.3,(0.3,0.4,0.9))
     z=lerp((0.0,-0.075,0.045),(0.012,-0.025,0.012),sm(CTT)) if SCN==3 else lerp((0.01,-0.06,0.03),(0.0,-0.03,0.0),CTT)
-    camera(z,(0.0,0,0.0),lens=50,fstop=2.4)
+    camera(z,(0.0,0,0.0),lens=50,fstop=9.0)
 elif SCN==5:
     bg_floor()
     box("panel",(0,0.03,0),(0.60,0.01,0.90),mat("pn",(0.01,0.02,0.05),0.3,coat=0.4),0.01,3)
@@ -214,10 +250,10 @@ elif SCN==5:
     area("amb",(0.3,-0.6,0.5),(0,0,0),8,1.0,(0.3,0.4,0.9))
     camera(lerp((-0.15,-1.45,0.12),(0.0,-1.25,0.05),CTT),(0,0,0),lens=40,fstop=4.5)
 elif SCN in (6,7):
-    lids((0,0,0),0.011+0.006*sm(CTT) if SCN==7 else 0.020); eye((0,0,0))
-    area("scr",(0.0,-0.18,0.0),(0,0,0),0.35,0.10,(0.4,0.6,1.0)); area("rim",(0.1,-0.08,0.10),(0,0,0),0.02,0.1,(1.0,0.8,0.7))
-    if SCN==6: camera(lerp((0.0,-0.30,0.0),(0.0,-0.14,0.0),sm(CTT)),(0,0,0),lens=50,fstop=2.8)
-    else: camera(lerp((0.0,-0.11,0.0),(0.0,-0.085,0.0),CTT),(0,-0.005,0),lens=50,fstop=2.8)
+    lids((0,0,0),0.0165 if SCN==6 else 0.0125+0.004*sm(CTT)); eye((0,0,0))
+    area("scr",(0.0,-0.14,-0.03),(0,0,0),0.6,0.10,(0.4,0.6,1.0)); area("fill",(-0.10,-0.12,0.05),(0,0,0),0.25,0.10,(1.0,0.8,0.7)); area("hi",(0.05,-0.10,0.04),(0,0,0),0.15,0.02,(1,1,1))
+    if SCN==6: camera(lerp((0.0,-0.17,0.0),(0.0,-0.09,0.0),sm(CTT)),(0,0,0),lens=50,fstop=4.0)
+    else: camera(lerp((0.0,-0.075,0.0),(0.0,-0.062,0.0),CTT),(0,-0.005,0),lens=50,fstop=5.6)
 elif SCN==8:
     bg_floor()
     phone((-0.055,0,0),(0,0,0.03),bright=1.2,bands=0.85,scroll=CTT*3,ui=True); phone((0.055,0,0),(0,0,-0.03),bright=1.8,ui=True)
@@ -227,10 +263,11 @@ elif SCN==8:
 elif SCN==9:
     bg_floor()
     phone((0,0,0),(0,0,0),bright=2.6,bands=0.8,scroll=CTT*5)
-    phone((0.11,-0.20,-0.07),(math.radians(-5),0,math.radians(-14)),bright=0.4,ui=False)
-    finger((0.075,-0.20,-0.02),(-0.3,0.2,0.9),0.07)
+    fp=phone((0.062,-0.075,-0.085),(math.radians(-6),0,math.radians(10)),bright=0.5,ui=False)
+    cyl("rec",(0.062,-0.0815,-0.060),(0.062,-0.0825,-0.060),0.004,emi("recm",(1.0,0.05,0.05),12),24)
+    finger((0.050,-0.083,-0.138),(0.1,-0.3,0.9),0.06)
     area("rim",(0.25,0.3,0.25),(0,0,0),25,0.4,(0.2,0.4,1.0))
-    camera(lerp((0.01,-0.42,0.0),(0.0,-0.34,0.0),CTT),(0,0,0.0),lens=50,fstop=3.0)
+    camera(lerp((0.01,-0.42,0.0),(0.0,-0.34,0.0),CTT),(0,0,0.0),lens=50,fstop=4.5)
 else:
     bg_floor((0.06,0.04,0.035),r=0.5)
     box("table",(0,0,-0.082),(1.5,0.6,0.012),mat("tb",(0.32,0.17,0.08),0.45,coat=0.2),0.004,3)
