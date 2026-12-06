@@ -212,14 +212,14 @@ def face_disp(x,z,squint=1.0):
     d+=0.014*sg(ax,z,0.0,0.015,0.0058,0.024)         # nose bridge
     d+=0.016*sg(ax,z,0.0,-0.021,0.0105,0.0085)       # nose ball
     d+=0.007*sg(ax,z,0.0125,-0.026,0.0065,0.0065)    # nostril wings
-    d+=0.0075*sg(ax,z,0.033,0.049,0.024,0.0085)     # brow ridge
+    d+=0.0105*sg(ax,z,0.033,0.052,0.024,0.0085)     # brow ridge
     d-=0.0080*sg(ax,z,0.0335,0.030,0.0155,0.0115)    # eye socket
     d+=(0.0030+0.0020*squint)*sg(ax,z,0.0335,0.0415,0.014,0.0042)   # upper lid
     d+=(0.0020+0.0020*squint)*sg(ax,z,0.0335,0.0185,0.013,0.0036)   # lower lid
     d+=0.0090*sg(ax,z,0.050,-0.008,0.022,0.019)      # cheekbone
     d+=0.0065*sg(ax,z,0.0,-0.0465,0.0145,0.0050)     # upper lip
     d+=0.0075*sg(ax,z,0.0,-0.0625,0.0160,0.0062)     # lower lip
-    d-=0.0050*sg(ax,z,0.0,-0.0555,0.0165,0.0013)     # mouth line
+    d-=0.0080*sg(ax,z,0.0,-0.0555,0.0165,0.0013)     # mouth line
     d+=0.0110*sg(ax,z,0.0,-0.098,0.0165,0.0120)      # chin
     d-=0.0035*sg(ax,z,0.0265,-0.038,0.0055,0.017)    # nasolabial fold
     d+=0.0050*sg(ax,z,0.0,0.080,0.040,0.025)         # forehead
@@ -245,7 +245,7 @@ def make_head(hx,hy,hz,squint=1.0):
     keep=[]
     for f in bm.faces:
         c=f.calc_center_median()
-        if c.z>0.40-0.22*max(0.0,-c.y) or (c.y>0.10 and c.z>-0.40) : keep.append(f)
+        if c.z>0.62-0.25*max(0.0,-c.y) or (c.y>0.10 and c.z>-0.40) : keep.append(f)
     out=[f for f in bm.faces if f not in keep]; bmesh.ops.delete(bm,geom=out,context='FACES')
     for v in bm.verts:
         x,y,z=v.co.x*RX*1.06,v.co.y*RY*1.07,v.co.z*RZ*1.05
@@ -389,7 +389,7 @@ elif SCN==2:
     box("book",(0.80,0.42,0.035),(0.14,0.10,0.025),mat("bk",(0.5,0.1,0.1),0.7),0.004,2); cyl("clk",(0.9,0.30,0.035),(0.9,0.30,0.075),0.03,emi("clkm",(1.0,0.2,0.1),2.0),24)
     box("window",(-0.9,0.58,0.15),(0.5,0.01,0.7),emi("win",(0.15,0.25,0.6),0.9),0.005,2)
     hx,hy,hz=0.0,0.36,0.25
-    ho,hair=make_head(hx,hy,hz,1.0)
+    ho,hair=make_head(hx,hy,hz,2.4)
     cyl("neck",(hx,hy+0.010,hz-0.075),(hx,hy+0.03,hz-0.20),0.047,SKIN,40)
     sph("torso",(hx,0.42,hz-0.30),0.17,mat("tsh",(0.16,0.17,0.24),0.85),(1.6,0.75,0.9))
     for sg_ in (-1,1):
@@ -397,17 +397,21 @@ elif SCN==2:
         sx_=RX*0.995; sph("ear%d"%sg_,(hx+sg_*sx_,hy+0.004,hz-0.012),0.022,SKIN,(0.35,0.85,1.3))
     for sg_ in (-1,1):
         ex=0.0335; zq=0.0300
-        yfront=-RY*math.sqrt(max(0.0,1-(ex/RX)**2-(zq/RZ)**2))-face_disp(ex,zq)*1.0
+        yfront=-RY*math.sqrt(max(0.0,1-(ex/RX)**2-(zq/RZ)**2))-face_disp(ex,zq,2.4)*1.0
         e=eyeball2((hx+sg_*ex,hy+yfront+0.0072,hz+zq),0.98); e.rotation_euler=(0.36,0,0)
+        ye=hy+yfront+0.0072
+        sph("lidU%d"%sg_,(hx+sg_*ex,ye-0.0030,hz+zq+0.0072),0.0128,SKIN,(1.12,1.0,0.50)); sph("lidL%d"%sg_,(hx+sg_*ex,ye-0.0030,hz+zq-0.0074),0.0125,SKIN,(1.08,1.0,0.30))
+        sph("lash%d"%sg_,(hx+sg_*ex,ye-0.0150,hz+zq+0.0034),0.0105,mat("lsh3",(0.015,0.010,0.008),0.5),(1.1,0.10,0.07))
+        box("brow%d"%sg_,(hx+sg_*ex*1.05,ye-0.0150,hz+zq+0.0215),(0.036,0.0075,0.0058),HAIRM,0.0025,2,rot=(0,math.radians(sg_*-13),0))
     phone2((0,0.07,0.0),(math.radians(-12),0,math.radians(180)),ui="home",kn=0.7,bright=5.0)
     # fingers wrapped around the back (nails toward camera)
     for sg_ in (-1,1):
         for k,zz in enumerate([0.040,0.013,-0.014,-0.041]):
             finger_obj("f%d_%d"%(sg_,k),(sg_*0.082,0.068,zz-0.004*k),(sg_*0.012,0.057,zz),r0=0.0086,r1=0.0077,up=(0,-1,0.15),curl=-0.002)
         sph("palm%d"%sg_,(sg_*0.090,0.072,-0.003),0.034,SKIN,(0.8,1.1,1.5)); cyl("arm%d"%sg_,(sg_*0.100,0.074,-0.04),(sg_*0.17,0.15,-0.30),0.024,SKIN,40)
-    area("moon",(-0.9,0.45,0.30),(0,0.3,0.1),1.5,0.6,(0.25,0.35,0.7)); area("warm",(0.0,-0.5,0.10),(0,0.3,0.2),0.5,0.5,(1.0,0.7,0.5)); area("under",(0,0.0,-0.10),(0,0.34,0.22),1.2,0.15,(0.5,0.65,1.0))
+    area("moon",(-0.9,0.45,0.30),(0,0.3,0.1),6,0.6,(0.25,0.35,0.7)); area("warm",(0.0,-0.5,0.10),(0,0.3,0.2),2.0,0.5,(1.0,0.7,0.5)); area("under",(0,0.0,-0.10),(0,0.34,0.22),9,0.15,(0.5,0.65,1.0))
     a=math.radians(-24+48*sm(CTT)); R=0.62
-    camera((R*math.sin(a),0.30-R*math.cos(a),0.10),(0,0.30,0.14),lens=45,fstop=3.2)
+    camera((R*math.sin(a),0.30-R*math.cos(a),0.10),(0,0.30,0.14),lens=45,fstop=9.0)
 elif SCN in (3,4):
     nx,ny,p=34,46,0.0016; housing(nx,ny,p)
     if SCN==3: pixels(nx,ny,p,st=0.9)
