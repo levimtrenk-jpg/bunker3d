@@ -1,0 +1,20 @@
+name: flick-clip-join
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: { description: 'render run id' }
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/fr, pattern: clip-*, merge-multiple: true, run-id: "${{ inputs.run_id }}", github-token: "${{ github.token }}" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          cd /tmp/fr && ls f*.png | wc -l && ls f*.png | sort > list.txt
+          awk '{print "file \x27"$0"\x27"; print "duration 0.0666667"}' list.txt > in.txt
+          ffmpeg -y -loglevel error -f concat -safe 0 -i in.txt -vf "minterpolate=fps=30:mi_mode=blend,format=yuv420p" -c:v libx264 -crf 18 -movflags +faststart sample.mp4
+          mkdir -p /tmp/pub && cp sample.mp4 /tmp/pub/
+          cd /tmp/pub && git init -q -b flick-clip && git config user.name film-bot && git config user.email bot@users.noreply.github.com && git add . && git commit -qm clip
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" && git push -f origin flick-clip

@@ -41,6 +41,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: /tmp/fr, pattern: clip-*, merge-multiple: true }
       - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           ls /tmp/fr | wc -l
           cd /tmp/fr && ls f*.png | sort > list.txt
           awk '{print "file \x27"$0"\x27"; print "duration 0.0666667"}' list.txt > in.txt
