@@ -59,7 +59,7 @@ def finger_skin(glow=False):
     cr=nd.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color=(0.22,0.09,0.055,1); cr.color_ramp.elements[1].color=(0.38,0.18,0.10,1); lk.new(n2.outputs["Fac"],cr.inputs["Fac"])
     m1=nd.new("ShaderNodeMix"); m1.data_type='RGBA'; m1.inputs["B"].default_value=(0.70,0.11,0.08,1); lk.new(B,m1.inputs["Factor"]); lk.new(cr.outputs["Color"],m1.inputs["A"])
     cl=nd.new("ShaderNodeMath"); cl.operation='MULTIPLY'; cl.use_clamp=True; cl.inputs[1].default_value=2.5; lk.new(W,cl.inputs[0])
-    m2=nd.new("ShaderNodeMix"); m2.data_type='RGBA'; m2.inputs["B"].default_value=(0.20,0.0,0.008,1); lk.new(cl.outputs[0],m2.inputs["Factor"]); lk.new(m1.outputs["Result"],m2.inputs["A"])
+    m2=nd.new("ShaderNodeMix"); m2.data_type='RGBA'; m2.inputs["B"].default_value=(0.32,0.005,0.012,1); lk.new(cl.outputs[0],m2.inputs["Factor"]); lk.new(m1.outputs["Result"],m2.inputs["A"])
     lk.new(m2.outputs["Result"],b.inputs["Base Color"]); lk.new(cl.outputs[0],b.inputs["Coat Weight"])
     if glow:
         e=nd.new("ShaderNodeMath"); e.operation='MULTIPLY'; e.inputs[1].default_value=6.0; lk.new(cl.outputs[0],e.inputs[0]); lk.new(e.outputs[0],b.inputs["Emission Strength"]); b.inputs["Emission Color"].default_value=(1,0.3,0.04,1)
@@ -78,7 +78,7 @@ def nail_mat():
     mm=nd.new("ShaderNodeMix"); mm.data_type='RGBA'; mm.inputs["A"].default_value=(0.40,0.17,0.13,1); mm.inputs["B"].default_value=(0.72,0.52,0.46,1); lk.new(lu.outputs[0],mm.inputs["Factor"]); lk.new(mm.outputs["Result"],b.inputs["Base Color"])
     return m
 def flesh_mat(hot=0.0):
-    m,nd,lk,b=P("flesh%d"%int(hot*10)); setb(b,**{"Roughness":0.35,"Subsurface Weight":0.4,"Coat Weight":0.3,"Coat Roughness":0.25})
+    m,nd,lk,b=P("flesh%d"%int(hot*10)); setb(b,**{"Roughness":0.30,"Subsurface Weight":0.4,"Coat Weight":0.55 if hot>0.5 else 0.3,"Coat Roughness":0.2})
     v=coords(nd,lk)
     mp=nd.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(1.5,1.5,7); lk.new(v,mp.inputs["Vector"])
     n=nd.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value=9; n.inputs["Detail"].default_value=14; n.inputs["Distortion"].default_value=1.5; lk.new(mp.outputs[0],n.inputs["Vector"])
@@ -104,7 +104,7 @@ M=dict(skin=skin_mat(), flesh=flesh_mat(0), fleshhot=flesh_mat(1),
  bottle=solid("bottle",(0.95,0.95,0.93),0.35,coat=0.6), steel=solid("steel",(0.7,0.72,0.75),0.2,coat=0.3),
  flame=solid("flame",(1,0.18,0.01),0.3,em=2.5,emc=(1,0.16,0.01),coat=0), flamec=solid("flamec",(1,0.45,0.04),0.3,em=4,emc=(1,0.42,0.03),coat=0),
  chili=solid("chili",(0.75,0.04,0.03),0.18,coat=1.0), leaf=solid("leaf",(0.10,0.40,0.14),0.4),
- dish=solid("dish",(0.8,0.9,1.0),0.05,coat=0.0), cell=solid("cell",(0.95,0.70,0.45),0.35,coat=0.6),
+ dish=solid("dish",(0.8,0.9,1.0),0.05,coat=0.0), cell=solid("cell",(0.95,0.70,0.45),0.35,coat=0.6), cellw=solid("cellw",(0.95,0.78,0.55),0.3,coat=0.8), nucl=solid("nucl",(0.45,0.15,0.25),0.3,coat=0.5),
  line=solid("line",(1,0.6,0.15),0.3,em=4,emc=(1,0.5,0.1),coat=0), alarm=solid("alarm",(1,0.08,0.05),0.3,em=20,emc=(1,0.08,0.05)),
  merc=solid("merc",(0.9,0.1,0.05),0.2,em=3,emc=(1,0.1,0.05)), tick=solid("tick",(0.1,0.1,0.12),0.4))
 
@@ -112,7 +112,7 @@ def _alpha(m,a):
     m.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value=a
     try: m.surface_render_method='BLENDED'
     except Exception: pass
-_alpha(M["dish"],0.18)
+_alpha(M["dish"],0.18); _alpha(M["cellw"],0.55)
 def link(o): S.collection.objects.link(o); return o
 def smooth(o,lv=2):
     bpy.ops.object.shade_smooth(); s=o.modifiers.new("s","SUBSURF"); s.levels=lv; s.render_levels=lv
@@ -187,7 +187,7 @@ def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
     mn=bpy.data.meshes.new("nail"); nb.to_mesh(mn); nb.free(); no=bpy.data.objects.new("nail",mn); link(no); mn.materials.append(nail_mat())
     cc=(t.x+r*math.cos(th_c),t.y+yc,t.z+0.88*r*math.sin(th_c))
     if gel:   # thin gel film over the wound
-        sph("gelfilm",(cc[0],cc[1],cc[2]+r*0.05),r*0.7,M["gel"],(0.9,1.5,0.2))
+        sph("gelfilm",(cc[0],cc[1],cc[2]+r*0.06),r*0.42,M["gel"],(0.8,1.25,0.12))
         for i in range(10): sph("gb",(cc[0]+random.uniform(-0.3,0.3)*r,cc[1]+random.uniform(-0.8,0.8)*r,cc[2]+r*0.08),random.uniform(0.003,0.007),M["gel"])
     return fo
 def gel_drop(c,r=0.08):
@@ -229,12 +229,19 @@ def scientist(x,y,sc=1.0,arm_up=True):
                 if nn.bl_idname=="ShaderNodeValToRGB":
                     for el in nn.color_ramp.elements: el.color=(0.01,0.01,0.014,1)
     print("MATS",[mt.name for mt in bpy.data.materials])
-    if arm_up: fig["arm"][1].rotation_euler=(math.radians(-float(arm_up)),0,0)
+    if arm_up: fig["arm"][1].rotation_euler=(math.radians(-float(arm_up)),0,math.radians(25))
     return fig
 def hand_tip():
     bpy.context.view_layer.update()
     c=[o for o in bpy.data.objects if o.name.startswith(("sc_ftip1","sc_fing1"))] or [o for o in bpy.data.objects if o.name.startswith("sc_palm1")]
     return max((o.matrix_world.translation for o in c),key=lambda v:v.z)
+def chili(base,L=0.30,tilt=0.35):
+    b=Vector(base); cu=bpy.data.curves.new("chili","CURVE"); cu.dimensions='3D'; cu.bevel_depth=0.03; cu.bevel_resolution=8
+    sp=cu.splines.new('POLY'); sp.points.add(24)
+    for i,p_ in enumerate(sp.points):
+        u=i/24; p_.co=(b.x+math.sin(u*2.2)*L*tilt, b.y, b.z+u*L, 1); p_.radius=(0.55+0.9*math.sin(min(1,u*1.6)*math.pi/1.6)) if u<0.9 else 0.15
+    o=bpy.data.objects.new("chili",cu); link(o); cu.materials.append(M["chili"])
+    sph("calyx",(b.x,b.y,b.z-0.002),0.026,M["leaf"],(1,1,0.5)); cyl("cstem",(b.x,b.y,b.z),(b.x-0.012,b.y,b.z-0.06),0.007,M["leaf"])
 def flame(x,y,z0,h=0.5):
     bpy.ops.mesh.primitive_cone_add(vertices=64,radius1=0.12,radius2=0.0,depth=h,location=(x,y,z0+h/2)); o=bpy.context.object; o.name="flame"; smooth(o,2); o.data.materials.append(M["flame"])
     sph("flcore",(x,y,z0+0.10),0.07,M["flamec"],(1,1,2.2))
@@ -245,10 +252,10 @@ def flame(x,y,z0,h=0.5):
 SENS=[(0.08,0.45,0.13),(-0.2,0.05,0.12),(0.2,-0.2,0.14),(-0.12,-0.5,0.10),(0.25,0.62,0.09)]
 def s1():   # gel drop hanging over the cut fingertip, extreme close-up
     world(); finger(); gel_drop((-0.126,-0.08,0.42),0.05); bottle_nozzle(-0.126,-0.08,0.85)
-    lights((0,0,0.2)); cam((-0.09,-0.75,1.0),(-0.09,-0.08,0.10),lens=50,fstop=2.4)
+    lights((0,0,0.2)); cam((-0.55,-0.58,0.78),(-0.12,-0.09,0.12),lens=50,fstop=2.4)
 def s2():   # scientist wincing, holding up the glowing fingertip
-    world(); scientist(0,0,1.0,arm_up=70); t=hand_tip(); sph("tipglow",(t.x,t.y-0.012,t.z+0.01),0.012,M["cutglow"]); sph("halo",(t.x,t.y-0.012,t.z+0.01),0.030,M["flame"])
-    lights((0.1,0,1.2)); cam((0.1,-1.7,1.3),(0.08,0,1.25),lens=50,fstop=2.8)
+    world(); scientist(0,0,1.0,arm_up=95); t=hand_tip(); sph("tipglow",(t.x,t.y-0.01,t.z+0.008),0.008,M["cutglow"]); sph("halo",(t.x,t.y-0.01,t.z+0.008),0.020,M["flame"])
+    lights((0.1,0,1.2)); cam((0.15,-1.6,1.3),(0.12,0,1.25),lens=50,fstop=2.8)
 def s3():   # flame on the fingertip (no real fire: just the sensation)
     world(); finger(); flame(-0.126,-0.08,0.08,0.42)
     lights((0,0,0.2),0.8); cam((-1.25,-0.2,0.45),(-0.05,-0.08,0.28),lens=45,fstop=2.2)
@@ -261,14 +268,14 @@ def s5():   # gel (turquoise) creeping between the sensors
     for (x,z,r) in SENS: sensor((x,-0.28,z),r)
     gel_smear([(-0.25,-0.22,0.4,0.12),(-0.3,-0.22,0.0,0.10),(0.0,-0.24,0.15,0.08),(-0.2,-0.22,-0.35,0.10)])
     lights((0,-0.3,0),1.0); cam((-0.1,-1.7,0.2),(0.0,-0.25,0.0),lens=40,fstop=2.0)
-def s6():   # scientist with a chili pepper, lit sensor beside him
-    world(); scientist(-0.15,0,1.0,arm_up=70)
-    t=hand_tip(); c=sph("chili",(t.x+0.03,t.y-0.03,t.z+0.10),0.04,M["chili"],(1,1,3.0)); c.rotation_euler=(0,math.radians(20),0); cyl("stem",(t.x,t.y-0.03,t.z+0.22),(t.x-0.02,t.y-0.03,t.z+0.28),0.010,M["leaf"])
-    sensor((0.55,-0.2,1.15),0.14,hot=True)
-    lights((0,0,1.2)); cam((0.12,-2.9,1.1),(0.12,0,1.1),lens=50,fstop=2.8)
+def s6():   # scientist holding a chili pepper, lit sensor beside him
+    world(); scientist(-0.10,0,1.0,arm_up=95)
+    t=hand_tip(); chili((t.x,t.y-0.02,t.z-0.04),0.30,0.3)
+    sensor((0.40,-0.2,1.0),0.12,hot=True)
+    lights((0,0,1.2)); cam((0.12,-2.4,1.05),(0.12,0,1.05),lens=50,fstop=2.8)
 def s7():   # lab dish with ONE cell, thermometer 42 -> 34
-    world(); d=cyl("dish",(0,0,-0.03),(0,0,0.02),0.55,M["dish"],96); bpy.ops.mesh.primitive_torus_add(major_radius=0.55,minor_radius=0.02,location=(0,0,0.03)); bpy.ops.object.shade_smooth(); bpy.context.object.data.materials.append(M["dish"]); sph("cell",(0,0,0.06),0.16,M["cell"],(1,1,0.6))
-    sph("nucleus",(0.03,-0.02,0.1),0.06,M["core"]); sph("adrop",(0,0,0.55),0.06,M["gel"],(1,1,1.2))
+    world(); d=cyl("dish",(0,0,-0.03),(0,0,0.02),0.55,M["dish"],96); bpy.ops.mesh.primitive_torus_add(major_radius=0.55,minor_radius=0.02,location=(0,0,0.03)); bpy.ops.object.shade_smooth(); bpy.context.object.data.materials.append(M["dish"]); sph("cell",(0,0,0.07),0.17,M["cellw"],(1,1,0.55)); sph("nucleus",(0.03,-0.02,0.09),0.065,M["nucl"],(1,1,0.8))
+    for _i in range(7): sph("org",(random.uniform(-0.1,0.1),random.uniform(-0.08,0.08),0.08),0.012,M["nucl"]); sph("adrop",(0,0,0.55),0.06,M["gel"],(1,1,1.2))
     thermo(0.52,0.1,0.0,34,0.9)
     lights((0,0,0.1),0.9); cam((0.0,-2.4,1.3),(0,0,0.15),lens=40,fstop=3.2)
 def s8():   # 37 degrees is enough: sensors glow orange-white, flesh turns orange
@@ -290,7 +297,7 @@ def s9():   # glowing nerve signal racing up + alarm
     lights((0,-0.3,0),0.6); cam((0.0,-1.7,0.0),(0.0,-0.3,0.0),lens=40,fstop=2.8)
 def s10():  # back to the finger: gel on top, cut glowing orange underneath
     world(); finger(glow=True,gel=True)
-    lights((0,0,0.2),0.9); cam((-0.30,-0.50,0.70),(-0.12,-0.08,0.08),lens=50,fstop=2.0)
+    lights((0,0,0.2),0.9); cam((-0.48,-0.46,0.58),(-0.12,-0.08,0.09),lens=55,fstop=2.0)
 
 world_done=None
 {1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10}[SCN]()
