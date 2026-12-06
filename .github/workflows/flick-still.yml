@@ -23,7 +23,7 @@ jobs:
         run: |
           IFS=: read S T <<< "${{ matrix.c }}"
           N=$(printf "c%02d" $S)
-          SCN=$S CT=$T RES=${{ inputs.res }} SMP=32 OUT=$PWD/$N.png python3 scene.py 2>&1 | tail -6
+          SCN=$S CT=$T RES=${{ inputs.res }} SMP=32 OUT=$PWD/$N.png python3 scene2.py 2>&1 | tail -6
       - uses: actions/upload-artifact@v4
         with:
           name: cam-${{ strategy.job-index }}
