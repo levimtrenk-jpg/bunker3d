@@ -21,7 +21,7 @@ for i,fp in enumerate(fr):
         if s0-0.05<=t<e0: cur=pg; break
     if cur:
         d=ImageDraw.Draw(im,"RGBA"); words=[heb(W[k][0].strip(".,")) for k in cur]
-        gap=34; wd=[d.textlength(w,font=F) for w in words]; tot=sum(wd)+gap*(len(words)-1)
+        gap=56; wd=[d.textlength(w,font=F) for w in words]; tot=sum(wd)+gap*(len(words)-1)
         x=(1080+tot)/2; y=1480
         act=max([j for j,k in enumerate(cur) if W[k][1]<=t+0.02] or [0])
         for j,w in enumerate(words):

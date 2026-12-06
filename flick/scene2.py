@@ -178,7 +178,7 @@ def phone2(loc,rot=(0,0,0),ui="home",kn=0.7,bright=1.6,bands=0.0,scroll=0.0,isla
 def finger_obj(name,p0,p1,r0=0.0092,r1=0.0080,up=(0,0,1),nail=True,curl=0.0,crease=1.0,mt=None):
     mt=mt or SKIN
     p0=Vector(p0); p1=Vector(p1); T=p1-p0; L=T.length; T.normalize(); upv=Vector(up).normalized(); B=T.cross(upv).normalized(); N=B.cross(T).normalized()
-    rnd=random.Random(hash(name)&0xffff)
+    rnd=random.Random(__import__('zlib').crc32(name.encode())&0xffff)
     joints=[(0.0185,0.0016),(0.0445,0.0020),(0.0865,0.0016)]
     sub=[(-0.0034,0.25),(-0.0016,0.5),(0.0,1.0),(0.0017,0.55),(0.0033,0.35),(0.0050,0.22)]
     cdat=[]
@@ -452,7 +452,7 @@ def phone2(loc,rot=(0,0,0),ui="home",kn=0.7,bright=1.6,bands=0.0,scroll=0.0,isla
 def finger_obj(name,p0,p1,r0=0.0092,r1=0.0080,up=(0,0,1),nail=True,curl=0.0,crease=1.0,mt=None):
     mt=mt or SKIN
     p0=Vector(p0); p1=Vector(p1); T=p1-p0; L=T.length; T.normalize(); upv=Vector(up).normalized(); B=T.cross(upv).normalized(); N=B.cross(T).normalized()
-    rnd=random.Random(hash(name)&0xffff)
+    rnd=random.Random(__import__('zlib').crc32(name.encode())&0xffff)
     joints=[(0.0185,0.0016),(0.0445,0.0020),(0.0865,0.0016)]
     sub=[(-0.0034,0.25),(-0.0016,0.5),(0.0,1.0),(0.0017,0.55),(0.0033,0.35),(0.0050,0.22)]
     cdat=[]
