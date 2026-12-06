@@ -804,8 +804,8 @@ elif SCN==2:
             finger_obj("f%d_%d"%(sg_,k),(sg_*0.078,0.069,zz-0.003*k),(sg_*ends[k],0.058,zz+0.004),r0=0.0079,r1=0.0069,up=(0,-1,0.2),curl=-0.004,crease=1.5,mt=SKINF)
         sph("palm%d"%sg_,(sg_*0.093,0.078,-0.002),0.036,SKIN,(0.65,1.0,1.55)); cyl("arm%d"%sg_,(sg_*0.100,0.080,-0.05),(sg_*0.18,0.17,-0.34),0.027,SKIN,40)
     area("moon",(-0.9,0.45,0.30),(0,0.3,0.1),6,0.6,(0.25,0.35,0.7)); area("warm",(0.0,-0.5,0.10),(0,0.3,0.2),2.0,0.5,(1.0,0.7,0.5)); area("under",(0,0.0,-0.10),(0,0.34,0.22),9,0.15,(0.5,0.65,1.0))
-    a=math.radians(-24+48*sm(CTT)); R=0.62
-    camera((R*math.sin(a),0.30-R*math.cos(a),0.10),(0,0.30,0.14),lens=45,fstop=9.0)
+    a=math.radians(-22+44*sm(CTT)); R=0.95
+    camera((R*math.sin(a),0.30-R*math.cos(a),0.30+0.03*sm(CTT)),(0,0.30,0.32),lens=70,fstop=9.0)
 elif SCN in (3,4):
     nx,ny,p=34,46,0.0016; housing(nx,ny,p)
     if SCN==3: pixels(nx,ny,p,st=0.9)
