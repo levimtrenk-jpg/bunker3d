@@ -33,7 +33,7 @@ def mat(n,c,r=0.5,m=0.0,coat=0.0,sss=0.0,em=0.0,emc=None,alpha=1.0):
     return x
 M=dict(
  skin=mat("skin",(0.80,0.50,0.34),0.42,sss=0.25), nail=mat("nail",(0.95,0.78,0.72),0.3,coat=0.5),
- flesh=mat("flesh",(0.50,0.07,0.06),0.35,sss=0.5),
+ flesh=mat("flesh",(0.44,0.08,0.07),0.35,sss=0.5),
  sensor=mat("sensor",(0.36,0.46,0.60),0.10,coat=0.8), sensor_lit=mat("sensor_lit",(1.0,0.42,0.12),0.2,em=3.0,emc=(1,0.4,0.1)),
  sensor_hot=mat("sensor_hot",(1,0.9,0.7),0.2,em=5.0,emc=(1,0.85,0.6)),
  glass=mat("glass",(0.8,0.9,1.0),0.02,coat=1.0,alpha=0.3), amber=mat("amber",(0.45,0.18,0.03),0.12,coat=0.6),
@@ -76,7 +76,8 @@ def fill(loc,e=40):
     o.rotation_euler=(Vector((0,0,0))-Vector(loc)).to_track_quat('-Z','Y').to_euler()
 def world():
     S.world=bpy.data.worlds.new("w"); S.world.use_nodes=True
-    bg=S.world.node_tree.nodes["Background"]; bg.inputs["Color"].default_value=(0.04,0.14,0.30,1); bg.inputs["Strength"].default_value=0.25
+    bg=S.world.node_tree.nodes["Background"]; bg.inputs["Color"].default_value=(0.10,0.28,0.45,1); bg.inputs["Strength"].default_value=0.5
+    bpy.ops.mesh.primitive_plane_add(size=14,location=(0,1.2,0.7),rotation=(math.pi/2,0,0)); w=bpy.context.object; w.name='wall'; w.data.materials.append(M['floor'])
     bpy.ops.mesh.primitive_plane_add(size=14,location=(0,0,0)); fl=bpy.context.object; fl.name="floor"; fl.data.materials.append(M["floor"])
     bpy.ops.mesh.primitive_plane_add(size=0.5,location=(0,0,-0.5)); bpy.data.objects.remove(bpy.context.object,do_unlink=True)
 
@@ -115,8 +116,9 @@ def scientist(x,y,sc=0.8,arm_up=True):
     if arm_up: fig["arm"][1].rotation_euler=(math.radians(-100),0,0)
     return fig
 def flame(x,y,z0,h=0.35):
-    for i in range(7):
-        r=0.06-i*0.006; sph("fl",(x+random.uniform(-0.02,0.02),y,z0+i*h/7),r,M["flame"] if i<5 else M["flamec"],(1,1,1.5))
+    bpy.ops.mesh.primitive_cone_add(vertices=48,radius1=0.075,radius2=0.005,depth=h,location=(x,y,z0+h/2)); o=bpy.context.object; o.name='flame'; bpy.ops.object.shade_smooth(); o.data.materials.append(M['flame'])
+    sph('flcore',(x,y,z0+0.04),0.06,M['flamec'],(1,1,1.4))
+    for i in range(3): sph('flt',(x+random.uniform(-0.03,0.03),y,z0+0.12+i*0.09),0.035-i*0.007,M['flamec'],(1,1,1.5))
 def nerve(y,z):
     cu=bpy.data.curves.new("nerve","CURVE"); cu.dimensions='3D'; cu.bevel_depth=0.012; cu.bevel_resolution=3
     sp=cu.splines.new('BEZIER'); sp.bezier_points.add(3)
@@ -142,19 +144,19 @@ def s3():   # flame above a calm finger
 def s4():   # macro: flesh, grid of grey-blue sensors, kettle and thermometer
     world(); box("flesh",(0,0,-0.2),(1.6,0.5,1.4),M["flesh"],0.25)
     sensors(0,-0.27,-0.2,n=5,r=0.04)
-    kettle(0.9,0.6); thermo(-0.8,0.4,42)
+    thermo(-0.42,-0.2,42)
     key((-1.0,-1.5,1.8),(0,0,0),150); fill((1.2,-1.0,0.5))
-    cam((0.0,-1.9,0.2),(0,0,0),lens=85,fstop=2.8)
+    cam((0.0,-1.9,-0.2),(0,0,-0.2),lens=60,fstop=2.8)
 def s5():   # sensors off, droplets creeping in
     world(); box("flesh",(0,0,-0.2),(1.6,0.5,1.4),M["flesh"],0.25)
     sensors(0,-0.27,-0.2,n=5,r=0.04)
     for i in range(6): sph("drp",(-0.25+i*0.1,-0.3,0.2-i*0.05),0.025,M["drop"],(1,1,1.2))
     key((-1.0,-1.5,1.8),(0,0,0),150); fill((1.2,-1.0,0.5))
-    cam((0.0,-1.9,0.2),(0,0,0),lens=85,fstop=2.8)
+    cam((0.0,-1.9,-0.2),(0,0,-0.2),lens=60,fstop=2.8)
 def s6():   # scientist with a chili pepper, lit sensors
     world(); scientist(-0.25,0.0,0.8,arm_up=False); table()
-    sph("chili",(0.55,-0.2,0.10),0.06,M["chili"],(1,1,3.5)); cyl("stem",(0.55,-0.2,0.2),(0.55,-0.2,0.14),0.02,M["leaf"])
-    sensors(0.6,0.3,0.6,n=3,r=0.04,lit=[0,1,2,3])
+    sph("chili",(0.30,-0.2,0.10),0.06,M["chili"],(1,1,3.5)); cyl("stem",(0.30,-0.2,0.2),(0.30,-0.2,0.14),0.02,M["leaf"])
+    sensors(0.25,0.3,0.6,n=3,r=0.04,lit=[0,1,2,3])
     key((-1.0,-1.6,1.6),(0,0,0.7),150); fill((1.2,-1.2,0.6))
     cam((0.0,-3.2,0.9),(0.1,0,0.8),lens=60,fstop=4.0)
 def s7():   # petri dish with one cell, thermometer at 34
@@ -163,15 +165,15 @@ def s7():   # petri dish with one cell, thermometer at 34
     key((0.8,-1.4,1.4),(0,0,0.1),140); fill((-1.0,-1.2,0.4))
     cam((0.0,-1.9,0.9),(0,0,0.1),lens=60,fstop=4.0)
 def s8():   # thermometer at 37, sensors turning white-hot
-    world(); table(); thermo(-0.5,0.0,37)
-    sensors(0.45,0.0,0.6,n=4,r=0.045,lit=[0,1,2,3,4,5,6])
+    world(); table(); thermo(-0.45,0.0,37)
+    sensors(0.25,0.0,0.6,n=4,r=0.045,lit=[0,1,2,3,4,5,6])
     key((0.9,-1.4,1.3),(0,0,0.5),140); fill((-1.0,-1.2,0.4))
-    cam((0.0,-1.8,0.7),(0,0,0.5),lens=60,fstop=4.0)
+    cam((0.0,-2.0,0.7),(0.05,0,0.5),lens=60,fstop=4.0)
 def s9():   # nerve line and alarm light
     world(); box("flesh",(0,0,0.0),(2.2,0.4,2.6),M["flesh"],0.2)
-    nerve(-0.15,0.0); sph("alarm",(0.6,-0.4,1.0),0.12,M["alarm"])
+    nerve(-0.15,0.0); sph("alarm",(0.5,-0.35,0.9),0.12,M["alarm"])
     key((-1.0,-1.4,1.5),(0,0,0),150); fill((1.2,-1.0,0.5))
-    cam((0.0,-2.6,0.3),(0,0,0.2),lens=60,fstop=5.6)
+    cam((0.0,-3.0,0.3),(0.1,0,0.2),lens=50,fstop=5.6)
 def s10():  # closing: finger back to calm, bottle
     world(); table(); bottle(-0.45,0.25); finger(0,0,-0.6)
     key((0.8,-1.2,1.2),(0,0,0.3),110); fill((-1.0,-1.2,0.4))
