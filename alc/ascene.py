@@ -207,9 +207,15 @@ def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
     if SCN!=11: flat("bdrop",thk,yc-0.80*r,0.97,0.035,0.045,0.04)
     for k in range(0):   # blood filling the cut floor (flat, glossy, follows the cut axis)
         flat("pool",th_c+random.uniform(-0.03,0.03),yc+r*(-0.55+0.37*k),0.835,0.11,0.30,0.02)
-    if gel:   # thin gel film over the wound
-        sph("gelfilm",(cc[0],cc[1],cc[2]+r*0.06),r*0.42,M["gel"],(0.8,1.25,0.12))
-        for i in range(10): sph("gb",(cc[0]+random.uniform(-0.3,0.3)*r,cc[1]+random.uniform(-0.8,0.8)*r,cc[2]+r*0.08),random.uniform(0.003,0.007),M["gel"])
+    if gel:   # thin gel film that follows the skin, bubbles sit on it
+        nrm=lambda th_,rad: (t.x+r*rad*math.cos(th_),0.0,t.z+0.88*r*rad*math.sin(th_))
+        for sc_,rad in [((0.56,1.25,0.045),1.01)]:
+            px,_,pz=nrm(th_c,rad); o=sph("gelfilm",(px,t.y+yc,pz),r,M["gel"],sc_); o.rotation_euler=(0,math.pi/2-th_c,0)
+        rnd=random.Random(3)
+        for k in range(34):
+            tt=th_c+rnd.uniform(-0.42,0.42)*0.5*(1.0 if k%3 else 0.4); yy=yc+rnd.uniform(-1.05,1.05)*r
+            rb=r*rnd.choice([0.012,0.015,0.02,0.028,0.04])*(1.0+0.3*rnd.random())
+            px,_,pz=nrm(tt,1.025); sph("gb",(px,t.y+yy,pz),rb,M["gel"],(1,1,0.8))
     return fo
 def gel_drop(c,r=0.08):
     sph("drop",c,r,M["gel"],(1,1,1.25))
@@ -330,17 +336,37 @@ def s11():  # dive-in 1: macro of the gel film with bubbles over the slit, redde
     world(); finger(glow=True,gel=True)
     for i in range(26): sph("gbub",(-0.126+random.uniform(-0.05,0.05),-0.077+random.uniform(-0.10,0.10),0.115+random.uniform(0,0.02)),random.uniform(0.002,0.008),M["gel"])
     lights((0,0,0.2),0.9); cam((-0.40,-0.26,0.26),(-0.13,-0.08,0.11),lens=70,fstop=7.0)
-def s12():  # dive-in 2: cross-section through translucent skin layers into the red tissue (diagonal bands)
-    world()
-    cols=[(0.90,0.55,0.45),(0.86,0.42,0.35),(0.78,0.28,0.24),(0.66,0.16,0.15),(0.50,0.07,0.08),(0.36,0.03,0.05),(0.26,0.02,0.04)]
-    th=math.radians(30)
-    for k,c in enumerate(cols):
-        m=solid("lay%d"%k,c,0.22,coat=0.9); xk=0.075*(k-3)
-        bpy.ops.mesh.primitive_cube_add(size=1,location=(xk*math.cos(th),0,-xk*math.sin(th))); o=bpy.context.object
-        o.scale=(0.075,0.30,3.0); o.rotation_euler=(0,th,0); o.data.materials.append(m)
-        bv=o.modifiers.new("b","BEVEL"); bv.width=0.006; bv.segments=3
-    for k in range(14): sph("dr",(random.uniform(-0.25,0.25),-0.17,random.uniform(-0.3,0.3)),random.uniform(0.004,0.012),M["gel"])
-    lights((0,-0.3,0.1),0.45); cam((0.0,-0.85,0.12),(0.0,0.0,0.0),lens=45,fstop=4.0)
+def canyon_mat():
+    m,nd,lk,b=P("canyon"); setb(b,**{"Roughness":0.18,"Coat Weight":0.9,"Coat Roughness":0.05,"Subsurface Weight":0.5})
+    b.inputs["Subsurface Radius"].default_value=(1.0,0.3,0.15)
+    g=nd.new("ShaderNodeNewGeometry"); sp=nd.new("ShaderNodeSeparateXYZ"); lk.new(g.outputs["Position"],sp.inputs[0])
+    ab=nd.new("ShaderNodeMath"); ab.operation='ABSOLUTE'; lk.new(sp.outputs["X"],ab.inputs[0])
+    sc=nd.new("ShaderNodeMath"); sc.operation='MULTIPLY'; sc.inputs[1].default_value=1.6; lk.new(ab.outputs[0],sc.inputs[0])
+    mp=nd.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(14,1.2,14); lk.new(g.outputs["Position"],mp.inputs["Vector"])
+    n=nd.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value=6; n.inputs["Detail"].default_value=12; n.inputs["Distortion"].default_value=0.6; lk.new(mp.outputs[0],n.inputs["Vector"])
+    ad=nd.new("ShaderNodeMath"); ad.operation='ADD'; lk.new(sc.outputs[0],ad.inputs[0]); lk.new(n.outputs["Fac"],ad.inputs[1]); ad.inputs[1].default_value=0.0
+    mx=nd.new("ShaderNodeMath"); mx.operation='MULTIPLY'; mx.inputs[1].default_value=0.35; lk.new(n.outputs["Fac"],mx.inputs[0])
+    sm=nd.new("ShaderNodeMath"); sm.operation='ADD'; lk.new(sc.outputs[0],sm.inputs[0]); lk.new(mx.outputs[0],sm.inputs[1])
+    cr=nd.new("ShaderNodeValToRGB"); e=cr.color_ramp.elements
+    e[0].position=0.05; e[0].color=(0.30,0.015,0.02,1); e[1].position=0.85; e[1].color=(0.90,0.52,0.42,1)
+    e2=cr.color_ramp.elements.new(0.40); e2.color=(0.65,0.12,0.10,1)
+    lk.new(sm.outputs[0],cr.inputs["Fac"]); lk.new(cr.outputs["Color"],b.inputs["Base Color"])
+    vr=nd.new("ShaderNodeTexVoronoi"); vr.inputs["Scale"].default_value=140; lk.new(g.outputs["Position"],vr.inputs["Vector"])
+    bumpnode(nd,lk,b,vr.outputs["Distance"],0.25,0.002)
+    return m
+def s12():  # dive-in 2: inside the slit - two smooth walls, peach at the lips going deep red, wet, with gel sheets and bubbles
+    world(); cm=canyon_mat()
+    for sd in (-1,1):
+        bpy.ops.mesh.primitive_plane_add(size=3.0,location=(sd*0.55,0.8,0)); o=bpy.context.object; o.rotation_euler=(math.radians(90),0,math.radians(-sd*20))
+        m_=o.modifiers.new("sub","SUBSURF"); m_.subdivision_type='SIMPLE'; m_.levels=6; m_.render_levels=6
+        tx=bpy.data.textures.new("cw%d"%sd,"CLOUDS"); tx.noise_scale=0.6; tx.noise_depth=4
+        dp=o.modifiers.new("d","DISPLACE"); dp.texture=tx; dp.strength=0.12; dp.mid_level=0.5
+        bpy.ops.object.shade_smooth(); o.data.materials.append(cm)
+    rnd=random.Random(8)
+    for k in range(3):
+        o=sph("sheet",(rnd.uniform(-0.15,0.15),-0.1+0.25*k,rnd.uniform(-0.2,0.2)),0.3,M["gel"],(0.55,0.02,0.45)); o.rotation_euler=(0.2*k,0,0.4*k)
+    for k in range(40): sph("bb",(rnd.uniform(-0.4,0.4),rnd.uniform(-0.3,0.9),rnd.uniform(-0.45,0.45)),rnd.uniform(0.004,0.02),M["gel"])
+    lights((0,-0.3,0.15),0.7); cam((0.0,-1.0,0.12+0.1*(0.5-T)),(0.0,0.5,0.0),lens=40,fstop=3.2)
 {1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12}[SCN]()
 S.render.filepath=OUT
 bpy.ops.render.render(write_still=True)
