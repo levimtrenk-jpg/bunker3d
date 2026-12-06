@@ -18,12 +18,8 @@ jobs:
           ffmpeg -v error -y -framerate 30 -pattern_type glob -i '/tmp/fr/f*.png' -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p zip/silent.mp4
           cd zip && curl -sSf -o vo.mp3 "$(cat vo_url.txt)" && ls -la vo.mp3
           HI=1 python3 compose.py
-          ffmpeg -v error -y -i final.mp4 -c:v libx264 -b:v 8M -maxrate 10M -bufsize 16M -preset veryfast -c:a copy final_small.mp4
+          ffmpeg -v error -y -i final.mp4 -c:v libx264 -b:v 9M -maxrate 11M -bufsize 18M -preset veryfast -c:a copy final_small.mp4
           ls -la final.mp4 final_small.mp4
-      - uses: actions/upload-artifact@v4
-        with:
-          name: zip-videos
-          path: |
-            zip/final.mp4
-            zip/final_small.mp4
-          retention-days: 3
+          mkdir -p /tmp/pub && cp final_small.mp4 /tmp/pub/final.mp4
+          cd /tmp/pub && git init -q -b zip-final && git config user.name film-bot && git config user.email bot@users.noreply.github.com && git add . && git commit -qm final
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" && git push -f origin zip-final
