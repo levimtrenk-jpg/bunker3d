@@ -34,7 +34,7 @@ def phrase_img(ph,name):
     if tot>W-40:
         sc=(W-40)/tot; f2=ImageFont.truetype(FONT,int(70*sc)); wds=[d.textlength(t,font=f2) for t in toks]; sp=d.textlength(" ",font=f2); tot=sum(wds)+sp*(len(toks)-1)
     else: f2=FS
-    x=(W+tot)/2; y=705
+    x=(W+tot)/2; y=505
     for (t0,_,_),tx,w_ in zip(ph,toks,wds):  # RTL: first word on the right
         x-=w_; col=(255,217,61,255) if t0 in KEYS else (255,255,255,255)
         d.text((x+3,y+5),tx,font=f2,fill=(0,0,0,150),stroke_width=7,stroke_fill=(0,0,0,150))
