@@ -358,7 +358,7 @@ def eye_patch(gap=0.0165,y0=-0.0112):
         if abs(xn)>1: e=max(e,(abs(xn)-1)*AX)
         return e
     cols=[]; msk=[]
-    nx,nz=240,300; X0,X1,Z0,Z1=-0.050,0.050,-0.075,0.075
+    nx,nz=300,360; X0,X1,Z0,Z1=-0.085,0.085,-0.11,0.11
     bm=bmesh.new(); g=[]
     for j in range(nz+1):
         z=Z0+(Z1-Z0)*j/nz; row=[]
@@ -658,7 +658,7 @@ def eye_patch(gap=0.0165,y0=-0.0112):
         e=sdist(x,z); d+=0.0013*math.exp(-(max(e,0.0)/0.0016)**2)*(1.0 if e>-0.0004 else 0.0)   # lid thickness
         return d,e
     cols=[]; msk=[]
-    nx,nz=240,300; X0,X1,Z0,Z1=-0.050,0.050,-0.075,0.075
+    nx,nz=300,360; X0,X1,Z0,Z1=-0.085,0.085,-0.11,0.11
     bm=bmesh.new(); g=[]
     for j in range(nz+1):
         z=Z0+(Z1-Z0)*j/nz; row=[]
@@ -826,9 +826,9 @@ elif SCN in (6,7):
     S.world.node_tree.nodes["Background"].inputs["Strength"].default_value=0.10
     eye_patch(gap); eyeball2((0,0.0097,0),1.75); eye_interior()
     _a=area("scr",(-0.09,-0.12,-0.05),(0,0,0),0.09,0.04,(0.8,0.85,1.0)); _a.data.shape="DISK"
-    area("fill",(0.10,-0.12,-0.02),(0,0,0),0.025,0.10,(1.0,0.82,0.70)); _b=area("hi",(-0.05,-0.10,0.06),(0,0,0),0.030,0.011,(1,1,1)); _b.data.shape="DISK"; _c=area("top",(-0.07,-0.06,0.12),(0,0,0),0.55,0.04,(1.0,0.9,0.85)); _c.data.shape="DISK"
-    if SCN==6: camera(lerp((0.0,-0.125,0.0),(0.0,-0.108,0.0),sm(CTT)),(0,0,0.004),lens=50,fstop=16.0)
-    else: camera(lerp((0.0,-0.112,0.0),(0.0,-0.094,0.0),CTT),(0,-0.008,0.002),lens=50,fstop=18.0)
+    _f=area("fill",(0.10,-0.12,-0.02),(0,0,0),0.025,0.10,(1.0,0.82,0.70)); _f.data.shape="DISK"; _f.data.size=0.03; _f.data.energy=0.012; _b=area("hi",(-0.05,-0.10,0.06),(0,0,0),0.030,0.011,(1,1,1)); _b.data.shape="DISK"; _c=area("top",(-0.07,-0.06,0.12),(0,0,0),0.55,0.04,(1.0,0.9,0.85)); _c.data.shape="DISK"
+    if SCN==6: camera(lerp((0.0,-0.098,0.0),(0.0,-0.084,0.0),sm(CTT)),(0,0,0.004),lens=50,fstop=16.0)
+    else: camera(lerp((0.0,-0.086,0.0),(0.0,-0.074,0.0),CTT),(0,-0.008,0.002),lens=50,fstop=18.0)
 elif SCN==8:
     S.world.node_tree.nodes["Background"].inputs["Strength"].default_value=0.5
     box("desk",(0,0,-0.0785),(0.9,0.5,0.01),desk_mat(),0.002,2)
