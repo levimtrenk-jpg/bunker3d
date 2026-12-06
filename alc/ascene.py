@@ -92,8 +92,8 @@ def flesh_mat(hot=0.0):
     mp=nd.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(1.5,1.5,7); lk.new(v,mp.inputs["Vector"])
     n=nd.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value=9; n.inputs["Detail"].default_value=14; n.inputs["Distortion"].default_value=1.5; lk.new(mp.outputs[0],n.inputs["Vector"])
     cr=nd.new("ShaderNodeValToRGB"); e=cr.color_ramp.elements
-    base=(0.30,0.006,0.012) if hot<0.5 else (0.40,0.06,0.004); hi=(0.64,0.05,0.045) if hot<0.5 else (0.80,0.22,0.02)
-    e[0].position=0.40; e[0].color=(*base,1); e[1].position=0.62; e[1].color=(*hi,1)
+    base=(0.42,0.012,0.02) if hot<0.5 else (0.55,0.08,0.006); hi=(0.95,0.30,0.18) if hot<0.5 else (1.0,0.42,0.06)
+    e[0].position=0.42; e[0].color=(*base,1); e[1].position=0.60; e[1].color=(*hi,1)
     lk.new(n.outputs["Fac"],cr.inputs["Fac"]); lk.new(cr.outputs["Color"],b.inputs["Base Color"])
     bumpnode(nd,lk,b,n.outputs["Fac"],0.6,0.01); return m
 def glass_mat(n,col,em=0.0):
@@ -105,8 +105,8 @@ def solid(n,col,r=0.3,em=0.0,emc=None,coat=0.5):
     if em: setb(b,**{"Emission Color":(*(emc or col),1),"Emission Strength":em})
     return m
 M=dict(skin=skin_mat(), flesh=flesh_mat(0), fleshhot=flesh_mat(1),
- shell=glass_mat("shell",(0.70,0.85,1.0)), core=solid("core",(0.62,0.66,0.72),0.15),
- shellhot=glass_mat("shellhot",(0.95,0.40,0.08),em=0.5), corehot=solid("corehot",(1,0.6,0.15),0.2,em=1.6,emc=(1,0.55,0.12)),
+ shell=glass_mat("shell",(0.38,0.66,0.74)), core=solid("core",(0.74,0.80,0.84),0.22,coat=0.9),
+ shellhot=glass_mat("shellhot",(1.0,0.62,0.28),em=0.35), corehot=solid("corehot",(1,0.93,0.80),0.2,em=1.4,emc=(1,0.88,0.65)),
  gel=glass_mat("gel",(0.85,0.95,1.0)), gelblue=glass_mat("gelblue",(0.35,0.85,0.85),em=0.3),
  nail=solid("nail",(0.42,0.20,0.15),0.3,coat=0.25), cut=solid("cut",(0.45,0.02,0.02),0.3,coat=1.0),
  cutglow=solid("cutglow",(1,0.35,0.05),0.2,em=12,emc=(1,0.35,0.05)),
@@ -132,11 +132,13 @@ def cyl(n,p0,p1,r,m,v=64):
     p0=Vector(p0); p1=Vector(p1); d=p1-p0
     bpy.ops.mesh.primitive_cylinder_add(vertices=v,radius=r,depth=d.length,location=(p0+p1)/2)
     o=bpy.context.object; o.name=n; o.rotation_euler=d.to_track_quat('Z','Y').to_euler(); bpy.ops.object.shade_smooth(); o.data.materials.append(m); return o
-def cam(loc,tgt,lens=50,fstop=2.8):
+def cam(loc,tgt,lens=50,fstop=2.8,drift=True,roll=0.0):
     c=bpy.data.cameras.new("cam"); c.lens=lens; c.sensor_width=36; c.dof.use_dof=True; c.dof.aperture_fstop=fstop
-    L_=Vector(loc); G_=Vector(tgt); L_=L_+(G_-L_)*(0.22*(0.5-T)); L_.x+=0.06*(T-0.5); loc=tuple(L_)
+    L_=Vector(loc); G_=Vector(tgt)
+    if drift: L_=L_+(G_-L_)*(0.22*(0.5-T)); L_.x+=0.06*(T-0.5)
+    loc=tuple(L_)
     o=bpy.data.objects.new("cam",c); link(o); o.location=loc
-    d=Vector(tgt)-Vector(loc); o.rotation_euler=d.to_track_quat('-Z','Y').to_euler(); c.dof.focus_distance=d.length; S.camera=o
+    d=Vector(tgt)-Vector(loc); o.rotation_euler=d.to_track_quat('-Z','Y').to_euler(); o.rotation_euler.rotate_axis('Z',math.radians(roll)); c.dof.focus_distance=d.length; S.camera=o
 def area(n,loc,tgt,e,size,col):
     l=bpy.data.lights.new(n,"AREA"); l.energy=e; l.size=size; l.color=col
     o=bpy.data.objects.new(n,l); link(o); o.location=loc; o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
@@ -207,15 +209,31 @@ def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
     if SCN!=11: flat("bdrop",thk,yc-0.80*r,0.97,0.035,0.045,0.04)
     for k in range(0):   # blood filling the cut floor (flat, glossy, follows the cut axis)
         flat("pool",th_c+random.uniform(-0.03,0.03),yc+r*(-0.55+0.37*k),0.835,0.11,0.30,0.02)
-    if gel:   # thin gel film that follows the skin, bubbles sit on it
-        nrm=lambda th_,rad: (t.x+r*rad*math.cos(th_),0.0,t.z+0.88*r*rad*math.sin(th_))
-        for sc_,rad in [((0.56,1.25,0.045),1.01)]:
-            px,_,pz=nrm(th_c,rad); o=sph("gelfilm",(px,t.y+yc,pz),r,M["gel"],sc_); o.rotation_euler=(0,math.pi/2-th_c,0)
+    if gel:   # translucent gel patch hugging the skin around the cut, bubbles sit on it (like the reference)
+        def surf(dth,y_,lift):
+            th_=th_c+dth; rad=1.0+lift
+            return (t.x+r*rad*math.cos(th_),t.y+y_,t.z+0.88*r*rad*math.sin(th_))
+        gb=bmesh.new(); NU,NV=40,60; G=[]
+        for a in range(NU+1):
+            u=-1+2*a/NU; row=[]
+            for b_ in range(NV+1):
+                v=-1+2*b_/NV; e_=u*u+v*v; dome=max(0.0,1-e_)
+                rim=1 if e_<=1.0 else 0
+                q=min(1.0,e_)
+                row.append(gb.verts.new(surf(u*0.62,yc+v*1.25*r,0.052+0.045*(1-q)**0.6)))
+            G.append(row)
+        for a in range(NU):
+            for b_ in range(NV):
+                e1=((-1+2*a/NU)**2+(-1+2*b_/NV)**2)
+                if e1<=1.0: gb.faces.new((G[a][b_],G[a+1][b_],G[a+1][b_+1],G[a][b_+1]))
+        for f_ in gb.faces: f_.smooth=True
+        me_=bpy.data.meshes.new("gelpatch"); gb.to_mesh(me_); gb.free(); go=bpy.data.objects.new("gelpatch",me_); link(go); me_.materials.append(M["gel"])
         rnd=random.Random(3)
-        for k in range(34):
-            tt=th_c+rnd.uniform(-0.42,0.42)*0.5*(1.0 if k%3 else 0.4); yy=yc+rnd.uniform(-1.05,1.05)*r
-            rb=r*rnd.choice([0.012,0.015,0.02,0.028,0.04])*(1.0+0.3*rnd.random())
-            px,_,pz=nrm(tt,1.025); sph("gb",(px,t.y+yy,pz),rb,M["gel"],(1,1,0.8))
+        for k in range(46):
+            ang=rnd.uniform(0,6.283); rr=math.sqrt(rnd.random())*0.9
+            u=math.cos(ang)*rr; v=math.sin(ang)*rr; q=min(1.0,u*u+v*v)
+            rb=r*rnd.choice([0.010,0.013,0.017,0.024,0.032])
+            sph("gb",surf(u*0.62,yc+v*1.25*r,0.052+0.045*(1-q)**0.6+0.008),rb,M["gel"],(1,1,0.75))
     return fo
 def gel_drop(c,r=0.08):
     sph("drop",c,r,M["gel"],(1,1,1.25))
@@ -230,7 +248,7 @@ def flesh_field(hot=False,size=4.0):
     o.rotation_euler=(math.radians(90),0,0)
     sd=o.modifiers.new("s","SUBSURF"); sd.subdivision_type='SIMPLE'; sd.levels=5; sd.render_levels=5
     tx=bpy.data.textures.new("ft","CLOUDS"); tx.noise_scale=0.55; tx.noise_depth=3
-    dp=o.modifiers.new("d","DISPLACE"); dp.texture=tx; dp.strength=0.5; dp.mid_level=0.5
+    dp=o.modifiers.new("d","DISPLACE"); dp.texture=tx; dp.strength=0.8; dp.mid_level=0.5
     tx2=bpy.data.textures.new("ft2","STUCCI"); tx2.noise_scale=0.25
     dp2=o.modifiers.new("d2","DISPLACE"); dp2.texture=tx2; dp2.strength=0.06
     bpy.ops.object.shade_smooth(); o.data.materials.append(M["fleshhot"] if hot else M["flesh"]); return o
@@ -348,8 +366,8 @@ def canyon_mat():
     mx=nd.new("ShaderNodeMath"); mx.operation='MULTIPLY'; mx.inputs[1].default_value=0.35; lk.new(n.outputs["Fac"],mx.inputs[0])
     sm=nd.new("ShaderNodeMath"); sm.operation='ADD'; lk.new(sc.outputs[0],sm.inputs[0]); lk.new(mx.outputs[0],sm.inputs[1])
     cr=nd.new("ShaderNodeValToRGB"); e=cr.color_ramp.elements
-    e[0].position=0.05; e[0].color=(0.30,0.015,0.02,1); e[1].position=0.85; e[1].color=(0.90,0.52,0.42,1)
-    e2=cr.color_ramp.elements.new(0.40); e2.color=(0.65,0.12,0.10,1)
+    e[0].position=0.05; e[0].color=(0.38,0.01,0.02,1); e[1].position=0.80; e[1].color=(1.0,0.50,0.36,1)
+    e2=cr.color_ramp.elements.new(0.38); e2.color=(0.78,0.10,0.08,1)
     lk.new(sm.outputs[0],cr.inputs["Fac"]); lk.new(cr.outputs["Color"],b.inputs["Base Color"])
     vr=nd.new("ShaderNodeTexVoronoi"); vr.inputs["Scale"].default_value=140; lk.new(g.outputs["Position"],vr.inputs["Vector"])
     bumpnode(nd,lk,b,vr.outputs["Distance"],0.25,0.002)
@@ -367,7 +385,14 @@ def s12():  # dive-in 2: inside the slit - two smooth walls, peach at the lips g
         o=sph("sheet",(rnd.uniform(-0.15,0.15),-0.1+0.25*k,rnd.uniform(-0.2,0.2)),0.3,M["gel"],(0.55,0.02,0.45)); o.rotation_euler=(0.2*k,0,0.4*k)
     for k in range(40): sph("bb",(rnd.uniform(-0.4,0.4),rnd.uniform(-0.3,0.9),rnd.uniform(-0.45,0.45)),rnd.uniform(0.004,0.02),M["gel"])
     lights((0,-0.3,0.15),0.7); cam((0.0,-1.0,0.12+0.1*(0.5-T)),(0.0,0.5,0.0),lens=40,fstop=3.2)
-{1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12}[SCN]()
+def s13():  # drop landed: gel patch + red flush; camera swings round and dives into the cut
+    world(); finger(glow=True,gel=True)
+    e=T*T*(3-2*T)
+    P0=Vector((-0.58,-0.58,0.72)); P1=Vector((-0.27,-0.15,0.19)); G0=Vector((-0.12,-0.09,0.10)); G1=Vector((-0.13,-0.078,0.115))
+    ang=math.radians(-35*(1-e)); R=(P0-G0); Rr=Vector((R.x*math.cos(ang)-R.y*math.sin(ang),R.x*math.sin(ang)+R.y*math.cos(ang),R.z))
+    P=(G0+Rr)*(1-e)+P1*e; G=G0*(1-e)+G1*e
+    lights((0,0,0.2),0.9); cam(tuple(P),tuple(G),lens=50+22*e,fstop=4.0,drift=False,roll=28*e)
+{1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12,13:s13}[SCN]()
 S.render.filepath=OUT
 bpy.ops.render.render(write_still=True)
 print("ok",SCN,OUT)
