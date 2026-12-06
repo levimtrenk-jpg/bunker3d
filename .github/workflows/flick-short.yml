@@ -1,0 +1,61 @@
+name: flick-short
+on:
+  workflow_dispatch:
+    inputs:
+      res: { description: 'RES percent', default: '60' }
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: curl -sL "$(cat flick/voshort_url.txt)" -o vo.mp3 && ls -la vo.mp3
+      - uses: actions/upload-artifact@v4
+        with: { name: vo, path: vo.mp3, retention-days: 2 }
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        c: ["0:6","6:12","12:18","18:24","24:30","30:36","36:42","42:48","48:54","54:60","60:66","66:72","72:78","78:84","84:90","90:96","96:102","102:108","108:114","114:120","120:126","126:132","132:138","138:144","144:150","150:156","156:162","162:168","168:174","174:180","180:186","186:192","192:198","198:204","204:210","210:216","216:222","222:228","228:234","234:240","240:246","246:252","252:258","258:264","264:270","270:276","276:282","282:288","288:294","294:300","300:306","306:310"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0
+          pip install bpy==5.3.0 pillow numpy
+      - name: render frames
+        working-directory: flick
+        run: |
+          IFS=: read I0 I1 <<< "${{ matrix.c }}"
+          for ((i=I0;i<I1;i++)); do
+            read S CT <<< "$(python3 -c "import json;m=json.load(open('manifest_short.json'))[$i];print(m[0],m[1])")"
+            N=$(printf "f%04d" $i)
+            for try in 1 2; do CLIP10=1 SCN=$S CT=$CT RES=${{ inputs.res }} SMP=24 OUT=$PWD/$N.png python3 scene2.py 2>&1 | tail -1; [ -s $N.png ] && break; done
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fs-${{ strategy.job-index }}
+          path: flick/f*.png
+          retention-days: 2
+  join:
+    needs: [render, audio]
+    if: always() && needs.render.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: flick/fr, pattern: fs-*, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { name: vo, path: flick }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libfribidi0 libraqm0 fonts-noto-core fonts-dejavu-core
+          pip install pillow
+          cd flick && ls fr | wc -l
+          python3 short_compose.py
+          ffmpeg -y -loglevel error -framerate 30 -i out/%04d.png -i vo.mp3 -filter_complex "[1:a]atempo=1.15,adelay=150|150,apad=whole_dur=12,loudnorm=I=-16:TP=-1.5:LRA=7[a]" -map 0:v -map "[a]" -t $(python3 -c "import json;print(len(json.load(open('manifest_short.json')))/30)") -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart flicker_short.mp4
+          mkdir -p /tmp/pub && cp flicker_short.mp4 /tmp/pub/ && for n in 0040 0120 0200 0270; do cp out/$n.png /tmp/pub/ 2>/dev/null; done
+          cd /tmp/pub && git init -q -b flick-short && git config user.name film-bot && git config user.email bot@users.noreply.github.com && git add . && git commit -qm full
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" && git push -f origin flick-short
