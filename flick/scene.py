@@ -83,6 +83,7 @@ def spot(n,loc,tgt,energy,deg,col,rad=0.01):
 def camera(loc,tgt,lens=50,fstop=4.0,focus=None):
     c=bpy.data.cameras.new("cam"); c.lens=lens; c.sensor_width=36; o=bpy.data.objects.new("cam",c); link(o); o.location=loc
     o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); S.camera=o
+    c.clip_start=0.002; c.clip_end=50
     c.dof.use_dof=True; c.dof.aperture_fstop=fstop; c.dof.focus_distance=focus or (Vector(tgt)-Vector(loc)).length
     return o
 # ================= FLICKER VIDEO =================
@@ -113,7 +114,7 @@ def screen_mat(bright, hue=(0.10,0.35,0.95), bands=0.0, scroll=0.0):
         # grayscale multiplier via RGB from float
         cm=t.nodes.new("ShaderNodeCombineColor"); [t.links.new(cr.outputs[0],cm.inputs[i]) for i in range(3)]
         t.links.new(cm.outputs[0],mu.inputs["B"]); col=mu.outputs[2]
-    em=t.nodes.new("ShaderNodeEmission"); em.inputs["Strength"].default_value=bright; t.links.new(col,em.inputs["Color"])
+    em=t.nodes.new("ShaderNodeEmission"); em.inputs["Strength"].default_value=bright*0.42; t.links.new(col,em.inputs["Color"])
     o=t.nodes.new("ShaderNodeOutputMaterial"); t.links.new(em.outputs[0],o.inputs["Surface"]); return x
 def phone(loc,rot=(0,0,0),bright=2.0,bands=0.0,scroll=0.0,hue=(0.10,0.35,0.95),ui=True,knob=None):
     pb=bpy.data.objects.new("ph",None); link(pb); pb.location=loc; pb.rotation_euler=rot
@@ -128,7 +129,7 @@ def phone(loc,rot=(0,0,0),bright=2.0,bands=0.0,scroll=0.0,hue=(0.10,0.35,0.95),u
     parts.append(box("notch",(0,-0.0049,0.070),(0.014,0.0006,0.0036),mat("nt",(0.0,0.0,0.0),0.2),0.0015,2))
     if ui:
         for k,(z,w) in enumerate([(0.038,0.058),(0.014,0.058),(-0.010,0.058)]):
-            parts.append(box("card%d"%k,(0,-0.0047,z),(w,0.0004,0.020),emi("cd%d"%k,(0.5,0.7,1.0),bright*0.55),0.003,2))
+            parts.append(box("card%d"%k,(0,-0.0047,z),(w,0.0004,0.020),emi("cd%d"%k,(0.35,0.5,0.9),bright*0.25),0.003,2))
     if knob is not None:
         parts.append(box("track",(0,-0.0047,-0.050),(0.052,0.0004,0.004),emi("trk",(0.2,0.3,0.5),1.5),0.002,2))
         kx=-0.026+0.052*knob
@@ -175,7 +176,7 @@ if SCN==1:
     phone((0,0,0),(math.radians(-8),0,math.radians(0)),bright=0.15+3.2*kn,knob=kn)
     finger((-0.026+0.052*kn,-0.012,-0.050),(0.05,-0.55,0.75),0.07)
     area("rim",(0.25,0.35,0.25),(0,0,0),30,0.3,(0.2,0.4,1.0)); area("kick",(-0.3,-0.4,0.1),(0,0,0),6,0.3,(0.4,0.5,1.0))
-    camera(lerp((0.03,-0.30,0.02),(0.01,-0.20,0.00),CTT),(0,0,0.01),lens=70,fstop=2.8)
+    camera(lerp((0.06,-0.42,0.03),(0.03,-0.30,0.01),CTT),(0,0,0.0),lens=50,fstop=3.5)
 elif SCN==2:
     bg_floor((0.03,0.03,0.07),sz=4)
     box("mattress",(0,0.0,-0.25),(1.3,0.9,0.18),mat("mat",(0.12,0.16,0.30),0.8),0.05,3)
@@ -183,10 +184,10 @@ elif SCN==2:
     sph("blanket",(0.18,0.0,-0.13),0.22,mat("bl",(0.10,0.22,0.55),0.85),(2.2,1.7,0.35))
     sph("head",(-0.18,0.0,0.00),0.085,SK,(1,1,1.05)); sph("hair",(-0.185,0.012,0.025),0.088,mat("hr",(0.04,0.03,0.025),0.7),(1,0.95,1.0))
     sph("nose",(-0.18,-0.088,-0.005),0.012,SK); sph("eyeL",(-0.21,-0.080,0.015),0.011,mat("ew",(0.9,0.9,0.9),0.3)); sph("eyeR",(-0.15,-0.080,0.015),0.011,mat("ew2",(0.9,0.9,0.9),0.3))
-    phone((-0.18,-0.22,0.005),(math.radians(88),0,0),bright=2.4,ui=True)
+    phone((-0.18,-0.22,0.005),(math.radians(88),0,0),bright=1.4,ui=True)
     finger((-0.205,-0.205,-0.03),(0,-0.2,1),0.08); finger((-0.155,-0.205,-0.03),(0,-0.2,1),0.08)
-    area("pglow",(-0.18,-0.28,0.0),(-0.18,0,0.0),40,0.25,(0.25,0.5,1.0)); area("rim",(0.6,0.6,0.5),(0,0,0),12,0.8,(0.2,0.3,0.8))
-    a=math.radians(-25+50*sm(CTT)); R=0.55
+    area("pglow",(-0.18,-0.28,0.0),(-0.18,0,0.0),2.5,0.25,(0.25,0.5,1.0)); area("rim",(0.6,0.6,0.5),(0,0,0),6,0.8,(0.2,0.3,0.8))
+    a=math.radians(-25+50*sm(CTT)); R=0.85
     camera((-0.18+R*math.sin(a),-R*math.cos(a),0.08),(-0.18,-0.06,0.0),lens=45,fstop=2.4)
 elif SCN in (3,4):
     nx,ny,p=34,46,0.0016; housing(nx,ny,p)
@@ -194,8 +195,8 @@ elif SCN in (3,4):
     else:
         ph=int(CTT*14); pixels(nx,ny,p,lambda i,j:((i*7+j*13+ph)%3!=0)==((ph%2)==0 or True),seed=ph)
     area("amb",(0,-0.2,0.1),(0,0,0),0.4,0.3,(0.3,0.4,0.9))
-    z=lerp((0.0,-0.060,0.05),(0.012,-0.020,0.012),sm(CTT)) if SCN==3 else lerp((0.01,-0.06,0.03),(0.0,-0.03,0.0),CTT)
-    camera(z,(0.0,0,0.0),lens=60,fstop=2.0)
+    z=lerp((0.0,-0.075,0.045),(0.012,-0.025,0.012),sm(CTT)) if SCN==3 else lerp((0.01,-0.06,0.03),(0.0,-0.03,0.0),CTT)
+    camera(z,(0.0,0,0.0),lens=50,fstop=2.4)
 elif SCN==5:
     bg_floor()
     box("panel",(0,0.03,0),(0.60,0.01,0.90),mat("pn",(0.01,0.02,0.05),0.3,coat=0.4),0.01,3)
@@ -208,32 +209,32 @@ elif SCN==5:
         box("up%d"%k,(x0,0.018,0),(0.006,0.004,0.32),emi("wv3",(0.2,0.8,1.0),9),0.001,2); box("dn%d"%k,(x0+on,0.018,0),(0.006,0.004,0.32),emi("wv4",(0.2,0.8,1.0),9),0.001,2)
     box("sl",(0.40,0.02,0),(0.012,0.006,0.5),emi("sl",(0.2,0.3,0.5),1.5),0.004,2); box("slk",(0.40,0.016,-0.25+0.5*(1-sm(CTT))),(0.05,0.01,0.025),emi("slk",(1,1,1),6),0.008,2)
     area("amb",(0.3,-0.6,0.5),(0,0,0),8,1.0,(0.3,0.4,0.9))
-    camera(lerp((-0.15,-0.9,0.15),(0.0,-0.75,0.05),CTT),(0,0,0),lens=50,fstop=3.5)
+    camera(lerp((-0.15,-1.45,0.12),(0.0,-1.25,0.05),CTT),(0,0,0),lens=40,fstop=4.5)
 elif SCN in (6,7):
     lids((0,0,0),0.011+0.006*sm(CTT) if SCN==7 else 0.020); eye((0,0,0))
-    area("scr",(0.0,-0.18,0.0),(0,0,0),3000 if True else 0,0.08,(0.4,0.6,1.0)); area("rim",(0.1,-0.08,0.10),(0,0,0),0.3,0.1,(1.0,0.8,0.7))
-    if SCN==6: camera(lerp((0.0,-0.40,0.0),(0.0,-0.10,0.0),sm(CTT)),(0,0,0),lens=55,fstop=2.0)
-    else: camera(lerp((0.0,-0.075,0.0),(0.0,-0.05,0.0),CTT),(0,-0.005,0),lens=60,fstop=2.0)
+    area("scr",(0.0,-0.18,0.0),(0,0,0),12,0.10,(0.4,0.6,1.0)); area("rim",(0.1,-0.08,0.10),(0,0,0),0.3,0.1,(1.0,0.8,0.7))
+    if SCN==6: camera(lerp((0.0,-0.30,0.0),(0.0,-0.14,0.0),sm(CTT)),(0,0,0),lens=50,fstop=2.8)
+    else: camera(lerp((0.0,-0.11,0.0),(0.0,-0.085,0.0),CTT),(0,-0.005,0),lens=50,fstop=2.8)
 elif SCN==8:
     bg_floor()
-    phone((-0.06,0,0),(0,0,0.03),bright=1.2,bands=0.85,scroll=CTT*3,ui=True); phone((0.06,0,0),(0,0,-0.03),bright=2.2,ui=True)
-    cyl("rr",(-0.06,0.002,0.098),(-0.06,0.0035,0.098),0.011,emi("rr",(1,0.1,0.05),12),40); cyl("gr",(0.06,0.002,0.098),(0.06,0.0035,0.098),0.011,emi("gr",(0.1,1,0.2),12),40)
+    phone((-0.055,0,0),(0,0,0.03),bright=1.2,bands=0.85,scroll=CTT*3,ui=True); phone((0.055,0,0),(0,0,-0.03),bright=1.8,ui=True)
+    cyl("rr",(-0.055,0.002,0.098),(-0.055,0.0035,0.098),0.011,emi("rr",(1,0.1,0.05),12),40); cyl("gr",(0.055,0.002,0.098),(0.055,0.0035,0.098),0.011,emi("gr",(0.1,1,0.2),12),40)
     area("rim",(0.0,0.3,0.3),(0,0,0),20,0.5,(0.2,0.4,1.0))
-    camera(lerp((0.0,-0.32,0.02),(0.0,-0.26,0.01),CTT),(0,0,0.01),lens=50,fstop=3.0)
+    camera(lerp((0.0,-0.55,0.02),(0.0,-0.46,0.01),CTT),(0,0,0.01),lens=45,fstop=4.0)
 elif SCN==9:
     bg_floor()
     phone((0,0,0),(0,0,0),bright=2.6,bands=0.8,scroll=CTT*5)
     phone((0.045,-0.16,-0.03),(math.radians(-5),0,math.radians(-8)),bright=0.4,ui=False)
     finger((0.08,-0.13,0.0),(-0.3,0.2,0.9),0.07); finger((0.08,-0.13,-0.05),(-0.3,0.2,0.9),0.07)
     area("rim",(0.25,0.3,0.25),(0,0,0),25,0.4,(0.2,0.4,1.0))
-    camera(lerp((0.01,-0.25,0.0),(0.0,-0.19,0.0),CTT),(0,0,0.0),lens=60,fstop=2.2)
+    camera(lerp((0.01,-0.42,0.0),(0.0,-0.34,0.0),CTT),(0,0,0.0),lens=50,fstop=3.0)
 else:
     bg_floor((0.06,0.04,0.035),r=0.5)
     box("table",(0,0,-0.082),(1.5,0.6,0.012),mat("tb",(0.32,0.17,0.08),0.45,coat=0.2),0.004,3)
-    phone((-0.06,-0.04,-0.0),(math.radians(-70),0,math.radians(15)),bright=1.6,ui=True)
+    phone((-0.04,-0.05,-0.055),(math.radians(-82),0,math.radians(12)),bright=1.4,ui=True)
     cyl("lb",(0.14,0.04,-0.076),(0.14,0.04,-0.05),0.035,mat("lbm",(0.5,0.35,0.2),0.3,m=0.6),40); cyl("ls",(0.14,0.04,-0.05),(0.14,0.04,0.045),0.007,mat("lsm",(0.6,0.5,0.3),0.3,m=0.9),24)
     cyl("sh",(0.14,0.04,0.02),(0.14,0.04,0.075),0.05,gmat("shd",(1.0,0.6,0.25),6),48)
     pt=bpy.data.lights.new("lamp",'POINT'); pt.energy=40*(0.3+0.7*sm(CTT)); pt.color=(1.0,0.65,0.35); pt.shadow_soft_size=0.02; o=bpy.data.objects.new("lamp",pt); link(o); o.location=(0.14,0.0,0.05)
     area("rim",(-0.3,0.3,0.2),(0,0,0),3,0.5,(0.2,0.3,0.7))
-    camera(lerp((-0.05,-0.40,0.07),(0.04,-0.30,0.04),CTT),(0.03,0,-0.03),lens=45,fstop=2.4)
+    camera(lerp((-0.02,-0.55,0.06),(0.04,-0.45,0.04),CTT),(0.04,0.0,-0.01),lens=40,fstop=3.2)
 S.render.filepath=OUT; S.render.image_settings.file_format='PNG'; bpy.ops.render.render(write_still=True)
