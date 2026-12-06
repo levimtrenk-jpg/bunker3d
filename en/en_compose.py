@@ -43,7 +43,9 @@ for ci,c in enumerate(CFG["chunks"]):
 # whisper
 from faster_whisper import WhisperModel
 m=WhisperModel("small.en",compute_type="int8")
-segs,_=m.transcribe("vo_en.mp3",word_timestamps=True,language="en")
+raw=subprocess.check_output(["ffmpeg","-v","error","-i","vo_en.mp3","-f","f32le","-ac","1","-ar","16000","-"])
+aud=np.frombuffer(raw,dtype=np.float32)
+segs,_=m.transcribe(aud,word_timestamps=True,language="en")
 WW=[(w.word.strip(),w.start,w.end) for s in segs for w in s.words]
 print("whisper words",len(WW),"script words",len(SW))
 sm_=difflib.SequenceMatcher(None,[nz(x) for x in SW],[nz(x[0]) for x in WW],autojunk=False)
