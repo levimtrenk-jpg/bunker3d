@@ -68,14 +68,16 @@ def finger_skin(glow=False):
     h2=nd.new("ShaderNodeMath"); h2.operation='MULTIPLY'; lk.new(h1.outputs[0],h2.inputs[0]); lk.new(inv.outputs[0],h2.inputs[1])
     bumpnode(nd,lk,b,h2.outputs[0],0.55,0.0025); return m
 def nail_mat():
-    m,nd,lk,b=P("nailm"); setb(b,**{"Roughness":0.38,"Coat Weight":0.12,"Subsurface Weight":0.4})
+    m,nd,lk,b=P("nailm"); setb(b,**{"Roughness":0.22,"Coat Weight":0.35,"Coat Roughness":0.08,"Subsurface Weight":0.25})
     U=attr(nd,"nu"); V=attr(nd,"nv")
     u2=nd.new("ShaderNodeMath"); u2.operation='POWER'; u2.inputs[1].default_value=2.0; lk.new(U,u2.inputs[0])
     ou=nd.new("ShaderNodeMath"); ou.operation='SUBTRACT'; ou.inputs[0].default_value=1.0; ou.use_clamp=True; lk.new(u2.outputs[0],ou.inputs[1])
     vv=nd.new("ShaderNodeMath"); vv.operation='MULTIPLY'; vv.inputs[1].default_value=-3.0; lk.new(V,vv.inputs[0])
     vs=nd.new("ShaderNodeMath"); vs.operation='SUBTRACT'; vs.inputs[1].default_value=1.2; vs.use_clamp=True; lk.new(vv.outputs[0],vs.inputs[0])
     lu=nd.new("ShaderNodeMath"); lu.operation='MULTIPLY'; lu.use_clamp=True; lk.new(vs.outputs[0],lu.inputs[0]); lk.new(ou.outputs[0],lu.inputs[1])
-    mm=nd.new("ShaderNodeMix"); mm.data_type='RGBA'; mm.inputs["A"].default_value=(0.40,0.17,0.13,1); mm.inputs["B"].default_value=(0.72,0.52,0.46,1); lk.new(lu.outputs[0],mm.inputs["Factor"]); lk.new(mm.outputs["Result"],b.inputs["Base Color"])
+    mm=nd.new("ShaderNodeMix"); mm.data_type='RGBA'; mm.inputs["A"].default_value=(0.52,0.24,0.19,1); mm.inputs["B"].default_value=(0.86,0.66,0.60,1); lk.new(lu.outputs[0],mm.inputs["Factor"]); lk.new(mm.outputs["Result"],b.inputs["Base Color"])
+    wv=nd.new("ShaderNodeTexWave"); wv.wave_type='BANDS'; wv.bands_direction='X'; wv.inputs["Scale"].default_value=260; wv.inputs["Distortion"].default_value=2.5; lk.new(coords(nd,lk),wv.inputs["Vector"])
+    bumpnode(nd,lk,b,wv.outputs["Fac"],0.35,0.0008)
     return m
 def flesh_mat(hot=0.0):
     m,nd,lk,b=P("flesh%d"%int(hot*10)); setb(b,**{"Roughness":0.14,"Subsurface Weight":0.4,"Coat Weight":0.9,"Coat Roughness":0.04})
@@ -106,7 +108,7 @@ M=dict(skin=skin_mat(), flesh=flesh_mat(0), fleshhot=flesh_mat(1),
  chili=solid("chili",(0.75,0.04,0.03),0.18,coat=1.0), leaf=solid("leaf",(0.10,0.40,0.14),0.4),
  dish=solid("dish",(0.8,0.9,1.0),0.05,coat=0.0), cell=solid("cell",(0.95,0.70,0.45),0.35,coat=0.6), cellw=solid("cellw",(0.95,0.78,0.55),0.3,coat=0.8), nucl=solid("nucl",(0.45,0.15,0.25),0.3,coat=0.5),
  line=solid("line",(1,0.6,0.15),0.3,em=4,emc=(1,0.5,0.1),coat=0), alarm=solid("alarm",(1,0.08,0.05),0.3,em=7,emc=(1,0.08,0.05)),
- blood=solid("blood",(0.30,0.005,0.008),0.06,coat=1.0), merc=solid("merc",(0.9,0.1,0.05),0.2,em=3,emc=(1,0.1,0.05)), tick=solid("tick",(0.1,0.1,0.12),0.4))
+ haze=solid("haze",(1,0.12,0.03),0.5,em=1.6,emc=(1,0.10,0.02),coat=0), blood=solid("blood",(0.30,0.005,0.008),0.06,coat=1.0), merc=solid("merc",(0.9,0.1,0.05),0.2,em=3,emc=(1,0.1,0.05)), tick=solid("tick",(0.1,0.1,0.12),0.4))
 
 def _alpha(m,a):
     m.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value=a
@@ -168,6 +170,7 @@ def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
                 dy=(y-yc)/(1.15*r); da=d*r/(0.21*r)
                 a1=dy*math.cos(al)+da*math.sin(al); a2=-dy*math.sin(al)+da*math.cos(al)
                 q2=a1*a1+a2*a2
+                q2+=0.30*math.sin(9*a1+1.0)*math.sin(7*a2+2.0)*min(1.0,q2)+0.12*math.sin(23*a1+a2*5)*min(1.0,q2)
                 if q2<1.0: m-=0.30*(1-q2)**0.6
                 elif q2<2.4: m+=0.05*sm_(1-(q2-1)/1.4)
                 wv=sm_((1-q2)*4); bl_=sm_(1-q2/12.0)**1.2
@@ -271,9 +274,13 @@ def s1():   # gel drop hanging over the cut fingertip, extreme close-up
 def s2():   # scientist wincing, holding up the glowing fingertip
     world(); scientist(0,0,1.0,arm_up=125); t=hand_tip(); sph("tipglow",(t.x,t.y-0.01,t.z+0.008),0.008,M["cutglow"]); sph("halo",(t.x,t.y-0.01,t.z+0.008),0.020,M["flame"])
     lights((0.1,0,1.2)); cam((0.15,-1.6,1.3),(0.12,0,1.25),lens=50,fstop=2.8)
-def s3():   # flame on the fingertip (no real fire: just the sensation)
-    world(); finger(); flame(-0.126,-0.08,0.08,0.42); random.seed(int(T*50))
-    lights((0,0,0.2),0.8); cam((-1.25,-0.2,0.45),(-0.05,-0.08,0.28),lens=45,fstop=2.2)
+def s3():   # burning sensation: wound flares up as a pulsing red haze (no fire)
+    _alpha(M["haze"],0.22)
+    world(); finger(glow=True); pl=1.0+0.18*math.sin(T*6.28)
+    cc=(-0.126,-0.077,0.10)
+    for dx,dz,rr in [(0,0.0,0.10),(-0.05,0.05,0.085),(0.04,0.06,0.07),(-0.09,0.10,0.06),(0.02,0.12,0.05),(-0.03,0.01,0.12)]:
+        sph("haze",(cc[0]+dx*pl,cc[1],cc[2]+dz*pl),rr*pl,M["haze"],(1.0,1.5,1.0))
+    lights((0,0,0.2),0.9); cam((-0.52,-0.58,0.62),(-0.10,-0.08,0.10),lens=50,fstop=2.2)
 def s4():   # macro inside the cut: wet red flesh, glass sensors
     world(); flesh_field(); random.seed(2)
     for (x,z,r) in SENS: sensor((x,-0.28,z),r)
