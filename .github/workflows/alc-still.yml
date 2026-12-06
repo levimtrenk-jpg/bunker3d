@@ -43,5 +43,8 @@ jobs:
               s.paste(im,(x,y)); ImageDraw.Draw(s).text((x+8,y+8),str(i+1),fill=(255,255,0))
           s.save('tf/sheet.png')
           PY
-      - uses: actions/upload-artifact@v4
-        with: { name: 'alc-sheet', path: 'tf/sheet.png', retention-days: 2, if-no-files-found: error }
+      - run: |
+          git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
+          cp tf/sheet.png alc-sheet.png && cp -r tf alc-stills
+          cd alc-stills && rm -f ../alc-sheet.png && git init -q -b alc-stills && git add . && git commit -qm "alc stills" 
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" alc-stills
