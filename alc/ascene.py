@@ -275,12 +275,12 @@ def s2():   # scientist wincing, holding up the glowing fingertip
     world(); scientist(0,0,1.0,arm_up=125); t=hand_tip(); sph("tipglow",(t.x,t.y-0.01,t.z+0.008),0.008,M["cutglow"]); sph("halo",(t.x,t.y-0.01,t.z+0.008),0.020,M["flame"])
     lights((0.1,0,1.2)); cam((0.15,-1.6,1.3),(0.12,0,1.25),lens=50,fstop=2.8)
 def s3():   # burning sensation: wound flares up as a pulsing red haze (no fire)
-    _alpha(M["haze"],0.22)
+    _alpha(M["haze"],0.10)
     world(); finger(glow=True); pl=1.0+0.18*math.sin(T*6.28)
     cc=(-0.126,-0.077,0.10)
-    for dx,dz,rr in [(0,0.0,0.10),(-0.05,0.05,0.085),(0.04,0.06,0.07),(-0.09,0.10,0.06),(0.02,0.12,0.05),(-0.03,0.01,0.12)]:
+    for dx,dz,rr in [(0,0.0,0.045),(-0.03,0.03,0.04),(0.03,0.03,0.035),(-0.05,0.06,0.03),(0.0,0.07,0.028),(-0.02,0.0,0.06)]:
         sph("haze",(cc[0]+dx*pl,cc[1],cc[2]+dz*pl),rr*pl,M["haze"],(1.0,1.5,1.0))
-    lights((0,0,0.2),0.9); cam((-0.52,-0.58,0.62),(-0.10,-0.08,0.10),lens=50,fstop=2.2)
+    lights((0,0,0.2),0.9); cam((-0.46,-0.52,0.62),(0.06,-0.06,0.08),lens=58,fstop=2.2)
 def s4():   # macro inside the cut: wet red flesh, glass sensors
     world(); flesh_field(); random.seed(2)
     for (x,z,r) in SENS: sensor((x,-0.28,z),r)
@@ -319,7 +319,7 @@ def s9():   # glowing nerve signal racing up + alarm
     lights((0,-0.3,0),0.6); cam((0.0,-1.7,0.0),(0.0,-0.3,0.0),lens=40,fstop=2.8)
 def s10():  # back to the finger: gel on top, cut glowing orange underneath
     world(); finger(glow=True,gel=True)
-    lights((0,0,0.2),0.9); cam((-0.52,-0.52,0.62),(-0.02,-0.06,0.08),lens=58,fstop=2.0)
+    lights((0,0,0.2),0.9); cam((-0.46,-0.52,0.62),(0.07,-0.06,0.08),lens=58,fstop=2.0)
 
 world_done=None
 {1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10}[SCN]()
