@@ -338,7 +338,7 @@ def eyeball2(loc,sc=1.0):
     m3=t.nodes.new("ShaderNodeMix"); m3.data_type='RGBA'; m3.inputs["B"].default_value=(0.42,0.27,0.25,1); t.links.new(es.outputs[0],m3.inputs["Factor"]); t.links.new(m2.outputs[2],m3.inputs["A"])
     zs=t.nodes.new("ShaderNodeMapRange"); zs.inputs[1].default_value=0.0013; zs.inputs[2].default_value=0.0090; zs.inputs[4].default_value=0.0; zs.inputs[3].default_value=0.0
     t.links.new(sp.outputs[2],zs.inputs[0])
-    zs.inputs[4].default_value=0.62
+    zs.inputs[4].default_value=0.80
     m4=t.nodes.new("ShaderNodeMix"); m4.data_type='RGBA'; m4.inputs["B"].default_value=(0.05,0.03,0.03,1); t.links.new(zs.outputs[0],m4.inputs["Factor"]); t.links.new(m3.outputs[2],m4.inputs["A"])
     t.links.new(m4.outputs[2],b.inputs["Base Color"])
     P.append(sph("sclera",(0,0,0),0.0108,scl))
@@ -368,18 +368,19 @@ def eye_patch(gap=0.0165,y0=-0.0112):
             xo=-x   # outer side positive
             # --- skull / soft-tissue relief (broad, soft shapes)
             bz=0.036+0.07*x-2.2*x*x                                              # arched brow ridge
-            d+=0.0050*math.exp(-((z-bz)/0.0095)**2)*math.exp(-(x/0.036)**2)       # supraorbital ridge
+            d+=0.0095*math.exp(-((z-bz)/0.0100)**2)*math.exp(-(x/0.036)**2)       # supraorbital ridge
             d+=0.0030*sg(x,z,0,0.072,0.050,0.026)                                # forehead
             d-=0.0042*math.exp(-((z-0.0275)/0.0050)**2)*math.exp(-(x/0.026)**2)  # upper lid sulcus (groove under brow)
             d+=0.0022*sg(x,z,0,0.0115,0.022,0.0075)                              # upper lid dome over globe
             d+=0.0050*sg(x,z,0,-0.0125,0.021,0.0055)                             # lower lid / globe roll
-            d+=0.0065*sg(x,z,xo*0+(-0.018),-0.052,0.040,0.020)                   # cheekbone (outer)
+            d+=0.0095*sg(x,z,-0.016,-0.048,0.038,0.020)                   # cheekbone (outer)
             d+=0.0045*sg(x,z,0.005,-0.048,0.045,0.018)                           # cheek
             d-=0.0030*math.exp(-((z-(-0.0285+8.0*x*x))/0.0032)**2)*math.exp(-(x/0.030)**2)  # tear trough
             d+=0.0016*sg(x,z,0,-0.0205+5.0*x*x,0.022,0.0045)                     # eye bag
-            d+=0.0120*sg(x,z,0.048,0.0,0.014,0.045)                              # nose bridge side
+            d+=0.0170*sg(x,z,0.046,0.0,0.014,0.045)                              # nose bridge side
             d-=0.0030*sg(x,z,0.027,0.012,0.010,0.016)                            # inner canthus pit
             d-=0.0040*(1/(1+math.exp(-(-x-0.020)/0.010)))                        # temple recedes
+            d-=0.0060*sg(x,z,0.0,0.004,0.028,0.026)   # orbit recess
             # crow's feet (outer corner)
             ox_=-(x+0.0185); oz_=z-0.001; rr_=math.hypot(ox_,oz_)
             if ox_>0.0 and 0.003<rr_<0.022:
@@ -397,6 +398,9 @@ def eye_patch(gap=0.0165,y0=-0.0112):
             k_=0.12*math.exp(-((z-0.016)/0.009)**2)*math.exp(-(x/0.026)**2); cr_*=1-0.5*k_; cg_*=1-0.7*k_; cb_*=1-0.7*k_            # lid tone
             k_=0.28*math.exp(-((z+0.028)/0.006)**2)*math.exp(-(x/0.026)**2); cr_*=1-0.5*k_; cg_*=1-k_*1.1; cb_*=1-0.3*k_         # under-eye
             k_=0.30*sg(x,z,0.030,0.006,0.010,0.018); cr_*=1-0.3*k_; cg_*=1-k_; cb_*=1-k_                                        # inner corner shade
+            ao2=0.50*math.exp(-(max(0.0,math.hypot(x/0.034,(z-0.004)/0.040)-0.45)/0.55)**2)*(1.0 if True else 0.0); ao2=min(0.55,ao2)*(0.5+0.5*math.tanh((0.012-z)/-0.02+0.3))
+            ao3=0.40*math.exp(-(math.hypot((x-0.02)/0.016,(z-0.004)/0.030))**2)
+            kk=1-min(0.6,ao2+ao3); cr_*=kk**0.92; cg_*=kk**1.05; cb_*=kk**1.02
             cols.append((cr_,cg_,cb_,1.0))
             row.append(bm.verts.new((x,y0-d,z)))
         g.append(row)
@@ -406,7 +410,7 @@ def eye_patch(gap=0.0165,y0=-0.0112):
     for pg in me.polygons: pg.use_smooth=True
     _t=me.color_attributes.new("tint",'FLOAT_COLOR','POINT'); _m=me.color_attributes.new("msk",'FLOAT_COLOR','POINT')
     for vi in range(len(cols)): _t.data[vi].color=cols[vi]; _m.data[vi].color=(msk[vi]*1000.0,0,0,1)
-    x=skin_mat("skinP",(0.80,0.56,0.45),scale=1500,st=0.36,sss=0.35,tint=True)
+    x=skin_mat("skinP",(0.80,0.56,0.45),scale=1500,st=0.22,sss=0.35,tint=True)
     t=x.node_tree; b=t.nodes["Principled BSDF"]
     tc=t.nodes.new("ShaderNodeTexCoord"); sp=t.nodes.new("ShaderNodeSeparateXYZ"); t.links.new(tc.outputs["Object"],sp.inputs[0])
     def mathn(op,a=None,b_=None,v=None):
@@ -608,7 +612,7 @@ def eyeball2(loc,sc=1.0):
     m3=t.nodes.new("ShaderNodeMix"); m3.data_type='RGBA'; m3.inputs["B"].default_value=(0.42,0.27,0.25,1); t.links.new(es.outputs[0],m3.inputs["Factor"]); t.links.new(m2.outputs[2],m3.inputs["A"])
     zs=t.nodes.new("ShaderNodeMapRange"); zs.inputs[1].default_value=0.0013; zs.inputs[2].default_value=0.0090; zs.inputs[4].default_value=0.0; zs.inputs[3].default_value=0.0
     t.links.new(sp.outputs[2],zs.inputs[0])
-    zs.inputs[4].default_value=0.62
+    zs.inputs[4].default_value=0.80
     m4=t.nodes.new("ShaderNodeMix"); m4.data_type='RGBA'; m4.inputs["B"].default_value=(0.05,0.03,0.03,1); t.links.new(zs.outputs[0],m4.inputs["Factor"]); t.links.new(m3.outputs[2],m4.inputs["A"])
     t.links.new(m4.outputs[2],b.inputs["Base Color"])
     P.append(sph("sclera",(0,0,0),0.0108,scl))
@@ -632,16 +636,16 @@ def eye_patch(gap=0.0165,y0=-0.0112):
         xo=-x   # outer side positive
         # --- skull / soft-tissue relief (broad, soft shapes)
         bz=0.036+0.07*x-2.2*x*x                                              # arched brow ridge
-        d+=0.0050*math.exp(-((z-bz)/0.0095)**2)*math.exp(-(x/0.036)**2)       # supraorbital ridge
+        d+=0.0095*math.exp(-((z-bz)/0.0100)**2)*math.exp(-(x/0.036)**2)       # supraorbital ridge
         d+=0.0030*sg(x,z,0,0.072,0.050,0.026)                                # forehead
         d-=0.0042*math.exp(-((z-0.0275)/0.0050)**2)*math.exp(-(x/0.026)**2)  # upper lid sulcus (groove under brow)
         d+=0.0022*sg(x,z,0,0.0115,0.022,0.0075)                              # upper lid dome over globe
         d+=0.0050*sg(x,z,0,-0.0125,0.021,0.0055)                             # lower lid / globe roll
-        d+=0.0065*sg(x,z,xo*0+(-0.018),-0.052,0.040,0.020)                   # cheekbone (outer)
+        d+=0.0095*sg(x,z,-0.016,-0.048,0.038,0.020)                   # cheekbone (outer)
         d+=0.0045*sg(x,z,0.005,-0.048,0.045,0.018)                           # cheek
         d-=0.0030*math.exp(-((z-(-0.0285+8.0*x*x))/0.0032)**2)*math.exp(-(x/0.030)**2)  # tear trough
         d+=0.0016*sg(x,z,0,-0.0205+5.0*x*x,0.022,0.0045)                     # eye bag
-        d+=0.0120*sg(x,z,0.048,0.0,0.014,0.045)                              # nose bridge side
+        d+=0.0170*sg(x,z,0.046,0.0,0.014,0.045)                              # nose bridge side
         d-=0.0030*sg(x,z,0.027,0.012,0.010,0.016)                            # inner canthus pit
         d-=0.0040*(1/(1+math.exp(-(-x-0.020)/0.010)))                        # temple recedes
         # crow's feet (outer corner)
@@ -670,6 +674,9 @@ def eye_patch(gap=0.0165,y0=-0.0112):
             k_=0.12*math.exp(-((z-0.016)/0.009)**2)*math.exp(-(x/0.026)**2); cr_*=1-0.5*k_; cg_*=1-0.7*k_; cb_*=1-0.7*k_            # lid tone
             k_=0.28*math.exp(-((z+0.028)/0.006)**2)*math.exp(-(x/0.026)**2); cr_*=1-0.5*k_; cg_*=1-k_*1.1; cb_*=1-0.3*k_         # under-eye
             k_=0.30*sg(x,z,0.030,0.006,0.010,0.018); cr_*=1-0.3*k_; cg_*=1-k_; cb_*=1-k_                                        # inner corner shade
+            ao2=0.50*math.exp(-(max(0.0,math.hypot(x/0.034,(z-0.004)/0.040)-0.45)/0.55)**2)*(1.0 if True else 0.0); ao2=min(0.55,ao2)*(0.5+0.5*math.tanh((0.012-z)/-0.02+0.3))
+            ao3=0.40*math.exp(-(math.hypot((x-0.02)/0.016,(z-0.004)/0.030))**2)
+            kk=1-min(0.6,ao2+ao3); cr_*=kk**0.92; cg_*=kk**1.05; cb_*=kk**1.02
             cols.append((cr_,cg_,cb_,1.0))
             row.append(bm.verts.new((x,y0-d,z)))
         g.append(row)
@@ -679,7 +686,7 @@ def eye_patch(gap=0.0165,y0=-0.0112):
     for pg in me.polygons: pg.use_smooth=True
     _t=me.color_attributes.new("tint",'FLOAT_COLOR','POINT'); _m=me.color_attributes.new("msk",'FLOAT_COLOR','POINT')
     for vi in range(len(cols)): _t.data[vi].color=cols[vi]; _m.data[vi].color=(msk[vi]*1000.0,0,0,1)
-    x=skin_mat("skinP",(0.80,0.56,0.45),scale=1500,st=0.36,sss=0.35,tint=True)
+    x=skin_mat("skinP",(0.80,0.56,0.45),scale=1500,st=0.22,sss=0.35,tint=True)
     t=x.node_tree; b=t.nodes["Principled BSDF"]
     tc=t.nodes.new("ShaderNodeTexCoord"); sp=t.nodes.new("ShaderNodeSeparateXYZ"); t.links.new(tc.outputs["Object"],sp.inputs[0])
     def mathn(op,a=None,b_=None,v=None):
@@ -704,7 +711,7 @@ def eye_patch(gap=0.0165,y0=-0.0112):
             a=2*math.pi*k/N; xn=math.cos(a); zz_=edge_z(xn,math.sin(a)>0)
             sp_.points[k].co=(AX*xn*(1-inset*0.02),y0-relief(AX*xn,zz_)[0]-y_off,zz_*(1-inset),1)
         sp_.use_cyclic_u=True; ob=bpy.data.objects.new(name,cu); link(ob); cu.materials.append(mt); return ob
-    ring(0,0.0003,0.00038,"margin",mat("lidm",(0.55,0.33,0.30),0.35,spec=0.4))
+    ring(0,0.0003,0.00038,"margin",mat("lidm",(0.42,0.25,0.23),0.35,spec=0.4))
     # lashes
     lm=mat("lash",(0.015,0.010,0.008),0.45); rr=random.Random(5)
     def lash(a,up,L,curl):
@@ -816,10 +823,10 @@ elif SCN==5:
     camera(lerp((-0.15,-1.45,0.12),(0.0,-1.25,0.05),CTT),(0,0,0),lens=40,fstop=4.5)
 elif SCN in (6,7):
     gap=0.0108 if SCN==6 else 0.0108+0.0030*sm(CTT)
-    S.world.node_tree.nodes["Background"].inputs["Strength"].default_value=0.25
+    S.world.node_tree.nodes["Background"].inputs["Strength"].default_value=0.10
     eye_patch(gap); eyeball2((0,0.0097,0),1.75); eye_interior()
     _a=area("scr",(-0.09,-0.12,-0.05),(0,0,0),0.09,0.04,(0.8,0.85,1.0)); _a.data.shape="DISK"
-    area("fill",(-0.10,-0.12,0.05),(0,0,0),0.05,0.10,(1.0,0.82,0.70)); _b=area("hi",(-0.05,-0.10,0.06),(0,0,0),0.030,0.011,(1,1,1)); _b.data.shape="DISK"; _c=area("top",(-0.03,-0.09,0.10),(0,0,0),0.16,0.05,(1.0,0.9,0.85)); _c.data.shape="DISK"
+    area("fill",(0.10,-0.12,-0.02),(0,0,0),0.025,0.10,(1.0,0.82,0.70)); _b=area("hi",(-0.05,-0.10,0.06),(0,0,0),0.030,0.011,(1,1,1)); _b.data.shape="DISK"; _c=area("top",(-0.07,-0.06,0.12),(0,0,0),0.55,0.04,(1.0,0.9,0.85)); _c.data.shape="DISK"
     if SCN==6: camera(lerp((0.0,-0.125,0.0),(0.0,-0.108,0.0),sm(CTT)),(0,0,0.004),lens=50,fstop=16.0)
     else: camera(lerp((0.0,-0.112,0.0),(0.0,-0.094,0.0),CTT),(0,-0.008,0.002),lens=50,fstop=18.0)
 elif SCN==8:
