@@ -2,9 +2,9 @@
 import subprocess, sys, re
 from PIL import Image, ImageDraw, ImageFont
 W,H=540,960
-F=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",54)
+F=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",44)
 CAPS=[(0.0,1.4,"כולנו עשינו את זה","עשינו"),(1.4,3.7,"אלכוהול על חתך שורף","שורף"),(3.8,5.8,"למה? חיישני חום","חום"),
-      (5.9,7.7,"נדלקים ב-42 מעלות","42"),(7.7,11.0,"אלכוהול מוריד ל-34 מעלות","34")]
+      (5.9,7.7,"נדלקים ב-42","42"),(7.7,11.0,"אלכוהול מוריד ל-34","34")]
 inp=["-framerate","12","-i","fr/f%03d.png"]
 cmds=[]
 for i,(a,b,t,k) in enumerate(CAPS):
