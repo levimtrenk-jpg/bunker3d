@@ -325,7 +325,20 @@ def s10():  # back to the finger: gel on top, cut glowing orange underneath
     lights((0,0,0.2),0.9); cam((-0.46,-0.52,0.62),(0.07,-0.06,0.08),lens=58,fstop=2.0)
 
 world_done=None
-{1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10}[SCN]()
+def s11():  # dive-in 1: macro of the gel film with bubbles over the slit, reddened skin
+    world(); finger(glow=True,gel=True)
+    for i in range(26): sph("gbub",(-0.126+random.uniform(-0.05,0.05),-0.077+random.uniform(-0.10,0.10),0.115+random.uniform(0,0.02)),random.uniform(0.002,0.008),M["gel"])
+    lights((0,0,0.2),0.9); cam((-0.30,-0.16,0.20),(-0.13,-0.08,0.11),lens=70,fstop=2.0)
+def s12():  # dive-in 2: cross-section through translucent skin layers into the red tissue
+    world()
+    cols=[(0.95,0.62,0.50),(0.92,0.50,0.42),(0.85,0.36,0.30),(0.72,0.20,0.18),(0.55,0.08,0.09),(0.40,0.03,0.05),(0.30,0.02,0.04)]
+    for k,c in enumerate(cols):
+        m=solid("lay%d"%k,c,0.25,coat=0.8); bpy.ops.mesh.primitive_cube_add(size=1,location=(0,0.05*k,-0.02*k)); o=bpy.context.object; o.scale=(2.6,0.05,2.2); o.rotation_euler=(0,math.radians(32),0); o.location=(0.0+0.02*k,0.05*k-0.1,0.0)
+        o.data.materials.append(m)
+        sd=o.modifiers.new("s","SUBSURF"); sd.levels=2
+    for k in range(10): sph("dr",(random.uniform(-0.5,0.5),-0.18,random.uniform(-0.4,0.4)),random.uniform(0.006,0.02),M["gel"])
+    lights((0,-0.3,0),1.0); cam((0.1,-0.9,0.35),(0.0,0.0,0.0),lens=50,fstop=2.2)
+{1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12}[SCN]()
 S.render.filepath=OUT
 bpy.ops.render.render(write_still=True)
 print("ok",SCN,OUT)
