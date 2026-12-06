@@ -2,19 +2,19 @@ import json, math, subprocess, sys, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from bidi.algorithm import get_display
-SP=1.0276; W,H=540,960; SR=48000
+SP=1.0276; W,H=1080,1920; SR=48000
 words=json.load(open("words.json")); KEY={"וגנבים","בריח.","מנעול,","המפתח","הנכון.","סיכות","קפיצים.","הקו","מפתח.","קוד","סודי.","המספרים.","בטוח.","גנבים"}
 FONT=None
 for p in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]:
     if os.path.exists(p): FONT=p
-F=ImageFont.truetype(FONT,78)
+F=ImageFont.truetype(FONT,156)
 os.makedirs("caps",exist_ok=True)
-ins=[];flt=[];last="0:v";k=1
+ins=[];flt=["[0:v]scale=1080:1920:flags=lanczos[b0]"];last="b0";k=1
 def capimg(t,col,name,y=700,size=78,f=None):
     f=f or F; im=Image.new("RGBA",(W,H),(0,0,0,0)); d=ImageDraw.Draw(im); tx=t.strip(",.?")
     w=d.textlength(tx,font=f); x=(W-w)/2
-    d.text((x+3,y+5),tx,font=f,fill=(0,0,0,150),stroke_width=6,stroke_fill=(0,0,0,150))
-    d.text((x,y),tx,font=f,fill=col,stroke_width=6,stroke_fill=(18,14,10,255)); im.save(name)
+    d.text((x+6,y+10),tx,font=f,fill=(0,0,0,150),stroke_width=12,stroke_fill=(0,0,0,150))
+    d.text((x,y),tx,font=f,fill=col,stroke_width=12,stroke_fill=(18,14,10,255)); im.save(name)
 KEYS={"גנבים","וגנבים","בריח.","מנעול,","המפתח","הנכון.","סיכות","קפיצים.","הקו","מפתח.","קוד","סודי.","המספרים.","בטוח.","חשמל."}
 def phrases(ws):
     out=[];cur=[]
@@ -25,20 +25,20 @@ def phrases(ws):
     if cur: out.append(cur)
     # merge dangling single short words into next phrase
     return out
-FS=ImageFont.truetype(FONT,70)
+FS=ImageFont.truetype(FONT,130)
 def phrase_img(ph,name):
     im=Image.new("RGBA",(W,H),(0,0,0,0)); d=ImageDraw.Draw(im)
     toks=[t.strip(",.?:") for t,_,_ in ph]
     wds=[d.textlength(t,font=FS) for t in toks]; sp=d.textlength(" ",font=FS)
     tot=sum(wds)+sp*(len(toks)-1)
-    if tot>W-40:
-        sc=(W-40)/tot; f2=ImageFont.truetype(FONT,int(70*sc)); wds=[d.textlength(t,font=f2) for t in toks]; sp=d.textlength(" ",font=f2); tot=sum(wds)+sp*(len(toks)-1)
+    if tot>W-80:
+        sc=(W-80)/tot; f2=ImageFont.truetype(FONT,int(130*sc)); wds=[d.textlength(t,font=f2) for t in toks]; sp=d.textlength(" ",font=f2); tot=sum(wds)+sp*(len(toks)-1)
     else: f2=FS
-    x=(W+tot)/2; y=505
+    x=(W+tot)/2; y=1000
     for (t0,_,_),tx,w_ in zip(ph,toks,wds):  # RTL: first word on the right
         x-=w_; col=(255,217,61,255) if t0 in KEYS else (255,255,255,255)
-        d.text((x+3,y+5),tx,font=f2,fill=(0,0,0,150),stroke_width=7,stroke_fill=(0,0,0,150))
-        d.text((x,y),tx,font=f2,fill=col,stroke_width=7,stroke_fill=(18,14,10,255)); x-=sp
+        d.text((x+6,y+10),tx,font=f2,fill=(0,0,0,150),stroke_width=14,stroke_fill=(0,0,0,150))
+        d.text((x,y),tx,font=f2,fill=col,stroke_width=14,stroke_fill=(18,14,10,255)); x-=sp
     im.save(name)
 PH=phrases(words)
 for i,ph in enumerate(PH):
@@ -46,7 +46,7 @@ for i,ph in enumerate(PH):
     a2=ph[0][1]/SP; b2=(PH[i+1][0][1]/SP if i+1<len(PH) else ph[-1][2]/SP+0.2)-0.01
     ins+=["-i",fn]; flt.append(f"[{last}][{k}:v]overlay=0:0:enable='between(t,{a2:.3f},{b2:.3f})'[v{k}]"); last=f"v{k}"; k+=1
 # hook title
-capimg("איך מנעול עוצר אותו?",(255,217,61,255),"caps/hook.png",y=150,size=50,f=ImageFont.truetype(FONT,52))
+capimg("איך מנעול עוצר אותו?",(255,217,61,255),"caps/hook.png",y=300,size=104,f=ImageFont.truetype(FONT,104))
 ins+=["-i","caps/hook.png"]; flt.append(f"[{last}][{k}:v]overlay=0:0:enable='between(t,0.2,1.6)'[v{k}]"); last=f"v{k}"; k+=1
 # sfx
 n=int(10.6*SR); sfx=np.zeros(n,dtype=np.float32); rng=np.random.default_rng(1)
@@ -73,7 +73,7 @@ sfx=np.clip(sfx*0.55,-1,1)
 np.save("sfx.npy",sfx)
 import wave
 with wave.open("sfx.wav","wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((sfx*32767).astype(np.int16).tobytes())
-subprocess.check_call(["ffmpeg","-v","error","-y","-i","silent.mp4"]+ins+["-filter_complex",";".join(flt)+f";[{last}]scale=1080:1920:flags=lanczos,vignette=PI/5,tpad=stop_mode=clone:stop_duration=0.5[vout]","-map","[vout]","-c:v","libx264","-crf","16","-preset","veryfast","-pix_fmt","yuv420p","cap.mp4"])
+subprocess.check_call(["ffmpeg","-v","error","-y","-i","silent.mp4"]+ins+["-filter_complex",";".join(flt)+f";[{last}]vignette=PI/5,tpad=stop_mode=clone:stop_duration=0.5[vout]","-map","[vout]","-c:v","libx264","-crf","16","-preset","veryfast","-pix_fmt","yuv420p","cap.mp4"])
 subprocess.check_call(["ffmpeg","-v","error","-y","-i","cap.mp4","-i","vo.mp3","-i","sfx.wav","-filter_complex",
  f"[1:a]atempo={SP},loudnorm=I=-14:TP=-1.5:LRA=7[v];[2:a]volume=0.8[s];[v][s]amix=inputs=2:duration=longest:normalize=0[a]","-map","0:v","-map","[a]","-t","70.7","-c:v","copy","-c:a","aac","-b:a","192k","final.mp4"])
 print("ok")
