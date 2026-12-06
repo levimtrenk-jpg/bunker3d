@@ -45,7 +45,7 @@ def ui_img(kind,kn=0.7,path=None):
             d.text((cx+170,cy+56),tt,font=F(44,True),fill=(20,30,60,255) if on else (240,244,255,255))
         sy=1400; d.rounded_rectangle((70,sy,1010,sy+150),radius=75,fill=(255,255,255,46))
         fw=int(940*(0.04+0.96*kn)); fw=max(fw,150)
-        d.rounded_rectangle((70,sy,70+fw,sy+150),radius=75,fill=(255,255,255,255))
+        d.rounded_rectangle((70,sy,70+fw,sy+150),radius=75,fill=(226,232,246,255))
         ic=(40,50,80,255) if kn>0.08 else (255,255,255,255); cx,cy=145,sy+75
         d.ellipse((cx-24,cy-24,cx+24,cy+24),fill=ic)
         for k in range(8):
@@ -104,7 +104,7 @@ def skin_mat(n,col=(0.80,0.56,0.45),scale=1000,st=1.0,sss=0.3,rough=0.48,tint=Fa
         t.links.new(wv.outputs["Fac"],bp2.inputs["Height"]); t.links.new(bp.outputs["Normal"],bp2.inputs["Normal"]); t.links.new(bp2.outputs["Normal"],b.inputs["Normal"])
     return x
 SKIN=skin_mat("skinA")
-SKINF=skin_mat("skinF",(0.84,0.55,0.41),scale=1000,st=1.1,sss=0.3)
+SKINF=skin_mat("skinF",(0.70,0.44,0.32),scale=1000,st=1.2,sss=0.3)
 SKINH=skin_mat("skinH",(0.80,0.57,0.46),scale=900,st=0.8,sss=0.35,tint=True,wrinkle=0.0)
 HAIRM=mat("hair",(0.035,0.022,0.015),0.45,spec=0.6)
 _hb=HAIRM.node_tree.nodes["Principled BSDF"]; _tc=HAIRM.node_tree.nodes.new("ShaderNodeTexCoord"); _nz=HAIRM.node_tree.nodes.new("ShaderNodeTexNoise"); _nz.inputs["Scale"].default_value=900; _nz.inputs["Detail"].default_value=3
@@ -166,7 +166,7 @@ def finger_obj(name,p0,p1,r0=0.0092,r1=0.0080,up=(0,0,1),nail=True,curl=0.0,crea
     mt=mt or SKIN
     p0=Vector(p0); p1=Vector(p1); T=p1-p0; L=T.length; T.normalize(); upv=Vector(up).normalized(); B=T.cross(upv).normalized(); N=B.cross(T).normalized()
     rnd=random.Random(hash(name)&0xffff)
-    joints=[(0.0185,0.00085),(0.0445,0.00105),(0.0865,0.00090)]
+    joints=[(0.0185,0.0016),(0.0445,0.0020),(0.0865,0.0016)]
     sub=[(-0.0016,0.5),(0.0,1.0),(0.0017,0.55),(0.0033,0.35)]
     cdat=[]
     for sj,dj in joints:
@@ -180,7 +180,8 @@ def finger_obj(name,p0,p1,r0=0.0092,r1=0.0080,up=(0,0,1),nail=True,curl=0.0,crea
         sn=math.sin(ang); w=max(0.0,sn)**0.8
         cr=0.0
         for sj,d in cdat: cr+=d*math.exp(-((s-sj)/0.00075)**2)
-        for sj in (0.0445,0.0865): cr-=0.00065*math.exp(-((s-sj)/0.0065)**2)   # knuckle swelling
+        for sj in (0.0445,0.0865): cr-=0.0017*math.exp(-((s-sj)/0.0060)**2)
+        cr-=0.0007*math.exp(-((s-0.0185)/0.0045)**2)   # knuckle swelling
         # skin fold around nail
         phi=ang-math.pi/2
         nf=0.0
@@ -295,15 +296,14 @@ def make_head(hx,hy,hz,squint=1.0):
 # ---------------------------------------------------------------- eye macro (patch with alpha opening + lid margin + lashes)
 def eyeball2(loc,sc=1.0):
     ey=bpy.data.objects.new("eye",None); link(ey); ey.location=loc; ey.scale=(sc,sc,sc); P=[]
-    scl=mat("scl",(0.93,0.88,0.82),0.30,spec=0.5)
-    t=scl.node_tree; b=t.nodes["Principled BSDF"]; tc=t.nodes.new("ShaderNodeTexCoord"); nz=t.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=70; nz.inputs["Detail"].default_value=6
-    t.links.new(tc.outputs["Object"],nz.inputs["Vector"]); ra=t.nodes.new("ShaderNodeMapRange"); ra.inputs[1].default_value=0.55; ra.inputs[2].default_value=0.78
-    t.links.new(nz.outputs["Fac"],ra.inputs[0]); mx=t.nodes.new("ShaderNodeMix"); mx.data_type='RGBA'; mx.inputs["A"].default_value=(0.90,0.85,0.82,1); mx.inputs["B"].default_value=(0.80,0.30,0.28,1)
-    t.links.new(ra.outputs[0],mx.inputs["Factor"]); t.links.new(mx.outputs[2],b.inputs["Base Color"])
-    P.append(sph("sclera",(0,0,0),0.0108,scl))
-    ir=cyl("iris",(0,-0.0108,0),(0,-0.0114,0),0.0047,mat("iris",(0.3,0.15,0.05),0.35),64); P.append(ir)
-    t=ir.data.materials[0].node_tree; b=t.nodes["Principled BSDF"]
-    tc=t.nodes.new("ShaderNodeTexCoord"); sp=t.nodes.new("ShaderNodeSeparateXYZ"); t.links.new(tc.outputs["Object"],sp.inputs[0])
+    scl=mat("scl",(0.92,0.87,0.82),0.28,spec=0.5)
+    t=scl.node_tree; b=t.nodes["Principled BSDF"]; tc=t.nodes.new("ShaderNodeTexCoord")
+    sp=t.nodes.new("ShaderNodeSeparateXYZ"); t.links.new(tc.outputs["Object"],sp.inputs[0])
+    nz0=t.nodes.new("ShaderNodeTexNoise"); nz0.inputs["Scale"].default_value=70; nz0.inputs["Detail"].default_value=6
+    t.links.new(tc.outputs["Object"],nz0.inputs["Vector"]); ra=t.nodes.new("ShaderNodeMapRange"); ra.inputs[1].default_value=0.60; ra.inputs[2].default_value=0.80
+    t.links.new(nz0.outputs["Fac"],ra.inputs[0]); mx0=t.nodes.new("ShaderNodeMix"); mx0.data_type='RGBA'; mx0.inputs["A"].default_value=(0.93,0.89,0.85,1); mx0.inputs["B"].default_value=(0.85,0.50,0.46,1)
+    t.links.new(ra.outputs[0],mx0.inputs["Factor"])
+    # radial coordinate on the front of the ball
     at=t.nodes.new("ShaderNodeMath"); at.operation='ARCTAN2'; t.links.new(sp.outputs[2],at.inputs[0]); t.links.new(sp.outputs[0],at.inputs[1])
     am=t.nodes.new("ShaderNodeMath"); am.operation='MULTIPLY'; am.inputs[1].default_value=14.0; t.links.new(at.outputs[0],am.inputs[0])
     cx=t.nodes.new("ShaderNodeCombineXYZ"); t.links.new(sp.outputs[0],cx.inputs[0]); t.links.new(sp.outputs[2],cx.inputs[2])
@@ -312,12 +312,16 @@ def eyeball2(loc,sc=1.0):
     nv=t.nodes.new("ShaderNodeCombineXYZ"); t.links.new(am.outputs[0],nv.inputs[0]); t.links.new(rm.outputs[0],nv.inputs[1])
     nz=t.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=1.0; nz.inputs["Detail"].default_value=6; nz.inputs["Roughness"].default_value=0.7
     t.links.new(nv.outputs[0],nz.inputs["Vector"])
-    rp=t.nodes.new("ShaderNodeValToRGB"); rp.color_ramp.elements[0].color=(0.07,0.035,0.012,1); rp.color_ramp.elements[1].color=(0.80,0.48,0.16,1)
-    t.links.new(nz.outputs["Fac"],rp.inputs["Fac"])
-    lm=t.nodes.new("ShaderNodeMapRange"); lm.inputs[1].default_value=0.0036; lm.inputs[2].default_value=0.0047; t.links.new(ln.outputs["Value"],lm.inputs[0])
-    mx=t.nodes.new("ShaderNodeMix"); mx.data_type='RGBA'; mx.inputs["B"].default_value=(0.012,0.007,0.004,1)
-    t.links.new(lm.outputs[0],mx.inputs["Factor"]); t.links.new(rp.outputs["Color"],mx.inputs["A"]); t.links.new(mx.outputs[2],b.inputs["Base Color"])
-    P.append(cyl("pupil",(0,-0.0115,0),(0,-0.0118,0),0.0019,mat("pup",(0,0,0),1.0,spec=0.0),40))
+    rp=t.nodes.new("ShaderNodeValToRGB"); rp.color_ramp.elements[0].color=(0.07,0.035,0.012,1); rp.color_ramp.elements[1].color=(0.80,0.48,0.16,1); t.links.new(nz.outputs["Fac"],rp.inputs["Fac"])
+    lm=t.nodes.new("ShaderNodeMapRange"); lm.inputs[1].default_value=0.0034; lm.inputs[2].default_value=0.0046; t.links.new(ln.outputs["Value"],lm.inputs[0])
+    mx=t.nodes.new("ShaderNodeMix"); mx.data_type='RGBA'; mx.inputs["B"].default_value=(0.02,0.012,0.008,1)
+    t.links.new(lm.outputs[0],mx.inputs["Factor"]); t.links.new(rp.outputs["Color"],mx.inputs["A"])
+    isir=t.nodes.new("ShaderNodeMath"); isir.operation='LESS_THAN'; isir.inputs[1].default_value=0.0047; t.links.new(ln.outputs["Value"],isir.inputs[0])
+    m1=t.nodes.new("ShaderNodeMix"); m1.data_type='RGBA'; t.links.new(isir.outputs[0],m1.inputs["Factor"]); t.links.new(mx0.outputs[2],m1.inputs["A"]); t.links.new(mx.outputs[2],m1.inputs["B"])
+    ispu=t.nodes.new("ShaderNodeMath"); ispu.operation='LESS_THAN'; ispu.inputs[1].default_value=0.0020; t.links.new(ln.outputs["Value"],ispu.inputs[0])
+    m2=t.nodes.new("ShaderNodeMix"); m2.data_type='RGBA'; m2.inputs["B"].default_value=(0.0,0.0,0.0,1); t.links.new(ispu.outputs[0],m2.inputs["Factor"]); t.links.new(m1.outputs[2],m2.inputs["A"])
+    t.links.new(m2.outputs[2],b.inputs["Base Color"])
+    P.append(sph("sclera",(0,0,0),0.0108,scl))
     _cm=glass_refl(); _cm.node_tree.nodes["Mix Shader"].inputs["Fac"].default_value=0.16
     P.append(sph("cornea",(0,-0.0085,0),0.0085,_cm,(1,0.55,1)))
     for p in P: p.parent=ey
@@ -399,14 +403,14 @@ if SCN==1:
     kn=0.88-0.62*sm(CTT)
     S.world.node_tree.nodes["Background"].inputs["Strength"].default_value=0.6
     box("desk",(0,0,-0.01),(1.2,1.2,0.02),desk_mat(),0.003,2)
-    br=0.15+0.55*kn
+    br=0.10+0.32*kn
     phone2((0,0,0.0039),(math.radians(-90),0,0),ui="slider",kn=kn,bright=br)
     sx=-0.034+0.0680*(70+max(int(940*(0.04+0.96*kn)),150))/1080.0   # slider fill end on screen (local x)
     tipx=-0.034+0.068*((70+max(int(940*(0.04+0.96*kn)),150)-60)/1080.0)
     sy=(0.5-(1400+75)/2340.0)*0.1495
     tip=Vector((tipx,sy-0.0012,0.0054)); dirv=Vector((-0.14,0.90,-0.40)).normalized()
-    for ob in finger_obj("idx",tip-dirv*0.115,tip,r0=0.0097,r1=0.0086,up=(0.05,0.40,0.92),curl=0.008,mt=SKINF): pass
-    area("key",(-0.16,0.05,0.22),(0,-0.03,0),1.5,0.10,(1.0,0.92,0.85)); area("rimb",(0.20,0.15,0.25),(0,0,0),1.2,0.2,(0.5,0.6,1.0)); area("warm",(0.05,-0.25,0.15),(0,-0.03,0),0.9,0.3,(1.0,0.7,0.5))
+    for ob in finger_obj("idx",tip-dirv*0.115,tip,r0=0.0102,r1=0.0090,up=(0.05,0.40,0.92),curl=0.008,mt=SKINF): pass
+    area("key",(-0.22,-0.02,0.10),(0,-0.04,0.004),0.7,0.08,(1.0,0.90,0.80)); area("rimb",(0.20,0.15,0.20),(0,0,0),0.8,0.2,(0.5,0.6,1.0)); area("warm",(0.05,-0.25,0.15),(0,-0.03,0),0.25,0.3,(1.0,0.7,0.5))
     _c=camera((0.0,-0.05,0.26),(0.0,-0.05,0.0),lens=70,fstop=16.0); _c.rotation_euler=(math.radians(5),0,math.radians(-6))
 elif SCN==11:
     S.world.node_tree.nodes["Background"].inputs["Strength"].default_value=0.6
@@ -475,8 +479,8 @@ elif SCN in (6,7):
     gap=0.0140 if SCN==6 else 0.0125+0.0030*sm(CTT)
     S.world.node_tree.nodes["Background"].inputs["Strength"].default_value=0.25
     eye_patch(gap); eyeball2((0,0.0030,0),1.27); eye_interior()
-    _a=area("scr",(-0.09,-0.12,-0.05),(0,0,0),0.05,0.04,(0.7,0.8,1.0)); _a.data.shape="DISK"
-    area("fill",(-0.10,-0.12,0.05),(0,0,0),0.04,0.10,(1.0,0.78,0.65)); _b=area("hi",(-0.05,-0.10,0.06),(0,0,0),0.030,0.014,(1,1,1)); area("top",(0.02,-0.09,0.09),(0,0,0),0.08,0.05,(1.0,0.9,0.85))
+    _a=area("scr",(-0.09,-0.12,-0.05),(0,0,0),0.09,0.04,(0.8,0.85,1.0)); _a.data.shape="DISK"
+    area("fill",(-0.10,-0.12,0.05),(0,0,0),0.08,0.10,(1.0,0.82,0.70)); _b=area("hi",(-0.05,-0.10,0.06),(0,0,0),0.030,0.014,(1,1,1)); area("top",(0.02,-0.09,0.09),(0,0,0),0.08,0.05,(1.0,0.9,0.85))
     if SCN==6: camera(lerp((0.0,-0.10,0.0),(0.0,-0.078,0.0),sm(CTT)),(0,0,0),lens=50,fstop=16.0)
     else: camera(lerp((0.0,-0.062,0.0),(0.0,-0.052,0.0),CTT),(0,-0.008,0),lens=50,fstop=18.0)
 elif SCN==8:
