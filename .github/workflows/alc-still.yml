@@ -18,7 +18,7 @@ jobs:
         run: |
           mkdir -p out
           F=$(printf "out/s%02d.png" ${{ matrix.s }})
-          python3 ascene.py ${{ matrix.s }} "$PWD/$F" 100 40 2>&1 | tail -15
+          python3 ascene.py ${{ matrix.s }} "$PWD/$F" 100 96 2>&1 | tail -15
           ls -la out
       - uses: actions/upload-artifact@v4
         with: { name: 'alc-${{ matrix.s }}', path: 'alc/out/*.png', retention-days: 2, if-no-files-found: error }
