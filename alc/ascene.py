@@ -188,11 +188,13 @@ def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
     mn=bpy.data.meshes.new("nail"); nb.to_mesh(mn); nb.free(); no=bpy.data.objects.new("nail",mn); link(no); mn.materials.append(nail_mat())
     cc=(t.x+r*math.cos(th_c),t.y+yc,t.z+0.88*r*math.sin(th_c))
     bl_m=M["blood"]
-    for k in range(9):   # blood trickle running down the finger side + pooled blood in the cut
-        u=k/8.0; thk=th_c+math.radians(14+30*u); yk=yc-r*(0.10+0.5*u)+random.uniform(-0.01,0.01)*r
-        rk=r*(0.045-0.025*u); sph("trk",(t.x+r*1.012*math.cos(thk),t.y+yk,t.z+0.88*r*1.012*math.sin(thk)),rk,bl_m,(1,1.6,0.5))
-    thk=th_c+math.radians(48); sph("bdrop",(t.x+r*1.02*math.cos(thk),t.y+yc-0.62*r,t.z+0.88*r*1.02*math.sin(thk)),r*0.05,bl_m,(1,1.3,0.8))
-    for k in range(6): sph("pool",(cc[0]+random.uniform(-0.2,0.2)*r,cc[1]+random.uniform(-0.8,0.8)*r,cc[2]+r*0.01),r*random.uniform(0.04,0.08),bl_m,(1,1.3,0.4))
+    for k in range(28):   # blood streak hugging the skin (half-embedded overlapping beads = continuous wet streak)
+        u=k/27.0; thk=th_c+math.radians(10+40*u)+random.uniform(-0.01,0.01); yk=yc-r*(0.05+0.62*u)
+        rk=r*(0.040-0.022*u); sph("trk",(t.x+r*0.985*math.cos(thk),t.y+yk,t.z+0.88*r*0.985*math.sin(thk)),rk,bl_m,(1,1.5,1))
+    thk=th_c+math.radians(52); sph("bdrop",(t.x+r*0.99*math.cos(thk),t.y+yc-0.72*r,t.z+0.88*r*0.99*math.sin(thk)),r*0.05,bl_m,(1,1.2,1))
+    for k in range(7):   # blood pooled inside the cut, sitting on its floor
+        rr=0.80+0.02*k%0.05; yy=yc+r*random.uniform(-0.8,0.8)*1.0; thp=th_c+random.uniform(-0.05,0.05)
+        sph("pool",(t.x+r*rr*math.cos(thp),t.y+yy,t.z+0.88*r*rr*math.sin(thp)),r*random.uniform(0.05,0.09),bl_m,(1,1.4,0.5))
     if gel:   # thin gel film over the wound
         sph("gelfilm",(cc[0],cc[1],cc[2]+r*0.06),r*0.42,M["gel"],(0.8,1.25,0.12))
         for i in range(10): sph("gb",(cc[0]+random.uniform(-0.3,0.3)*r,cc[1]+random.uniform(-0.8,0.8)*r,cc[2]+r*0.08),random.uniform(0.003,0.007),M["gel"])
@@ -250,16 +252,20 @@ def chili(base,L=0.30,tilt=0.35):
     o=bpy.data.objects.new("chili",cu); link(o); cu.materials.append(M["chili"])
     sph("calyx",(b.x,b.y,b.z-0.002),0.026,M["leaf"],(1,1,0.5)); cyl("cstem",(b.x,b.y,b.z),(b.x-0.012,b.y,b.z-0.06),0.007,M["leaf"])
 def flame(x,y,z0,h=0.5):
-    tg=[(-0.12,0.24,-0.3,0.085),(0.12,0.27,0.3,0.09),(-0.05,0.34,-0.1,0.10),(0.06,0.38,0.12,0.10),(0.0,0.44,0.0,0.11),(0.19,0.18,0.55,0.07),(-0.20,0.16,-0.55,0.07)]
-    for dx,hh,tl,rr in tg:
-        bpy.ops.mesh.primitive_cone_add(vertices=32,radius1=rr,radius2=0.0,depth=hh,location=(x+dx,y,z0+hh/2),rotation=(0,tl,0)); t=bpy.context.object; smooth(t,2); t.data.materials.append(M["flame"])
-    bpy.ops.mesh.primitive_cone_add(vertices=48,radius1=0.11,radius2=0.0,depth=0.30,location=(x,y,z0+0.16)); t=bpy.context.object; smooth(t,2); t.data.materials.append(M["flamec"])
-    sph("flb",(x,y,z0+0.02),0.055,M["flameb"],(1.3,1,0.6))
+    tx=bpy.data.textures.new("fl_t","CLOUDS"); tx.noise_scale=0.35
+    def blob(n,c,sc,m,st):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=64,ring_count=48,location=c); o=bpy.context.object; o.name=n; o.scale=sc; bpy.ops.object.shade_smooth(); o.data.materials.append(m)
+        sd=o.modifiers.new("s","SUBSURF"); sd.levels=2; dp=o.modifiers.new("d","DISPLACE"); dp.texture=tx; dp.strength=st; dp.mid_level=0.5
+        return o
+    blob("fl_out",(x,y,z0+0.22),(0.11,0.09,0.30),M["flame"],0.5)
+    blob("fl_mid",(x,y,z0+0.15),(0.08,0.065,0.20),M["flamec"],0.3)
+    sph("flb",(x,y,z0+0.03),0.065,M["flameb"],(1.3,1,0.6))
+    for dx,dz,rr in [(-0.16,0.42,0.012),(0.15,0.50,0.009),(0.05,0.62,0.007)]: sph("spark",(x+dx,y,z0+dz),rr,M["flamec"])
 
 # ---------- scenes (shot list copied from the reference video; Blender sensor-fit is on the long side, so width = 20/lens * distance)
 SENS=[(0.08,0.45,0.13),(-0.2,0.05,0.12),(0.2,-0.2,0.14),(-0.12,-0.5,0.10),(0.25,0.62,0.09)]
 def s1():   # gel drop hanging over the cut fingertip, extreme close-up
-    world(); finger(); gel_drop((-0.03,-0.08,0.50-0.28*T*T),0.045); bottle_nozzle(-0.03,-0.08,0.66)
+    world(); finger(); gel_drop((-0.03,-0.08,0.40-0.22*T*T),0.045); bottle_nozzle(-0.03,-0.08,0.66)
     lights((0,0,0.2)); cam((-0.50,-0.58,0.72),(-0.045,-0.09,0.10),lens=50,fstop=2.4)
 def s2():   # scientist wincing, holding up the glowing fingertip
     world(); scientist(0,0,1.0,arm_up=125); t=hand_tip(); sph("tipglow",(t.x,t.y-0.01,t.z+0.008),0.008,M["cutglow"]); sph("halo",(t.x,t.y-0.01,t.z+0.008),0.020,M["flame"])
