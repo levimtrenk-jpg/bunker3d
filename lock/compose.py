@@ -2,7 +2,7 @@ import json, math, subprocess, sys, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from bidi.algorithm import get_display
-SP=1.0115; W,H=540,960; SR=48000
+SP=1.0276; W,H=540,960; SR=48000
 words=json.load(open("words.json")); KEY={"וגנבים","בריח.","מנעול,","המפתח","הנכון.","סיכות","קפיצים.","הקו","מפתח.","קוד","סודי.","המספרים.","בטוח.","גנבים"}
 FONT=None
 for p in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]:
