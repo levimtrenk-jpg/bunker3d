@@ -200,10 +200,11 @@ def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
     bl_m=M["blood"]
     def flat(n,th_,y_,rad,a,b,c):   # flattened blob lying on the surface, aligned to its normal
         o=sph(n,(t.x+r*rad*math.cos(th_),t.y+y_,t.z+0.88*r*rad*math.sin(th_)),r,bl_m,(a,b,c)); o.rotation_euler=(0,math.pi/2-th_,0); return o
-    for k in range(40):   # wide wet blood streak running down from the cut
+    for k in range(0 if SCN==11 else 40):   # wide wet blood streak running down from the cut
         u=k/39.0; thk=th_c+math.radians(8+46*u); yk=yc-r*(0.05+0.7*u)
         flat("trk",thk,yk,0.965,0.030*(1-0.5*u),0.040*(1-0.4*u),0.03)
-    thk=th_c+math.radians(56); flat("bdrop",thk,yc-0.80*r,0.97,0.035,0.045,0.04)
+    thk=th_c+math.radians(56)
+    if SCN!=11: flat("bdrop",thk,yc-0.80*r,0.97,0.035,0.045,0.04)
     for k in range(0):   # blood filling the cut floor (flat, glossy, follows the cut axis)
         flat("pool",th_c+random.uniform(-0.03,0.03),yc+r*(-0.55+0.37*k),0.835,0.11,0.30,0.02)
     if gel:   # thin gel film over the wound
@@ -328,16 +329,18 @@ world_done=None
 def s11():  # dive-in 1: macro of the gel film with bubbles over the slit, reddened skin
     world(); finger(glow=True,gel=True)
     for i in range(26): sph("gbub",(-0.126+random.uniform(-0.05,0.05),-0.077+random.uniform(-0.10,0.10),0.115+random.uniform(0,0.02)),random.uniform(0.002,0.008),M["gel"])
-    lights((0,0,0.2),0.9); cam((-0.30,-0.16,0.20),(-0.13,-0.08,0.11),lens=70,fstop=2.0)
-def s12():  # dive-in 2: cross-section through translucent skin layers into the red tissue
+    lights((0,0,0.2),0.9); cam((-0.40,-0.26,0.26),(-0.13,-0.08,0.11),lens=70,fstop=7.0)
+def s12():  # dive-in 2: cross-section through translucent skin layers into the red tissue (diagonal bands)
     world()
-    cols=[(0.95,0.62,0.50),(0.92,0.50,0.42),(0.85,0.36,0.30),(0.72,0.20,0.18),(0.55,0.08,0.09),(0.40,0.03,0.05),(0.30,0.02,0.04)]
+    cols=[(0.90,0.55,0.45),(0.86,0.42,0.35),(0.78,0.28,0.24),(0.66,0.16,0.15),(0.50,0.07,0.08),(0.36,0.03,0.05),(0.26,0.02,0.04)]
+    th=math.radians(30)
     for k,c in enumerate(cols):
-        m=solid("lay%d"%k,c,0.25,coat=0.8); bpy.ops.mesh.primitive_cube_add(size=1,location=(0,0.05*k,-0.02*k)); o=bpy.context.object; o.scale=(2.6,0.05,2.2); o.rotation_euler=(0,math.radians(32),0); o.location=(0.0+0.02*k,0.05*k-0.1,0.0)
-        o.data.materials.append(m)
-        sd=o.modifiers.new("s","SUBSURF"); sd.levels=2
-    for k in range(10): sph("dr",(random.uniform(-0.5,0.5),-0.18,random.uniform(-0.4,0.4)),random.uniform(0.006,0.02),M["gel"])
-    lights((0,-0.3,0),1.0); cam((0.1,-0.9,0.35),(0.0,0.0,0.0),lens=50,fstop=2.2)
+        m=solid("lay%d"%k,c,0.22,coat=0.9); xk=0.075*(k-3)
+        bpy.ops.mesh.primitive_cube_add(size=1,location=(xk*math.cos(th),0,-xk*math.sin(th))); o=bpy.context.object
+        o.scale=(0.075,0.30,3.0); o.rotation_euler=(0,th,0); o.data.materials.append(m)
+        bv=o.modifiers.new("b","BEVEL"); bv.width=0.006; bv.segments=3
+    for k in range(14): sph("dr",(random.uniform(-0.25,0.25),-0.17,random.uniform(-0.3,0.3)),random.uniform(0.004,0.012),M["gel"])
+    lights((0,-0.3,0.1),0.45); cam((0.0,-0.85,0.12),(0.0,0.0,0.0),lens=45,fstop=4.0)
 {1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12}[SCN]()
 S.render.filepath=OUT
 bpy.ops.render.render(write_still=True)
