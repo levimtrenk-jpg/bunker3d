@@ -13,6 +13,8 @@ _av=_av.replace("ANG=float(sys.argv[1]); OUT=sys.argv[2]; RES=int(sys.argv[3]); 
 AV={"__name__":"avatar_ns"}
 exec(compile(_av,"avatar_lib","exec"),AV)
 AV["HAIR_TONES"]=[(0.010,0.010,0.013)]*5
+for _m in (AV["hrd"],AV["hair"]):
+    _b=_m.node_tree.nodes["Principled BSDF"]; _b.inputs["Base Color"].default_value=(0.008,0.008,0.011,1); _b.inputs["Roughness"].default_value=0.32
 for _o in list(bpy.data.objects): bpy.data.objects.remove(_o,do_unlink=True)
 S.render.engine='CYCLES'; S.cycles.samples=SMP; S.cycles.use_denoising=True
 S.render.resolution_x=1080; S.render.resolution_y=1920; S.render.resolution_percentage=RES
@@ -67,7 +69,7 @@ def finger_skin(c,r,glow=False):
     hh=nd.new("ShaderNodeMath"); hh.operation='ADD'; lk.new(mx.outputs[0],hh.inputs[0]); lk.new(sm_.outputs[0],hh.inputs[1])
     bumpnode(nd,lk,b,hh.outputs[0],0.4,0.002); return m
 def flesh_mat(hot=0.0):
-    m,nd,lk,b=P("flesh%d"%int(hot*10)); setb(b,**{"Roughness":0.25,"Subsurface Weight":0.4,"Coat Weight":0.6,"Coat Roughness":0.15})
+    m,nd,lk,b=P("flesh%d"%int(hot*10)); setb(b,**{"Roughness":0.35,"Subsurface Weight":0.4,"Coat Weight":0.3,"Coat Roughness":0.25})
     v=coords(nd,lk)
     mp=nd.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(1.5,1.5,7); lk.new(v,mp.inputs["Vector"])
     n=nd.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value=9; n.inputs["Detail"].default_value=14; n.inputs["Distortion"].default_value=1.5; lk.new(mp.outputs[0],n.inputs["Vector"])
@@ -88,15 +90,20 @@ M=dict(skin=skin_mat(), flesh=flesh_mat(0), fleshhot=flesh_mat(1),
  shell=glass_mat("shell",(0.70,0.85,1.0)), core=solid("core",(0.62,0.66,0.72),0.15),
  shellhot=glass_mat("shellhot",(0.95,0.45,0.10),em=0.8), corehot=solid("corehot",(1,0.9,0.7),0.2,em=5,emc=(1,0.85,0.6)),
  gel=glass_mat("gel",(0.85,0.95,1.0)), gelblue=glass_mat("gelblue",(0.35,0.85,0.85),em=0.3),
- nail=solid("nail",(0.55,0.30,0.22),0.2,coat=1.0), cut=solid("cut",(0.45,0.02,0.02),0.3,coat=1.0),
+ nail=solid("nail",(0.42,0.20,0.15),0.3,coat=0.25), cut=solid("cut",(0.45,0.02,0.02),0.3,coat=1.0),
  cutglow=solid("cutglow",(1,0.35,0.05),0.2,em=12,emc=(1,0.35,0.05)),
  bottle=solid("bottle",(0.95,0.95,0.93),0.35,coat=0.6), steel=solid("steel",(0.7,0.72,0.75),0.2,coat=0.3),
  flame=solid("flame",(1,0.18,0.01),0.3,em=2.5,emc=(1,0.16,0.01),coat=0), flamec=solid("flamec",(1,0.45,0.04),0.3,em=4,emc=(1,0.42,0.03),coat=0),
  chili=solid("chili",(0.75,0.04,0.03),0.18,coat=1.0), leaf=solid("leaf",(0.10,0.40,0.14),0.4),
- dish=solid("dish",(0.9,0.95,1.0),0.05,coat=0.3), cell=solid("cell",(0.95,0.70,0.45),0.35,coat=0.6),
+ dish=solid("dish",(0.8,0.9,1.0),0.05,coat=0.0), cell=solid("cell",(0.95,0.70,0.45),0.35,coat=0.6),
  line=solid("line",(1,0.6,0.15),0.3,em=4,emc=(1,0.5,0.1),coat=0), alarm=solid("alarm",(1,0.08,0.05),0.3,em=20,emc=(1,0.08,0.05)),
  merc=solid("merc",(0.9,0.1,0.05),0.2,em=3,emc=(1,0.1,0.05)), tick=solid("tick",(0.1,0.1,0.12),0.4))
 
+def _alpha(m,a):
+    m.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value=a
+    try: m.surface_render_method='BLENDED'
+    except Exception: pass
+_alpha(M["dish"],0.18)
 def link(o): S.collection.objects.link(o); return o
 def smooth(o,lv=2):
     bpy.ops.object.shade_smooth(); s=o.modifiers.new("s","SUBSURF"); s.levels=lv; s.render_levels=lv
@@ -115,7 +122,7 @@ def area(n,loc,tgt,e,size,col):
     l=bpy.data.lights.new(n,"AREA"); l.energy=e; l.size=size; l.color=col
     o=bpy.data.objects.new(n,l); link(o); o.location=loc; o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
 def lights(t=(0,0,0),k=1.0):
-    area("key",(t[0]-1.2,t[1]-1.2,t[2]+2.2),t,330*k,2.5,(1,0.93,0.85))
+    area("key",(t[0]-1.2,t[1]-1.2,t[2]+2.2),t,230*k,3.5,(1,0.93,0.85))
     area("fill",(t[0]-2.0,t[1]-1.0,t[2]+0.3),t,25*k,3,(0.7,0.85,1.0))
     area("rim",(t[0],t[1]+2.0,t[2]+1.5),t,150*k,1.5,(0.8,0.9,1.0))
 def world():
@@ -136,7 +143,7 @@ def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
     # nail = curved plate cut from a slightly larger copy of the finger (follows the surface, no floating arcs)
     bpy.ops.mesh.primitive_cylinder_add(vertices=96,radius=r*1.03,depth=r*1.7,location=t+Vector((0,-r*1.05,0)),rotation=(math.pi/2,0,0)); nl=bpy.context.object; nl.name="nail"
     nl.scale=(1.0,1.0,0.85); bpy.ops.object.transform_apply(scale=True)
-    bpy.ops.mesh.primitive_cube_add(location=t+Vector((0,-r*1.05,r*0.95))); cb=bpy.context.object; cb.scale=(r*0.6,r*0.85,r*0.5); bpy.ops.object.transform_apply(scale=True)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=48,ring_count=24,location=t+Vector((0,-r*1.05,r*0.62))); cb=bpy.context.object; cb.scale=(r*0.62,r*0.88,r*0.50); bpy.ops.object.transform_apply(scale=True)
     bm_=nl.modifiers.new("bi","BOOLEAN"); bm_.operation='INTERSECT'; bm_.object=cb; bm_.solver='EXACT'
     bpy.context.view_layer.objects.active=nl; bpy.ops.object.modifier_apply(modifier=bm_.name); bpy.data.objects.remove(cb,do_unlink=True)
     bpy.ops.object.shade_smooth(); nl.data.materials.append(M["nail"])
@@ -192,7 +199,7 @@ def flame(x,y,z0,h=0.5):
 SENS=[(0.08,0.45,0.13),(-0.2,0.05,0.12),(0.2,-0.2,0.14),(-0.12,-0.5,0.10),(0.25,0.62,0.09)]
 def s1():   # gel drop hanging over the cut fingertip, extreme close-up
     world(); finger(); gel_drop((-0.13,0.0,0.50),0.06); bottle_nozzle(-0.13,0.0,0.95)
-    lights((0,0,0.2)); cam((-0.05,-0.62,1.25),(-0.05,-0.02,0.15),lens=45,fstop=2.4)
+    lights((0,0,0.2)); cam((-0.10,-0.62,1.25),(-0.10,-0.02,0.15),lens=45,fstop=2.4)
 def s2():   # scientist wincing, holding up the glowing fingertip
     world(); scientist(0,0,1.0,arm_up=70); t=hand_tip(); sph("tipglow",(t.x,t.y-0.012,t.z+0.01),0.012,M["cutglow"]); sph("halo",(t.x,t.y-0.012,t.z+0.01),0.030,M["flame"])
     lights((0.1,0,1.2)); cam((0.1,-1.7,1.3),(0.08,0,1.25),lens=50,fstop=2.8)
