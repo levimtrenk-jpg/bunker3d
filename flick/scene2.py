@@ -74,7 +74,7 @@ def ui_img(kind,kn=0.7,path=None):
         status()
     im=im.convert("RGB"); p=path or f"{TMP}/ui_{kind}.png"; im.save(p); return p
 # ---------------------------------------------------------------- materials
-def skin_mat(n,col=(0.80,0.56,0.45),scale=1000,st=1.0,sss=0.3,rough=0.48):
+def skin_mat(n,col=(0.80,0.56,0.45),scale=1000,st=1.0,sss=0.3,rough=0.48,tint=False,wrinkle=0.0):
     x=mat(n,col,rough,spec=0.45); t=x.node_tree; b=t.nodes["Principled BSDF"]
     try:
         b.inputs["Subsurface Weight"].default_value=sss; b.inputs["Subsurface Radius"].default_value=(1.0,0.35,0.2); b.inputs["Subsurface Scale"].default_value=0.004
@@ -90,9 +90,22 @@ def skin_mat(n,col=(0.80,0.56,0.45),scale=1000,st=1.0,sss=0.3,rough=0.48):
     # redness mottling
     n2=t.nodes.new("ShaderNodeTexNoise"); n2.inputs["Scale"].default_value=40; n2.inputs["Detail"].default_value=4; t.links.new(tc.outputs["Object"],n2.inputs["Vector"])
     mx=t.nodes.new("ShaderNodeMix"); mx.data_type='RGBA'; mx.inputs["A"].default_value=(*col,1); mx.inputs["B"].default_value=(col[0]*1.05,col[1]*0.78,col[2]*0.74,1)
-    t.links.new(n2.outputs["Fac"],mx.inputs["Factor"]); t.links.new(mx.outputs[2],b.inputs["Base Color"])
+    t.links.new(n2.outputs["Fac"],mx.inputs["Factor"]); colout=mx.outputs[2]
+    if tint:
+        at=t.nodes.new("ShaderNodeAttribute"); at.attribute_name="tint"
+        mm=t.nodes.new("ShaderNodeMix"); mm.data_type='RGBA'; mm.blend_type='MULTIPLY'; mm.inputs["Factor"].default_value=1.0
+        t.links.new(colout,mm.inputs["A"]); t.links.new(at.outputs["Color"],mm.inputs["B"]); colout=mm.outputs[2]
+    t.links.new(colout,b.inputs["Base Color"])
+    if wrinkle>0:
+        sp=t.nodes.new("ShaderNodeSeparateXYZ"); t.links.new(tc.outputs["Object"],sp.inputs[0])
+        wv=t.nodes.new("ShaderNodeTexWave"); wv.wave_type='BANDS'; wv.bands_direction='Z'; wv.inputs["Scale"].default_value=70; wv.inputs["Distortion"].default_value=5; wv.inputs["Detail"].default_value=2
+        t.links.new(tc.outputs["Object"],wv.inputs["Vector"])
+        bp2=t.nodes.new("ShaderNodeBump"); bp2.inputs["Strength"].default_value=wrinkle; bp2.inputs["Distance"].default_value=0.0006
+        t.links.new(wv.outputs["Fac"],bp2.inputs["Height"]); t.links.new(bp.outputs["Normal"],bp2.inputs["Normal"]); t.links.new(bp2.outputs["Normal"],b.inputs["Normal"])
     return x
 SKIN=skin_mat("skinA")
+SKINF=skin_mat("skinF",(0.84,0.55,0.41),scale=1000,st=1.1,sss=0.3)
+SKINH=skin_mat("skinH",(0.80,0.57,0.46),scale=900,st=0.8,sss=0.35,tint=True,wrinkle=0.0)
 HAIRM=mat("hair",(0.035,0.022,0.015),0.45,spec=0.6)
 _hb=HAIRM.node_tree.nodes["Principled BSDF"]; _tc=HAIRM.node_tree.nodes.new("ShaderNodeTexCoord"); _nz=HAIRM.node_tree.nodes.new("ShaderNodeTexNoise"); _nz.inputs["Scale"].default_value=900; _nz.inputs["Detail"].default_value=3
 _bp=HAIRM.node_tree.nodes.new("ShaderNodeBump"); _bp.inputs["Strength"].default_value=0.5; _bp.inputs["Distance"].default_value=0.0006
@@ -117,6 +130,12 @@ def screen_mat2(path,bright,bands=0.0,scroll=0.0):
         t.links.new(col,mu.inputs["A"]); t.links.new(cm.outputs[0],mu.inputs["B"]); col=mu.outputs[2]
     em=t.nodes.new("ShaderNodeEmission"); em.inputs["Strength"].default_value=bright; t.links.new(col,em.inputs["Color"])
     o=t.nodes.new("ShaderNodeOutputMaterial"); t.links.new(em.outputs[0],o.inputs["Surface"]); return x
+def glass_refl():
+    x=bpy.data.materials.new("grefl"); x.use_nodes=True; t=x.node_tree
+    for nd in list(t.nodes): t.nodes.remove(nd)
+    gl=t.nodes.new("ShaderNodeBsdfGlossy"); gl.inputs["Roughness"].default_value=0.03
+    tr=t.nodes.new("ShaderNodeBsdfTransparent"); mx=t.nodes.new("ShaderNodeMixShader"); mx.inputs["Fac"].default_value=0.10
+    o=t.nodes.new("ShaderNodeOutputMaterial"); t.links.new(tr.outputs[0],mx.inputs[1]); t.links.new(gl.outputs[0],mx.inputs[2]); t.links.new(mx.outputs[0],o.inputs["Surface"]); return x
 def quad_screen(w,h,y,m):
     bm=bmesh.new(); uvl=bm.loops.layers.uv.new("uv")
     vs=[bm.verts.new(p) for p in ((-w/2,y,-h/2),(w/2,y,-h/2),(w/2,y,h/2),(-w/2,y,h/2))]
@@ -130,6 +149,7 @@ def phone2(loc,rot=(0,0,0),ui="home",kn=0.7,bright=1.6,bands=0.0,scroll=0.0,isla
     P.append(box("glass",(0,-0.00385,0),(0.0705,0.0009,0.1525),GLASSB,0.0034,6))
     sp=ui_img(ui,kn)
     P.append(quad_screen(0.0680,0.1495,-0.00440,screen_mat2(sp,bright,bands,scroll)))
+    P.append(quad_screen(0.0690,0.1505,-0.00465,glass_refl()))
     P.append(cyl("punch",(0,-0.0046,0.0705),(0,-0.0049,0.0705),0.0017,GLASSB,24))
     for nm,z,h in (("vol",0.032,0.020),("pwr",0.003,0.013)): P.append(box(nm,(0.0371,0,z),(0.0010,0.0032,h),METAL,0.0004,2))
     P.append(box("usb",(0,0.0,-0.0777),(0.0095,0.0034,0.0012),mat("usbk",(0.002,0.002,0.003),0.6),0.0004,2))
@@ -182,11 +202,11 @@ def finger_obj(name,p0,p1,r0=0.0092,r1=0.0080,up=(0,0,1),nail=True,curl=0.0,crea
     for pg in me.polygons: pg.use_smooth=True
     me.materials.append(mt); out=[o]
     if nail:
-        nl,nj=22,14; bm=bmesh.new(); uvl=bm.loops.layers.uv.new("uv"); g=[]
+        nl,nj=24,16; bm=bmesh.new(); uvl=bm.loops.layers.uv.new("uv"); g=[]
         for i in range(nl+1):
             row=[]
             for j in range(nj+1):
-                s=0.0013+(0.0127-0.0013)*i/nl; ph=(j/nj-0.5)*2*0.53
+                s=0.0009+(0.0138-0.0009)*i/nl; ph=(j/nj-0.5)*2*0.62
                 row.append(bm.verts.new(surf(s,math.pi/2+ph,0.00030)))
             g.append(row)
         for i in range(nl):
@@ -211,11 +231,11 @@ RX,RY,RZ=0.079,0.095,0.108
 def sg(x,z,cx,cz,sx,sz): return math.exp(-(((x-cx)/sx)**2+((z-cz)/sz)**2)/2)
 def face_disp(x,z,squint=1.0):
     ax=abs(x); d=0.0
-    d+=0.014*sg(ax,z,0.0,0.015,0.0058,0.024)         # nose bridge
-    d+=0.016*sg(ax,z,0.0,-0.021,0.0105,0.0085)       # nose ball
+    d+=0.017*sg(ax,z,0.0,0.014,0.0052,0.024)         # nose bridge
+    d+=0.021*sg(ax,z,0.0,-0.021,0.0095,0.0085)       # nose ball
     d+=0.007*sg(ax,z,0.0125,-0.026,0.0065,0.0065)    # nostril wings
     d+=0.0105*sg(ax,z,0.033,0.052,0.024,0.0085)     # brow ridge
-    d-=0.0080*sg(ax,z,0.0335,0.030,0.0155,0.0115)    # eye socket
+    d-=0.0065*sg(ax,z,0.0335,0.030,0.0155,0.0115)    # eye socket
     d+=(0.0030+0.0020*squint)*sg(ax,z,0.0335,0.0415,0.014,0.0042)   # upper lid
     d+=(0.0020+0.0020*squint)*sg(ax,z,0.0335,0.0185,0.013,0.0036)   # lower lid
     d+=0.0090*sg(ax,z,0.050,-0.008,0.022,0.019)      # cheekbone
@@ -241,7 +261,22 @@ def make_head(hx,hy,hz,squint=1.0):
     for v,dv in zip(bm.verts,dirs): v.co=head_pos(dv,squint)+Vector((hx,hy,hz))
     me=bpy.data.meshes.new("head"); bm.to_mesh(me); bm.free(); ho=bpy.data.objects.new("head",me); link(ho)
     for pg in me.polygons: pg.use_smooth=True
-    me.materials.append(SKIN)
+    me.materials.append(SKINH)
+    ca=me.color_attributes.new("tint",'FLOAT_COLOR','POINT')
+    for vi,dv in enumerate(dirs):
+        p=head_pos(dv,squint); x,z=p.x,p.z; ax=abs(x)
+        wf=sm((-dv.y-0.15)/0.45)
+        def G(cx,cz,sx,sz): return sg(ax,z,cx,cz,sx,sz)*wf
+        r,g_,b_=1.0,1.0,1.0
+        def mixc(c,w):
+            nonlocal r,g_,b_
+            r=r*(1-w)+c[0]*w; g_=g_*(1-w)+c[1]*w; b_=b_*(1-w)+c[2]*w
+        mixc((1.0,0.84,0.80),0.8*G(0.050,-0.015,0.024,0.022))
+        mixc((1.0,0.86,0.82),0.7*G(0.0,-0.020,0.012,0.010))
+        mixc((0.78,0.50,0.50),0.95*G(0.0,-0.0465,0.014,0.0048)); mixc((0.80,0.52,0.52),0.95*G(0.0,-0.0625,0.015,0.0060))
+        mixc((0.80,0.70,0.74),0.8*G(0.0335,0.0125,0.015,0.0060)); mixc((0.86,0.76,0.78),0.6*G(0.0335,0.034,0.016,0.008))
+        if z<-0.045 and dv.y<0: mixc((0.90,0.84,0.82),0.5*sm((-0.045-z)/0.04)*wf)
+        ca.data[vi].color=(r,g_,b_,1.0)
     # hair shell
     bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=100,v_segments=64,radius=1.0)
     keep=[]
@@ -265,8 +300,8 @@ def eyeball2(loc,sc=1.0):
     t.links.new(tc.outputs["Object"],nz.inputs["Vector"]); ra=t.nodes.new("ShaderNodeMapRange"); ra.inputs[1].default_value=0.55; ra.inputs[2].default_value=0.78
     t.links.new(nz.outputs["Fac"],ra.inputs[0]); mx=t.nodes.new("ShaderNodeMix"); mx.data_type='RGBA'; mx.inputs["A"].default_value=(0.90,0.85,0.82,1); mx.inputs["B"].default_value=(0.80,0.30,0.28,1)
     t.links.new(ra.outputs[0],mx.inputs["Factor"]); t.links.new(mx.outputs[2],b.inputs["Base Color"])
-    P.append(sph("sclera",(0,0,0),0.0118,scl))
-    ir=cyl("iris",(0,-0.0108,0),(0,-0.0114,0),0.0058,mat("iris",(0.3,0.15,0.05),0.35),64); P.append(ir)
+    P.append(sph("sclera",(0,0,0),0.0108,scl))
+    ir=cyl("iris",(0,-0.0108,0),(0,-0.0114,0),0.0047,mat("iris",(0.3,0.15,0.05),0.35),64); P.append(ir)
     t=ir.data.materials[0].node_tree; b=t.nodes["Principled BSDF"]
     tc=t.nodes.new("ShaderNodeTexCoord"); sp=t.nodes.new("ShaderNodeSeparateXYZ"); t.links.new(tc.outputs["Object"],sp.inputs[0])
     at=t.nodes.new("ShaderNodeMath"); at.operation='ARCTAN2'; t.links.new(sp.outputs[2],at.inputs[0]); t.links.new(sp.outputs[0],at.inputs[1])
@@ -277,17 +312,18 @@ def eyeball2(loc,sc=1.0):
     nv=t.nodes.new("ShaderNodeCombineXYZ"); t.links.new(am.outputs[0],nv.inputs[0]); t.links.new(rm.outputs[0],nv.inputs[1])
     nz=t.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=1.0; nz.inputs["Detail"].default_value=6; nz.inputs["Roughness"].default_value=0.7
     t.links.new(nv.outputs[0],nz.inputs["Vector"])
-    rp=t.nodes.new("ShaderNodeValToRGB"); rp.color_ramp.elements[0].color=(0.05,0.025,0.01,1); rp.color_ramp.elements[1].color=(0.62,0.34,0.10,1)
+    rp=t.nodes.new("ShaderNodeValToRGB"); rp.color_ramp.elements[0].color=(0.07,0.035,0.012,1); rp.color_ramp.elements[1].color=(0.80,0.48,0.16,1)
     t.links.new(nz.outputs["Fac"],rp.inputs["Fac"])
-    lm=t.nodes.new("ShaderNodeMapRange"); lm.inputs[1].default_value=0.0044; lm.inputs[2].default_value=0.0058; t.links.new(ln.outputs["Value"],lm.inputs[0])
+    lm=t.nodes.new("ShaderNodeMapRange"); lm.inputs[1].default_value=0.0036; lm.inputs[2].default_value=0.0047; t.links.new(ln.outputs["Value"],lm.inputs[0])
     mx=t.nodes.new("ShaderNodeMix"); mx.data_type='RGBA'; mx.inputs["B"].default_value=(0.012,0.007,0.004,1)
     t.links.new(lm.outputs[0],mx.inputs["Factor"]); t.links.new(rp.outputs["Color"],mx.inputs["A"]); t.links.new(mx.outputs[2],b.inputs["Base Color"])
-    P.append(cyl("pupil",(0,-0.0115,0),(0,-0.0118,0),0.0027,mat("pup",(0,0,0),1.0,spec=0.0),40))
-    P.append(sph("cornea",(0,-0.0085,0),0.0085,GLS,(1,0.55,1)))
+    P.append(cyl("pupil",(0,-0.0115,0),(0,-0.0118,0),0.0019,mat("pup",(0,0,0),1.0,spec=0.0),40))
+    _cm=glass_refl(); _cm.node_tree.nodes["Mix Shader"].inputs["Fac"].default_value=0.16
+    P.append(sph("cornea",(0,-0.0085,0),0.0085,_cm,(1,0.55,1)))
     for p in P: p.parent=ey
     return ey
 def eye_patch(gap=0.0165,y0=-0.0112):
-    AX=0.0168; hu=gap*0.56; hl=gap*0.44
+    AX=0.0150; hu=gap*0.60; hl=gap*0.40
     nx,nz=240,300; X0,X1,Z0,Z1=-0.050,0.050,-0.075,0.075
     bm=bmesh.new(); g=[]
     for j in range(nz+1):
@@ -333,27 +369,27 @@ def eye_patch(gap=0.0165,y0=-0.0112):
             a=2*math.pi*k/N; hz_=hu if math.sin(a)>0 else hl
             sp_.points[k].co=(AX*math.cos(a),y0-y_off,hz_*math.sin(a),1)
         sp_.use_cyclic_u=True; ob=bpy.data.objects.new(name,cu); link(ob); cu.materials.append(mt); return ob
-    ring(0,0.0004,0.00085,"margin",mat("lidm",(0.62,0.28,0.26),0.3,spec=0.5))
+    ring(0,0.0004,0.00060,"margin",mat("lidm",(0.70,0.40,0.36),0.22,spec=0.6))
     # lashes
     lm=mat("lash",(0.015,0.010,0.008),0.45); rr=random.Random(5)
     def lash(a,up,L,curl):
         hz_=hu if up else hl; px,pz=AX*math.cos(a),hz_*math.sin(a)
         ox=math.cos(a); sgz=1.0 if up else -1.0
-        cu=bpy.data.curves.new("ls","CURVE"); cu.dimensions='3D'; cu.bevel_depth=0.00017; cu.bevel_resolution=2
+        cu=bpy.data.curves.new("ls","CURVE"); cu.dimensions='3D'; cu.bevel_depth=0.00013; cu.bevel_resolution=2
         sp_=cu.splines.new('POLY'); sp_.points.add(6)
         for k in range(7):
             u=k/6; d=u*L
             sp_.points[k].co=(px+ox*d*0.30+ox*0.4*d*u,y0-0.0004-0.0035*u*u*(1+curl)-0.0006*u,pz+sgz*d*(1.0-0.55*u*u*curl),1)
             sp_.points[k].radius=max(0.08,1.0-0.95*u**1.3)
         ob=bpy.data.objects.new("lsh",cu); link(ob); cu.materials.append(lm)
-    for k in range(52):
-        a=math.pi*(0.05+0.90*k/51)+rr.uniform(-0.02,0.02); lash(a,True,rr.uniform(0.0070,0.0110)*(0.6+0.4*math.sin(a)),rr.uniform(0.2,1.0))
-    for k in range(34):
-        a=-math.pi*(0.10+0.80*k/33)+rr.uniform(-0.02,0.02); lash(a,False,rr.uniform(0.0030,0.0055),0.4)
+    for k in range(30):
+        a=math.pi*(0.06+0.86*k/29)+rr.uniform(-0.03,0.03); lash(a,True,rr.uniform(0.0055,0.0085)*(0.55+0.45*math.sin(a)),rr.uniform(0.5,1.0))
+    for k in range(12):
+        a=-math.pi*(0.18+0.64*k/11)+rr.uniform(-0.03,0.03); lash(a,False,rr.uniform(0.0016,0.0030),0.3)
     return o
 def eye_interior():
     # dark socket + caruncle behind the opening
-    sph("socket",(0,0.006,0),0.022,mat("sock",(0.20,0.06,0.05),0.6),(1.2,0.7,1.0))
+    sph("socket",(0,0.017,0),0.022,mat("sock",(0.20,0.06,0.05),0.6),(1.2,0.7,1.0))
     sph("caruncle",(0.0145,-0.0042,-0.0012),0.0034,mat("car",(0.70,0.30,0.28),0.25,coat=0.5),(1.0,0.8,1.2))
 # ---------------------------------------------------------------- scenes
 CTT=CT
@@ -369,8 +405,8 @@ if SCN==1:
     tipx=-0.034+0.068*((70+max(int(940*(0.04+0.96*kn)),150)-60)/1080.0)
     sy=(0.5-(1400+75)/2340.0)*0.1495
     tip=Vector((tipx,sy-0.0012,0.0054)); dirv=Vector((-0.14,0.90,-0.40)).normalized()
-    for ob in finger_obj("idx",tip-dirv*0.115,tip,r0=0.0088,r1=0.0078,up=(0.05,0.40,0.92),curl=0.008): pass
-    area("key",(0.12,0.10,0.35),(0,0,0),1.2,0.30,(0.5,0.6,1.0)); area("warm",(-0.20,-0.20,0.15),(0,0,0),0.6,0.3,(1.0,0.7,0.5))
+    for ob in finger_obj("idx",tip-dirv*0.115,tip,r0=0.0097,r1=0.0086,up=(0.05,0.40,0.92),curl=0.008,mt=SKINF): pass
+    area("key",(-0.16,0.05,0.22),(0,-0.03,0),1.5,0.10,(1.0,0.92,0.85)); area("rimb",(0.20,0.15,0.25),(0,0,0),1.2,0.2,(0.5,0.6,1.0)); area("warm",(0.05,-0.25,0.15),(0,-0.03,0),0.9,0.3,(1.0,0.7,0.5))
     _c=camera((0.0,-0.05,0.26),(0.0,-0.05,0.0),lens=70,fstop=16.0); _c.rotation_euler=(math.radians(5),0,math.radians(-6))
 elif SCN==11:
     S.world.node_tree.nodes["Background"].inputs["Strength"].default_value=0.6
@@ -400,17 +436,17 @@ elif SCN==2:
     for sg_ in (-1,1):
         ex=0.0335; zq=0.0300
         yfront=-RY*math.sqrt(max(0.0,1-(ex/RX)**2-(zq/RZ)**2))-face_disp(ex,zq,2.4)*1.0
-        e=eyeball2((hx+sg_*ex,hy+yfront+0.0072,hz+zq),0.98); e.rotation_euler=(0.36,0,0)
-        ye=hy+yfront+0.0072
-        sph("lidU%d"%sg_,(hx+sg_*ex,ye-0.0030,hz+zq+0.0082),0.0128,SKIN,(1.12,1.0,0.38)); sph("lidL%d"%sg_,(hx+sg_*ex,ye-0.0030,hz+zq-0.0074),0.0125,SKIN,(1.08,1.0,0.30))
-        sph("lash%d"%sg_,(hx+sg_*ex,ye-0.0150,hz+zq+0.0034),0.0105,mat("lsh3",(0.015,0.010,0.008),0.5),(1.1,0.10,0.07))
-        box("brow%d"%sg_,(hx+sg_*ex*1.05,ye-0.0150,hz+zq+0.0225),(0.034,0.0065,0.0046),HAIRM,0.0025,2,rot=(0,math.radians(sg_*5),0))
+        e=eyeball2((hx+sg_*ex,hy+yfront+0.0095,hz+zq),1.22); e.rotation_euler=(0.36,0,0)
+        ye=hy+yfront+0.0095
+        sph("lidU%d"%sg_,(hx+sg_*ex,ye-0.0050,hz+zq+0.0112),0.0150,SKIN,(1.15,1.0,0.36)); sph("lidL%d"%sg_,(hx+sg_*ex,ye-0.0050,hz+zq-0.0105),0.0145,SKIN,(1.10,1.0,0.26))
+        sph("lash%d"%sg_,(hx+sg_*ex,ye-0.0172,hz+zq+0.0050),0.0118,mat("lsh3",(0.03,0.02,0.015),0.5),(1.0,0.05,0.022))
+        box("brow%d"%sg_,(hx+sg_*ex*1.05,ye-0.0165,hz+zq+0.0255),(0.036,0.0068,0.0050),HAIRM,0.0025,2,rot=(0,math.radians(sg_*5),0))
     phone2((0,0.07,0.0),(math.radians(-12),0,math.radians(180)),ui="home",kn=0.7,bright=5.0)
     # fingers wrapped around the back (nails toward camera)
     ends=[0.034,0.030,0.032,0.037]
     for sg_ in (-1,1):
         for k,zz in enumerate([0.041,0.014,-0.013,-0.040]):
-            finger_obj("f%d_%d"%(sg_,k),(sg_*0.078,0.069,zz-0.003*k),(sg_*ends[k],0.058,zz+0.004),r0=0.0090,r1=0.0074,up=(0,-1,0.2),curl=-0.004,crease=1.2)
+            finger_obj("f%d_%d"%(sg_,k),(sg_*0.078,0.069,zz-0.003*k),(sg_*ends[k],0.058,zz+0.004),r0=0.0079,r1=0.0069,up=(0,-1,0.2),curl=-0.004,crease=1.5,mt=SKINF)
         sph("palm%d"%sg_,(sg_*0.093,0.078,-0.002),0.036,SKIN,(0.65,1.0,1.55)); cyl("arm%d"%sg_,(sg_*0.100,0.080,-0.05),(sg_*0.18,0.17,-0.34),0.027,SKIN,40)
     area("moon",(-0.9,0.45,0.30),(0,0.3,0.1),6,0.6,(0.25,0.35,0.7)); area("warm",(0.0,-0.5,0.10),(0,0.3,0.2),2.0,0.5,(1.0,0.7,0.5)); area("under",(0,0.0,-0.10),(0,0.34,0.22),9,0.15,(0.5,0.65,1.0))
     a=math.radians(-24+48*sm(CTT)); R=0.62
@@ -436,11 +472,11 @@ elif SCN==5:
     area("amb",(0.3,-0.6,0.5),(0,0,0),8,1.0,(0.3,0.4,0.9))
     camera(lerp((-0.15,-1.45,0.12),(0.0,-1.25,0.05),CTT),(0,0,0),lens=40,fstop=4.5)
 elif SCN in (6,7):
-    gap=0.0112 if SCN==6 else 0.0095+0.0035*sm(CTT)
+    gap=0.0140 if SCN==6 else 0.0125+0.0030*sm(CTT)
     S.world.node_tree.nodes["Background"].inputs["Strength"].default_value=0.25
-    eye_patch(gap); eyeball2((0,0,0),1.0); eye_interior()
-    _a=area("scr",(0.0,-0.14,-0.03),(0,0,0),0.05,0.035,(0.7,0.8,1.0)); _a.data.shape="DISK"
-    area("fill",(-0.10,-0.12,0.05),(0,0,0),0.04,0.10,(1.0,0.78,0.65)); _b=area("hi",(0.06,-0.11,0.05),(0,0,0),0.012,0.012,(1,1,1)); _b.data.shape="DISK"
+    eye_patch(gap); eyeball2((0,0.0030,0),1.27); eye_interior()
+    _a=area("scr",(-0.09,-0.12,-0.05),(0,0,0),0.05,0.04,(0.7,0.8,1.0)); _a.data.shape="DISK"
+    area("fill",(-0.10,-0.12,0.05),(0,0,0),0.04,0.10,(1.0,0.78,0.65)); _b=area("hi",(-0.05,-0.10,0.06),(0,0,0),0.030,0.014,(1,1,1)); area("top",(0.02,-0.09,0.09),(0,0,0),0.08,0.05,(1.0,0.9,0.85))
     if SCN==6: camera(lerp((0.0,-0.10,0.0),(0.0,-0.078,0.0),sm(CTT)),(0,0,0),lens=50,fstop=16.0)
     else: camera(lerp((0.0,-0.062,0.0),(0.0,-0.052,0.0),CTT),(0,-0.008,0),lens=50,fstop=18.0)
 elif SCN==8:
