@@ -398,6 +398,8 @@ def s13():  # drop landed: gel patch + red flush; camera swings round and dives 
 def ease(x): return x*x*(3-2*x)
 def seg(a,b): return max(0.0,min(1.0,(T-a)/(b-a)))
 M["txt"]=solid("txt",(1,1,1),0.4,em=2.0,coat=0)
+M["flash"]=solid("flash",(1,0.05,0.01),0.3,em=5,emc=(1,0.06,0.01),coat=0)
+M["nerve"]=solid("nerve",(0.95,0.88,0.65),0.25,coat=0.9)
 M["kettle"]=solid("kettle",(0.85,0.08,0.05),0.18,coat=1.0)
 def label(txt,loc,size=0.12):
     bpy.ops.object.text_add(location=loc,rotation=(math.pi/2,0,0)); o=bpy.context.object; o.data.body=txt; o.data.size=size; o.data.extrude=0.004; o.data.align_x='CENTER'; o.data.materials.append(M["txt"]); return o
@@ -408,10 +410,10 @@ def kettle(kx,y,z,sc=1.0):
     return (kx-0.46*sc,z+0.20*sc)
 def steam(tx,y,tz,n=14,rate=6.0):
     for k in range(n):
-        a=(T*rate+k/n)%1.0; sph("st",(tx-0.06*a+0.02*math.sin(k*5+a*6),y-0.02,tz+0.55*a),0.018+0.06*a,M["gel"])
+        a=(T*rate+k/n)%1.0; sph("st",(tx-0.06*a+0.02*math.sin(k*5+a*6),y-0.02,tz+1.0*a),0.018+0.07*a,M["gel"])
 def gauge(x,y,z,t,sc,txt=True):
     thermo(x,y,z,t,sc)
-    if txt: label("%d°C"%round(t),(x+0.20*sc,y-0.03,z+0.35*sc),0.10*sc)
+    if txt: label("%d°C"%round(t),(x,y-0.05,z+0.85*sc+0.08*sc),0.11*sc)
 def n1():
     global GK,EK
     GK=3.0*ease(seg(0.5,0.75)); EK=0.05+0.95*seg(0.5,0.7)
@@ -420,7 +422,7 @@ def n1():
         u=T/0.5; gel_drop((-0.03-0.09*u*u,-0.08-0.01*u,0.40-0.30*u*u),0.045)
     else:
         fl=math.sin(math.pi*seg(0.5,0.8))
-        if fl>0.02: sph("flash",(-0.125,-0.09,0.12),0.02+0.085*fl,M["flame"],(1,1,0.6))
+        if fl>0.02: sph("flash",(-0.125,-0.10,0.115),0.012+0.03*fl,M["flash"],(1,1,0.5)); sph("flash2",(-0.125,-0.10,0.115),0.02+0.06*fl,M["haze"],(1,1,0.4))
     lights((0,0,0.2),0.9); cam((-0.50+0.10*T,-0.58,0.62),(-0.08,-0.09,0.10),lens=50,fstop=2.4,drift=False)
 def n2():
     world(); fig=scientist(0,0,1.0,arm_up=90+35*ease(seg(0,0.4))); t=hand_tip(); g=ease(seg(0.1,0.9))
@@ -432,11 +434,11 @@ def n3():
     world(); finger(glow=True)
     lights((0,0,0.2),0.9); cam((-0.46+0.2*T,-0.52,0.62),(0.06,-0.06,0.08),lens=58,fstop=2.2,drift=False)
 def n4():
-    world(); flesh_field(); kx=2.1-1.45*ease(seg(0.05,0.55)); tip=kettle(kx,-0.62,-0.05,0.9)
-    steam(tip[0],-0.62,tip[1]) if kx<1.8 else None
-    for i,(x,z,r) in enumerate(SENS): sensor((x,-0.28,z),r,hot=(tip[0]<x+0.38 and kx<1.5))
-    gauge(-0.27,-0.55,-0.66,30+12*ease(seg(0.15,0.85)),0.5)
-    lights((0,-0.3,0),1.0); cam((0.0,-3.2+1.4*ease(T),0.3-0.3*ease(T)),(0.0,-0.28,-0.05),lens=40,fstop=2.0,drift=False)
+    world(); flesh_field(); kx=1.5-1.65*ease(seg(0.05,0.6)); tip=kettle(kx,-0.55,-0.62,0.7)
+    if kx<1.3: steam(tip[0],-0.55,tip[1],16,5.0)
+    for i,(x,z,r) in enumerate(SENS): sensor((x,-0.28,z),r,hot=(tip[0]<x+0.25 and T>0.25))
+    gauge(-0.30,-0.55,-0.20,30+12*ease(seg(0.15,0.85)),0.5)
+    lights((0,-0.3,0),1.0); cam((0.0,-3.0+1.2*ease(T),0.3-0.3*ease(T)),(0.0,-0.28,-0.05),lens=40,fstop=2.0,drift=False)
 def n5():
     world(); flesh_field()
     tg=[(-0.20,0.05,1),(-0.12,-0.50,3),(0.08,0.45,0)]; touched={}
@@ -447,13 +449,16 @@ def n5():
     for i,(x,z,r) in enumerate(SENS): sensor((x,-0.28,z),r,hot=(i in touched and int(T*22+i)%2==0))
     lights((0,-0.3,0),1.0); cam((-0.1,-1.7+0.2*T,0.2),(0.0,-0.25,0.0),lens=40,fstop=2.0,drift=False)
 def n6():
-    world(); fig=scientist(-0.45,0,1.0,arm_up=60+40*ease(seg(0,0.35))); t=hand_tip(); chili((t.x,t.y-0.02,t.z-0.04),0.30,0.3)
-    on=T>0.38; sensor((0.15,-0.2,0.85),0.10,hot=on)
+    world(); fig=scientist(0.35,0,1.0,arm_up=60+40*ease(seg(0,0.35))); t=hand_tip(); chili((t.x,t.y-0.02,t.z-0.04),0.30,0.3)
+    on=T>0.38; sensor((1.15,-0.2,0.85),0.10,hot=on)
     if on:
-        h=0.5*ease(seg(0.38,0.55))*(0.85+0.15*math.sin(T*90)); flame(0.15,-0.2,0.80,h)
-    px=2.2-1.55*ease(seg(0.1,0.6)); coat=AV["cmat"]("coat2",(0.9,0.85,0.7),"n",0.7,220,0.4); pn=AV["cmat"]("pn2",(0.18,0.2,0.3),"n",0.85,900,0.4)
-    AV["person"]("pt_",px,0,1.0,coat,pn,AV["hair"],AV["skin"],glasses=False,coat=True)
-    lights((0.1,0,1.2)); cam((0.2,-3.0+0.3*T,1.1),(0.2,0,1.1),lens=50,fstop=3.0,drift=False)
+        env=ease(seg(0.38,0.5))*(0.88+0.12*math.sin(T*90)); sph("halo",(1.15,-0.12,0.85),0.05+0.10*env,M["haze"]); sph("halo2",(1.15,-0.16,0.85),0.03+0.05*env,M["flash"])
+    px=-2.0+1.65*ease(seg(0.2,0.65)); coat=AV["cmat"]("coat2",(0.9,0.85,0.7),"n",0.7,220,0.4); pn=AV["cmat"]("pn2",(0.18,0.2,0.3),"n",0.85,900,0.4)
+    pt=AV["person"]("pt_",px,0,1.0,coat,pn,AV["hair"],AV["skin"],glasses=False,coat=True)
+    h=ease(seg(0.55,0.75)); sh=math.sin(T*55)*math.radians(5)*h
+    fig["arm"][-1].rotation_euler=(-math.radians(60)*h+sh,math.radians(25)*h,0)
+    pt["arm"][1].rotation_euler=(-math.radians(60)*h-sh,-math.radians(25)*h,0)
+    lights((0.1,0,1.2)); cam((0.40,-3.6,1.1),(0.40,0,1.1),lens=35,fstop=3.0,drift=False)
 def n7():
     world(); d=cyl("dish",(0,0,-0.03),(0,0,0.02),0.55,M["dish"],96); bpy.ops.mesh.primitive_torus_add(major_radius=0.55,minor_radius=0.02,location=(0,0,0.03)); bpy.ops.object.shade_smooth(); bpy.context.object.data.materials.append(M["dish"])
     w=1.0+0.18*math.sin(seg(0.3,0.7)*math.pi*3)*(1-seg(0.3,0.9)) if T>0.3 else 1.0
@@ -474,11 +479,11 @@ def n9():
     world(); flesh_field(hot=True)
     pts=[(-0.25,-0.35,-0.55),(-0.1,-0.4,-0.15),(0.05,-0.35,0.2),(0.2,-0.4,0.55)]
     def bez(t_): return tuple(sum(c*w for c,w in zip(cs,((1-t_)**3,3*t_*(1-t_)**2,3*t_*t_*(1-t_),t_**3))) for cs in zip(*pts))
-    cu=bpy.data.curves.new("nerve","CURVE"); cu.dimensions='3D'; cu.bevel_depth=0.010; cu.bevel_resolution=6
+    cu=bpy.data.curves.new("nerve","CURVE"); cu.dimensions='3D'; cu.bevel_depth=0.022; cu.bevel_resolution=8
     sp=cu.splines.new('POLY'); sp.points.add(39)
     for i,p_ in enumerate(sp.points):
         x_,y_,z_=bez(i/39); p_.co=(x_,y_,z_,1); p_.radius=0.5+i/39*1.0
-    link(bpy.data.objects.new("nerve",cu)); cu.materials.append(M["tick"])
+    link(bpy.data.objects.new("nerve",cu)); cu.materials.append(M["nerve"])
     u=ease(seg(0.0,0.83))
     for k in range(7):
         uu=max(0.0,u-0.035*k); x_,y_,z_=bez(uu); sph("pulse",(x_,y_-0.012,z_),max(0.012,0.06-0.007*k),M["line"])
