@@ -181,7 +181,7 @@ def phone(loc=(0,0,0),rot=(0,0,0),lit=False,lock=False,glass_lift=0.0):
     e=bpy.data.objects.new("phone",None); S.collection.objects.link(e)
     for o in objs: o.parent=e
     e.location=loc; e.rotation_euler=rot; return e
-def grid(n=9,sp=0.08,z=0.0,cx=0,cy=0,rows=1.0,cols=1.0,dots=True,dim=None,scan=None):
+def grid(n=9,sp=0.08,z=0.0,cx=0,cy=0,rows=1.0,cols=1.0,dots=True,dim=None,scan=None,tip=None,tr=0.30):
     L=(n-1)*sp
     for i in range(n-1):
         for j in range(n-1):
@@ -199,10 +199,13 @@ def grid(n=9,sp=0.08,z=0.0,cx=0,cy=0,rows=1.0,cols=1.0,dots=True,dim=None,scan=N
                 if dim and (Vector((x,y))-Vector(dim[:2])).length<dim[2]: m=DOTD; rr=0.006
                 if scan is not None and abs(y-scan)<sp*0.6: rr=0.015
                 sphere(rr,(x,y,z+0.004),m)
-                if m is DOT:
-                    rr_=sp*0.32; hh=1.0
-                    if dim and (Vector((x,y))-Vector(dim[:2])).length<dim[2]*1.6: hh=2.6
-                    poly([(x+sp*0.5+rr_*math.cos(math.pi*k/12),y,z+hh*rr_*math.sin(math.pi*k/12)) for k in range(13)],0.0022,RIP)
+                rr_=sp*0.32; ctr=Vector((x+sp*0.5,y,z)); w=0.0; arch=[]
+                if tip is not None: w=math.exp(-((ctr.xy-Vector(tip[:2])).length/tr)**2)
+                for k in range(13):
+                    t=k/12; B=Vector((x+sp*0.5+rr_*math.cos(math.pi*t),y,z+rr_*math.sin(math.pi*t)*(1+1.2*w)))
+                    if tip is not None and w>0.02: d_=(Vector(tip)-B); d_.y*=0.25; B=B+d_*min(1.0,w*1.25)*0.95*math.sin(math.pi*t)
+                    arch.append(B)
+                if m is DOT or w>0.05: poly(arch,0.0022+0.0030*w,BOLT if w>0.22 else RIP)
     return L
 def finger(loc,rot,L=0.9,R=0.11):
     f=capsule(L,R,SKIN,loc,rot,bend=0.0,flat=0.92)
@@ -329,16 +332,14 @@ def s6():   # X-ray: the finger is salty water (translucent blue finger full of 
         if k%3==0: box((0.028,0.028,0.028),p,SALT,0.004,(random.random(),random.random(),0))
         else: sphere(0.012,p,ION)
     cam((0.05,-1.3,0.5),(0.0,0,0.22),55,3.5)
-def s7():   # finger hovers, pulls charge: arcs climb into the fingertip, dots under it dim
-    grid(n=15,sp=0.14,z=0,dim=(0.10,0.0,0.20))
-    f=finger((-0.10,0.0,0.575),(0,1.25,0),0.9,0.12)
-    pull(f.matrix_world@Vector((0.575,0,-0.03)),(0.10,0.0),6,0.30)
-    cam((0.18,-1.0,0.26),(0.08,0,0.13),42,4)
+def s7():   # finger hovers: arches next to it stretch toward the fingertip, the rest stay
+    f=finger((-0.10,0.0,0.595),(0,1.25,0),0.9,0.12); tip=f.matrix_world@Vector((0.56,0,-0.02))
+    grid(n=15,sp=0.14,z=0,dim=(0.10,0.0,0.09),tip=tip,tr=0.42)
+    cam((0.20,-1.0,0.34),(0.06,0,0.12),42,4)
 def s8():   # the hot dog does the same
-    grid(n=15,sp=0.14,z=0,dim=(0.10,0.0,0.20))
-    h=hotdog((-0.08,0.0,0.50),(0,1.2,0),0.8,0.075)
-    pull(h.matrix_world@Vector((0.50,0,0.0)),(0.10,0.0),6,0.30)
-    cam((0.18,-1.0,0.26),(0.08,0,0.13),42,4)
+    h=hotdog((-0.08,0.0,0.52),(0,1.2,0),0.8,0.075); tip=h.matrix_world@Vector((0.48,0,0.0))
+    grid(n=15,sp=0.14,z=0,dim=(0.10,0.0,0.09),tip=tip,tr=0.42)
+    cam((0.20,-1.0,0.34),(0.06,0,0.12),42,4)
 def s9():   # Korea winter: red mitten holds a hot dog, taps the phone
     bg.inputs["Color"].default_value=(0.02,0.18,0.42,1)
     phone((0,0,0),(1.25,0,0),lit=True,lock=True)
@@ -370,10 +371,9 @@ def s11():  # wet screen: drops pull charge, one icon presses itself
         drop((x,y,0.012),r*1.5); ripples((x,y,0.0),2,r*1.4)
     ripples((0.0,0.17,0.0),3,0.09)
     cam((0.75,-1.45,0.85),(0,-0.05,0.04),45,4)
-def s12():  # electricity stolen: close-up, arcs pour into the fingertip
-    grid(n=15,sp=0.14,z=0,dim=(0.10,0.0,0.18))
-    f=finger((-0.10,0.0,0.555),(0,1.25,0),0.9,0.12)
-    pull(f.matrix_world@Vector((0.575,0,-0.03)),(0.10,0.0),6,0.26)
+def s12():  # close-up: arches reach up toward the fingertip
+    f=finger((-0.10,0.0,0.58),(0,1.25,0),0.9,0.12); tip=f.matrix_world@Vector((0.56,0,-0.02))
+    grid(n=15,sp=0.14,z=0,dim=(0.10,0.0,0.09),tip=tip,tr=0.34)
     cam((0.16,-0.78,0.20),(0.10,0,0.12),45,3)
 {1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12}[SCN]()
 try:
