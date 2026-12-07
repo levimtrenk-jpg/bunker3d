@@ -1,0 +1,53 @@
+name: rice-clip10
+on:
+  workflow_dispatch:
+    inputs:
+      res: { description: 'RES percent', default: '50' }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        c: ["0:5","5:10","10:15","15:20","20:25","25:30","30:35","35:40","40:45","45:50","50:55","55:60","60:65","65:70","70:75","75:80","80:85","85:90","90:95","95:100","100:105","105:110","110:115","115:120","120:125","125:130","130:135","135:140","140:145","145:150","150:155","155:160","160:165","165:170","170:175","175:180","180:185","185:190","190:195","195:200","200:205","205:210","210:215","215:220","220:225","225:230","230:235","235:240","240:245","245:250","250:255","255:260","260:265","265:270","270:275","275:280","280:285","285:290","290:295","295:300","300:305","305:310","310:315","315:320","320:325","325:330","330:335","335:340","340:345"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0
+          pip install bpy==5.3.0 pillow numpy
+      - name: render frames
+        working-directory: rice
+        run: |
+          IFS=: read I0 I1 <<< "${{ matrix.c }}"
+          for ((i=I0;i<I1;i++)); do
+            read SC CT < <(python3 -c "import json;m=json.load(open('man10.json'))[$i];print(m[0],m[1])")
+            N=$(printf "f%04d" $i)
+            SCN=$SC CT=$CT RES=${{ inputs.res }} SMP=40 OUT=$PWD/$N.png python3 scenes.py 2>&1 | tail -1
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c10-${{ strategy.job-index }}
+          path: rice/f*.png
+          retention-days: 2
+  join:
+    needs: render
+    if: always() && needs.render.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: rice/fr, pattern: c10-*, merge-multiple: true }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libfribidi0 libraqm0 fonts-noto-core fonts-dejavu-core
+          pip install pillow
+          cd rice && ls fr | wc -l
+          python3 c10.py
+          curl -sL "$(cat vo_url.txt)" -o vo.mp3
+          ffmpeg -y -loglevel error -framerate 30 -i out/%04d.png -i vo.mp3 -filter_complex "[1:a]adelay=0|0,apad=whole_dur=11.5,loudnorm=I=-16:TP=-1.5:LRA=7[a]" -map 0:v -map "[a]" -t 11.5 -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart rice_sample.mp4
+          mkdir -p /tmp/pub && cp rice_sample.mp4 /tmp/pub/ && cp out/0040.png out/0110.png out/0170.png out/0260.png /tmp/pub/
+          cd /tmp/pub && git init -q -b rice-clip10 && git config user.name film-bot && git config user.email bot@users.noreply.github.com && git add . && git commit -qm clip10
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" && git push -f origin rice-clip10

@@ -5,10 +5,25 @@ random.seed(SCN*13+1)
 
 # ===== shared parts =====
 riceM=mat("rice",(0.93,0.91,0.84),0.45,noise=0.02,nscale=400)
-bpy.ops.mesh.primitive_uv_sphere_add(segments=10,ring_count=6,radius=0.006); G=bpy.context.object; G.scale=(1,1,2.6); put(G,riceM); G.name="grain"; G.hide_render=True
+riceM=mat("rice2",(0.95,0.93,0.86),0.35,trans=0.0,noise=0.03,nscale=900,coat=0.2)
+riceM.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value=0.35
+riceM.node_tree.nodes["Principled BSDF"].inputs["Subsurface Radius"].default_value=(0.002,0.002,0.0015)
+bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=1.0,location=(0,0,0)); G=bpy.context.object; G.scale=(0.38,0.38,1.0); bpy.ops.object.transform_apply(scale=True)
+for p_ in G.data.polygons: p_.use_smooth=True
+put(G,riceM); G.name="grain"
+SRC=bpy.data.collections.new("src"); S.collection.children.link(SRC); SRC.objects.link(G); S.collection.objects.unlink(G)
+bpy.context.view_layer.layer_collection.children["src"].exclude=True
+GS=0.0032
 def grain(p,r=None,s=1.0):
-    o=G.copy(); bpy.context.collection.objects.link(o); o.location=p; o.hide_render=False
-    o.rotation_euler=r or (random.random()*3,random.random()*3,random.random()*3); o.scale=(s,s,2.6*s); return o
+    o=G.copy(); S.collection.objects.link(o); o.location=p
+    o.rotation_euler=r or (random.random()*3,random.random()*3,random.random()*3); o.scale=(GS*s,GS*s,GS*s); return o
+def rice_cover(obj,n,seed=1):
+    md=obj.modifiers.new("ps","PARTICLE_SYSTEM"); ps=md.particle_system; ps.seed=seed; st=ps.settings
+    st.type='HAIR'; st.count=n; st.hair_length=1.0; st.emit_from='FACE'; st.distribution='RAND'; st.use_emit_random=True
+    st.render_type='OBJECT'; st.instance_object=G; st.particle_size=GS; st.size_random=0.3
+    st.use_advanced_hair=True; st.use_rotations=True; st.rotation_mode='NOR'; st.rotation_factor_random=1.0; st.phase_factor_random=2.0
+    for k in range(2):
+        md2=obj.modifiers.new("ps%d"%k,"PARTICLE_SYSTEM"); ps2=md2.particle_system; ps2.settings=st; ps2.seed=seed+k+5
 bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=16,ring_count=10); DR=bpy.context.object; put(DR,water); DR.name="drop"; DR.hide_render=True
 def drop(p,s,el=1.0,rot=(0,0,0)):
     o=DR.copy(); bpy.context.collection.objects.link(o); o.location=p; o.scale=(s,s,s*el); o.rotation_euler=rot; o.hide_render=False; return o
@@ -75,13 +90,9 @@ def ricebag(BX,BY,full=1.0,crater=None):
     bg=bpy.data.objects["bag"]; ns=bpy.data.textures.new("crumple","STUCCI"); ns.noise_scale=0.07
     dd=bg.modifiers.new("d","DISPLACE"); dd.texture=ns; dd.strength=0.025
     top=0.47
-    lathe("ricefill",[(0.0,top),(0.1,top-0.012),(0.18,top-0.04),(0.25,top-0.075),(0.262,0.39),(0.0,0.39)],riceM,(BX,BY,0),sy=0.88)
-    for i in range(2600):
-        a=random.random()*6.283; rr=0.255*math.sqrt(random.random())
-        z=top-0.075*(rr/0.255)**1.6+random.uniform(-0.003,0.006)
-        if crater and (Vector((BX+rr*math.cos(a),BY+0.88*rr*math.sin(a)))-Vector(crater[:2])).length<crater[2]: continue
-        grain((BX+rr*math.cos(a),BY+0.88*rr*math.sin(a),z))
-    for i in range(220):
+    lathe("ricefill",[(0.0,top+0.03),(0.1,top+0.015),(0.18,top-0.02),(0.25,top-0.06),(0.29,0.39),(0.282,0.36),(0.0,0.36)],riceM,(BX,BY,0),sy=0.88)
+    rice_cover(bpy.data.objects["ricefill"],26000)
+    for i in range(700):
         a=random.random()*6.283; rr=0.33+0.4*random.random()**2
         grain((BX+rr*math.cos(a),BY+rr*math.sin(a),0.006),(math.pi/2,0,random.random()*6.28))
     return top
@@ -133,12 +144,13 @@ def pcb(cx,cy,w=0.6,h=0.9,corr=0.0,wet=0.0,glow=0.0,dust=0.0,scars=0.0):
         drop((x,y,0.012+s*0.25),s,0.45)
     # corrosion crust at pins
     for k in range(int(len(pins)*corr)):
-        px,py=random.choice(pins); s=random.uniform(0.003,0.009)
+        px,py=random.choice(pins); s=random.uniform(0.004,0.012)
         o=drop((px+random.gauss(0,0.004),py+random.gauss(0,0.004),0.009),s,0.6); o.data=o.data.copy(); o.data.materials.clear(); o.data.materials.append(random.choice([corrM,corrM,rustM]))
     for k in range(int(14*scars)):
         x=cx+random.uniform(-w/2+0.03,w/2-0.03); y=cy+random.uniform(-h/2+0.03,h/2-0.03)
-        bpy.ops.mesh.primitive_cylinder_add(radius=random.uniform(0.008,0.022),depth=0.0008,location=(x,y,0.0064),vertices=24); o=bpy.context.object
-        o.scale=(1,random.uniform(0.5,1),1); put(o,random.choice([corrM,rustM]))
+        for j in range(random.randint(4,9)):
+            o=drop((x+random.gauss(0,0.012),y+random.gauss(0,0.012),0.0066),random.uniform(0.004,0.012),0.12)
+            o.scale=(o.scale[0]*random.uniform(0.6,1.6),o.scale[1],o.scale[2]); o.data=o.data.copy(); o.data.materials.clear(); o.data.materials.append(random.choice([corrM,rustM,rustM]))
     for k in range(int(18*glow)):
         if random.random()<0.5: box("gl",(cx+random.uniform(-w/2,w/2),cy,0.0068),(0.002,h*random.uniform(0.2,0.7),0.0008),glowM)
         else: box("gl",(cx,cy+random.uniform(-h/2,h/2),0.0068),(w*random.uniform(0.2,0.7),0.002,0.0008),glowM)
@@ -148,7 +160,7 @@ def pcb(cx,cy,w=0.6,h=0.9,corr=0.0,wet=0.0,glow=0.0,dust=0.0,scars=0.0):
     return pins
 
 def lights_main(t,k=420,rim_t=None):
-    a=light('AREA',(t[0]+1.6,t[1]-1.2,t[2]+2.0),k,(1.0,0.86,0.72),1.2); aim(a,t)
+    a=light('AREA',(t[0]+1.6,t[1]-1.2,t[2]+2.0),k*1.1,(1.0,0.86,0.72),2.2); aim(a,t)
     f=light('AREA',(t[0]-1.2,t[1]-1.4,t[2]+0.8),k*0.18,(0.45,0.65,1.0),1.5); aim(f,t)
     r=light('AREA',(t[0]+0.2,t[1]+1.2,t[2]+1.6),k*0.4,(0.3,0.55,1.0),0.8); aim(r,rim_t or t)
 
@@ -173,9 +185,9 @@ if SCN==1:  # phone comes out of the toilet
 elif SCN==2:  # lands in rice
     bathroom(); toilet(TX,TY)
     top=ricebag(BX,BY,crater=(BX,BY,0.06))
-    P=Vector((BX,BY,top+0.03-0.03*u))
+    P=Vector((BX,BY,top+0.045-0.03*u))
     phone(P,(math.radians(-25),math.radians(10),math.radians(35)))
-    for i in range(160):
+    for i in range(600):
         a=random.random()*6.283; r=random.uniform(0.04,0.16); h=random.uniform(0.0,0.25)*(1-u*0.5)
         grain((BX+r*math.cos(a),BY+r*math.sin(a),top+h))
     for i in range(30): drop(P+Vector((random.gauss(0,0.08),random.gauss(0,0.06),random.uniform(0,0.12))),random.uniform(0.002,0.006),1.5)
@@ -184,7 +196,7 @@ elif SCN==2:  # lands in rice
 else:
     studio()
     if SCN in (3,5,10):
-        pcb(0,0,corr={3:0.12,5:0.7,10:0.0}[SCN],wet={3:1.0,5:0.8,10:0.0}[SCN],glow={3:0,5:1,10:0}[SCN],scars={3:0,5:0,10:1.2}[SCN])
+        pcb(0,0,corr={3:0.45,5:1.6,10:0.9}[SCN],wet={3:1.0,5:0.8,10:0.0}[SCN],glow={3:0,5:1,10:0}[SCN],scars={3:0,5:0,10:1.2}[SCN])
         box("frame",(0,0,-0.012),(0.68,0.98,0.012),phoneM,bw=0.01)
         for k in range(40): grain((random.uniform(-1,1),random.uniform(-0.9,-0.55),0.006),(math.pi/2,0,random.random()*6))
         t=Vector((0,0.05,0))
@@ -195,47 +207,46 @@ else:
     elif SCN==4:  # rice vs air
         lathe("bowlL",[(0.0,0.0),(0.12,0.0),(0.2,0.08),(0.22,0.12),(0.21,0.125),(0.0,0.03)],porc,(-0.16,0,0))
         lathe("riceL",[(0.0,0.13),(0.12,0.12),(0.205,0.1),(0.0,0.03)],riceM,(-0.16,0,0))
-        for i in range(900):
-            a=random.random()*6.283; rr=0.2*math.sqrt(random.random()); grain((-0.16+rr*math.cos(a),rr*math.sin(a),0.13-0.03*(rr/0.2)**2))
+        rice_cover(bpy.data.objects["riceL"],16000)
         phone(Vector((-0.16,0.0,0.128)),(math.radians(-12),0,math.radians(15)))
         for i in range(14): drop((-0.16+random.uniform(-0.03,0.03),random.uniform(-0.07,0.07),0.135),random.uniform(0.004,0.008),0.6)
-        box("stand",(0.16,0.03,0.02),(0.12,0.12,0.04),mat("standm",(0.1,0.1,0.12),0.4),bw=0.01)
-        phone(Vector((0.16,0.0,0.11)),(math.radians(70),0,math.radians(-10)))
+        box("stand",(0.11,0.03,0.02),(0.12,0.12,0.04),mat("standm",(0.1,0.1,0.12),0.4),bw=0.01)
+        phone(Vector((0.11,0.0,0.11)),(math.radians(70),0,math.radians(-10)))
         for i in range(30):
-            z=0.08+random.random()*0.35; x=0.16+math.sin(z*25+i)*0.03+random.gauss(0,0.01)
+            z=0.08+random.random()*0.35; x=0.11+math.sin(z*25+i)*0.03+random.gauss(0,0.01)
             drop((x,0.01,z),0.003*(1-z/0.5)+0.001,1.0)
         lights_main(Vector((0,0,0.1)),260)
-        camera(Vector((-0.02+0.04*u,-0.46,0.24)),Vector((0,0,0.1)),lens=22,fstop=3.0)
+        camera(Vector((-0.04+0.04*u,-0.42,0.2)),Vector((-0.02,0,0.11)),lens=26,fstop=3.0)
     elif SCN==6:  # rice dust into port
         pcb(0,0.42,dust=1.0,wet=0.6)
         box("frameB",(0,-0.035,0.004),(0.3,0.04,0.03),phoneM,bw=0.008)
         box("usbc",(0,-0.035,0.008),(0.09,0.045,0.032),mat("usbm",(0.02,0.02,0.02),0.3),bw=0.014)
         box("usbin",(0,-0.03,0.008),(0.05,0.05,0.006),gold,bw=0.002)
-        for i in range(700):
-            t=random.random(); y=-0.4+0.38*t; s=random.uniform(0.0015,0.005)
+        for i in range(2500):
+            t=random.random(); y=-0.4+0.38*t; s=random.uniform(0.0004,0.0014)
             o=drop((random.gauss(0,0.03*(1-t)+0.01),y,0.01+random.gauss(0,0.015*(1-t))),s,0.8)
             o.data=o.data.copy(); o.data.materials.clear(); o.data.materials.append(dustM)
         for i in range(40): grain((random.uniform(-0.4,0.4),random.uniform(-0.55,-0.25),0.006),(math.pi/2,0,random.random()*6),s=2)
         lights_main(Vector((0,0,0)),240)
-        camera(Vector((0.06-0.06*u,-0.2,0.2)),Vector((0,0.02,0.01)),lens=35,fstop=3.5)
+        camera(Vector((0.03-0.03*u,-0.17,0.085)),Vector((0,-0.03,0.012)),lens=30,fstop=3.2)
     elif SCN==7:  # out of rice, switch off
         ricebag(0.0,0.35)
         P=Vector((0.0,0.1,0.55+0.05*u))
         phone(P,(math.radians(80),0,math.radians(-8)),screen_on=0.9,icon=True)
-        for i in range(60): grain(P+Vector((random.gauss(0,0.03),random.gauss(0,0.01),-random.uniform(0.05,0.5))))
+        for i in range(200): grain(P+Vector((random.gauss(0,0.03),random.gauss(0,0.01),-random.uniform(0.05,0.5))))
         lights_main(P,260)
         camera(Vector((0.08-0.05*u,-0.45,0.58)),P,lens=40,fstop=2.4)
-    elif SCN==8:  # port down, drops fall
+    elif SCN==8:  # port down, gentle tap, drops fall onto towel
         box("towel",(0,0,0.01),(0.6,0.4,0.02),mat("towel",(0.75,0.78,0.82),0.95,noise=1.2,nscale=500),bw=0.008)
-        P=Vector((0.0,0.0,0.3))
-        phone(P,(math.radians(0),math.radians(80),math.radians(90)),screen_on=0.0)
-        # rotate so port faces down: phone long axis (y) -> z
-        ph=bpy.data.objects["phone"]; ph.rotation_euler=(math.radians(90),math.radians(-15),0)
-        for i in range(25):
-            z=0.03+random.random()*0.18; drop((random.gauss(0,0.006),random.gauss(0,0.004),z),random.uniform(0.003,0.007),1.8)
-        for i in range(12): drop((random.gauss(0,0.08),random.gauss(0,0.06),0.022),random.uniform(0.006,0.014),0.35)
+        box("book",(0,0.05,0.04),(0.22,0.06,0.06),mat("bk",(0.35,0.12,0.08),0.6),bw=0.006)
+        tilt=math.radians(12+8*math.sin(u*12))
+        P=Vector((0.0,0.0,0.02+0.08*math.cos(tilt)+0.004))
+        ph=phone(P,(math.radians(90)-tilt,0,0),screen_on=0.0)
+        for i in range(22):
+            z=0.022+random.random()*0.05; drop((random.gauss(0,0.004),-0.012+random.gauss(0,0.003),z),random.uniform(0.002,0.004),1.6)
+        for i in range(14): drop((random.gauss(0,0.05),-0.01+random.gauss(0,0.04),0.021),random.uniform(0.004,0.011),0.3)
         lights_main(P,260)
-        camera(Vector((0.18,-0.45,0.25)),Vector((0,0,0.2)),lens=40,fstop=2.6)
+        camera(Vector((0.12,-0.3,0.1)),Vector((0,0,0.06)),lens=35,fstop=2.8)
     elif SCN==9:  # by a fan
         box("standB",(0,0.0,0.02),(0.14,0.12,0.04),mat("standm",(0.1,0.1,0.12),0.4),bw=0.01)
         phone(Vector((0,0.0,0.11)),(math.radians(75),0,0),screen_on=0.0)
@@ -258,10 +269,11 @@ else:
             z=0.12+random.random()*0.15; x=random.uniform(0.05,0.32)
             drop((x,random.gauss(0,0.04),z),0.0015,1.0).scale=(0.02,0.0012,0.0012)
         lights_main(Vector((0.2,0,0.15)),260)
-        camera(Vector((0.08+0.06*u,-0.48,0.24)),Vector((0.12,0.03,0.17)),lens=26,fstop=3.0)
+        camera(Vector((0.02+0.05*u,-0.56,0.25)),Vector((0.14,0.04,0.18)),lens=24,fstop=3.0)
     deco=[(-0.7,0.4),(0.7,0.5),(-0.6,-0.3)]
     for (x,y) in deco[:2]:
         bpy.ops.mesh.primitive_cylinder_add(radius=0.04,depth=0.12,location=(x,y,0.06)); put(bpy.context.object,mat("deco",(0.12,0.3,0.6),0.3,coat=0.6))
-S.view_settings.exposure=-2.0
+S.view_settings.exposure=-1.8
+S.cycles.max_bounces=8
 bpy.ops.render.render(write_still=True)
 print("ok",OUT)
