@@ -6,9 +6,8 @@ random.seed(7)
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
 S.render.engine='CYCLES'; S.cycles.samples=SMP; S.cycles.use_denoising=True
 S.render.resolution_x=1080; S.render.resolution_y=1920; S.render.resolution_percentage=RES
-S.view_settings.view_transform='AgX'; S.view_settings.exposure=-0.6
-try: S.view_settings.look='AgX - Medium High Contrast'
-except Exception: pass
+S.view_settings.view_transform='Standard'; S.view_settings.exposure=-0.9
+
 S.cycles.max_bounces=8; S.cycles.transmission_bounces=8; S.cycles.sample_clamp_indirect=3
 W=bpy.data.worlds.new("w"); S.world=W; W.use_nodes=True
 bg=W.node_tree.nodes["Background"]; bg.inputs["Color"].default_value=(0.054,0.44,0.77,1); bg.inputs["Strength"].default_value=0.55
@@ -50,17 +49,17 @@ PENB=mat("penb",(0.03,0.07,0.32),0.25,coat=1.0); PENG=mat("peng",(0.95,0.70,0.25
 BODY=mat("body",(0.10,0.11,0.13),0.25,metal=0.9); bump(BODY,800,0.05)
 GLASS=mat("glass",(0.9,0.97,1.0),0.02,trans=1.0,ior=1.5)
 SCR=mat("scr",(0.008,0.01,0.02),0.05,coat=1.0,emis=(0.05,0.07,0.15),es=0.3)
-SCRL=mat("scrl",(0.02,0.03,0.06),0.05,coat=1.0,emis=(0.35,0.28,0.18),es=0.9)
-GOLD=mat("gold",(1.0,0.62,0.18),0.25,metal=1,emis=(1.0,0.48,0.06),es=3.5)
+SCRL=mat("scrl",(0.02,0.03,0.06),0.05,coat=1.0,emis=(0.30,0.16,0.07),es=0.30)
+GOLD=mat("gold",(1.0,0.55,0.12),0.25,metal=1,emis=(1.0,0.36,0.03),es=1.5)
 CYAN=mat("cyan",(0.4,0.9,1.0),0.25,metal=0.5,emis=(0.05,0.6,1.0),es=3)
 DOT=mat("dot",(1,1,1),0.3,emis=(1.0,0.92,0.75),es=6)
 DOTD=mat("dotd",(0.05,0.05,0.07),0.4,emis=(0.3,0.08,0.02),es=0.4)
-BOLT=mat("bolt",(1,0.7,0.3),0.3,emis=(1.0,0.55,0.12),es=12)
-RIP=mat("rip",(1,0.6,0.15),0.3,emis=(1.0,0.50,0.08),es=7)
+BOLT=mat("bolt",(1,0.4,0.05),0.3,emis=(1.0,0.32,0.01),es=4)
+RIP=mat("rip",(1,0.5,0.1),0.3,emis=(1.0,0.38,0.03),es=2.2)
 WATER=mat("water",(0.85,0.95,1.0),0.0,trans=1.0,ior=1.33)
 SALT=mat("salt",(0.95,0.95,0.97),0.15,trans=0.5)
 ION=mat("ion",(0.3,0.8,1.0),0.2,emis=(0.3,0.8,1.0),es=4)
-GLOVE=mat("glove",(0.42,0.01,0.03),0.95,sss=0.1)
+GLOVE=mat("glove",(0.30,0.004,0.015),0.95,sss=0.05)
 _n=GLOVE.node_tree.nodes; _w=_n.new("ShaderNodeTexWave"); _w.wave_type='BANDS'; _w.bands_direction='X'; _w.wave_profile='SAW'; _w.inputs["Scale"].default_value=60; _w.inputs["Distortion"].default_value=0.4
 _k=_n.new("ShaderNodeTexWave"); _k.bands_direction='Z'; _k.inputs["Scale"].default_value=140
 _m=_n.new("ShaderNodeMath"); GLOVE.node_tree.links.new(_w.outputs[0],_m.inputs[0]); GLOVE.node_tree.links.new(_k.outputs[0],_m.inputs[1])
@@ -139,7 +138,35 @@ def cam(loc,tgt,lens=50,fstop=2.8):
     d=Vector(tgt)-Vector(loc); o.rotation_euler=d.to_track_quat('-Z','Y').to_euler(); S.camera=o
     c.dof.use_dof=True; c.dof.focus_distance=d.length; c.dof.aperture_fstop=fstop
 def lights():
-    light('AREA',(2.5,-2.0,3.5),420,(1,0.93,0.85),1.5); light('AREA',(-3,1.5,2),70,(0.75,0.85,1.0),3); light('AREA',(-0.5,3,1.2),260,(0.9,0.95,1),1.2)
+    light('AREA',(2.2,-2.2,3.2),430,(1,0.92,0.80),1.2)      # warm key (hard-ish -> crisp shadows)
+    light('AREA',(-3.2,-0.5,2.4),260,(0.55,0.75,1.0),1.5)   # cool rim from the left
+    light('AREA',(0.5,3.2,1.6),260,(0.85,0.95,1.0),1.0)     # back kicker
+    light('AREA',(0,-1.5,0.2),40,(1.0,0.85,0.6),2.0)        # low warm fill (grid glow bounce)
+
+HALO=mat("halo",(1,0.5,0.1),0.3,emis=(1.0,0.35,0.03),es=3,alpha=0.25)
+HALO.blend_method='BLEND' if hasattr(HALO,'blend_method') else None
+def pull(tip,cen,n=16,rad=0.40):
+    """electricity visibly climbing from grid dots into the fingertip"""
+    tip=Vector(tip); pts=[]
+    for k in range(n):
+        a=2*math.pi*k/n+random.uniform(-0.2,0.2); r=random.uniform(0.06,rad)
+        pts.append(Vector((cen[0]+r*math.cos(a),cen[1]+0.8*r*math.sin(a),0.006)))
+    for k,p in enumerate(pts):
+        h=0.12+0.9*(p-Vector((cen[0],cen[1],0.006))).length
+        side=Vector((random.uniform(-1,1),random.uniform(-1,1),0))*0.04
+        c=[]
+        for i in range(21):
+            t=i/20; q=p.lerp(tip,t**1.2)
+            q.z+=h*math.sin(math.pi*t)*(1-t*0.4)
+            q+=side*math.sin(math.pi*t)+Vector((0.012*math.sin(t*25+k),0.012*math.cos(t*21+k),0.008*math.sin(t*30)))*(1-t)
+            c.append(q)
+        poly(c,0.0055+0.0025*(k%3==0),BOLT)
+        for i in (3,7,10,13,16,19): sphere(0.011,c[i],BOLT)
+    sphere(0.055,tip,HALO); sphere(0.03,tip,HALO); sphere(0.012,tip,BOLT)
+    for k in range(10): sphere(random.uniform(0.003,0.006),tip+Vector((random.uniform(-0.07,0.07),random.uniform(-0.07,0.07),random.uniform(-0.03,0.09))),BOLT)
+def ripples_on_screen(p,n=3,r0=0.06,rot=(1.25,0,0)):
+    for k in range(n):
+        bpy.ops.mesh.primitive_torus_add(major_radius=r0+k*0.07,minor_radius=0.0035,location=p,rotation=rot,major_segments=64,minor_segments=8); link(bpy.context.object,RIP)
 
 # ---------- shared props
 PW,PH=0.76,1.58
@@ -302,46 +329,59 @@ def s6():   # X-ray: the finger is salty water (translucent blue finger full of 
         if k%3==0: box((0.028,0.028,0.028),p,SALT,0.004,(random.random(),random.random(),0))
         else: sphere(0.012,p,ION)
     cam((0.05,-1.3,0.5),(0.0,0,0.22),55,3.5)
-def s7():   # finger hovers, pulls charge, dots under it dim, target frame
-    grid(n=15,sp=0.14,z=0,dim=(0.05,0.0,0.16))
-    finger((-0.10,0.0,0.62),(0,1.25,0),0.9,0.12)
-    for k in range(5):
-        a=2*math.pi*k/5; bolt((0.05+0.09*math.cos(a),0.09*math.sin(a),0.01),(0.06,0,0.21),0.003,6,0.015)
-    for (a,b) in [((-0.15,-0.2),(0.25,-0.2)),((0.25,-0.2),(0.25,0.2)),((0.25,0.2),(-0.15,0.2)),((-0.15,0.2),(-0.15,-0.2))]:
-        poly([(a[0],a[1],0.01),(b[0],b[1],0.01)],0.004,WHITE)
-    cam((0.25,-1.35,0.32),(0.05,0,0.12),42,4)
+def s7():   # finger hovers, pulls charge: arcs climb into the fingertip, dots under it dim
+    grid(n=15,sp=0.14,z=0,dim=(0.10,0.0,0.20))
+    f=finger((-0.10,0.0,0.62),(0,1.25,0),0.9,0.12)
+    pull(f.matrix_world@Vector((0.575,0,-0.03)),(0.10,0.0),11,0.42)
+    cam((0.25,-1.35,0.32),(0.08,0,0.14),42,4)
 def s8():   # the hot dog does the same
-    grid(n=15,sp=0.14,z=0,dim=(0.05,0.0,0.16))
-    hotdog((-0.08,0.0,0.55),(0,1.2,0),0.8,0.075)
-    for k in range(5):
-        a=2*math.pi*k/5; bolt((0.05+0.09*math.cos(a),0.09*math.sin(a),0.01),(0.04,0,0.16),0.003,6,0.015)
-    cam((0.25,-1.35,0.32),(0.05,0,0.12),42,4)
-def s9():   # Korea winter: red glove holds hot dog, taps phone, snow
-    bg.inputs["Color"].default_value=(0.03,0.25,0.50,1)
+    grid(n=15,sp=0.14,z=0,dim=(0.10,0.0,0.20))
+    h=hotdog((-0.08,0.0,0.55),(0,1.2,0),0.8,0.075)
+    pull(h.matrix_world@Vector((0.50,0,0.0)),(0.10,0.0),11,0.42)
+    cam((0.25,-1.35,0.32),(0.08,0,0.14),42,4)
+def s9():   # Korea winter: red mitten holds a hot dog, taps the phone
+    bg.inputs["Color"].default_value=(0.02,0.18,0.42,1)
     phone((0,0,0),(1.25,0,0),lit=True,lock=True)
-    hd=hotdog((0.18,-0.55,-0.10),(0.2,-0.35,1.9),0.7,0.07)
-    mitten((0.48,-0.88,-0.22),(0.3,0.2,2.3),1.0)
-    for k in range(160): sphere(random.uniform(0.006,0.014),(random.uniform(-1.4,1.4),random.uniform(-1.6,1.4),random.uniform(-1.6,1.6)),SNOW)
-    cam((0.55,-2.9,0.35),(0.05,0,0.05),45,4)
-def s10():  # pen + nail tap: dots stay lit
-    grid(n=9,sp=0.14,z=0)
-    pen((-0.25,0.05,0.0),(0,-0.35,0),0.9)
-    f=finger((0.36,0.05,0.53),(0,2.0,0),0.9,0.11)
-    cam((0.95,-1.35,0.75),(0.08,0,0.12),40,4)
-def s11():  # wet screen: drops pull charge, icons press themselves
+    t=Vector((-0.55,0.55,0.35)).normalized(); e=bpy.data.objects.new("hand",None); S.collection.objects.link(e)
+    hd=hotdog((0.20,0,0),(0,0,0),0.42,0.06); hd.parent=e
+    b_=capsule(0.20,0.15,GLOVE,(-0.17,0,0),(0,0,0),flat=0.82); b_.parent=e
+    th=capsule(0.09,0.06,GLOVE,(-0.02,-0.12,0.07),(0.3,0.0,-0.7)); th.parent=e
+    cf=cyl(0.145,0.18,(-0.50,0,0),CUFF,(0,math.pi/2,0),48); cf.parent=e
+    for k in range(14):
+        d=sphere(0.010,(random.uniform(-0.33,0.0),random.uniform(-0.10,0.10),0.125),WHITEK); d.parent=e
+    e.rotation_euler=t.to_track_quat('X','Z').to_euler(); e.location=Vector((0.0,-0.035,0.0))-t*0.52
+    ripples_on_screen((0.0,-0.03,0.0),3,0.06)
+    for k in range(190): sphere(random.uniform(0.005,0.014),(random.uniform(-1.4,1.4),random.uniform(-1.8,1.4),random.uniform(-1.6,1.6)),SNOW)
+    cam((0.45,-2.7,0.35),(0.05,0,0.02),45,4)
+def s10():  # pen + nail tap: dots stay lit, nothing is pulled
+    grid(n=15,sp=0.14,z=0)
+    pen((-0.42,0.0,0.0),(0.0,-0.30,0),0.9)
+    f=finger((-0.04,0.0,0.62),(math.pi,1.25,0),0.9,0.11)
+    cam((0.15,-1.35,0.30),(-0.12,0,0.16),42,4)
+def s11():  # wet screen: drops pull charge, one icon presses itself
     table(); phone(lit=True)
     cols=[(0.2,0.8,0.4),(0.95,0.6,0.2),(0.9,0.3,0.5),(0.4,0.5,1.0),(1.0,0.85,0.3),(0.3,0.85,0.9)]
     k=0
     for i in range(3):
         for j in range(4):
-            c=cols[k%6]; m=mat("ic%d"%k,c,0.25,coat=1,emis=c,es=(5 if k==5 else 1.5)); k+=1
+            c=cols[k%6]; m=mat("ic%d"%k,c,0.25,coat=1,emis=c,es=(7 if k==5 else 2.2)); k+=1
             box((0.15,0.15,0.012 if k!=6 else 0.004),(-0.23+0.23*i,0.40-0.23*j,0.008),m,0.035)
-    for (x,y,r) in [(0.0,-0.05,0.06),(0.23,0.17,0.045),(-0.2,-0.3,0.05),(0.15,-0.45,0.035),(-0.25,0.3,0.03),(0.28,-0.2,0.028)]: drop((x,y,0.012),r*1.3)
-    cam((0.95,-1.7,1.35),(0,-0.05,0.05),45,4)
-def s12():  # electricity stolen: bolt from grid into fingertip
-    grid(n=15,sp=0.14,z=0,dim=(0.05,0.0,0.18))
-    finger((-0.08,0.0,0.62),(0,1.25,0),0.9,0.12)
-    bolt((0.05,0.0,0.005),(0.07,0,0.16),0.006,8,0.03); bolt((0.15,0.08,0.005),(0.07,0,0.16),0.004,8,0.03); bolt((-0.05,-0.1,0.005),(0.07,0,0.16),0.004,8,0.03)
-    cam((0.20,-1.10,0.26),(0.05,0,0.12),45,3)
+    for (x,y,r) in [(0.0,-0.05,0.07),(0.23,0.17,0.055),(-0.2,-0.3,0.06),(0.15,-0.45,0.045),(-0.25,0.3,0.04),(0.28,-0.2,0.038),(0.02,0.25,0.05)]:
+        drop((x,y,0.012),r*1.5); ripples((x,y,0.0),2,r*1.4)
+    ripples((0.0,0.17,0.0),3,0.09)
+    cam((0.75,-1.45,0.85),(0,-0.05,0.04),45,4)
+def s12():  # electricity stolen: close-up, arcs pour into the fingertip
+    grid(n=15,sp=0.14,z=0,dim=(0.10,0.0,0.18))
+    f=finger((-0.10,0.0,0.60),(0,1.25,0),0.9,0.12)
+    pull(f.matrix_world@Vector((0.575,0,-0.03)),(0.10,0.0),12,0.30)
+    cam((0.20,-0.95,0.22),(0.10,0,0.13),45,3)
 {1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12}[SCN]()
+try:
+    ng=bpy.data.node_groups.new("comp",'CompositorNodeTree'); S.compositing_node_group=ng
+    ng.interface.new_socket("Image",in_out='OUTPUT',socket_type='NodeSocketColor')
+    rl=ng.nodes.new("CompositorNodeRLayers"); gl=ng.nodes.new("CompositorNodeGlare"); go=ng.nodes.new("NodeGroupOutput")
+    gl.inputs["Type"].default_value='Fog Glow'; gl.inputs["Quality"].default_value='High'
+    gl.inputs["Threshold"].default_value=1.0; gl.inputs["Strength"].default_value=0.55; gl.inputs["Size"].default_value=0.55; gl.inputs["Smoothness"].default_value=1.0
+    ng.links.new(rl.outputs["Image"],gl.inputs["Image"]); ng.links.new(gl.outputs["Image"],go.inputs[0])
+except Exception as ex: print("COMP FAIL",ex)
 S.render.filepath=OUT; bpy.ops.render.render(write_still=True)
