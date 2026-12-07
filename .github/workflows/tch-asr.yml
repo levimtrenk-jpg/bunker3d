@@ -11,6 +11,7 @@ jobs:
       - run: |
           set -e
           curl -fsS -o touch/voice_full.mp3 'https://elevenlabsusercontent.com/database/workspace/f2aee75a260f486b86a81400eb468c60/content_generation/yePtbbeLH82LtgTvolax/BYctlOyvQPJ5NH7x9r5L/content.mp3?Expires=1796680800&KeyName=assets-cdn-key-1&Signature=mGqyhsdSn_UwRFvbV-_mZWXLMXw='
+          sudo apt-get install -y -qq ffmpeg
           pip install -q faster-whisper
           python3 - <<'EOF'
           import json
