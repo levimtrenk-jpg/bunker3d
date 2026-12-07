@@ -59,7 +59,7 @@ def finger_skin(glow=False):
     mx=nd.new("ShaderNodeMath"); mx.operation='ADD'; lk.new(w.outputs["Fac"],mx.inputs[0]); lk.new(n.outputs["Fac"],mx.inputs[1])
     wr=nd.new("ShaderNodeTexWave"); wr.wave_type='BANDS'; wr.bands_direction='Y'; wr.inputs["Scale"].default_value=90; wr.inputs["Distortion"].default_value=6; lk.new(v,wr.inputs["Vector"])   # joint creases
     n2=nd.new("ShaderNodeTexNoise"); n2.inputs["Scale"].default_value=5; lk.new(v,n2.inputs["Vector"])
-    cr=nd.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color=(0.22,0.09,0.055,1); cr.color_ramp.elements[1].color=(0.38,0.18,0.10,1); lk.new(n2.outputs["Fac"],cr.inputs["Fac"])
+    cr=nd.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color=(0.36,0.16,0.09,1); cr.color_ramp.elements[1].color=(0.56,0.29,0.17,1); lk.new(n2.outputs["Fac"],cr.inputs["Fac"])
     m1=nd.new("ShaderNodeMix"); m1.data_type='RGBA'; m1.inputs["B"].default_value=(0.70,0.11,0.08,1); lk.new(B,m1.inputs["Factor"]); lk.new(cr.outputs["Color"],m1.inputs["A"])
     cl=nd.new("ShaderNodeMath"); cl.operation='MULTIPLY'; cl.use_clamp=True; cl.inputs[1].default_value=2.5; lk.new(W,cl.inputs[0])
     m2=nd.new("ShaderNodeMix"); m2.data_type='RGBA'; m2.inputs["B"].default_value=(0.32,0.005,0.012,1); lk.new(cl.outputs[0],m2.inputs["Factor"]); lk.new(m1.outputs["Result"],m2.inputs["A"])
@@ -184,7 +184,7 @@ def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
                 q2+=0.10*math.sin(7*a1+1.0)*math.sin(5*a2+2.0)*min(1.0,q2)
                 if q2<1.0: m-=0.10*(1-q2)**0.5
                 elif q2<3.0: m+=0.035*sm_(1-(q2-1)/2.0)
-                wv=sm_((1-q2)*4); bl_=sm_(1-q2/7.0)**1.3
+                wv=sm_((1-q2)*4); bl_=0.75*sm_(1-q2/45.0)**1.6
             X=rho*m*c; Z=rho*m*sn*zf
             vt=bm.verts.new((t.x+X,t.y+y,t.z+Z)); vt[lw]=wv; vt[lb]=bl_; row.append(vt)
             if sn>0.2 and e<=1.0 and rho>0.2*r:
@@ -520,7 +520,7 @@ def m1():
             u=(ts-0.8)/(land-0.8); z=0.375-(0.375-0.098)*u*u; st=1.0+0.35*u; gel_drop((NX,NY,z),0.043)
     else:
         fl=math.sin(math.pi*max(0.0,min(1.0,(ts-land)/0.7)))
-        if fl>0.02: sph("flash",(NX,NY-0.005,0.094),0.015+0.05*fl,M["flash"],(1,1,0.5)); sph("flash2",(NX,NY-0.005,0.094),0.03+0.09*fl,M["haze"],(1,1,0.4))
+        pass
     lights((0,0,0.2),0.9); u=sm(T); cam(lin((-0.50,-0.56,0.60),(-0.40,-0.42,0.42),u),lin((-0.07,-0.08,0.09),(-0.106,-0.077,0.09),u),lens=50+10*u,fstop=2.6,drift=False)
 def m2():
     global GK,EK
