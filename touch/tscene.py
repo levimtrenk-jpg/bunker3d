@@ -69,6 +69,9 @@ _n["Principled BSDF"].inputs["Sheen Weight"].default_value=0.6; _n["Principled B
 CUFF=mat("cuff",(0.38,0.01,0.03),0.95); bump(CUFF,400,0.8,0.005)
 WHITEK=mat("whitek",(0.9,0.9,0.88),0.9)
 SNOW=mat("snow",(1,1,1),0.6,emis=(1,1,1),es=0.8)
+XRAY=mat("xray",(0.35,0.6,1.0),0.15,trans=0.85,ior=1.33,emis=(0.15,0.35,1.0),es=0.6)
+XRAYN=mat("xrayn",(0.9,0.85,0.9),0.2,trans=0.5)
+SPARK=mat("spark",(1,1,1),0.3,emis=(1,1,1),es=6)
 WHITE=mat("white",(1,1,1),0.3,emis=(1,1,1),es=3)
 TILE=mat("tile",(0.02,0.025,0.045),0.12,coat=1.0); bump(TILE,30,0.03)
 RED=mat("red",(1,0.1,0.1),0.3,emis=(1,0.1,0.08),es=6)
@@ -237,12 +240,12 @@ def hotdog(loc,rot,L=0.9,R=0.075):
     vs=[];fs=[]; n=120; ring=40; tot=L/2+R*1.25
     for i in range(n+1):
         s=-tot+2*tot*i/n; a=abs(s)
-        if a<=L/2: r=R*(1+0.025*math.sin(s*41)+0.015*math.sin(s*97+1))
+        if a<=L/2: r=R*(1+0.007*math.sin(s*41)+0.004*math.sin(s*97+1))
         elif a<=L/2+R*0.9: q=(a-L/2)/(R*0.9); r=R*math.sqrt(max(0,1-q**2.2))*(1-0.15*q)+R*0.10*q
         else: q=(a-L/2-R*0.9)/(R*0.35); r=R*0.10*(1+0.6*math.sin(q*math.pi))   # twisted tied end
-        z=-0.04*R/0.075*(s/tot)**2*4
+        z=-0.012*R/0.075*(s/tot)**2*4
         for j in range(ring):
-            t=2*math.pi*j/ring; rr=r*(1+0.012*math.sin(7*t+s*30))
+            t=2*math.pi*j/ring; rr=r*(1+0.003*math.sin(7*t+s*30))
             vs.append((s,rr*math.cos(t),z+rr*math.sin(t)))
     for i in range(n):
         for j in range(ring):
@@ -251,7 +254,7 @@ def hotdog(loc,rot,L=0.9,R=0.075):
     link(o,SAUS); smooth(o,1); o.location=loc; o.rotation_euler=rot; return o
 def mitten(loc,rot,sc=1.0):
     e=bpy.data.objects.new("mit",None); S.collection.objects.link(e)
-    b=sphere(0.20*sc,(0,0,0),GLOVE,(1.25,0.85,0.95)); b.parent=e
+    b=capsule(0.16*sc,0.15*sc,GLOVE,(0,0,0),(0,0,0),flat=0.7); b.parent=e
     t=capsule(0.10*sc,0.065*sc,GLOVE,(0.05*sc,-0.17*sc,0.10*sc),(0,-0.6,-0.9)); t.parent=e
     c=cyl(0.17*sc,0.16*sc,(-0.27*sc,0,0),CUFF,(0,math.pi/2,0),48); c.parent=e
     for k in range(9): d=sphere(0.012*sc,(random.uniform(-0.15,0.15)*sc,random.uniform(-0.12,0.12)*sc,0.19*sc),WHITEK); d.parent=e
@@ -281,7 +284,17 @@ def s4():   # wires unroll: rows done, columns half-way
 def s5():   # charge at every crossing + scan wave
     grid(n=9,sp=0.14,z=0,scan=-0.1)
     cam((0.95,-1.25,0.95),(0,0,0),40,4)
-def s6():   # finger is salty water: drop with salt crystals + ions near the fingertip
+def s6():   # X-ray: the finger is salty water (translucent blue finger full of salt)
+    f=finger((-0.25,0.0,0.30),(0,1.15,0.0),0.9,0.13); f.data.materials[0]=XRAY
+    for c in f.children: c.data.materials[0]=XRAYN
+    for k in range(140):
+        sv=random.uniform(-0.45,0.5); th=random.uniform(0,6.283); rr=random.uniform(0,0.10)
+        p=f.matrix_world @ Vector((sv,rr*math.cos(th),rr*math.sin(th)*0.85))
+        if k%4==0: box((0.012,0.012,0.012),p,SALT,0.002,(random.random(),random.random(),0))
+        else: sphere(random.uniform(0.004,0.008),p,SPARK)
+    grid(n=9,sp=0.14,z=-0.30)
+    cam((0.55,-1.45,0.30),(0.05,0,0.05),45,4)
+    return
     finger((-0.55,0.05,0.25),(0,0.25,0.15),0.9,0.13)
     drop_c=Vector((0.18,-0.08,0.22)); sphere(0.17,drop_c,WATER)
     for k in range(9):
@@ -290,19 +303,19 @@ def s6():   # finger is salty water: drop with salt crystals + ions near the fin
         else: sphere(0.012,p,ION)
     cam((0.05,-1.3,0.5),(0.0,0,0.22),55,3.5)
 def s7():   # finger hovers, pulls charge, dots under it dim, target frame
-    grid(n=9,sp=0.14,z=0,dim=(0.05,0.0,0.16))
+    grid(n=15,sp=0.14,z=0,dim=(0.05,0.0,0.16))
     finger((-0.10,0.0,0.62),(0,1.25,0),0.9,0.12)
     for k in range(5):
         a=2*math.pi*k/5; bolt((0.05+0.09*math.cos(a),0.09*math.sin(a),0.01),(0.06,0,0.21),0.003,6,0.015)
     for (a,b) in [((-0.15,-0.2),(0.25,-0.2)),((0.25,-0.2),(0.25,0.2)),((0.25,0.2),(-0.15,0.2)),((-0.15,0.2),(-0.15,-0.2))]:
         poly([(a[0],a[1],0.01),(b[0],b[1],0.01)],0.004,WHITE)
-    cam((0.95,-1.25,0.85),(0.05,0,0.08),42,4)
+    cam((0.25,-1.35,0.32),(0.05,0,0.12),42,4)
 def s8():   # the hot dog does the same
-    grid(n=9,sp=0.14,z=0,dim=(0.05,0.0,0.16))
+    grid(n=15,sp=0.14,z=0,dim=(0.05,0.0,0.16))
     hotdog((-0.08,0.0,0.55),(0,1.2,0),0.8,0.075)
     for k in range(5):
         a=2*math.pi*k/5; bolt((0.05+0.09*math.cos(a),0.09*math.sin(a),0.01),(0.04,0,0.16),0.003,6,0.015)
-    cam((0.95,-1.25,0.85),(0.05,0,0.08),42,4)
+    cam((0.25,-1.35,0.32),(0.05,0,0.12),42,4)
 def s9():   # Korea winter: red glove holds hot dog, taps phone, snow
     bg.inputs["Color"].default_value=(0.03,0.25,0.50,1)
     phone((0,0,0),(1.25,0,0),lit=True,lock=True)
@@ -326,9 +339,9 @@ def s11():  # wet screen: drops pull charge, icons press themselves
     for (x,y,r) in [(0.0,-0.05,0.06),(0.23,0.17,0.045),(-0.2,-0.3,0.05),(0.15,-0.45,0.035),(-0.25,0.3,0.03),(0.28,-0.2,0.028)]: drop((x,y,0.012),r*1.3)
     cam((0.95,-1.7,1.35),(0,-0.05,0.05),45,4)
 def s12():  # electricity stolen: bolt from grid into fingertip
-    grid(n=9,sp=0.14,z=0,dim=(0.05,0.0,0.18))
+    grid(n=15,sp=0.14,z=0,dim=(0.05,0.0,0.18))
     finger((-0.08,0.0,0.62),(0,1.25,0),0.9,0.12)
     bolt((0.05,0.0,0.005),(0.07,0,0.16),0.006,8,0.03); bolt((0.15,0.08,0.005),(0.07,0,0.16),0.004,8,0.03); bolt((-0.05,-0.1,0.005),(0.07,0,0.16),0.004,8,0.03)
-    cam((0.75,-1.05,0.55),(0.05,0,0.10),45,3)
+    cam((0.20,-1.10,0.26),(0.05,0,0.12),45,3)
 {1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12}[SCN]()
 S.render.filepath=OUT; bpy.ops.render.render(write_still=True)
