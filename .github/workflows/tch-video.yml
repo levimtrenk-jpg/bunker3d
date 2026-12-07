@@ -1,0 +1,26 @@
+name: tch-video
+on:
+  workflow_dispatch:
+    inputs:
+      run: { required: true }
+jobs:
+  video:
+    permissions: { contents: write, actions: read }
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: repo }
+      - uses: actions/download-artifact@v4
+        with: { path: fr, pattern: 'fr-*', merge-multiple: true, run-id: '${{ inputs.run }}', github-token: '${{ github.token }}' }
+      - run: |
+          set -e
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install -q pillow
+          ls fr | wc -l
+          mkdir w && mv fr w/fr && cd w && cp ../repo/touch/tmux.py .
+          curl -fsS -o voice.mp3 'https://elevenlabsusercontent.com/database/workspace/f2aee75a260f486b86a81400eb468c60/content_generation/yePtbbeLH82LtgTvolax/BYctlOyvQPJ5NH7x9r5L/content.mp3?Expires=1796680800&KeyName=assets-cdn-key-1&Signature=mGqyhsdSn_UwRFvbV-_mZWXLMXw='
+          python3 tmux.py
+          mkdir ../out && cp final.mp4 ../out/sample.mp4 && cd ../out
+          git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
+          git init -q -b tch-sample && git add . && git commit -qm sample
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tch-sample
