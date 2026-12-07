@@ -37,13 +37,13 @@ jobs:
       - run: |
           sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
           pip install -q pillow
-          curl -fsS -o voice.mp3 'https://elevenlabsusercontent.com/database/workspace/f2aee75a260f486b86a81400eb468c60/content_generation/a9vewCM3I9j2wBtwPg47/TAvubzRmg0vrXN889n6b/content.mp3?Expires=1796601600&KeyName=assets-cdn-key-1&Signature=fVFig4RQKj8na2nHFj_c7ksk5rw='
+          true
           ls fr | wc -l
           mkdir -p w && cp -r fr w/fr && cp voice.mp3 w/ && cp alc/mux.py w/ 2>/dev/null || true
       - uses: actions/checkout@v4
         with: { path: repo }
       - run: |
-          cd w && cp ../repo/alc/mux.py . && python3 mux.py
+          cd w && cp ../repo/alc/mux.py . && cp ../repo/alc/voice_eilai.mp3 voice.mp3 && python3 mux.py
           mkdir ../out && cp final.mp4 ../out/sample.mp4 && cd ../out
           git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
           git init -q -b alc-sample && git add . && git commit -qm sample
