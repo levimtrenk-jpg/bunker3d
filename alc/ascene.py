@@ -87,12 +87,12 @@ def nail_mat():
     bumpnode(nd,lk,b,wv.outputs["Fac"],0.35,0.0008)
     return m
 def flesh_mat(hot=0.0):
-    m,nd,lk,b=P("flesh%d"%int(hot*10)); setb(b,**{"Roughness":0.14,"Subsurface Weight":0.4,"Coat Weight":0.9,"Coat Roughness":0.04})
+    m,nd,lk,b=P("flesh%d"%int(hot*10)); setb(b,**{"Roughness":0.2,"Subsurface Weight":0.4,"Coat Weight":0.45,"Coat Roughness":0.08})
     v=coords(nd,lk)
     mp=nd.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(1.5,1.5,7); lk.new(v,mp.inputs["Vector"])
     n=nd.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value=9; n.inputs["Detail"].default_value=14; n.inputs["Distortion"].default_value=1.5; lk.new(mp.outputs[0],n.inputs["Vector"])
     cr=nd.new("ShaderNodeValToRGB"); e=cr.color_ramp.elements
-    base=(0.42,0.012,0.02) if hot<0.5 else (0.55,0.08,0.006); hi=(0.95,0.30,0.18) if hot<0.5 else (1.0,0.42,0.06)
+    base=(0.34,0.008,0.014) if hot<0.5 else (0.50,0.07,0.005); hi=(0.78,0.17,0.09) if hot<0.5 else (0.95,0.34,0.04)
     e[0].position=0.42; e[0].color=(*base,1); e[1].position=0.60; e[1].color=(*hi,1)
     lk.new(n.outputs["Fac"],cr.inputs["Fac"]); lk.new(cr.outputs["Color"],b.inputs["Base Color"])
     bumpnode(nd,lk,b,n.outputs["Fac"],0.6,0.01); return m
@@ -202,11 +202,11 @@ def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
     bl_m=M["blood"]
     def flat(n,th_,y_,rad,a,b,c):   # flattened blob lying on the surface, aligned to its normal
         o=sph(n,(t.x+r*rad*math.cos(th_),t.y+y_,t.z+0.88*r*rad*math.sin(th_)),r,bl_m,(a,b,c)); o.rotation_euler=(0,math.pi/2-th_,0); return o
-    for k in range(0 if SCN==11 else 40):   # wide wet blood streak running down from the cut
+    for k in range(0 if SCN in (11,13) else 40):   # wide wet blood streak running down from the cut
         u=k/39.0; thk=th_c+math.radians(8+46*u); yk=yc-r*(0.05+0.7*u)
         flat("trk",thk,yk,0.965,0.030*(1-0.5*u),0.040*(1-0.4*u),0.03)
     thk=th_c+math.radians(56)
-    if SCN!=11: flat("bdrop",thk,yc-0.80*r,0.97,0.035,0.045,0.04)
+    if SCN not in (11,13): flat("bdrop",thk,yc-0.80*r,0.97,0.035,0.045,0.04)
     for k in range(0):   # blood filling the cut floor (flat, glossy, follows the cut axis)
         flat("pool",th_c+random.uniform(-0.03,0.03),yc+r*(-0.55+0.37*k),0.835,0.11,0.30,0.02)
     if gel:   # translucent gel patch hugging the skin around the cut, bubbles sit on it (like the reference)
@@ -388,10 +388,10 @@ def s12():  # dive-in 2: inside the slit - two smooth walls, peach at the lips g
 def s13():  # drop landed: gel patch + red flush; camera swings round and dives into the cut
     world(); finger(glow=True,gel=True)
     e=T*T*(3-2*T)
-    P0=Vector((-0.58,-0.58,0.72)); P1=Vector((-0.27,-0.15,0.19)); G0=Vector((-0.12,-0.09,0.10)); G1=Vector((-0.13,-0.078,0.115))
+    P0=Vector((-0.58,-0.58,0.72)); P1=Vector((-0.31,-0.19,0.23)); G0=Vector((-0.12,-0.09,0.10)); G1=Vector((-0.13,-0.078,0.115))
     ang=math.radians(-35*(1-e)); R=(P0-G0); Rr=Vector((R.x*math.cos(ang)-R.y*math.sin(ang),R.x*math.sin(ang)+R.y*math.cos(ang),R.z))
     P=(G0+Rr)*(1-e)+P1*e; G=G0*(1-e)+G1*e
-    lights((0,0,0.2),0.9); cam(tuple(P),tuple(G),lens=50+22*e,fstop=4.0,drift=False,roll=28*e)
+    lights((0,0,0.2),0.9); cam(tuple(P),tuple(G),lens=50+12*e,fstop=4.0,drift=False,roll=18*e)
 {1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12,13:s13}[SCN]()
 S.render.filepath=OUT
 bpy.ops.render.render(write_still=True)
