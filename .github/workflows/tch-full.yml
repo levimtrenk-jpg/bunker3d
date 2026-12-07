@@ -1,0 +1,48 @@
+name: tch-full
+on: { workflow_dispatch: {} }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { g: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0
+          pip install bpy==5.3.0
+      - working-directory: touch
+        run: |
+          mkdir -p out
+          for k in 0 1 2 3 4 5; do
+            f=$(( ${{ matrix.g }} * 6 + k ))
+            [ $f -ge 1064 ] && continue
+            read sc t du <<< $(python3 fshot.py $f)
+            python3 tscene.py $sc "$PWD/out/f$(printf %04d $f).png" 50 16 $t $du 2>&1 | tail -1
+          done
+          ls out | wc -l
+      - uses: actions/upload-artifact@v4
+        with: { name: 'fr-${{ matrix.g }}', path: 'touch/out/*.png', retention-days: 3, if-no-files-found: error }
+  video:
+    needs: render
+    if: always()
+    permissions: { contents: write }
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: repo }
+      - uses: actions/download-artifact@v4
+        with: { path: fr, pattern: 'fr-*', merge-multiple: true }
+      - run: |
+          set -e
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install -q pillow
+          ls fr | wc -l
+          mkdir w && mv fr w/fr && cd w && cp ../repo/touch/fmux.py ../repo/touch/words.json . && cp ../repo/touch/voice_full.mp3 voice.mp3 && python3 fmux.py
+          mkdir ../out && cp final.mp4 ../out/full.mp4 && cd ../out
+          git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
+          git init -q -b tch-full && git add . && git commit -qm full
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tch-full
