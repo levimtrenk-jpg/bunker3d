@@ -4,6 +4,7 @@ from mathutils import Vector
 SCN=int(sys.argv[1]); OUT=sys.argv[2]; RES=int(sys.argv[3]); SMP=int(sys.argv[4]); T=float(sys.argv[5]) if len(sys.argv)>5 else 0.5
 random.seed(5)
 PULSE=0.6+0.4*math.sin(T*6.2832*3)
+GK=1.0; EK=1.0
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
 # ---- load the zipper-video scientist builder (same method as zip/zscene.py)
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -63,11 +64,11 @@ def finger_skin(glow=False):
     m2=nd.new("ShaderNodeMix"); m2.data_type='RGBA'; m2.inputs["B"].default_value=(0.32,0.005,0.012,1); lk.new(cl.outputs[0],m2.inputs["Factor"]); lk.new(m1.outputs["Result"],m2.inputs["A"])
     lk.new(m2.outputs["Result"],b.inputs["Base Color"]); lk.new(cl.outputs[0],b.inputs["Coat Weight"])
     if glow:
-        e=nd.new("ShaderNodeMath"); e.operation='MULTIPLY'; e.inputs[1].default_value=3.0; lk.new(cl.outputs[0],e.inputs[0])
+        e=nd.new("ShaderNodeMath"); e.operation='MULTIPLY'; e.inputs[1].default_value=3.0*EK; lk.new(cl.outputs[0],e.inputs[0])
         nz=nd.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=38; nz.inputs["Detail"].default_value=9; nz.inputs["Distortion"].default_value=1.2; lk.new(v,nz.inputs["Vector"])
         rp=nd.new("ShaderNodeValToRGB"); rp.color_ramp.elements[0].position=0.40; rp.color_ramp.elements[1].position=0.62; lk.new(nz.outputs["Fac"],rp.inputs["Fac"])
         bm_=nd.new("ShaderNodeMath"); bm_.operation='MULTIPLY'; lk.new(B,bm_.inputs[0]); lk.new(rp.outputs["Color"],bm_.inputs[1])
-        pm=nd.new("ShaderNodeMath"); pm.operation='MULTIPLY'; pm.inputs[1].default_value=PULSE*2.2; lk.new(bm_.outputs[0],pm.inputs[0])
+        pm=nd.new("ShaderNodeMath"); pm.operation='MULTIPLY'; pm.inputs[1].default_value=PULSE*2.2*GK; lk.new(bm_.outputs[0],pm.inputs[0])
         ad=nd.new("ShaderNodeMath"); ad.operation='ADD'; lk.new(e.outputs[0],ad.inputs[0]); lk.new(pm.outputs[0],ad.inputs[1])
         lk.new(ad.outputs[0],b.inputs["Emission Strength"]); b.inputs["Emission Color"].default_value=(1,0.06,0.015,1)
     inv=nd.new("ShaderNodeMath"); inv.operation='SUBTRACT'; inv.inputs[0].default_value=1.0; lk.new(cl.outputs[0],inv.inputs[1])
@@ -392,7 +393,109 @@ def s13():  # drop landed: gel patch + red flush; camera swings round and dives 
     ang=math.radians(-35*(1-e)); R=(P0-G0); Rr=Vector((R.x*math.cos(ang)-R.y*math.sin(ang),R.x*math.sin(ang)+R.y*math.cos(ang),R.z))
     P=(G0+Rr)*(1-e)+P1*e; G=G0*(1-e)+G1*e
     lights((0,0,0.2),0.9); cam(tuple(P),tuple(G),lens=50+12*e,fstop=4.0,drift=False,roll=18*e)
-{1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12,13:s13}[SCN]()
+
+# ================= MOTION SCENES (SCN 21..30): T = 0..1 over 3 seconds, real object motion =================
+def ease(x): return x*x*(3-2*x)
+def seg(a,b): return max(0.0,min(1.0,(T-a)/(b-a)))
+M["txt"]=solid("txt",(1,1,1),0.4,em=2.0,coat=0)
+M["kettle"]=solid("kettle",(0.85,0.08,0.05),0.18,coat=1.0)
+def label(txt,loc,size=0.12):
+    bpy.ops.object.text_add(location=loc,rotation=(math.pi/2,0,0)); o=bpy.context.object; o.data.body=txt; o.data.size=size; o.data.extrude=0.004; o.data.align_x='CENTER'; o.data.materials.append(M["txt"]); return o
+def kettle(kx,y,z,sc=1.0):
+    sph("kbody",(kx,y,z),0.30*sc,M["kettle"],(1,0.9,0.95)); sph("klid",(kx,y,z+0.27*sc),0.12*sc,M["kettle"],(1,0.9,0.4)); sph("kknob",(kx,y,z+0.36*sc),0.035*sc,M["steel"])
+    cyl("kspout",(kx-0.22*sc,y,z+0.02*sc),(kx-0.46*sc,y,z+0.20*sc),0.05*sc,M["kettle"])
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.17*sc,minor_radius=0.02*sc,location=(kx+0.30*sc,y,z+0.07*sc),rotation=(math.pi/2,0,0)); o=bpy.context.object; bpy.ops.object.shade_smooth(); o.data.materials.append(M["tick"])
+    return (kx-0.46*sc,z+0.20*sc)
+def steam(tx,y,tz,n=14,rate=6.0):
+    for k in range(n):
+        a=(T*rate+k/n)%1.0; sph("st",(tx-0.06*a+0.02*math.sin(k*5+a*6),y-0.02,tz+0.55*a),0.018+0.06*a,M["gel"])
+def gauge(x,y,z,t,sc,txt=True):
+    thermo(x,y,z,t,sc)
+    if txt: label("%d°C"%round(t),(x+0.20*sc,y-0.03,z+0.35*sc),0.10*sc)
+def n1():
+    global GK,EK
+    GK=3.0*ease(seg(0.5,0.75)); EK=0.05+0.95*seg(0.5,0.7)
+    world(); finger(glow=True,gel=(T>0.5)); bottle_nozzle(-0.03,-0.08,0.66)
+    if T<0.5:
+        u=T/0.5; gel_drop((-0.03-0.09*u*u,-0.08-0.01*u,0.40-0.30*u*u),0.045)
+    else:
+        fl=math.sin(math.pi*seg(0.5,0.8))
+        if fl>0.02: sph("flash",(-0.125,-0.09,0.12),0.02+0.085*fl,M["flame"],(1,1,0.6))
+    lights((0,0,0.2),0.9); cam((-0.50+0.10*T,-0.58,0.62),(-0.08,-0.09,0.10),lens=50,fstop=2.4,drift=False)
+def n2():
+    world(); fig=scientist(0,0,1.0,arm_up=90+35*ease(seg(0,0.4))); t=hand_tip(); g=ease(seg(0.1,0.9))
+    sph("tipglow",(t.x,t.y-0.01,t.z+0.008),0.004+0.012*g,M["cutglow"]); sph("halo",(t.x,t.y-0.01,t.z+0.008),0.010+0.045*g,M["flame"])
+    lights((0.1,0,1.2)); cam((0.15,-1.9+0.5*ease(T),1.3),(0.12,0,1.25),lens=50,fstop=2.8,drift=False)
+def n3():
+    global GK,EK
+    g=ease(seg(0,0.35))*(1-ease(seg(0.5,0.67))); GK=3.2*g; EK=0.05+0.9*g
+    world(); finger(glow=True)
+    lights((0,0,0.2),0.9); cam((-0.46+0.2*T,-0.52,0.62),(0.06,-0.06,0.08),lens=58,fstop=2.2,drift=False)
+def n4():
+    world(); flesh_field(); kx=2.1-1.45*ease(seg(0.05,0.55)); tip=kettle(kx,-0.62,-0.05,0.9)
+    steam(tip[0],-0.62,tip[1]) if kx<1.8 else None
+    for i,(x,z,r) in enumerate(SENS): sensor((x,-0.28,z),r,hot=(tip[0]<x+0.38 and kx<1.5))
+    gauge(-0.27,-0.55,-0.66,30+12*ease(seg(0.15,0.85)),0.5)
+    lights((0,-0.3,0),1.0); cam((0.0,-3.2+1.4*ease(T),0.3-0.3*ease(T)),(0.0,-0.28,-0.05),lens=40,fstop=2.0,drift=False)
+def n5():
+    world(); flesh_field()
+    tg=[(-0.20,0.05,1),(-0.12,-0.50,3),(0.08,0.45,0)]; touched={}
+    for i,(tx,tz,si) in enumerate(tg):
+        a=0.08+0.2*i; u=ease(seg(a,a+0.45)); x=-1.3+(tx-0.13+1.3)*u; z=0.3*(1-u)+tz*u-0.05
+        for k in range(5): sph("dr",(x-0.07*k,-0.31,z+0.01*k),0.05*(1-0.13*k),M["gelblue"],(1.5,0.5,1.0))
+        if u>0.97: touched[si]=i
+    for i,(x,z,r) in enumerate(SENS): sensor((x,-0.28,z),r,hot=(i in touched and int(T*22+i)%2==0))
+    lights((0,-0.3,0),1.0); cam((-0.1,-1.7+0.2*T,0.2),(0.0,-0.25,0.0),lens=40,fstop=2.0,drift=False)
+def n6():
+    world(); fig=scientist(-0.45,0,1.0,arm_up=60+40*ease(seg(0,0.35))); t=hand_tip(); chili((t.x,t.y-0.02,t.z-0.04),0.30,0.3)
+    on=T>0.38; sensor((0.15,-0.2,0.85),0.10,hot=on)
+    if on:
+        h=0.5*ease(seg(0.38,0.55))*(0.85+0.15*math.sin(T*90)); flame(0.15,-0.2,0.80,h)
+    px=2.2-1.55*ease(seg(0.1,0.6)); coat=AV["cmat"]("coat2",(0.9,0.85,0.7),"n",0.7,220,0.4); pn=AV["cmat"]("pn2",(0.18,0.2,0.3),"n",0.85,900,0.4)
+    AV["person"]("pt_",px,0,1.0,coat,pn,AV["hair"],AV["skin"],glasses=False,coat=True)
+    lights((0.1,0,1.2)); cam((0.2,-3.0+0.3*T,1.1),(0.2,0,1.1),lens=50,fstop=3.0,drift=False)
+def n7():
+    world(); d=cyl("dish",(0,0,-0.03),(0,0,0.02),0.55,M["dish"],96); bpy.ops.mesh.primitive_torus_add(major_radius=0.55,minor_radius=0.02,location=(0,0,0.03)); bpy.ops.object.shade_smooth(); bpy.context.object.data.materials.append(M["dish"])
+    w=1.0+0.18*math.sin(seg(0.3,0.7)*math.pi*3)*(1-seg(0.3,0.9)) if T>0.3 else 1.0
+    sph("cell",(0,0,0.07),0.17,M["cellw"],(w,w,0.55*w)); sph("nucleus",(0.03,-0.02,0.09),0.065,M["nucl"],(1,1,0.8))
+    for _i in range(7): sph("org",(random.uniform(-0.1,0.1),random.uniform(-0.08,0.08),0.08),0.012,M["nucl"])
+    if T<0.3:
+        u=T/0.3; sph("adrop",(0,0,0.95-0.82*u*u),0.06,M["gel"],(1,1,1.2))
+    t=42-8*ease(seg(0.3,1.0)); gauge(0.52,0.1,0.0,t,0.9)
+    lights((0,0,0.1),0.9); cam((0.0,-2.4,1.3-0.25*T),(0.1,0,0.15),lens=40,fstop=3.2,drift=False)
+def n8():
+    world(); flesh_field(hot=True)
+    for i,(x,z,r) in enumerate(SENS): sensor((x,-0.30,z),r,hot=(T>0.5+0.09*i))
+    t=30+7*ease(seg(0.05,0.55)); x0,y0,z0,sc=-0.27,-0.55,-0.66,0.5
+    gauge(x0,y0,z0,t,sc); h34=4/16*0.7*sc
+    cyl("redline",(x0-0.09*sc,y0-0.02,z0+h34),(x0+0.09*sc,y0-0.02,z0+h34),0.008,M["alarm"],16)
+    lights((0,-0.3,0),0.7); cam((0.0,-1.8+0.2*T,0.0),(0.0,-0.28,-0.05),lens=40,fstop=2.0,drift=False)
+def n9():
+    world(); flesh_field(hot=True)
+    pts=[(-0.25,-0.35,-0.55),(-0.1,-0.4,-0.15),(0.05,-0.35,0.2),(0.2,-0.4,0.55)]
+    def bez(t_): return tuple(sum(c*w for c,w in zip(cs,((1-t_)**3,3*t_*(1-t_)**2,3*t_*t_*(1-t_),t_**3))) for cs in zip(*pts))
+    cu=bpy.data.curves.new("nerve","CURVE"); cu.dimensions='3D'; cu.bevel_depth=0.010; cu.bevel_resolution=6
+    sp=cu.splines.new('POLY'); sp.points.add(39)
+    for i,p_ in enumerate(sp.points):
+        x_,y_,z_=bez(i/39); p_.co=(x_,y_,z_,1); p_.radius=0.5+i/39*1.0
+    link(bpy.data.objects.new("nerve",cu)); cu.materials.append(M["tick"])
+    u=ease(seg(0.0,0.83))
+    for k in range(7):
+        uu=max(0.0,u-0.035*k); x_,y_,z_=bez(uu); sph("pulse",(x_,y_-0.012,z_),max(0.012,0.06-0.007*k),M["line"])
+    sensor((-0.28,-0.32,-0.62),0.09,hot=True)
+    on=(u>0.93 and int(T*16)%2==0)
+    sph("alarm",(0.22,-0.45,0.50),0.07 if on else 0.05,M["alarm"] if on else M["cut"])
+    lights((0,-0.3,0),0.6); cam((0.0,-1.7+0.15*T,0.0),(0.0,-0.3,0.0+0.05*T),lens=40,fstop=2.8,drift=False)
+def n10():
+    global GK,EK
+    GK=1.0; EK=0.5
+    world(); finger(glow=True,gel=True); bottle_nozzle(-0.03,-0.08,0.66); gel_drop((-0.03,-0.08,0.40),0.045)
+    def lerp(a,b,u): return tuple(x+(y-x)*u for x,y in zip(a,b))
+    A=((-0.31,-0.19,0.23),(-0.13,-0.078,0.115),62); B=((-2.3,-1.4,1.1),(0.0,-0.6,0.1),40); C=((-0.50,-0.58,0.72),(-0.045,-0.09,0.10),50)
+    if T<0.5: u=ease(T/0.5); a,b=A,B
+    else: u=ease((T-0.5)/0.5); a,b=B,C
+    lights((0,0,0.2),0.9); cam(lerp(a[0],b[0],u),lerp(a[1],b[1],u),lens=a[2]+(b[2]-a[2])*u,fstop=3.0,drift=False)
+{1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12,13:s13,21:n1,22:n2,23:n3,24:n4,25:n5,26:n6,27:n7,28:n8,29:n9,30:n10}[SCN]()
 S.render.filepath=OUT
 bpy.ops.render.render(write_still=True)
 print("ok",SCN,OUT)
