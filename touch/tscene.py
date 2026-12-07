@@ -1,7 +1,7 @@
 # touchscreen / hot-dog video - Blender bpy scenes (SCN 1..12). argv: SCN OUT RES SMP [T]
 import bpy, math, sys, random
 from mathutils import Vector
-SCN=int(sys.argv[1]); OUT=sys.argv[2]; RES=int(sys.argv[3]); SMP=int(sys.argv[4]); T=float(sys.argv[5]) if len(sys.argv)>5 else 0.6
+SCN=int(sys.argv[1]); OUT=sys.argv[2]; RES=int(sys.argv[3]); SMP=int(sys.argv[4]); T=float(sys.argv[5]) if len(sys.argv)>5 else 0.6; DUR=float(sys.argv[6]) if len(sys.argv)>6 else 3.0
 random.seed(7)
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
 S.render.engine='CYCLES'; S.cycles.samples=SMP; S.cycles.use_denoising=True
@@ -70,7 +70,7 @@ WHITEK=mat("whitek",(0.9,0.9,0.88),0.9)
 SNOW=mat("snow",(1,1,1),0.6,emis=(1,1,1),es=0.8)
 XRAY=mat("xray",(0.35,0.6,1.0),0.15,trans=0.85,ior=1.33,emis=(0.15,0.35,1.0),es=0.6)
 XRAYN=mat("xrayn",(0.9,0.85,0.9),0.2,trans=0.5)
-SPARK=mat("spark",(1,1,1),0.3,emis=(1,1,1),es=6)
+SPARK=mat("spark",(1,1,1),0.3,emis=(0.9,0.95,1.0),es=1.6)
 WHITE=mat("white",(1,1,1),0.3,emis=(1,1,1),es=3)
 TILE=mat("tile",(0.02,0.025,0.045),0.12,coat=1.0); bump(TILE,30,0.03)
 RED=mat("red",(1,0.1,0.1),0.3,emis=(1,0.1,0.08),es=6)
@@ -414,7 +414,67 @@ def s12():  # close-up: arches reach up toward the fingertip
     f=finger((-0.10,0.0,0.58),(0,1.25,0),0.9,0.12); tip=tipof(f,(0.56,0,-0.02))
     grid(n=15,sp=0.14,z=0,dim=(tip.x,tip.y,0.09),tip=tip,tr=0.28)
     cam((0.16,-0.78,0.20),(0.10,0,0.12),45,3)
-{1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12}[SCN]()
+
+# ======== animated sample scenes (101-104): list of animations is in the commit message ========
+def sm(u): u=max(0.0,min(1.0,u)); return u*u*(3-2*u)
+def seg(t,a,b): return sm((t-a)/(b-a))
+def lerpv(a,b,k): return Vector(a).lerp(Vector(b),k)
+LENS=mat("lens",(0.02,0.03,0.05),0.05,coat=1.0,trans=0.0); RIMM=mat("rimm",(0.6,0.6,0.65),0.25,metal=1)
+def phone_detail(z=0.0):
+    for (y,h) in ((0.35,0.14),(0.12,0.09),(-0.05,0.09)):
+        box((0.012,h,0.03),(PW/2+0.002,y,-0.045),RIMM,0.004)
+    box((0.012,0.20,0.03),(-PW/2-0.002,0.30,-0.045),RIMM,0.004)
+    for k,(x,y) in enumerate(((-0.14,PH/2-0.14),(0.0,PH/2-0.14),(-0.07,PH/2-0.23))):
+        cyl(0.045,0.012,(x,y,0.006+z),RIMM,(0,0,0),32); cyl(0.032,0.016,(x,y,0.008+z),LENS,(0,0,0),32)
+    box((0.14,0.014,0.004),(0.0,-PH/2+0.035,0.004+z),PENT,0.006)
+def dust(n=40,spread=2.0,h=1.6):
+    rnd=random.Random(3)
+    for i in range(n):
+        p=Vector((rnd.uniform(-spread,spread),rnd.uniform(-spread,spread*0.6),rnd.uniform(-0.2,h)))
+        v=Vector((rnd.uniform(-0.04,0.04),rnd.uniform(-0.04,0.04),rnd.uniform(0.02,0.07)))
+        sphere(rnd.uniform(0.003,0.007),p+v*(T*DUR),SPARK)
+def zdir(d,up=(0,0,1)): return Vector(d).normalized().to_track_quat('X','Z').to_euler()
+def wake_mat(k):
+    SCRL.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value=0.05+0.45*k
+def a1():   # hot dog drops in, touches, ripples spread, screen wakes
+    table(); wk=seg(T,0.42,0.62); wake_mat(wk); ph=phone(lit=True,lock=True); phone_detail()
+    u=Vector((0.32,-0.22,0.92)).normalized(); Pc=Vector((0.10,-0.08,0.012)); L,R=0.9,0.075
+    k=seg(T,0.02,0.42); P=lerpv(Pc+u*1.3,Pc,k); P.z-=0.012*seg(T,0.42,0.52)*(1-seg(T,0.52,0.7))
+    h=hotdog(P+u*(L/2+R),(0,0,0),L,R); h.rotation_euler=zdir(-u)
+    for q in range(3):
+        kk=(T-0.42-0.07*q)/0.50
+        if kk>0:
+            r=0.04+0.40*sm(kk); bpy.ops.mesh.primitive_torus_add(major_radius=r,minor_radius=0.0035,location=(Pc.x,Pc.y,0.006),major_segments=64,minor_segments=8)
+            link(bpy.context.object,RIP); bpy.context.object.scale=(1,1,1-0.0)
+    dust(); cam(lerpv((1.45,-2.4,1.8),(1.0,-1.8,1.3),sm(T)),(0.0,-0.05,0.08),45,4)
+def a2():   # pen presses three times, screen stays dark, pressure marks flick
+    table(); wake_mat(0); phone(lit=False); phone_detail(); tp=Vector((0.05,-0.15,0.0))
+    dip=lambda a:seg(T,a,a+0.06)*(1-seg(T,a+0.08,a+0.16))
+    approach=seg(T,0.0,0.30); press=max(dip(0.36),dip(0.56),dip(0.76))
+    z=lerp=0.55*(1-approach)+0.0+(-0.012)*press
+    rot=(0.35,0.15,0); e=pen((tp.x,tp.y,z),rot,1.1)
+    for a in (0.36,0.56,0.76):
+        if T>a:
+            for k in range(6):
+                an=-0.9+0.36*k; rr=0.06+0.05*sm((T-a)/0.12)
+                poly([(tp.x+rr*math.cos(an),tp.y+rr*math.sin(an),0.012),(tp.x+(rr+0.06)*math.cos(an),tp.y+(rr+0.06)*math.sin(an),0.03)],0.0035,WHITE if T-a<0.14 else DOTD)
+    dust(); cam(lerpv((1.05,-2.1,1.45),(0.75,-1.6,1.05),sm(T)),(0.05,-0.10,0.16),45,4)
+def a3():   # glass lifts and slides off; wire grid underneath draws itself in
+    table(); box((PW,PH,0.08),(0,0,-0.04),BODY,0.07); phone_detail()
+    lift=seg(T,0.05,0.6); g=box((PW-0.05,PH-0.05,0.01),(0.0+0.10*lift,0.05*lift,0.004+0.45*lift),GLASS,0.05); g.rotation_euler=(0.10*lift,0.0,-0.18*lift)
+    draw=seg(T,0.25,0.85); grid(n=10,sp=0.075,z=0.004,rows=draw,cols=max(0.001,draw),dots=T>0.7)
+    if 0.35<T<0.9: bolt((-0.10,-0.10,0.02),(0.10+0.10*lift,0.05,0.30+0.2*lift),0.005,10,0.04)
+    dust(); cam(lerpv((1.6,-1.9,1.6),(1.1,-1.5,1.15),sm(T)),(0,0,0.12),40,5.6)
+def a4():   # charge at every crossing; scan wave sweeps; electric flash at the end
+    wy=-0.45+0.9*seg(T,0.0,0.85); grid(n=13,sp=0.10,z=0,scan=wy)
+    if T>0.55:
+        rnd=random.Random(int(T*DUR*15)); 
+        for k in range(4):
+            a=Vector((rnd.uniform(-0.55,0.55),rnd.uniform(-0.55,0.55),0.01)); b=a+Vector((rnd.uniform(-0.3,0.3),rnd.uniform(-0.3,0.3),0.20))
+            bolt(a,b,0.004,8,0.03)
+    dust(30,1.2,0.8); cam(lerpv((0.2,-1.55,0.55),(0.95,-1.2,0.95),sm(T)),(0,0,0.02),38,4)
+
+{101:a1,102:a2,103:a3,104:a4,1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12}[SCN]()
 try:
     ng=bpy.data.node_groups.new("comp",'CompositorNodeTree'); S.compositing_node_group=ng
     ng.interface.new_socket("Image",in_out='OUTPUT',socket_type='NodeSocketColor')
