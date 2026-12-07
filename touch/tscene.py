@@ -183,7 +183,7 @@ def phone(loc=(0,0,0),rot=(0,0,0),lit=False,lock=False,glass_lift=0.0):
     e=bpy.data.objects.new("phone",None); S.collection.objects.link(e)
     for o in objs: o.parent=e
     e.location=loc; e.rotation_euler=rot; return e
-def grid(n=9,sp=0.08,z=0.0,cx=0,cy=0,rows=1.0,cols=1.0,dots=True,dim=None,scan=None,tip=None,tr=0.30):
+def grid(n=9,sp=0.08,z=0.0,cx=0,cy=0,rows=1.0,cols=1.0,dots=True,dim=None,scan=None,tip=None,tr=0.30,pw=1.0):
     L=(n-1)*sp
     for i in range(n-1):
         for j in range(n-1):
@@ -202,16 +202,16 @@ def grid(n=9,sp=0.08,z=0.0,cx=0,cy=0,rows=1.0,cols=1.0,dots=True,dim=None,scan=N
                 if scan is not None and abs(y-scan)<sp*0.6: rr=0.015
                 sphere(rr,(x,y,z+0.004),m)
                 rr_=sp*0.32; ctr=Vector((x+sp*0.5,y,z)); w=0.0; arch=[]
-                if tip is not None: w=math.exp(-((ctr.xy-Vector(tip[:2])).length/tr)**2)
+                if tip is not None: w=pw*math.exp(-((ctr.xy-Vector(tip[:2])).length/tr)**2)
                 for k in range(13):
                     t=k/12; B=Vector((x+sp*0.5+rr_*math.cos(math.pi*t),y,z+rr_*math.sin(math.pi*t)*(1+1.2*w)))
                     if tip is not None and w>0.02: d_=(Vector(tip)-B); d_.y*=0.25; B=B+d_*min(1.0,w*1.25)*0.95*math.sin(math.pi*t)
                     arch.append(B)
                 if m is DOT or w>0.05:
-                    for q in range(8):
-                        f_=0.72+0.045*q; off=(q-3.5)*0.0035
-                        pts=[Vector((P.x+off*(1-math.sin(math.pi*i/12)),P.y+0.0016*(q-3.5),z+(P.z-z)*f_)) for i,P in enumerate(arch)]
-                        poly(pts,0.00065+0.0005*w,BOLT if w>0.4 else RIP)
+                    for q in range(5):
+                        f_=0.62+0.085*q; off=(q-2)*0.0065
+                        pts=[Vector((P.x+off*(1-math.sin(math.pi*i/12)),P.y+0.0030*(q-2),z+(P.z-z)*f_)) for i,P in enumerate(arch)]
+                        poly(pts,0.00050+0.0004*w,BOLT if w>0.4 else RIP)
     return L
 def finger(loc,rot,L=0.9,R=0.11):
     f=capsule(L,R,SKIN,loc,rot,bend=0.0,flat=0.92)
@@ -219,7 +219,7 @@ def finger(loc,rot,L=0.9,R=0.11):
     n=sphere(1,(L/2+R*0.15,0,R*0.82),NAIL,(R*0.75,R*0.62,R*0.14)); n.parent=f
     return f
 def hotdog(loc,rot,L=0.9,R=0.075):
-    h=capsule(L,R,SAUS,loc,rot,bend=-0.03,flat=1.0)
+    h=capsule(L,R,SAUS,loc,rot,bend=-0.05,flat=1.0)
     for sg in (-1,1):
         n=sphere(R*0.22,(sg*(L/2+R*1.02),0,-0.03),SAUS,(1.3,1,1)); n.parent=h
     return h
@@ -474,7 +474,71 @@ def a4():   # charge at every crossing; scan wave sweeps; electric flash at the 
             bolt(a,b,0.004,8,0.03)
     dust(30,1.2,0.8); cam(lerpv((0.2,-1.55,0.55),(0.95,-1.2,0.95),sm(T)),(0,0,0.02),38,4)
 
-{101:a1,102:a2,103:a3,104:a4,1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12}[SCN]()
+def n105():  # wires unroll: rows, then columns
+    grid(n=9,sp=0.14,z=0,rows=seg(T,0.05,0.5),cols=max(0.001,seg(T,0.4,0.9)),dots=T>0.85)
+    dust(30,1.2,0.8); cam(lerpv((0.7,-1.5,0.7),(1.05,-1.2,1.0),sm(T)),(0,0,0),40,4)
+def n106():  # scan wave over charge dots
+    grid(n=13,sp=0.10,z=0,scan=-0.55+1.1*seg(T,0.0,0.9)); dust(30,1.2,0.8)
+    cam(lerpv((1.0,-1.25,0.95),(0.25,-1.55,0.6),sm(T)),(0,0,0.02),38,4)
+def n107():  # X-ray finger slides in, salt drifts
+    x=-0.95+0.70*sm(T/0.6 if T<0.6 else 1); f=finger((x,0.0,0.30),(0,1.15,0.0),0.9,0.13); f.data.materials[0]=XRAY
+    for c in f.children: c.data.materials[0]=XRAYN
+    rnd=random.Random(5); ph=T*DUR
+    for k in range(120):
+        sv=rnd.uniform(-0.45,0.5); th=rnd.uniform(0,6.283); rr=rnd.uniform(0,0.10)
+        p=f.matrix_world @ Vector((sv,rr*math.cos(th),rr*math.sin(th)*0.85))+Vector((0.012*math.sin(ph*2+k),0.012*math.cos(ph*1.7+k),0.008*math.sin(ph*2.3+k)))
+        if k%4==0: box((0.012,0.012,0.012),p,SALT,0.002,(rnd.random(),rnd.random(),0))
+        else: sphere(rnd.uniform(0.004,0.008),p,SPARK)
+    grid(n=9,sp=0.14,z=-0.30); cam(lerpv((0.55,-1.45,0.30),(0.40,-1.35,0.28),sm(T)),(0.05,0,0.05),45,4)
+def hov(kind,z0,z1,camA,camB,tgt,tr=0.26,lens=42):
+    k=seg(T,0.05,0.75); z=z0+(z1-z0)*k
+    if kind=="f": o=finger((-0.10,0.0,z),(0,1.25,0),0.9,0.12); tip=tipof(o,(0.56,0,-0.02))
+    else: o=hotdog((-0.08,0.0,z),(0,1.2,0),0.8,0.075); tip=tipof(o,(0.48,0,0.0))
+    grid(n=15,sp=0.14,z=0,dim=(tip.x,tip.y,0.09*k),tip=tip,tr=tr,pw=seg(T,0.2,0.8)); dust(24,1.2,0.8)
+    cam(lerpv(camA,camB,sm(T)),tgt,lens,4)
+def n108(): hov("f",0.95,0.595,(0.20,-1.0,0.34),(0.12,-0.92,0.30),(0.06,0,0.12))
+def n109(): hov("h",0.90,0.52,(0.20,-1.0,0.34),(0.12,-0.92,0.30),(0.06,0,0.12))
+def n110():  # Korea: mitten taps the phone, snow falls
+    bg.inputs["Color"].default_value=(0.02,0.18,0.42,1)
+    phone((0,0,0),(1.25,0,0),lit=True,lock=True)
+    t=Vector((-0.55,0.55,0.35)).normalized(); e=bpy.data.objects.new("hand",None); S.collection.objects.link(e)
+    hd=hotdog((0.20,0,0),(0,0,0),0.42,0.06); hd.parent=e
+    b_=capsule(0.20,0.15,GLOVE,(-0.17,0,0),(0,0,0),flat=0.82); b_.parent=e
+    th=capsule(0.09,0.06,GLOVE,(-0.02,-0.12,0.07),(0.3,0.0,-0.7)); th.parent=e
+    cf=cyl(0.145,0.18,(-0.50,0,0),CUFF,(0,math.pi/2,0),48); cf.parent=e
+    rnd=random.Random(2)
+    for k in range(14):
+        d=sphere(0.010,(rnd.uniform(-0.33,0.0),rnd.uniform(-0.10,0.10),0.125),WHITEK); d.parent=e
+    pulse=0.5-0.5*math.cos(T*DUR*2*math.pi*0.9); gap=0.50+0.22*(1-pulse)
+    e.rotation_euler=t.to_track_quat('X','Z').to_euler(); e.location=Vector((0.0,-0.035,0.0))-t*gap
+    if pulse>0.7: ripples_on_screen((0.0,-0.03,0.0),3,0.06)
+    rs=random.Random(4)
+    for k in range(190): sphere(rs.uniform(0.004,0.011),(rs.uniform(-1.4,1.4),rs.uniform(-1.8,1.4),(rs.uniform(-1.6,1.6)-T*DUR*0.25)%3.2-1.6),SNOW)
+    cam(lerpv((0.45,-2.7,0.35),(0.30,-2.4,0.40),sm(T)),(0.05,0,0.02),45,4)
+def n111():  # pen + nail tap: nothing is pulled
+    grid(n=15,sp=0.14,z=0); pen((-0.42,0.0,0.0),(0.0,-0.30,0),0.9)
+    pulse=0.5-0.5*math.cos(T*DUR*2*math.pi*0.8); finger((-0.04,0.0,0.62-0.43*pulse),(math.pi,1.25,0),0.9,0.11)
+    dust(24,1.2,0.8); cam(lerpv((0.15,-1.35,0.30),(0.05,-1.2,0.28),sm(T)),(-0.12,0,0.16),42,4)
+def n112():  # wet screen: drops spread, icon presses itself
+    table(); phone(lit=True)
+    cols=[(0.2,0.8,0.4),(0.95,0.6,0.2),(0.9,0.3,0.5),(0.4,0.5,1.0),(1.0,0.85,0.3),(0.3,0.85,0.9)]
+    k=0
+    for i in range(3):
+        for j in range(4):
+            c=cols[k%6]; m=mat("ic%d"%k,c,0.25,coat=1,emis=c,es=(7 if k==5 else 2.2)); k+=1
+            box((0.15,0.15,0.012 if k!=6 else 0.004),(-0.23+0.23*i,0.40-0.23*j,0.008),m,0.035)
+    g=0.5+0.8*sm(T)
+    for (x,y,r) in [(0.0,-0.05,0.07),(0.23,0.17,0.055),(-0.2,-0.3,0.06),(0.15,-0.45,0.045),(-0.25,0.3,0.04),(0.28,-0.2,0.038),(0.02,0.25,0.05)]:
+        drop((x,y,0.012),r*1.5); ripples((x,y,0.0),2,r*1.4*g)
+    ripples((0.0,0.17,0.0),3,0.09*g); cam(lerpv((0.75,-1.45,0.85),(0.45,-1.15,0.75),sm(T)),(0,-0.05,0.04),45,4)
+def n113():  # close-up: finger descends, arches rise toward it
+    k=seg(T,0.0,0.8); f=finger((-0.10,0.0,0.82-0.24*k),(0,1.25,0),0.9,0.12); tip=tipof(f,(0.56,0,-0.02))
+    grid(n=15,sp=0.14,z=0,dim=(tip.x,tip.y,0.09*k),tip=tip,tr=0.28,pw=seg(T,0.1,0.8)); dust(20,1.0,0.6)
+    cam(lerpv((0.16,-0.78,0.20),(0.10,-0.70,0.18),sm(T)),(0.10,0,0.12),45,3)
+
+D2={105:n105,106:n106,107:n107,108:n108,109:n109,110:n110,111:n111,112:n112,113:n113}
+
+{**D2,101:a1,102:a2,103:a3,104:a4,1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12}[SCN]()
 try:
     ng=bpy.data.node_groups.new("comp",'CompositorNodeTree'); S.compositing_node_group=ng
     ng.interface.new_socket("Image",in_out='OUTPUT',socket_type='NodeSocketColor')
