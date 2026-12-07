@@ -205,7 +205,11 @@ def grid(n=9,sp=0.08,z=0.0,cx=0,cy=0,rows=1.0,cols=1.0,dots=True,dim=None,scan=N
                     t=k/12; B=Vector((x+sp*0.5+rr_*math.cos(math.pi*t),y,z+rr_*math.sin(math.pi*t)*(1+1.2*w)))
                     if tip is not None and w>0.02: d_=(Vector(tip)-B); d_.y*=0.25; B=B+d_*min(1.0,w*1.25)*0.95*math.sin(math.pi*t)
                     arch.append(B)
-                if m is DOT or w>0.05: poly(arch,0.0022+0.0030*w,BOLT if w>0.22 else RIP)
+                if m is DOT or w>0.05:
+                    for q in range(8):
+                        f_=0.72+0.045*q; off=(q-3.5)*0.0035
+                        pts=[Vector((P.x+off*(1-math.sin(math.pi*i/12)),P.y+0.0016*(q-3.5),z+(P.z-z)*f_)) for i,P in enumerate(arch)]
+                        poly(pts,0.00065+0.0005*w,BOLT if w>0.22 else RIP)
     return L
 def finger(loc,rot,L=0.9,R=0.11):
     f=capsule(L,R,SKIN,loc,rot,bend=0.0,flat=0.92)
