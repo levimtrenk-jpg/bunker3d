@@ -3,8 +3,9 @@ import bpy, math, sys, random, os
 from mathutils import Vector
 SCN=int(sys.argv[1]); OUT=sys.argv[2]; RES=int(sys.argv[3]); SMP=int(sys.argv[4]); T=float(sys.argv[5]) if len(sys.argv)>5 else 0.5
 random.seed(5)
-PULSE=0.6+0.4*math.sin(T*6.2832*3)
-GK=1.0; EK=1.0
+DUR=float(sys.argv[6]) if len(sys.argv)>6 else 3.0
+PULSE=0.6+0.4*math.sin(T*DUR*6.2832*2.5)*math.sin(T*DUR*6.2832*0.9+1.0)+0.15*math.sin(T*DUR*6.2832*7.0)
+GK=1.0; EK=1.0; PG=1.0
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
 # ---- load the zipper-video scientist builder (same method as zip/zscene.py)
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -218,23 +219,22 @@ def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
         for a in range(NU+1):
             u=-1+2*a/NU; row=[]
             for b_ in range(NV+1):
-                v=-1+2*b_/NV; e_=u*u+v*v; dome=max(0.0,1-e_)
-                rim=1 if e_<=1.0 else 0
-                q=min(1.0,e_)
-                row.append(gb.verts.new(surf(u*0.62,yc+v*1.25*r,0.052+0.045*(1-q)**0.6)))
+                v=-1+2*b_/NV; e_=u*u+v*v; sc_=1.0/math.sqrt(e_) if e_>1.0 else 1.0
+                uu=u*sc_*PG*0.80; vv=v*sc_*PG*0.80; q=min(1.0,uu*uu+vv*vv)/max(1e-6,(0.80*PG)**2) if PG>0.01 else 1.0
+                lift=0.006+0.050*(1-min(1.0,q))**0.7
+                row.append(gb.verts.new(surf(uu*0.50,yc+vv*1.05*r,lift)))
             G.append(row)
         for a in range(NU):
             for b_ in range(NV):
-                e1=((-1+2*a/NU)**2+(-1+2*b_/NV)**2)
-                if e1<=1.0: gb.faces.new((G[a][b_],G[a+1][b_],G[a+1][b_+1],G[a][b_+1]))
+                gb.faces.new((G[a][b_],G[a+1][b_],G[a+1][b_+1],G[a][b_+1]))
         for f_ in gb.faces: f_.smooth=True
         me_=bpy.data.meshes.new("gelpatch"); gb.to_mesh(me_); gb.free(); go=bpy.data.objects.new("gelpatch",me_); link(go); me_.materials.append(M["gel"])
         rnd=random.Random(3)
         for k in range(46):
-            ang=rnd.uniform(0,6.283); rr=math.sqrt(rnd.random())*0.9
-            u=math.cos(ang)*rr; v=math.sin(ang)*rr; q=min(1.0,u*u+v*v)
-            rb=r*rnd.choice([0.010,0.013,0.017,0.024,0.032])
-            sph("gb",surf(u*0.62,yc+v*1.25*r,0.052+0.045*(1-q)**0.6+0.008),rb,M["gel"],(1,1,0.75))
+            ang=rnd.uniform(0,6.283); rr=math.sqrt(rnd.random())*0.85
+            u=math.cos(ang)*rr*PG*0.80; v=math.sin(ang)*rr*PG*0.80; q=min(1.0,(u*u+v*v)/max(1e-6,(0.80*PG)**2)) if PG>0.01 else 1.0
+            rb=r*rnd.choice([0.010,0.013,0.017,0.024,0.032])*(0.4+0.6*PG)
+            if PG>0.02: sph("gb",surf(u*0.50,yc+v*1.05*r,0.006+0.050*(1-q)**0.7+0.008),rb,M["gel"],(1,1,0.75))
     return fo
 def gel_drop(c,r=0.08):
     sph("drop",c,r,M["gel"],(1,1,1.25))
@@ -500,7 +500,51 @@ def n10():
     if T<0.5: u=ease(T/0.5); a,b=A,B
     else: u=ease((T-0.5)/0.5); a,b=B,C
     lights((0,0,0.2),0.9); cam(lerp(a[0],b[0],u),lerp(a[1],b[1],u),lens=a[2]+(b[2]-a[2])*u,fstop=3.0,drift=False)
-{1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12,13:s13,21:n1,22:n2,23:n3,24:n4,25:n5,26:n6,27:n7,28:n8,29:n9,30:n10}[SCN]()
+
+# ================= REFERENCE-STYLE 10s SAMPLE (SCN 51..54): smooth continuous camera, T=0..1 over DUR seconds =================
+def lin(a,b,u): return tuple(x+(y-x)*u for x,y in zip(a,b))
+def sm(u): return 0.5*u+0.5*u*u*(3-2*u)   # mostly constant speed, gentle ease
+def m1():
+    global GK,EK,PG
+    ts=T*DUR; land=2.9
+    PG=ease(max(0.0,min(1.0,(ts-land)/0.55))) if ts>land else 0.0
+    GK=3.0*ease(max(0.0,min(1.0,(ts-land-0.1)/0.5))); EK=0.05+0.95*max(0.0,min(1.0,(ts-land-0.1)/0.5))
+    world(); finger(glow=True,gel=(ts>land)); NX,NY=-0.125,-0.095
+    bottle_nozzle(NX,NY,0.66)
+    if ts<land:
+        if ts<0.8:
+            g=ts/0.8; sph("dropgrow",(NX,NY,0.405-0.03*g),0.006+0.040*g,M["gel"],(1,1,1.0+0.25*g)); cyl("neck",(NX,NY,0.42),(NX,NY,0.405+0.02),0.012*(1-g)+0.004,M["gel"],24)
+        else:
+            u=(ts-0.8)/(land-0.8); z=0.375-(0.375-0.118)*u*u; st=1.0+0.35*u; gel_drop((NX,NY,z),0.043)
+    else:
+        fl=math.sin(math.pi*max(0.0,min(1.0,(ts-land)/0.7)))
+        if fl>0.02: sph("flash",(NX,NY-0.005,0.118),0.01+0.03*fl,M["flash"],(1,1,0.5))
+    lights((0,0,0.2),0.9); u=sm(T); cam(lin((-0.50,-0.56,0.60),(-0.40,-0.42,0.42),u),lin((-0.08,-0.09,0.10),(-0.12,-0.09,0.115),u),lens=50+10*u,fstop=2.6,drift=False)
+def m2():
+    global GK,EK
+    GK=2.6; EK=0.9; world(); finger(glow=True,gel=True); lights((0,0,0.2),0.9)
+    e=sm(T); P0=Vector((-0.40,-0.42,0.42)); P1=Vector((-0.27,-0.17,0.20)); G0=Vector((-0.12,-0.09,0.115)); G1=Vector((-0.125,-0.082,0.12))
+    ang=math.radians(-28*e); R=(P0-G0); Rr=Vector((R.x*math.cos(ang)-R.y*math.sin(ang),R.x*math.sin(ang)+R.y*math.cos(ang),R.z)); P=(G0+Rr)*(1-e)+P1*e; G=G0*(1-e)+G1*e
+    cam(tuple(P),tuple(G),lens=60+14*e,fstop=4.0,drift=False,roll=14*e)
+def m3():
+    world(); cm=M["flesh"]
+    for sd in (-1,1):
+        bpy.ops.mesh.primitive_plane_add(size=3.0,location=(sd*0.50,0.8,0)); o=bpy.context.object; o.rotation_euler=(math.radians(90),0,math.radians(-sd*14))
+        mm=o.modifiers.new("sub","SUBSURF"); mm.subdivision_type='SIMPLE'; mm.levels=6; mm.render_levels=6
+        tx=bpy.data.textures.new("cw%d"%sd,"CLOUDS"); tx.noise_scale=0.5; tx.noise_depth=4
+        dp=o.modifiers.new("d","DISPLACE"); dp.texture=tx; dp.strength=0.20; dp.mid_level=0.5
+        bpy.ops.object.shade_smooth(); o.data.materials.append(cm)
+    rnd=random.Random(8)
+    for k in range(3): o=sph("sheet",(rnd.uniform(-0.15,0.15),-0.1+0.3*k,rnd.uniform(-0.2,0.2)),0.3,M["gel"],(0.55,0.02,0.45)); o.rotation_euler=(0.2*k,0,0.4*k)
+    for k in range(40): sph("bb",(rnd.uniform(-0.4,0.4),rnd.uniform(-0.3,1.2),rnd.uniform(-0.45,0.45)),rnd.uniform(0.004,0.02),M["gel"])
+    lights((0,-0.3,0.15),0.8); u=sm(T); cam((0.0,-0.9+1.0*u,0.10-0.05*u),(0.0,0.7+1.0*u,0.0),lens=40,fstop=3.2,drift=False)
+def m4():
+    world(); flesh_field(); ts=T*DUR
+    for i,(x,z,r) in enumerate(SENS): sensor((x,-0.28,z),r,hot=(i==0 and T>0.82))
+    for k in range(6):
+        u=max(0.0,min(1.0,T*1.3-0.05*k)); sph("gg",(-0.55+0.35*u+0.05*k,-0.25,0.55-0.5*u-0.08*k),0.07,M["gelblue"],(1.8,0.5,1.0))
+    lights((0,-0.3,0),1.0); u=sm(T); cam((0.0,-2.2+0.85*u,0.15-0.1*u),(0.0,-0.28,0.0),lens=40,fstop=2.0,drift=False)
+{51:m1,52:m2,53:m3,54:m4,1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12,13:s13,21:n1,22:n2,23:n3,24:n4,25:n5,26:n6,27:n7,28:n8,29:n9,30:n10}[SCN]()
 S.render.filepath=OUT
 bpy.ops.render.render(write_still=True)
 print("ok",SCN,OUT)
