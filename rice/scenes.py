@@ -141,7 +141,16 @@ def pcb(cx,cy,w=0.6,h=0.9,corr=0.0,wet=0.0,glow=0.0,dust=0.0,scars=0.0):
     # water beads
     for k in range(int(60*wet)):
         x=cx+random.uniform(-w/2,w/2); y=cy+random.uniform(-h/2,h/2); s=random.uniform(0.006,0.025)
+        thr=random.random()*0.8
+        if SCN==3:
+            y=cy-h/2+(h*0.9)*min(1,max(0,(CT-thr)*2.5))*random.uniform(0.3,1.0)
+            if CT<thr: continue
+            s*=min(1,(CT-thr)*4+0.3)
         drop((x,y,0.012+s*0.25),s,0.45)
+    if SCN==3:
+        for k in range(30):
+            t=(random.random()+CT*1.5)%1.0
+            drop((cx+random.uniform(-0.25,0.25),cy-h/2-0.02+t*0.06,0.02+0.03*(1-t)),0.004,1.5)
     # corrosion crust at pins
     for k in range(int(len(pins)*corr)):
         px,py=random.choice(pins); s=random.uniform(0.004,0.012)
@@ -192,7 +201,7 @@ elif SCN==2:  # lands in rice
         grain((BX+r*math.cos(a),BY+r*math.sin(a),top+h))
     for i in range(30): drop(P+Vector((random.gauss(0,0.08),random.gauss(0,0.06),random.uniform(0,0.12))),random.uniform(0.002,0.006),1.5)
     lights_main(Vector((BX,BY,0.45)),380)
-    CL=Vector((BX-0.25+0.08*u,BY-0.5,0.85-0.05*u)); camera(CL,Vector((BX,BY,0.44)),lens=32,fstop=2.4)
+    CL=Vector((BX-0.16+0.06*u,BY-0.3,0.66-0.04*u)); camera(CL,Vector((BX,BY,0.47)),lens=32,fstop=2.2)
 else:
     studio()
     if SCN in (3,5,10):
@@ -210,13 +219,13 @@ else:
         rice_cover(bpy.data.objects["riceL"],16000)
         phone(Vector((-0.16,0.0,0.128)),(math.radians(-12),0,math.radians(15)))
         for i in range(14): drop((-0.16+random.uniform(-0.03,0.03),random.uniform(-0.07,0.07),0.135),random.uniform(0.004,0.008),0.6)
-        box("stand",(0.11,0.03,0.02),(0.12,0.12,0.04),mat("standm",(0.1,0.1,0.12),0.4),bw=0.01)
-        phone(Vector((0.11,0.0,0.11)),(math.radians(70),0,math.radians(-10)))
+        box("stand",(0.08,0.03,0.02),(0.12,0.12,0.04),mat("standm",(0.1,0.1,0.12),0.4),bw=0.01)
+        phone(Vector((0.08,0.0,0.11)),(math.radians(70),0,math.radians(-10)))
         for i in range(30):
-            z=0.08+random.random()*0.35; x=0.11+math.sin(z*25+i)*0.03+random.gauss(0,0.01)
+            z=0.08+random.random()*0.35; x=0.08+math.sin(z*25+i)*0.03+random.gauss(0,0.01)
             drop((x,0.01,z),0.003*(1-z/0.5)+0.001,1.0)
         lights_main(Vector((0,0,0.1)),260)
-        camera(Vector((-0.04+0.04*u,-0.42,0.2)),Vector((-0.02,0,0.11)),lens=26,fstop=3.0)
+        camera(Vector((-0.03+0.04*u,-0.5,0.2)),Vector((-0.03,0,0.1)),lens=24,fstop=3.0)
     elif SCN==6:  # rice dust into port
         pcb(0,0.42,dust=1.0,wet=0.6)
         box("frameB",(0,-0.035,0.004),(0.3,0.04,0.03),phoneM,bw=0.008)

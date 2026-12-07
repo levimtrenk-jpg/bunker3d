@@ -1,0 +1,61 @@
+name: rice-full
+on:
+  workflow_dispatch:
+    inputs:
+      res: { description: 'RES percent', default: '60' }
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: curl -sL "$(cat rice/vo_url.txt)" -o vo.mp3 && ls -la vo.mp3
+      - uses: actions/upload-artifact@v4
+        with: { name: vo, path: vo.mp3, retention-days: 2 }
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        c: ["0:4","4:8","8:12","12:16","16:20","20:24","24:28","28:32","32:36","36:40","40:44","44:48","48:52","52:56","56:60","60:64","64:68","68:72","72:76","76:80","80:84","84:88","88:92","92:96","96:100","100:104","104:108","108:112","112:116","116:120","120:124","124:128","128:132","132:136","136:140","140:144","144:148","148:152","152:156","156:160","160:164","164:168","168:172","172:176","176:180","180:184","184:188","188:192","192:196","196:200","200:204","204:208","208:212","212:216","216:220","220:224","224:228","228:232","232:236","236:240","240:244","244:248","248:252","252:256","256:260","260:264","264:268","268:272","272:276","276:280","280:284","284:288","288:292","292:296","296:300","300:304","304:308","308:312","312:316","316:320","320:324","324:328","328:332","332:336","336:340","340:344","344:348","348:352","352:356","356:360","360:364","364:368","368:372","372:376","376:380","380:384","384:388","388:392","392:396","396:400","400:404","404:408","408:412","412:416","416:420","420:424","424:428","428:432","432:436","436:440","440:444","444:448","448:452","452:456","456:460","460:464","464:468","468:472","472:476","476:480","480:484","484:488","488:492","492:496","496:500","500:504","504:508","508:512","512:516","516:520","520:524","524:528","528:532","532:536","536:540","540:544","544:548","548:552","552:556","556:560","560:564","564:568","568:572","572:576","576:580","580:584","584:588","588:592","592:596","596:600","600:604","604:608","608:612","612:616","616:620","620:624","624:628","628:632","632:636","636:640","640:644","644:648","648:652","652:656","656:660","660:664","664:668","668:672","672:676","676:680","680:684","684:688","688:692","692:696","696:700","700:704","704:708","708:712","712:716","716:720","720:724","724:728","728:732","732:736","736:740","740:744","744:748","748:752","752:756","756:760","760:764","764:768","768:772","772:776","776:780","780:784","784:788","788:792","792:796","796:800","800:804","804:808","808:812","812:816","816:820","820:824","824:828","828:832","832:836","836:840","840:844","844:848","848:852","852:856","856:860","860:864","864:866"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0
+          pip install bpy==5.3.0 pillow numpy
+      - name: render frames
+        working-directory: rice
+        run: |
+          IFS=: read I0 I1 <<< "${{ matrix.c }}"
+          for ((i=I0;i<I1;i++)); do
+            read S CT <<< "$(python3 -c "import json;m=json.load(open('manF.json'))[$i];print(m[0],m[1])")"
+            N=$(printf "f%04d" $i)
+            for try in 1 2; do SCN=$S CT=$CT RES=${{ inputs.res }} SMP=32 OUT=$PWD/$N.png python3 scenes.py 2>&1 | tail -1; [ -s $N.png ] && break; done
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rf-${{ strategy.job-index }}
+          path: rice/f*.png
+          retention-days: 2
+  join:
+    needs: [render, audio]
+    if: always() && needs.render.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: rice/fr, pattern: rf-*, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { name: vo, path: rice }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libfribidi0 libraqm0 fonts-noto-core fonts-dejavu-core
+          pip install pillow
+          cd rice && ls fr | wc -l
+          python3 cF.py
+          ffmpeg -y -loglevel error -framerate 24 -i out/%04d.png -i vo.mp3 -filter_complex "[1:a]adelay=0|0,apad=whole_dur=40,loudnorm=I=-16:TP=-1.5:LRA=7[a]" -map 0:v -map "[a]" -t $(python3 -c "import json;print(len(json.load(open('manF.json')))/24)") -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart rice_full.mp4
+          mkdir -p /tmp/pub && cp rice_full.mp4 /tmp/pub/ && for n in 0030 0085 0130 0210 0330 0470 0570 0640 0720 0800; do cp out/$n.png /tmp/pub/ 2>/dev/null; done
+          cd /tmp/pub && git init -q -b rice-full && git config user.name film-bot && git config user.email bot@users.noreply.github.com && git add . && git commit -qm full
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" && git push -f origin rice-full
