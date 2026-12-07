@@ -6,12 +6,12 @@ random.seed(7)
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
 S.render.engine='CYCLES'; S.cycles.samples=SMP; S.cycles.use_denoising=True
 S.render.resolution_x=1080; S.render.resolution_y=1920; S.render.resolution_percentage=RES
-S.view_settings.view_transform='AgX'
+S.view_settings.view_transform='AgX'; S.view_settings.exposure=-0.6
 try: S.view_settings.look='AgX - Medium High Contrast'
 except Exception: pass
 S.cycles.max_bounces=8; S.cycles.transmission_bounces=8; S.cycles.sample_clamp_indirect=3
 W=bpy.data.worlds.new("w"); S.world=W; W.use_nodes=True
-bg=W.node_tree.nodes["Background"]; bg.inputs["Color"].default_value=(0.054,0.44,0.77,1); bg.inputs["Strength"].default_value=0.9
+bg=W.node_tree.nodes["Background"]; bg.inputs["Color"].default_value=(0.054,0.44,0.77,1); bg.inputs["Strength"].default_value=0.55
 
 def mat(n,col,rough=0.4,metal=0,coat=0,trans=0,ior=1.45,emis=None,es=0,sss=0,alpha=1):
     m=bpy.data.materials.new(n); m.use_nodes=True; b=m.node_tree.nodes["Principled BSDF"]
@@ -31,26 +31,29 @@ def ramp_col(m,scale,c1,c2):
     t=nd.new("ShaderNodeTexNoise"); t.inputs["Scale"].default_value=scale; t.inputs["Detail"].default_value=4
     r=nd.new("ShaderNodeValToRGB"); r.color_ramp.elements[0].color=(*c1,1); r.color_ramp.elements[1].color=(*c2,1)
     lk.new(t.outputs[0],r.inputs[0]); lk.new(r.outputs[0],b.inputs["Base Color"])
-SAUS=mat("saus",(0.55,0.14,0.05),0.32,coat=0.7,sss=0.25); ramp_col(SAUS,4,(0.42,0.10,0.04),(0.62,0.20,0.07)); bump(SAUS,90,0.25)
-SKIN=mat("skin",(0.50,0.27,0.17),0.42,coat=0.12,sss=0.5); ramp_col(SKIN,5,(0.42,0.21,0.13),(0.56,0.31,0.20)); bump(SKIN,500,0.2,0.001)
-NAIL=mat("nail",(0.80,0.58,0.52),0.2,coat=0.9,sss=0.3)
+SAUS=mat("saus",(0.45,0.08,0.02),0.28,coat=0.8,sss=0.15); ramp_col(SAUS,3,(0.32,0.05,0.015),(0.55,0.13,0.03)); bump(SAUS,60,0.35)
+SKIN=mat("skin",(0.50,0.27,0.17),0.45,coat=0.1,sss=0.5); ramp_col(SKIN,5,(0.36,0.17,0.10),(0.50,0.26,0.16)); bump(SKIN,500,0.2,0.001)
+nd=SKIN.node_tree.nodes; wv=nd.new("ShaderNodeTexWave"); wv.wave_type="RINGS"; wv.inputs["Scale"].default_value=45; wv.inputs["Distortion"].default_value=2.5
+bp=nd.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.35; bp.inputs["Distance"].default_value=0.002; SKIN.node_tree.links.new(wv.outputs[0],bp.inputs["Height"]); SKIN.node_tree.links.new(bp.outputs[0],nd["Principled BSDF"].inputs["Normal"])
+NAIL=mat("nail",(0.85,0.10,0.28),0.15,coat=1.0)
 PENB=mat("penb",(0.03,0.07,0.32),0.25,coat=1.0); PENG=mat("peng",(0.95,0.70,0.25),0.2,metal=1); PENT=mat("pent",(0.02,0.02,0.025),0.3)
 BODY=mat("body",(0.10,0.11,0.13),0.25,metal=0.9); bump(BODY,800,0.05)
 GLASS=mat("glass",(0.9,0.97,1.0),0.02,trans=1.0,ior=1.5)
-SCR=mat("scr",(0.02,0.03,0.06),0.1,coat=1.0,emis=(0.15,0.22,0.45),es=0.6)
-SCRL=mat("scrl",(0.05,0.08,0.18),0.1,coat=1.0,emis=(0.55,0.65,1.0),es=2.0)
-GOLD=mat("gold",(1.0,0.72,0.28),0.25,metal=1,emis=(1.0,0.65,0.2),es=1.2)
-CYAN=mat("cyan",(0.4,0.9,1.0),0.25,metal=0.5,emis=(0.3,0.85,1.0),es=1.5)
-DOT=mat("dot",(1,1,1),0.3,emis=(1.0,0.85,0.45),es=12)
-DOTD=mat("dotd",(0.2,0.2,0.25),0.4,emis=(0.4,0.3,0.15),es=0.6)
-BOLT=mat("bolt",(1,1,1),0.3,emis=(1.0,0.9,0.55),es=30)
-RIP=mat("rip",(1,1,1),0.3,emis=(1.0,0.82,0.4),es=8)
+SCR=mat("scr",(0.008,0.01,0.02),0.05,coat=1.0,emis=(0.05,0.07,0.15),es=0.3)
+SCRL=mat("scrl",(0.02,0.03,0.06),0.05,coat=1.0,emis=(0.35,0.28,0.18),es=0.9)
+GOLD=mat("gold",(1.0,0.72,0.28),0.25,metal=1,emis=(1.0,0.65,0.2),es=3.0)
+CYAN=mat("cyan",(0.4,0.9,1.0),0.25,metal=0.5,emis=(0.2,0.8,1.0),es=2.5)
+DOT=mat("dot",(1,1,1),0.3,emis=(1.0,0.95,0.85),es=8)
+DOTD=mat("dotd",(0.05,0.05,0.07),0.4,emis=(0.3,0.08,0.02),es=0.4)
+BOLT=mat("bolt",(1,0.8,0.4),0.3,emis=(1.0,0.72,0.25),es=18)
+RIP=mat("rip",(1,0.8,0.4),0.3,emis=(1.0,0.72,0.3),es=10)
 WATER=mat("water",(0.85,0.95,1.0),0.0,trans=1.0,ior=1.33)
 SALT=mat("salt",(0.95,0.95,0.97),0.15,trans=0.5)
 ION=mat("ion",(0.3,0.8,1.0),0.2,emis=(0.3,0.8,1.0),es=4)
-GLOVE=mat("glove",(0.55,0.03,0.04),0.9,sss=0.1); bump(GLOVE,300,0.6,0.004)
+GLOVE=mat("glove",(0.42,0.01,0.03),0.95,sss=0.1); bump(GLOVE,120,0.9,0.006,"vor")
 SNOW=mat("snow",(1,1,1),0.6,emis=(1,1,1),es=0.8)
-WHITE=mat("white",(1,1,1),0.3,emis=(1,1,1),es=6)
+WHITE=mat("white",(1,1,1),0.3,emis=(1,1,1),es=3)
+TILE=mat("tile",(0.02,0.025,0.045),0.12,coat=1.0); bump(TILE,30,0.03)
 RED=mat("red",(1,0.1,0.1),0.3,emis=(1,0.1,0.08),es=6)
 TABLE=mat("table",(0.06,0.32,0.55),0.5); bump(TABLE,40,0.05)
 
@@ -116,7 +119,7 @@ def cam(loc,tgt,lens=50,fstop=2.8):
     d=Vector(tgt)-Vector(loc); o.rotation_euler=d.to_track_quat('-Z','Y').to_euler(); S.camera=o
     c.dof.use_dof=True; c.dof.focus_distance=d.length; c.dof.aperture_fstop=fstop
 def lights():
-    light('AREA',(2.5,-2.0,3.5),900,(1,0.93,0.85),2.5); light('AREA',(-3,1.5,2),220,(0.75,0.85,1.0),3); light('AREA',(0,3,1.2),300,(0.9,0.95,1),2)
+    light('AREA',(2.5,-2.0,3.5),420,(1,0.93,0.85),1.5); light('AREA',(-3,1.5,2),70,(0.75,0.85,1.0),3); light('AREA',(-0.5,3,1.2),260,(0.9,0.95,1),1.2)
 
 # ---------- shared props
 PW,PH=0.76,1.58
@@ -133,6 +136,9 @@ def phone(loc=(0,0,0),rot=(0,0,0),lit=False,lock=False,glass_lift=0.0):
     e.location=loc; e.rotation_euler=rot; return e
 def grid(n=9,sp=0.08,z=0.0,cx=0,cy=0,rows=1.0,cols=1.0,dots=True,dim=None,scan=None):
     L=(n-1)*sp
+    for i in range(n-1):
+        for j in range(n-1):
+            box((sp*0.94,sp*0.94,0.01),(cx-L/2+(i+0.5)*sp,cy-L/2+(j+0.5)*sp,z-0.012),TILE,sp*0.08)
     for i in range(n):
         y=cy-L/2+i*sp; ln=L*rows
         if ln>0: cyl(0.0035,ln+0.04,(cx-L/2+ln/2-0.02,y,z),GOLD,(0,math.pi/2,0),12)
@@ -146,13 +152,20 @@ def grid(n=9,sp=0.08,z=0.0,cx=0,cy=0,rows=1.0,cols=1.0,dots=True,dim=None,scan=N
                 if dim and (Vector((x,y))-Vector(dim[:2])).length<dim[2]: m=DOTD; rr=0.006
                 if scan is not None and abs(y-scan)<sp*0.6: rr=0.015
                 sphere(rr,(x,y,z+0.004),m)
+                if m is DOT:
+                    a=bpy.data.objects.new("arc",None)
+                    bpy.ops.mesh.primitive_torus_add(major_radius=sp*0.28,minor_radius=0.0025,location=(x+sp*0.3,y,z),rotation=(math.pi/2,0,0),major_segments=32,minor_segments=6); link(bpy.context.object,RIP)
     return L
 def finger(loc,rot,L=0.9,R=0.11):
     f=capsule(L,R,SKIN,loc,rot,bend=0.0,flat=0.92)
     # nail on top (+z local) near tip (+x)
-    n=sphere(1,(L/2+R*0.25,0,R*0.80),NAIL,(R*0.95,R*0.72,R*0.18)); n.parent=f
+    n=sphere(1,(L/2+R*0.15,0,R*0.82),NAIL,(R*0.75,R*0.62,R*0.14)); n.parent=f
     return f
-def hotdog(loc,rot,L=0.9,R=0.075): return capsule(L,R,SAUS,loc,rot,bend=-0.03,flat=1.0)
+def hotdog(loc,rot,L=0.9,R=0.075):
+    h=capsule(L,R,SAUS,loc,rot,bend=-0.03,flat=1.0)
+    for sg in (-1,1):
+        n=sphere(R*0.22,(sg*(L/2+R*1.02),0,-0.03),SAUS,(1.3,1,1)); n.parent=h
+    return h
 def pen(loc,rot,L=1.2):
     e=bpy.data.objects.new("pen",None); S.collection.objects.link(e)
     b=cyl(0.028,L,(0,0,L/2+0.08),PENB); b.parent=e
@@ -199,7 +212,7 @@ def s6():   # finger is salty water: drop with salt crystals + ions near the fin
     cam((0.05,-1.3,0.5),(0.0,0,0.22),55,3.5)
 def s7():   # finger hovers, pulls charge, dots under it dim, target frame
     grid(n=13,sp=0.10,z=0,dim=(0.05,0.0,0.16))
-    finger((-0.38,0.0,0.30),(0,0.55,0),0.9,0.12)
+    finger((-0.10,0.0,0.62),(0,1.25,0),0.9,0.12)
     for k in range(5):
         a=2*math.pi*k/5; bolt((0.05+0.09*math.cos(a),0.09*math.sin(a),0.01),(0.06,0,0.21),0.003,6,0.015)
     for (a,b) in [((-0.15,-0.2),(0.25,-0.2)),((0.25,-0.2),(0.25,0.2)),((0.25,0.2),(-0.15,0.2)),((-0.15,0.2),(-0.15,-0.2))]:
@@ -207,7 +220,7 @@ def s7():   # finger hovers, pulls charge, dots under it dim, target frame
     cam((0.95,-1.25,0.85),(0.05,0,0.08),42,4)
 def s8():   # the hot dog does the same
     grid(n=13,sp=0.10,z=0,dim=(0.05,0.0,0.16))
-    hotdog((-0.32,0.0,0.27),(0,0.55,0),0.8,0.075)
+    hotdog((-0.08,0.0,0.55),(0,1.2,0),0.8,0.075)
     for k in range(5):
         a=2*math.pi*k/5; bolt((0.05+0.09*math.cos(a),0.09*math.sin(a),0.01),(0.04,0,0.16),0.003,6,0.015)
     cam((0.95,-1.25,0.85),(0.05,0,0.08),42,4)
@@ -217,6 +230,7 @@ def s9():   # Korea winter: red glove holds hot dog, taps phone, snow
     hd=hotdog((0.18,-0.55,-0.10),(0.2,-0.35,1.9),0.7,0.07)
     sphere(0.19,(0.45,-0.85,-0.25),GLOVE,(1.15,1,0.85)); capsule(0.12,0.06,GLOVE,(0.30,-0.70,-0.12),(0,0,0.9))
     cyl(0.15,0.2,(0.62,-1.02,-0.33),GLOVE,(0.9,0,0.8))
+    for k in range(3): capsule(0.10,0.055,GLOVE,(0.36+0.02*k,-0.78+0.03*k,-0.20-0.09*k),(0,0.3,0.9))
     for k in range(160): sphere(random.uniform(0.006,0.014),(random.uniform(-1.4,1.4),random.uniform(-1.6,1.4),random.uniform(-1.6,1.6)),SNOW)
     cam((0.55,-2.9,0.35),(0.05,0,0.05),45,4)
 def s10():  # pen + nail tap: dots stay lit
@@ -230,13 +244,13 @@ def s11():  # wet screen: drops pull charge, icons press themselves
     k=0
     for i in range(3):
         for j in range(4):
-            c=cols[k%6]; m=mat("ic%d"%k,c,0.25,coat=1,emis=c,es=(4 if k==5 else 0.8)); k+=1
+            c=cols[k%6]; m=mat("ic%d"%k,c,0.25,coat=1,emis=c,es=(5 if k==5 else 1.5)); k+=1
             box((0.15,0.15,0.012 if k!=6 else 0.004),(-0.23+0.23*i,0.40-0.23*j,0.008),m,0.035)
-    for (x,y,r) in [(0.0,-0.05,0.06),(0.23,0.17,0.045),(-0.2,-0.3,0.05),(0.15,-0.45,0.035),(-0.25,0.3,0.03),(0.28,-0.2,0.028)]: drop((x,y,0.012),r)
+    for (x,y,r) in [(0.0,-0.05,0.06),(0.23,0.17,0.045),(-0.2,-0.3,0.05),(0.15,-0.45,0.035),(-0.25,0.3,0.03),(0.28,-0.2,0.028)]: drop((x,y,0.012),r*1.3)
     cam((0.95,-1.7,1.35),(0,-0.05,0.05),45,4)
 def s12():  # electricity stolen: bolt from grid into fingertip
     grid(n=13,sp=0.10,z=0,dim=(0.05,0.0,0.18))
-    finger((-0.36,0.0,0.24),(0,0.65,0),0.9,0.12)
+    finger((-0.08,0.0,0.62),(0,1.25,0),0.9,0.12)
     bolt((0.05,0.0,0.005),(0.07,0,0.16),0.006,8,0.03); bolt((0.15,0.08,0.005),(0.07,0,0.16),0.004,8,0.03); bolt((-0.05,-0.1,0.005),(0.07,0,0.16),0.004,8,0.03)
     cam((0.75,-1.05,0.55),(0.05,0,0.10),45,3)
 {1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12}[SCN]()
