@@ -13,7 +13,7 @@ for p_ in G.data.polygons: p_.use_smooth=True
 put(G,riceM); G.name="grain"
 SRC=bpy.data.collections.new("src"); S.collection.children.link(SRC); SRC.objects.link(G); S.collection.objects.unlink(G)
 bpy.context.view_layer.layer_collection.children["src"].exclude=True
-GS=0.0032
+GS=0.0042
 def grain(p,r=None,s=1.0):
     o=G.copy(); S.collection.objects.link(o); o.location=p
     o.rotation_euler=r or (random.random()*3,random.random()*3,random.random()*3); o.scale=(GS*s,GS*s,GS*s); return o
@@ -27,7 +27,8 @@ def rice_cover(obj,n,seed=1):
 bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=16,ring_count=10); DR=bpy.context.object; put(DR,water); DR.name="drop"; DR.hide_render=True
 def drop(p,s,el=1.0,rot=(0,0,0)):
     o=DR.copy(); bpy.context.collection.objects.link(o); o.location=p; o.scale=(s,s,s*el); o.rotation_euler=rot; o.hide_render=False; return o
-def phone(loc,rot,screen_on=0.6,icon=False):
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"water.py")).read())
+def phone(loc,rot,screen_on=0.6,icon=False,wet=0.0):
     body=box("phone",(0,0,0),(0.075,0.16,0.008),phoneM,bw=0.009)
     parts=[box("back",(0,0,-0.0041),(0.07,0.154,0.001),glassBk,bw=0.004)]
     scm=mat("scr%d"%random.randint(0,99999),(0.01,0.01,0.015),0.05,coat=1.0,emit=(0.05,0.25,0.7),es=screen_on)
@@ -43,6 +44,14 @@ def phone(loc,rot,screen_on=0.6,icon=False):
         bpy.ops.mesh.primitive_torus_add(major_radius=0.012,minor_radius=0.0014,location=(0,0,0.0048)); t=bpy.context.object; put(t,im); parts.append(t)
         parts.append(box("bar",(0,0.009,0.0049),(0.003,0.014,0.001),im))
         parts.append(box("gap",(0,0.012,0.0047),(0.009,0.006,0.0006),scm))
+    rw=random.Random(77)
+    for i in range(int(90*wet)):
+        back=rw.random()<0.6; r=rw.uniform(0.0008,0.0032)
+        o=bead(Vector((rw.uniform(-0.032,0.032),rw.uniform(-0.072,0.072),(-0.0046 if back else 0.0049))),r,None,0.4); o.scale=(r,r*rw.uniform(0.8,1.5),r*0.4); parts.append(o)
+    for i in range(int(4*wet)):
+        x=rw.uniform(-0.028,0.028); y0=rw.uniform(0.0,0.07); L=rw.uniform(0.04,0.1)
+        pts=[Vector((x+0.0015*math.sin(k*1.7),y0-L*k/7,-0.0049)) for k in range(8)]
+        parts.append(tube(pts,[0.0007+0.0002*math.sin(k*2.3)+(0.0012 if k==7 else 0) for k in range(8)],seg=6))
     for p_ in parts: p_.parent=body
     body.location=loc; body.rotation_euler=rot
     return body
@@ -53,10 +62,7 @@ def toilet(TX,TY):
     st=bpy.data.objects["seat"]; st.rotation_euler=(math.radians(-84),0,0); st.location=(TX,TY+0.3,0.45+0.3)
     for sx in (-1,1):
         bpy.ops.mesh.primitive_cylinder_add(radius=0.012,depth=0.05,location=(TX+sx*0.1,TY+0.33,0.455),rotation=(0,math.radians(90),0)); put(bpy.context.object,chrome)
-    bpy.ops.mesh.primitive_circle_add(vertices=96,radius=0.2,fill_type='NGON',location=(TX,TY,0.37)); w=bpy.context.object
-    w.scale=(1,1.33,1); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.subdivide(number_cuts=8); bpy.ops.object.mode_set(mode='OBJECT')
-    tx=bpy.data.textures.new("rip","CLOUDS"); tx.noise_scale=0.04
-    d=w.modifiers.new("d","DISPLACE"); d.texture=tx; d.strength=0.012; put(w,water)
+    water_surface(TX,TY,0.37,0.2,1.33,IMP,T)
     box("tank",(TX,TY+0.43,0.7),(0.5,0.2,0.5),porc,bw=0.045)
     box("lid",(TX,TY+0.43,0.965),(0.54,0.24,0.05),porc,bw=0.02)
     bpy.ops.mesh.primitive_cylinder_add(radius=0.025,depth=0.02,location=(TX,TY+0.43,0.995)); put(bpy.context.object,chrome)
@@ -139,22 +145,19 @@ def pcb(cx,cy,w=0.6,h=0.9,corr=0.0,wet=0.0,glow=0.0,dust=0.0,scars=0.0):
     for k in range(10):
         bpy.ops.mesh.primitive_torus_add(major_radius=0.01,minor_radius=0.003,location=(cx+random.uniform(-w/2+0.02,w/2-0.02),cy+random.uniform(-h/2+0.02,h/2-0.02),0.0065)); put(bpy.context.object,gold)
     # water beads
-    for k in range(int(60*wet)):
-        x=cx+random.uniform(-w/2,w/2); y=cy+random.uniform(-h/2,h/2); s=random.uniform(0.006,0.025)
-        thr=random.random()*0.8
-        if SCN==3:
-            y=cy-h/2+(h*0.9)*min(1,max(0,(CT-thr)*2.5))*random.uniform(0.3,1.0)
-            if CT<thr: continue
-            s*=min(1,(CT-thr)*4+0.3)
-        drop((x,y,0.012+s*0.25),s,0.45)
-    if SCN==3:
-        for k in range(30):
-            t=(random.random()+CT*1.5)%1.0
-            drop((cx+random.uniform(-0.25,0.25),cy-h/2-0.02+t*0.06,0.02+0.03*(1-t)),0.004,1.5)
-    # corrosion crust at pins
-    for k in range(int(len(pins)*corr)):
-        px,py=random.choice(pins); s=random.uniform(0.004,0.012)
-        o=drop((px+random.gauss(0,0.004),py+random.gauss(0,0.004),0.009),s,0.6); o.data=o.data.copy(); o.data.materials.clear(); o.data.materials.append(random.choice([corrM,corrM,rustM]))
+    rr=random.Random(33)
+    for k in range(int(70*wet)):
+        x=cx+rr.uniform(-w/2,w/2); y=cy+rr.uniform(-h/2,h/2); s0=rr.uniform(0.006,0.024); thr=rr.uniform(0.05,0.55)
+        a_=min(1,max(0,(CT-thr)/0.45)) if SCN==3 else 0.6
+        sb=s0*(1-0.78*a_); bead(Vector((x,y,0.012+sb*0.2)),sb,None,0.45)
+        if a_>0.02:
+            sz=s0*(0.4+0.7*a_); inst(DRS,(x,y,0.0066),(sz*rr.uniform(0.8,1.6),sz,0.0005),(0,0,rr.uniform(0,3)))
+    cr=min(1.0,max(0.0,(CT-0.2)/0.7)) if SCN==3 else (1.0 if SCN==5 else 0.55)
+    for k in range(int(len(pins)*corr*0.6)):
+        px,py=rr.choice(pins); sz=rr.uniform(0.0025,0.0055)*cr
+        if sz<0.0012: continue
+        for j in range(rr.randint(5,9)):
+            inst(DRT,(px+rr.gauss(0,sz),py+rr.gauss(0,sz),0.010+abs(rr.gauss(0,sz))),(sz*rr.uniform(0.5,1.0),)*3)
     for k in range(int(14*scars)):
         x=cx+random.uniform(-w/2+0.03,w/2-0.03); y=cy+random.uniform(-h/2+0.03,h/2-0.03)
         for j in range(random.randint(4,9)):
@@ -175,33 +178,10 @@ def lights_main(t,k=420,rim_t=None):
 
 TX,TY=-0.4,0.5
 BX,BY=0.32,0.18
-if SCN==1:  # phone comes out of the toilet
-    bathroom(); toilet(TX,TY); ricebag(BX,BY)
-    P=Vector((TX,TY-0.02,0.38)).lerp(Vector((TX+0.12,TY-0.12,0.78)),u)
-    ph=phone(P,(math.radians(-60+30*u),math.radians(15),math.radians(20+25*u)))
-    bot=P+Vector((0,0,-0.05))
-    for i in range(80):
-        t=random.random(); pos=bot.lerp(Vector((TX+random.uniform(-0.04,0.04),TY-0.02+random.uniform(-0.04,0.04),0.375)),t**0.8)
-        pos+=Vector((random.gauss(0,0.02*t),random.gauss(0,0.02*t),0)); s=random.uniform(0.003,0.009); drop(pos,s,random.uniform(1.4,3.0))
-    for i in range(45): s=random.uniform(0.0015,0.005); drop(P+Vector((random.gauss(0,0.06),random.gauss(0,0.04),random.gauss(0,0.05))),s,1.6)
-    for i in range(28):
-        a=i/28*6.283; r=0.06+random.random()*0.02; h=random.uniform(0.02,0.08)
-        drop((TX+r*math.cos(a),TY-0.02+1.3*r*math.sin(a),0.375+h/2),0.005,h/0.01,(math.sin(a)*0.5,-math.cos(a)*0.5,0))
-    lights_main(Vector((TX,TY,0.6)),420,P)
-    sp=light('SPOT',(TX+0.3,TY-0.9,2.0),220,(0.85,0.92,1.0)); aim(sp,P); sp.data.spot_size=math.radians(25); sp.data.spot_blend=0.8
-    CL=Vector((-0.12+0.04*u,0.02,0.66+0.06*u)); tg=P*0.8+Vector((BX,BY,0.4))*0.2
-    camera(CL,tg,lens=24,fstop=2.6,focus=(P-CL).length)
-elif SCN==2:  # lands in rice
-    bathroom(); toilet(TX,TY)
-    top=ricebag(BX,BY,crater=(BX,BY,0.06))
-    P=Vector((BX,BY,top+0.045-0.03*u))
-    phone(P,(math.radians(-25),math.radians(10),math.radians(35)))
-    for i in range(600):
-        a=random.random()*6.283; r=random.uniform(0.04,0.16); h=random.uniform(0.0,0.25)*(1-u*0.5)
-        grain((BX+r*math.cos(a),BY+r*math.sin(a),top+h))
-    for i in range(30): drop(P+Vector((random.gauss(0,0.08),random.gauss(0,0.06),random.uniform(0,0.12))),random.uniform(0.002,0.006),1.5)
-    lights_main(Vector((BX,BY,0.45)),380)
-    CL=Vector((BX-0.16+0.06*u,BY-0.3,0.66-0.04*u)); camera(CL,Vector((BX,BY,0.47)),lens=32,fstop=2.2)
+if SCN==1:
+    exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'scn1.py')).read())
+elif SCN==2:
+    exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'scn2.py')).read())
 else:
     studio()
     if SCN in (3,5,10):
@@ -210,7 +190,7 @@ else:
         for k in range(40): grain((random.uniform(-1,1),random.uniform(-0.9,-0.55),0.006),(math.pi/2,0,random.random()*6))
         t=Vector((0,0.05,0))
         lights_main(t,260)
-        if SCN==3: camera(Vector((-0.25+0.18*u,-0.42,0.26-0.04*u)),Vector((-0.08,0.12,0.0)),lens=40,fstop=2.0)
+        if SCN==3: camera(Vector((0.0,-1.25,0.85)).lerp(Vector((-0.12,-0.42,0.2)),u),Vector((0,0.05,0)).lerp(Vector((-0.07,0.12,0.0)),u),lens=36,fstop=2.0)
         if SCN==5: camera(Vector((0.3-0.2*u,-0.38,0.3)),Vector((0.05,0.1,0)),lens=38,fstop=2.2)
         if SCN==10: camera(Vector((0.0,-0.5-0.4*u,0.45+0.35*u)),Vector((0,0.05,0)),lens=34,fstop=4.0)
     elif SCN==4:  # rice vs air
@@ -239,21 +219,21 @@ else:
         lights_main(Vector((0,0,0)),240)
         camera(Vector((0.03-0.03*u,-0.17,0.085)),Vector((0,-0.03,0.012)),lens=30,fstop=3.2)
     elif SCN==7:  # out of rice, switch off
-        ricebag(0.0,0.35)
-        P=Vector((0.0,0.1,0.55+0.05*u))
-        phone(P,(math.radians(80),0,math.radians(-8)),screen_on=0.9,icon=True)
-        for i in range(200): grain(P+Vector((random.gauss(0,0.03),random.gauss(0,0.01),-random.uniform(0.05,0.5))))
+        sack(0.0,0.14,loose=True)
+        P=Vector((0.0,0.1,0.72+0.05*u))
+        phone(P,(math.radians(80),0,math.radians(-8)),screen_on=0.9,icon=True,wet=0.5)
+        for i in range(70): grain(P+Vector((random.gauss(0,0.03),random.gauss(0,0.01),-random.uniform(0.04,0.2))))
         lights_main(P,260)
-        camera(Vector((0.08-0.05*u,-0.45,0.58)),P,lens=40,fstop=2.4)
+        camera(Vector((0.08-0.05*u,-0.6,1.0)),P-Vector((0,0,0.08)),lens=34,fstop=2.4)
     elif SCN==8:  # port down, gentle tap, drops fall onto towel
         box("towel",(0,0,0.01),(0.6,0.4,0.02),mat("towel",(0.75,0.78,0.82),0.95,noise=1.2,nscale=500),bw=0.008)
         box("book",(0,0.05,0.04),(0.22,0.06,0.06),mat("bk",(0.35,0.12,0.08),0.6),bw=0.006)
         tilt=math.radians(12+8*math.sin(u*12))
         P=Vector((0.0,0.0,0.02+0.08*math.cos(tilt)+0.004))
-        ph=phone(P,(math.radians(90)-tilt,0,0),screen_on=0.0)
-        for i in range(22):
-            z=0.022+random.random()*0.05; drop((random.gauss(0,0.004),-0.012+random.gauss(0,0.003),z),random.uniform(0.002,0.004),1.6)
-        for i in range(14): drop((random.gauss(0,0.05),-0.01+random.gauss(0,0.04),0.021),random.uniform(0.004,0.011),0.3)
+        phone(P,(math.radians(90)-tilt,0,0),screen_on=0.0,wet=0.8)
+        port=P+Vector((0,-0.012,-0.08*math.cos(tilt)))
+        for k,xo in enumerate((-0.003,0.0,0.003)):
+            pour(lambda ta,xo=xo:(Vector((xo,port.y,port.z)),Vector((0,0,0))),0.0016,0.021,t_on=0.1,rate=22,life=0.5,break_t=0.05,seed=k+3,puddle=True)
         lights_main(P,260)
         camera(Vector((0.12,-0.3,0.1)),Vector((0,0,0.06)),lens=35,fstop=2.8)
     elif SCN==9:  # by a fan
