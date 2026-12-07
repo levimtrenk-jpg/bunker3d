@@ -132,8 +132,10 @@ def light(kind,loc,e,col=(1,0.95,0.9),size=1.0,target=(0,0,0)):
     if kind=='AREA': l.size=size
     o=bpy.data.objects.new("l",l); S.collection.objects.link(o); o.location=loc
     d=Vector(target)-Vector(loc); o.rotation_euler=d.to_track_quat('-Z','Y').to_euler(); return o
-def cam(loc,tgt,lens=50,fstop=2.8):
-    c=bpy.data.cameras.new("c"); c.lens=lens; c.sensor_width=36; c.clip_start=0.005; c.clip_end=100
+def cam(loc,tgt,lens=50,fstop=2.8,ortho=None):
+    c=bpy.data.cameras.new("c"); c.lens=lens;
+    if ortho: c.type='ORTHO'; c.ortho_scale=ortho
+    c.sensor_width=36; c.clip_start=0.005; c.clip_end=100
     o=bpy.data.objects.new("c",c); S.collection.objects.link(o); o.location=loc
     d=Vector(tgt)-Vector(loc); o.rotation_euler=d.to_track_quat('-Z','Y').to_euler(); S.camera=o
     c.dof.use_dof=True; c.dof.focus_distance=d.length; c.dof.aperture_fstop=fstop
@@ -294,6 +296,39 @@ def mitten(loc,rot,sc=1.0):
     for k in range(9): d=sphere(0.012*sc,(random.uniform(-0.15,0.15)*sc,random.uniform(-0.12,0.12)*sc,0.19*sc),WHITEK); d.parent=e
     e.location=loc; e.rotation_euler=rot; return e
 
+
+SPN=[]
+def side_row(tip=None,n=15,sp=0.115,tr=0.24,x0=-0.82):
+    """pure side cross-section like the reference: one row of arches, white feet, RGB strip, readout numbers"""
+    PAN=mat("pan",(0.03,0.035,0.05),0.55); bump(PAN,60,0.02)
+    box((3.0,0.5,0.5),(0,0.05,-0.31),PAN,0.02)
+    cols=[(1,0.15,0.15),(0.2,1,0.3),(0.25,0.4,1)]
+    for i in range(int(2.8/0.02)):
+        c=cols[i%3]; m=mat("rg%d"%(i%3),c,0.3,emis=c,es=2.0) if i<3 else bpy.data.materials["rg%d"%(i%3)]
+        box((0.011,0.01,0.011),(-1.4+i*0.02,-0.2,-0.085),m,0.002)
+    for i in range(n):
+        x=x0+i*sp; cen=x+sp*0.5; w=0.0
+        if tip is not None: w=math.exp(-((cen-tip[0])/tr)**2)
+        box((0.05,0.03,0.014),(x,-0.2,-0.012),WHITE,0.005)
+        rr_=sp*0.40
+        arch=[]
+        for k in range(15):
+            t=k/14; B=Vector((cen-sp*0.5+sp*0.5+rr_*math.cos(math.pi*(1-t))*-1 ,-0.2,0.0))
+            B=Vector((x+sp*0.5+rr_*math.cos(math.pi*t),-0.2,rr_*math.sin(math.pi*t)*2.0*(1+1.2*w)))
+            if tip is not None and w>0.02:
+                d_=Vector(tip)-B; d_.y=0; B=B+d_*min(1.0,w*1.3)*0.9*math.sin(math.pi*t)
+            arch.append(B)
+        for q in range(9):
+            f_=0.66+0.045*q; off=(q-4)*0.0032
+            pts=[Vector((P.x+off*(1-math.sin(math.pi*i/14)),-0.2,P.z*f_)) for i,P in enumerate(arch)]
+            poly(pts,0.0013+0.0005*w,BOLT if w>0.2 else GOLD)
+        v=int(100-48*w) if tip is not None else 100
+        bpy.ops.object.text_add(location=(x+sp*0.5,-0.2,-0.17),rotation=(math.pi/2,0,0)); tx=bpy.context.object
+        tx.data.body=str(v); tx.data.align_x='CENTER'; tx.data.size=0.036; link(tx,WHITE)
+
+def tipof(o,v):
+    bpy.context.view_layer.update(); return o.matrix_world@Vector(v)
+
 # ---------- scenes
 lights()
 def s1():   # hot dog touches the phone, golden ripple, screen wakes
@@ -336,14 +371,12 @@ def s6():   # X-ray: the finger is salty water (translucent blue finger full of 
         if k%3==0: box((0.028,0.028,0.028),p,SALT,0.004,(random.random(),random.random(),0))
         else: sphere(0.012,p,ION)
     cam((0.05,-1.3,0.5),(0.0,0,0.22),55,3.5)
-def s7():   # finger hovers: arches next to it stretch toward the fingertip, the rest stay
-    f=finger((-0.10,0.0,0.595),(0,1.25,0),0.9,0.12); tip=f.matrix_world@Vector((0.56,0,-0.02))
-    grid(n=15,sp=0.14,z=0,dim=(0.10,0.0,0.09),tip=tip,tr=0.42)
-    cam((0.20,-1.0,0.34),(0.06,0,0.12),42,4)
+def s7():   # side cross-section: arches next to the fingertip are pulled UP toward it
+    f=finger((-0.069,0.0,0.66),(0,1.45,0),0.9,0.12); tip=tipof(f,(0.575,0,-0.02))
+    side_row(tip); cam((0,-3.0,0.14),(0,0,0.14),50,6,ortho=1.9)
 def s8():   # the hot dog does the same
-    h=hotdog((-0.08,0.0,0.52),(0,1.2,0),0.8,0.075); tip=h.matrix_world@Vector((0.48,0,0.0))
-    grid(n=15,sp=0.14,z=0,dim=(0.10,0.0,0.09),tip=tip,tr=0.42)
-    cam((0.20,-1.0,0.34),(0.06,0,0.12),42,4)
+    h=hotdog((-0.29,0.0,0.45),(0,0.9,0),0.8,0.10); tip=tipof(h,(0.50,0,0.0))
+    side_row(tip); cam((0,-3.0,0.14),(0,0,0.14),50,6,ortho=1.9)
 def s9():   # Korea winter: red mitten holds a hot dog, taps the phone
     bg.inputs["Color"].default_value=(0.02,0.18,0.42,1)
     phone((0,0,0),(1.25,0,0),lit=True,lock=True)
@@ -358,11 +391,11 @@ def s9():   # Korea winter: red mitten holds a hot dog, taps the phone
     ripples_on_screen((0.0,-0.03,0.0),3,0.06)
     for k in range(190): sphere(random.uniform(0.005,0.014),(random.uniform(-1.4,1.4),random.uniform(-1.8,1.4),random.uniform(-1.6,1.6)),SNOW)
     cam((0.45,-2.7,0.35),(0.05,0,0.02),45,4)
-def s10():  # pen + nail tap: dots stay lit, nothing is pulled
-    grid(n=15,sp=0.14,z=0)
-    pen((-0.42,0.0,0.0),(0.0,-0.30,0),0.9)
-    f=finger((-0.04,0.0,0.62),(math.pi,1.25,0),0.9,0.11)
-    cam((0.15,-1.35,0.30),(-0.12,0,0.16),42,4)
+def s10():  # pen + nail: nothing is pulled, readout stays 100
+    side_row(None)
+    pen((-0.62,0.0,0.0),(0.0,0.0,0),0.9)
+    f=finger((0.30,0.0,0.64),(math.pi,1.45,0),0.9,0.11)
+    cam((0,-3.0,0.14),(0,0,0.14),50,6,ortho=1.9)
 def s11():  # wet screen: drops pull charge, one icon presses itself
     table(); phone(lit=True)
     cols=[(0.2,0.8,0.4),(0.95,0.6,0.2),(0.9,0.3,0.5),(0.4,0.5,1.0),(1.0,0.85,0.3),(0.3,0.85,0.9)]
@@ -375,10 +408,9 @@ def s11():  # wet screen: drops pull charge, one icon presses itself
         drop((x,y,0.012),r*1.5); ripples((x,y,0.0),2,r*1.4)
     ripples((0.0,0.17,0.0),3,0.09)
     cam((0.75,-1.45,0.85),(0,-0.05,0.04),45,4)
-def s12():  # close-up: arches reach up toward the fingertip
-    f=finger((-0.10,0.0,0.58),(0,1.25,0),0.9,0.12); tip=f.matrix_world@Vector((0.56,0,-0.02))
-    grid(n=15,sp=0.14,z=0,dim=(0.10,0.0,0.09),tip=tip,tr=0.34)
-    cam((0.16,-0.78,0.20),(0.10,0,0.12),45,3)
+def s12():  # tighter side view: arches rise into the fingertip
+    f=finger((-0.069,0.0,0.62),(0,1.45,0),0.9,0.12); tip=tipof(f,(0.575,0,-0.02))
+    side_row(tip,tr=0.28); cam((0,-3.0,0.12),(0,0,0.12),50,6,ortho=1.25)
 {1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12}[SCN]()
 try:
     ng=bpy.data.node_groups.new("comp",'CompositorNodeTree'); S.compositing_node_group=ng
