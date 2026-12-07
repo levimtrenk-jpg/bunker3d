@@ -135,7 +135,7 @@ def cyl(n,p0,p1,r,m,v=64):
     bpy.ops.mesh.primitive_cylinder_add(vertices=v,radius=r,depth=d.length,location=(p0+p1)/2)
     o=bpy.context.object; o.name=n; o.rotation_euler=d.to_track_quat('Z','Y').to_euler(); bpy.ops.object.shade_smooth(); o.data.materials.append(m); return o
 def cam(loc,tgt,lens=50,fstop=2.8,drift=True,roll=0.0):
-    c=bpy.data.cameras.new("cam"); c.lens=lens; c.sensor_width=36; c.dof.use_dof=True; c.dof.aperture_fstop=fstop
+    c=bpy.data.cameras.new("cam"); c.lens=lens; c.sensor_width=36; c.clip_start=0.004; c.clip_end=60; c.dof.use_dof=True; c.dof.aperture_fstop=fstop
     L_=Vector(loc); G_=Vector(tgt)
     if drift: L_=L_+(G_-L_)*(0.22*(0.5-T)); L_.x+=0.06*(T-0.5)
     loc=tuple(L_)
