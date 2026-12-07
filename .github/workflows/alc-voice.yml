@@ -7,7 +7,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          curl -fsS -o alc/voice_eilai.mp3 'https://elevenlabsusercontent.com/database/workspace/f2aee75a260f486b86a81400eb468c60/content_generation/a9vewCM3I9j2wBtwPg47/TAvubzRmg0vrXN889n6b/content.mp3?Expires=1796612400&KeyName=assets-cdn-key-1&Signature=yUvCbSBDTCvAH2hcZuY9vJYot0A='
-          ls -la alc/voice_eilai.mp3
+          curl -fsS -o alc/voice_full.mp3 'https://elevenlabsusercontent.com/database/workspace/f2aee75a260f486b86a81400eb468c60/content_generation/3TepBDZii4umQwWkLv65/HDW00FGPyswDLr9m3r1n/content.mp3?Expires=1796612400&KeyName=assets-cdn-key-1&Signature=XIe_VZGRh1jmjfTNUTJHZKVszlc='
+          ls -la alc/voice_full.mp3
           git config user.name film-bot && git config user.email bot@users.noreply.github.com
-          git add alc/voice_eilai.mp3 && git commit -qm "alc: store EILAI narration" && git push
+          git add alc/voice_full.mp3 && git commit -qm "alc: full narration" && git push
