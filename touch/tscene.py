@@ -41,8 +41,8 @@ BODY=mat("body",(0.10,0.11,0.13),0.25,metal=0.9); bump(BODY,800,0.05)
 GLASS=mat("glass",(0.9,0.97,1.0),0.02,trans=1.0,ior=1.5)
 SCR=mat("scr",(0.008,0.01,0.02),0.05,coat=1.0,emis=(0.05,0.07,0.15),es=0.3)
 SCRL=mat("scrl",(0.02,0.03,0.06),0.05,coat=1.0,emis=(0.35,0.28,0.18),es=0.9)
-GOLD=mat("gold",(1.0,0.72,0.28),0.25,metal=1,emis=(1.0,0.65,0.2),es=3.0)
-CYAN=mat("cyan",(0.4,0.9,1.0),0.25,metal=0.5,emis=(0.2,0.8,1.0),es=2.5)
+GOLD=mat("gold",(1.0,0.72,0.28),0.25,metal=1,emis=(1.0,0.65,0.2),es=6.0)
+CYAN=mat("cyan",(0.4,0.9,1.0),0.25,metal=0.5,emis=(0.2,0.8,1.0),es=5)
 DOT=mat("dot",(1,1,1),0.3,emis=(1.0,0.95,0.85),es=8)
 DOTD=mat("dotd",(0.05,0.05,0.07),0.4,emis=(0.3,0.08,0.02),es=0.4)
 BOLT=mat("bolt",(1,0.8,0.4),0.3,emis=(1.0,0.72,0.25),es=18)
@@ -153,8 +153,9 @@ def grid(n=9,sp=0.08,z=0.0,cx=0,cy=0,rows=1.0,cols=1.0,dots=True,dim=None,scan=N
                 if scan is not None and abs(y-scan)<sp*0.6: rr=0.015
                 sphere(rr,(x,y,z+0.004),m)
                 if m is DOT:
-                    a=bpy.data.objects.new("arc",None)
-                    bpy.ops.mesh.primitive_torus_add(major_radius=sp*0.28,minor_radius=0.0025,location=(x+sp*0.3,y,z),rotation=(math.pi/2,0,0),major_segments=32,minor_segments=6); link(bpy.context.object,RIP)
+                    rr_=sp*0.32; hh=1.0
+                    if dim and (Vector((x,y))-Vector(dim[:2])).length<dim[2]*1.6: hh=2.6
+                    poly([(x+sp*0.5+rr_*math.cos(math.pi*k/12),y,z+hh*rr_*math.sin(math.pi*k/12)) for k in range(13)],0.0022,RIP)
     return L
 def finger(loc,rot,L=0.9,R=0.11):
     f=capsule(L,R,SKIN,loc,rot,bend=0.0,flat=0.92)
