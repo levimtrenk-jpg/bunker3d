@@ -187,7 +187,7 @@ def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
             vt=bm.verts.new((t.x+X,t.y+y,t.z+Z)); vt[lw]=wv; vt[lb]=bl_; row.append(vt)
             if sn>0.2 and e<=1.0 and rho>0.2*r:
                 k=1.0+0.02/ max(1e-6,1.0)*1.0
-                nv=nb.verts.new((t.x+rho*(knuck+0.034)*c,t.y+y,t.z+rho*(knuck+0.034)*sn*zf)); nv[lu_]=u; nv[lv_]=v; NV[(i,j)]=nv
+                nv=nb.verts.new((t.x+rho*(knuck+0.009)*c,t.y+y,t.z+rho*(knuck+0.009)*sn*zf)); nv[lu_]=u; nv[lv_]=v; NV[(i,j)]=nv
         V.append(row)
     for i in range(len(rings)-1):
         for j in range(NR):
@@ -301,7 +301,7 @@ def flame(x,y,z0,h=0.5):
 # ---------- scenes (shot list copied from the reference video; Blender sensor-fit is on the long side, so width = 20/lens * distance)
 SENS=[(0.08,0.45,0.13),(-0.2,0.05,0.12),(0.2,-0.2,0.14),(-0.12,-0.5,0.10),(0.25,0.62,0.09)]
 def s1():   # gel drop hanging over the cut fingertip, extreme close-up
-    world(); finger(); gel_drop((-0.03,-0.08,0.40-0.22*T*T),0.045); bottle_nozzle(-0.03,-0.08,0.66)
+    world(); finger(); gel_drop((-0.03-0.09*T*T,-0.08-0.01*T,0.40-0.30*T*T),0.045); bottle_nozzle(-0.03,-0.08,0.66)
     lights((0,0,0.2)); cam((-0.50,-0.58,0.72),(-0.045,-0.09,0.10),lens=50,fstop=2.4)
 def s2():   # scientist wincing, holding up the glowing fingertip
     world(); scientist(0,0,1.0,arm_up=125); t=hand_tip(); sph("tipglow",(t.x,t.y-0.01,t.z+0.008),0.008,M["cutglow"]); sph("halo",(t.x,t.y-0.01,t.z+0.008),0.020,M["flame"])
