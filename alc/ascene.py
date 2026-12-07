@@ -155,7 +155,7 @@ def world():
 # ---------- props
 def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
     import bmesh
-    t=Vector(tip); NR=360
+    t=Vector(tip); NR=540
     rings=[]   # (y, rho)
     for i in range(40): y=-length+(length-3*r)*i/40; rings.append((y,r))
     for i in range(220): y=-3*r+2*r*i/220; rings.append((y,r))
@@ -178,13 +178,13 @@ def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
                 if e<1.0: m-=0.012
             if cut:
                 d=th-th_c; d=(d+math.pi)%(2*math.pi)-math.pi
-                dy=(y-yc)/(1.15*r); da=d*r/(0.21*r)
+                dy=(y-yc)/(0.50*r); da=d/0.055
                 a1=dy*math.cos(al)+da*math.sin(al); a2=-dy*math.sin(al)+da*math.cos(al)
                 q2=a1*a1+a2*a2
-                q2+=0.30*math.sin(9*a1+1.0)*math.sin(7*a2+2.0)*min(1.0,q2)
-                if q2<1.0: m-=0.30*(1-q2)**0.6
-                elif q2<2.4: m+=0.05*sm_(1-(q2-1)/1.4)
-                wv=sm_((1-q2)*4); bl_=sm_(1-q2/12.0)**1.2
+                q2+=0.10*math.sin(7*a1+1.0)*math.sin(5*a2+2.0)*min(1.0,q2)
+                if q2<1.0: m-=0.10*(1-q2)**0.5
+                elif q2<3.0: m+=0.035*sm_(1-(q2-1)/2.0)
+                wv=sm_((1-q2)*4); bl_=sm_(1-q2/7.0)**1.3
             X=rho*m*c; Z=rho*m*sn*zf
             vt=bm.verts.new((t.x+X,t.y+y,t.z+Z)); vt[lw]=wv; vt[lb]=bl_; row.append(vt)
             if sn>0.2 and e<=1.0 and rho>0.2*r:
@@ -213,8 +213,10 @@ def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
         flat("pool",th_c+random.uniform(-0.03,0.03),yc+r*(-0.55+0.37*k),0.835,0.11,0.30,0.02)
     if gel:   # translucent gel patch hugging the skin around the cut, bubbles sit on it (like the reference)
         def surf(dth,y_,lift):
-            th_=th_c+dth; rad=1.0+lift
-            return (t.x+r*rad*math.cos(th_),t.y+y_,t.z+0.88*r*rad*math.sin(th_))
+            th_=th_c+dth; yy=min(y_,-0.02*r)
+            rh=r if yy<=-r else r*math.sqrt(max(1e-4,1-((yy+r)/r)**2))
+            rad=1.0+lift
+            return (t.x+rh*rad*math.cos(th_),t.y+yy,t.z+0.88*rh*rad*math.sin(th_))
         gb=bmesh.new(); NU,NV=40,60; G=[]
         for a in range(NU+1):
             u=-1+2*a/NU; row=[]
@@ -222,7 +224,7 @@ def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
                 v=-1+2*b_/NV; e_=u*u+v*v; sc_=1.0/math.sqrt(e_) if e_>1.0 else 1.0
                 uu=u*sc_*PG*0.80; vv=v*sc_*PG*0.80; q=min(1.0,uu*uu+vv*vv)/max(1e-6,(0.80*PG)**2) if PG>0.01 else 1.0
                 lift=0.006+0.050*(1-min(1.0,q))**0.7
-                row.append(gb.verts.new(surf(uu*0.50,yc+vv*1.05*r,lift)))
+                row.append(gb.verts.new(surf(uu*0.34,yc+vv*0.62*r,lift)))
             G.append(row)
         for a in range(NU):
             for b_ in range(NV):
@@ -234,7 +236,7 @@ def finger(tip=(0,0,0),length=1.6,r=0.17,glow=False,gel=False,cut=True):
             ang=rnd.uniform(0,6.283); rr=math.sqrt(rnd.random())*0.85
             u=math.cos(ang)*rr*PG*0.80; v=math.sin(ang)*rr*PG*0.80; q=min(1.0,(u*u+v*v)/max(1e-6,(0.80*PG)**2)) if PG>0.01 else 1.0
             rb=r*rnd.choice([0.010,0.013,0.017,0.024,0.032])*(0.4+0.6*PG)
-            if PG>0.02: sph("gb",surf(u*0.50,yc+v*1.05*r,0.006+0.050*(1-q)**0.7+0.008),rb,M["gel"],(1,1,0.75))
+            if PG>0.02: sph("gb",surf(u*0.34,yc+v*0.62*r,0.006+0.050*(1-q)**0.7+0.008),rb,M["gel"],(1,1,0.75))
     return fo
 def gel_drop(c,r=0.08):
     sph("drop",c,r,M["gel"],(1,1,1.25))
@@ -437,7 +439,7 @@ def n4():
     world(); flesh_field(); kx=1.5-1.65*ease(seg(0.05,0.6)); tip=kettle(kx,-0.55,-0.62,0.7)
     if kx<1.3: steam(tip[0],-0.55,tip[1],16,5.0)
     for i,(x,z,r) in enumerate(SENS): sensor((x,-0.28,z),r,hot=(tip[0]<x+0.25 and T>0.25))
-    gauge(-0.30,-0.55,-0.20,30+12*ease(seg(0.15,0.85)),0.5)
+    gauge(-0.20,-0.55,-0.20,30+12*ease(seg(0.15,0.85)),0.5)
     lights((0,-0.3,0),1.0); cam((0.0,-3.0+1.2*ease(T),0.3-0.3*ease(T)),(0.0,-0.28,-0.05),lens=40,fstop=2.0,drift=False)
 def n5():
     world(); flesh_field()
@@ -471,7 +473,7 @@ def n7():
 def n8():
     world(); flesh_field(hot=True)
     for i,(x,z,r) in enumerate(SENS): sensor((x,-0.30,z),r,hot=(T>0.5+0.09*i))
-    t=30+7*ease(seg(0.05,0.55)); x0,y0,z0,sc=-0.27,-0.55,-0.66,0.5
+    t=30+7*ease(seg(0.05,0.55)); x0,y0,z0,sc=-0.20,-0.55,-0.66,0.5
     gauge(x0,y0,z0,t,sc); h34=4/16*0.7*sc
     cyl("redline",(x0-0.09*sc,y0-0.02,z0+h34),(x0+0.09*sc,y0-0.02,z0+h34),0.008,M["alarm"],16)
     lights((0,-0.3,0),0.7); cam((0.0,-1.8+0.2*T,0.0),(0.0,-0.28,-0.05),lens=40,fstop=2.0,drift=False)
@@ -494,9 +496,9 @@ def n9():
 def n10():
     global GK,EK
     GK=1.0; EK=0.5
-    world(); finger(glow=True,gel=True); bottle_nozzle(-0.03,-0.08,0.66); gel_drop((-0.03,-0.08,0.40),0.045)
+    world(); finger(glow=True,gel=True); bottle_nozzle(-0.106,-0.077,0.66); gel_drop((-0.106,-0.077,0.40),0.045)
     def lerp(a,b,u): return tuple(x+(y-x)*u for x,y in zip(a,b))
-    A=((-0.31,-0.19,0.23),(-0.13,-0.078,0.115),62); B=((-2.3,-1.4,1.1),(0.0,-0.6,0.1),40); C=((-0.50,-0.58,0.72),(-0.045,-0.09,0.10),50)
+    A=((-0.25,-0.15,0.16),(-0.108,-0.072,0.092),62); B=((-2.3,-1.4,1.1),(0.0,-0.6,0.1),40); C=((-0.50,-0.56,0.60),(-0.07,-0.08,0.09),50)
     if T<0.5: u=ease(T/0.5); a,b=A,B
     else: u=ease((T-0.5)/0.5); a,b=B,C
     lights((0,0,0.2),0.9); cam(lerp(a[0],b[0],u),lerp(a[1],b[1],u),lens=a[2]+(b[2]-a[2])*u,fstop=3.0,drift=False)
@@ -509,40 +511,43 @@ def m1():
     ts=T*DUR; land=2.9
     PG=ease(max(0.0,min(1.0,(ts-land)/0.55))) if ts>land else 0.0
     GK=3.0*ease(max(0.0,min(1.0,(ts-land-0.1)/0.5))); EK=0.05+0.95*max(0.0,min(1.0,(ts-land-0.1)/0.5))
-    world(); finger(glow=True,gel=(ts>land)); NX,NY=-0.125,-0.095
+    world(); finger(glow=True,gel=(ts>land)); NX,NY=-0.106,-0.077
     bottle_nozzle(NX,NY,0.66)
     if ts<land:
         if ts<0.8:
             g=ts/0.8; sph("dropgrow",(NX,NY,0.405-0.03*g),0.006+0.040*g,M["gel"],(1,1,1.0+0.25*g)); cyl("neck",(NX,NY,0.42),(NX,NY,0.405+0.02),0.012*(1-g)+0.004,M["gel"],24)
         else:
-            u=(ts-0.8)/(land-0.8); z=0.375-(0.375-0.118)*u*u; st=1.0+0.35*u; gel_drop((NX,NY,z),0.043)
+            u=(ts-0.8)/(land-0.8); z=0.375-(0.375-0.098)*u*u; st=1.0+0.35*u; gel_drop((NX,NY,z),0.043)
     else:
         fl=math.sin(math.pi*max(0.0,min(1.0,(ts-land)/0.7)))
-        if fl>0.02: sph("flash",(NX,NY-0.005,0.118),0.01+0.03*fl,M["flash"],(1,1,0.5))
-    lights((0,0,0.2),0.9); u=sm(T); cam(lin((-0.50,-0.56,0.60),(-0.40,-0.42,0.42),u),lin((-0.08,-0.09,0.10),(-0.12,-0.09,0.115),u),lens=50+10*u,fstop=2.6,drift=False)
+        if fl>0.02: sph("flash",(NX,NY-0.005,0.094),0.015+0.05*fl,M["flash"],(1,1,0.5)); sph("flash2",(NX,NY-0.005,0.094),0.03+0.09*fl,M["haze"],(1,1,0.4))
+    lights((0,0,0.2),0.9); u=sm(T); cam(lin((-0.50,-0.56,0.60),(-0.40,-0.42,0.42),u),lin((-0.07,-0.08,0.09),(-0.106,-0.077,0.09),u),lens=50+10*u,fstop=2.6,drift=False)
 def m2():
     global GK,EK
     GK=2.6; EK=0.9; world(); finger(glow=True,gel=True); lights((0,0,0.2),0.9)
-    e=sm(T); P0=Vector((-0.40,-0.42,0.42)); P1=Vector((-0.27,-0.17,0.20)); G0=Vector((-0.12,-0.09,0.115)); G1=Vector((-0.125,-0.082,0.12))
+    e=sm(T); P0=Vector((-0.40,-0.42,0.42)); P1=Vector((-0.25,-0.15,0.16)); G0=Vector((-0.106,-0.077,0.09)); G1=Vector((-0.108,-0.072,0.092))
     ang=math.radians(-28*e); R=(P0-G0); Rr=Vector((R.x*math.cos(ang)-R.y*math.sin(ang),R.x*math.sin(ang)+R.y*math.cos(ang),R.z)); P=(G0+Rr)*(1-e)+P1*e; G=G0*(1-e)+G1*e
     cam(tuple(P),tuple(G),lens=60+14*e,fstop=4.0,drift=False,roll=14*e)
 def m3():
-    world(); cm=M["flesh"]
+    world()
     for sd in (-1,1):
-        bpy.ops.mesh.primitive_plane_add(size=3.0,location=(sd*0.50,0.8,0)); o=bpy.context.object; o.rotation_euler=(math.radians(90),0,math.radians(-sd*14))
-        mm=o.modifiers.new("sub","SUBSURF"); mm.subdivision_type='SIMPLE'; mm.levels=6; mm.render_levels=6
-        tx=bpy.data.textures.new("cw%d"%sd,"CLOUDS"); tx.noise_scale=0.5; tx.noise_depth=4
-        dp=o.modifiers.new("d","DISPLACE"); dp.texture=tx; dp.strength=0.20; dp.mid_level=0.5
-        bpy.ops.object.shade_smooth(); o.data.materials.append(cm)
+        bpy.ops.mesh.primitive_plane_add(size=4.0,location=(sd*0.50,0.8,0)); o=bpy.context.object; o.rotation_euler=(math.radians(90),0,math.radians(-sd*14))
+        mm=o.modifiers.new("sub","SUBSURF"); mm.subdivision_type='SIMPLE'; mm.levels=5; mm.render_levels=5
+        tx=bpy.data.textures.new("cw%d"%sd,"CLOUDS"); tx.noise_scale=0.55; tx.noise_depth=3
+        dp=o.modifiers.new("d","DISPLACE"); dp.texture=tx; dp.strength=0.6; dp.mid_level=0.5
+        tx2=bpy.data.textures.new("cs%d"%sd,"STUCCI"); tx2.noise_scale=0.25
+        dp2=o.modifiers.new("d2","DISPLACE"); dp2.texture=tx2; dp2.strength=0.06
+        bpy.ops.object.shade_smooth(); o.data.materials.append(M["flesh"])
     rnd=random.Random(8)
     for k in range(3): o=sph("sheet",(rnd.uniform(-0.15,0.15),-0.1+0.3*k,rnd.uniform(-0.2,0.2)),0.3,M["gel"],(0.55,0.02,0.45)); o.rotation_euler=(0.2*k,0,0.4*k)
     for k in range(40): sph("bb",(rnd.uniform(-0.4,0.4),rnd.uniform(-0.3,1.2),rnd.uniform(-0.45,0.45)),rnd.uniform(0.004,0.02),M["gel"])
-    lights((0,-0.3,0.15),0.8); u=sm(T); cam((0.0,-0.9+1.0*u,0.10-0.05*u),(0.0,0.7+1.0*u,0.0),lens=40,fstop=3.2,drift=False)
+    lights((0,-0.2,0.1),1.1); u=sm(T); cam((0.0,-0.9+1.0*u,0.10-0.05*u),(0.0,0.7+1.0*u,0.0),lens=40,fstop=3.2,drift=False)
 def m4():
     world(); flesh_field(); ts=T*DUR
     for i,(x,z,r) in enumerate(SENS): sensor((x,-0.28,z),r,hot=(i==0 and T>0.82))
-    for k in range(6):
-        u=max(0.0,min(1.0,T*1.3-0.05*k)); sph("gg",(-0.55+0.35*u+0.05*k,-0.25,0.55-0.5*u-0.08*k),0.07,M["gelblue"],(1.8,0.5,1.0))
+    rg=random.Random(4)
+    for k in range(16):
+        u=max(0.0,min(1.0,T*1.4-0.03*k)); sph("gg",(-0.60+0.45*u+0.035*k+rg.uniform(-0.03,0.03),-0.25,0.58-0.55*u-0.045*k+rg.uniform(-0.03,0.03)),rg.uniform(0.035,0.075),M["gelblue"],(1.5,0.5,1.2))
     lights((0,-0.3,0),1.0); u=sm(T); cam((0.0,-2.2+0.85*u,0.15-0.1*u),(0.0,-0.28,0.0),lens=40,fstop=2.0,drift=False)
 {51:m1,52:m2,53:m3,54:m4,1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12,13:s13,21:n1,22:n2,23:n3,24:n4,25:n5,26:n6,27:n7,28:n8,29:n9,30:n10}[SCN]()
 S.render.filepath=OUT
