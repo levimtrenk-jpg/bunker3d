@@ -6,6 +6,21 @@ T=CT*DUR.get(SCN,3.0)
 IMP=[]
 tealM=mat("teal",(0.08,0.62,0.48),0.32,emit=(0.05,0.55,0.4),es=0.7,noise=0.6,nscale=300)
 stainM=mat("stain",(0.04,0.3,0.24),0.55,emit=(0.04,0.4,0.3),es=0.5)
+def _soft(m):
+    nt=m.node_tree; b=nt.nodes["Principled BSDF"]; out=nt.nodes["Material Output"]
+    tc=nt.nodes.new("ShaderNodeTexCoord"); gr=nt.nodes.new("ShaderNodeTexGradient"); gr.gradient_type='SPHERICAL'
+    nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=5.0; nz.inputs["Detail"].default_value=8
+    mx=nt.nodes.new("ShaderNodeMath"); mx.operation='MULTIPLY_ADD'; mx.inputs[1].default_value=0.8; 
+    nt.links.new(tc.outputs["Object"],gr.inputs["Vector"]); nt.links.new(tc.outputs["Object"],nz.inputs["Vector"])
+    ad=nt.nodes.new("ShaderNodeMath"); ad.operation='ADD'
+    sb=nt.nodes.new("ShaderNodeMath"); sb.operation='SUBTRACT'; sb.inputs[1].default_value=0.5
+    nt.links.new(nz.outputs["Fac"],sb.inputs[0]); mu=nt.nodes.new("ShaderNodeMath"); mu.operation='MULTIPLY'; mu.inputs[1].default_value=0.9
+    nt.links.new(sb.outputs[0],mu.inputs[0]); nt.links.new(gr.outputs["Fac"],ad.inputs[0]); nt.links.new(mu.outputs[0],ad.inputs[1])
+    cr=nt.nodes.new("ShaderNodeMapRange"); cr.inputs["From Min"].default_value=0.0; cr.inputs["From Max"].default_value=0.45
+    nt.links.new(ad.outputs[0],cr.inputs["Value"])
+    tr=nt.nodes.new("ShaderNodeBsdfTransparent"); mix=nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(cr.outputs["Result"],mix.inputs["Fac"]); nt.links.new(tr.outputs[0],mix.inputs[1]); nt.links.new(b.outputs[0],mix.inputs[2]); nt.links.new(mix.outputs[0],out.inputs["Surface"])
+_soft(stainM)
 kraft=mat("kraft",(0.42,0.27,0.12),0.9,noise=0.5,nscale=160)
 band=mat("band",(0.42,0.05,0.04),0.7,noise=0.3,nscale=200)
 bowlW=mat('bowlw',(0.62,0.82,0.95),0.04,trans=0.55,ior=1.33)
@@ -109,16 +124,18 @@ def sack(BX,BY,SW=0.36,SD=0.22,SH=0.5,base=None,pxy=None,yaw=0.0,timp=999.0,loos
     bmesh.ops.delete(bm_,geom=[f for f in bm_.faces if f.normal.z>0.5],context='FACES')
     bmesh.ops.subdivide_edges(bm_,edges=list(bm_.edges),cuts=9,use_grid_fill=True)
     for v in bm_.verts:
-        k=1+0.16*math.sin(math.pi*v.co.z/SH); v.co.x*=k; v.co.y*=1+0.4*(k-1)
+        zz=v.co.z/SH; k=1+0.26*math.sin(math.pi*min(1,zz*1.05)); pin=1-0.14*sm((zz-0.78)/0.22)
+        v.co.x*=k*pin; v.co.y*=(1+0.5*(k-1))*pin
+        if zz>0.97: v.co.z+=0.02*math.sin(v.co.x*38)+0.012*math.cos(v.co.y*50)
     me=bpy.data.meshes.new("sack"); bm_.to_mesh(me); o=bpy.data.objects.new("sack",me); S.collection.objects.link(o); o.location=(BX,BY,0)
     put(o,kraft)
     sd=o.modifiers.new("sol","SOLIDIFY"); sd.thickness=0.006; sd.offset=-1
     ns=bpy.data.textures.new("crumple2","STUCCI"); ns.noise_scale=0.09
-    dd=o.modifiers.new("d","DISPLACE"); dd.texture=ns; dd.strength=0.008
+    dd=o.modifiers.new("d","DISPLACE"); dd.texture=ns; dd.strength=0.022
     sb=o.modifiers.new("s","SUBSURF"); sb.levels=1; sb.render_levels=1
     for p_ in me.polygons: p_.use_smooth=True
-    box("band",(BX,BY-SD/2*1.07-0.004,SH*0.55),(SW*0.86,0.004,0.13),band,bw=0.002)
-    box("band2",(BX,BY-SD/2*1.07-0.0055,SH*0.55),(SW*0.7,0.002,0.02),mat("whiteb",(0.9,0.88,0.8),0.8),bw=0.001)
+    box("band",(BX,BY-SD/2*1.13-0.006,SH*0.5),(SW*0.86,0.004,0.13),band,bw=0.002)
+    box("band2",(BX,BY-SD/2*1.13-0.0075,SH*0.5),(SW*0.7,0.002,0.02),mat("whiteb",(0.9,0.88,0.8),0.8),bw=0.001)
     for sx in (-1,1):
         box("fold",(BX+sx*(SW/2-0.004),BY,SH-0.004),(0.012,SD,0.02),kraft,bw=0.004,rot=(0,sx*0.35,0))
     base=base if base is not None else SH-0.075

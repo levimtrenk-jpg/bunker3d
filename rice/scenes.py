@@ -151,7 +151,7 @@ def pcb(cx,cy,w=0.6,h=0.9,corr=0.0,wet=0.0,glow=0.0,dust=0.0,scars=0.0):
         a_=min(1,max(0,(CT-thr)/0.45)) if SCN==3 else 0.6
         sb=s0*(1-0.78*a_); bead(Vector((x,y,0.012+sb*0.2)),sb,None,0.45)
         if a_>0.02:
-            sz=s0*(0.4+0.7*a_); inst(DRS,(x,y,0.0066),(sz*rr.uniform(0.8,1.6),sz,0.0005),(0,0,rr.uniform(0,3)))
+            sz=s0*(0.9+1.7*a_); inst(DRS,(x,y,0.0068),(sz*rr.uniform(0.8,1.6),sz,0.0006),(0,0,rr.uniform(0,3)))
     cr=min(1.0,max(0.0,(CT-0.2)/0.7)) if SCN==3 else (1.0 if SCN==5 else 0.55)
     for k in range(int(len(pins)*corr*0.6)):
         px,py=rr.choice(pins); sz=rr.uniform(0.0025,0.0055)*cr
