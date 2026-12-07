@@ -152,7 +152,7 @@ def pull(tip,cen,n=16,rad=0.40):
         a=2*math.pi*k/n+random.uniform(-0.2,0.2); r=random.uniform(0.06,rad)
         pts.append(Vector((cen[0]+r*math.cos(a),cen[1]+0.8*r*math.sin(a),0.006)))
     for k,p in enumerate(pts):
-        h=0.12+0.9*(p-Vector((cen[0],cen[1],0.006))).length
+        h=0.04+0.35*(p-Vector((cen[0],cen[1],0.006))).length
         side=Vector((random.uniform(-1,1),random.uniform(-1,1),0))*0.04
         c=[]
         for i in range(21):
@@ -160,10 +160,10 @@ def pull(tip,cen,n=16,rad=0.40):
             q.z+=h*math.sin(math.pi*t)*(1-t*0.4)
             q+=side*math.sin(math.pi*t)+Vector((0.012*math.sin(t*25+k),0.012*math.cos(t*21+k),0.008*math.sin(t*30)))*(1-t)
             c.append(q)
-        poly(c,0.0055+0.0025*(k%3==0),BOLT)
-        for i in (3,7,10,13,16,19): sphere(0.011,c[i],BOLT)
-    sphere(0.055,tip,HALO); sphere(0.03,tip,HALO); sphere(0.012,tip,BOLT)
-    for k in range(10): sphere(random.uniform(0.003,0.006),tip+Vector((random.uniform(-0.07,0.07),random.uniform(-0.07,0.07),random.uniform(-0.03,0.09))),BOLT)
+        poly(c,0.0026,BOLT)
+        for i in (8,14): sphere(0.005,c[i],BOLT)
+    sphere(0.026,tip,HALO); sphere(0.008,tip,BOLT)
+    for k in range(4): sphere(random.uniform(0.002,0.004),tip+Vector((random.uniform(-0.07,0.07),random.uniform(-0.07,0.07),random.uniform(-0.03,0.09))),BOLT)
 def ripples_on_screen(p,n=3,r0=0.06,rot=(1.25,0,0)):
     for k in range(n):
         bpy.ops.mesh.primitive_torus_add(major_radius=r0+k*0.07,minor_radius=0.0035,location=p,rotation=rot,major_segments=64,minor_segments=8); link(bpy.context.object,RIP)
@@ -331,14 +331,14 @@ def s6():   # X-ray: the finger is salty water (translucent blue finger full of 
     cam((0.05,-1.3,0.5),(0.0,0,0.22),55,3.5)
 def s7():   # finger hovers, pulls charge: arcs climb into the fingertip, dots under it dim
     grid(n=15,sp=0.14,z=0,dim=(0.10,0.0,0.20))
-    f=finger((-0.10,0.0,0.62),(0,1.25,0),0.9,0.12)
-    pull(f.matrix_world@Vector((0.575,0,-0.03)),(0.10,0.0),11,0.42)
-    cam((0.25,-1.35,0.32),(0.08,0,0.14),42,4)
+    f=finger((-0.10,0.0,0.575),(0,1.25,0),0.9,0.12)
+    pull(f.matrix_world@Vector((0.575,0,-0.03)),(0.10,0.0),6,0.30)
+    cam((0.18,-1.0,0.26),(0.08,0,0.13),42,4)
 def s8():   # the hot dog does the same
     grid(n=15,sp=0.14,z=0,dim=(0.10,0.0,0.20))
-    h=hotdog((-0.08,0.0,0.55),(0,1.2,0),0.8,0.075)
-    pull(h.matrix_world@Vector((0.50,0,0.0)),(0.10,0.0),11,0.42)
-    cam((0.25,-1.35,0.32),(0.08,0,0.14),42,4)
+    h=hotdog((-0.08,0.0,0.50),(0,1.2,0),0.8,0.075)
+    pull(h.matrix_world@Vector((0.50,0,0.0)),(0.10,0.0),6,0.30)
+    cam((0.18,-1.0,0.26),(0.08,0,0.13),42,4)
 def s9():   # Korea winter: red mitten holds a hot dog, taps the phone
     bg.inputs["Color"].default_value=(0.02,0.18,0.42,1)
     phone((0,0,0),(1.25,0,0),lit=True,lock=True)
@@ -372,9 +372,9 @@ def s11():  # wet screen: drops pull charge, one icon presses itself
     cam((0.75,-1.45,0.85),(0,-0.05,0.04),45,4)
 def s12():  # electricity stolen: close-up, arcs pour into the fingertip
     grid(n=15,sp=0.14,z=0,dim=(0.10,0.0,0.18))
-    f=finger((-0.10,0.0,0.60),(0,1.25,0),0.9,0.12)
-    pull(f.matrix_world@Vector((0.575,0,-0.03)),(0.10,0.0),12,0.30)
-    cam((0.20,-0.95,0.22),(0.10,0,0.13),45,3)
+    f=finger((-0.10,0.0,0.555),(0,1.25,0),0.9,0.12)
+    pull(f.matrix_world@Vector((0.575,0,-0.03)),(0.10,0.0),6,0.26)
+    cam((0.16,-0.78,0.20),(0.10,0,0.12),45,3)
 {1:s1,2:s2,3:s3,4:s4,5:s5,6:s6,7:s7,8:s8,9:s9,10:s10,11:s11,12:s12}[SCN]()
 try:
     ng=bpy.data.node_groups.new("comp",'CompositorNodeTree'); S.compositing_node_group=ng
