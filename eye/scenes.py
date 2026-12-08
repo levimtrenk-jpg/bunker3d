@@ -134,7 +134,7 @@ fatM=pm("fatM",(0.85,0.6,0.15),0.35,sss=0.7,coat=0.3,bumps=(("noise",60,0.3,None
 lidO=pm("lidO",(0.55,0.28,0.17),0.5,sss=0.4,bumps=(("noise",300,0.4,None),("voro",200,0.2,None))); lidI=pm("lidI",(0.6,0.15,0.17),0.4,sss=0.3,coat=0.3)
 musM=pm("musM",(0.5,0.08,0.1),0.4,sss=0.3,coat=0.3,bumps=(("wave",60,0.6,"Z"),("noise",40,0.2,None))); outl=mat("outl",(0.25,0.08,0.1),0.7)
 sclM=pm("sclM",(0.8,0.74,0.65),0.3,sss=0.25,coat=0.5,bumps=(("noise",120,0.1,None),))
-inM=pm("inM",(0.78,0.32,0.26),0.3,sss=0.3,coat=0.7,bumps=(("noise",50,0.25,None),("voro",120,0.12,None)))
+inM=pm("inM",(0.7,0.2,0.16),0.35,sss=0.3,coat=0.25,bumps=(("noise",50,0.25,None),("voro",120,0.12,None)))
 retS=mat("retS",(1.0,0.45,0.35),0.4,coat=0.4)
 irisM=pm("irisM",(0.12,0.28,0.6),0.25,coat=0.9,bumps=(("wave",80,0.5,"Z"),("noise",30,0.3,None)))
 lensC=pm("lensC",(0.95,0.9,0.7),0.05,coat=1.0,trans=0.9,ior=1.42)
