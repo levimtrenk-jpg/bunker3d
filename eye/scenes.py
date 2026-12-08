@@ -221,17 +221,18 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
         x=-1.15+k*0.052+rl.uniform(-0.01,0.01); z=lidz(x); L=rl.uniform(0.18,0.34)
         tubeN([(x,-0.09,z),(x-0.04*L,-0.09-0.01,z+0.55*L),(x-0.22*L-0.1,-0.1,z+0.95*L)],0.0055,mat("lash",(0.03,0.02,0.015),0.4),order=3)
     return lidz
+exec(open(os.path.join(D,'finger_lib.py')).read())
+FSK=skin_mat("fsk",(0.56,0.33,0.22),scale=1000,st=1.1,sss=0.3,rough=0.5,lines=0.12)
+FK=37.0
 def finger(x,z,tilt=-18):
     r=math.radians(tilt); c=Vector((math.sin(-r),0,math.cos(r)))
-    base=Vector((x,-0.1,z))
-    # body: capsule built from spheres along axis
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.34,depth=3.2,location=tuple(base+c*1.75),rotation=(0,-r,0),vertices=48); o=bpy.context.object
-    for pp in o.data.polygons: pp.use_smooth=True
-    put(o,fingM); sph(tuple(base+c*0.15),(0.34,0.34,0.34),fingM,32)
-    for q,off in enumerate((1.45,1.75,2.15)):
-        cp=base+c*off
-        tubeN([tuple(cp+Vector((-0.3,-0.27,0)).rotated_mock if False else cp+Vector((-0.3*math.cos(r),-0.25,0.3*math.sin(r)))),tuple(cp+Vector((0,-0.345,0))),tuple(cp+Vector((0.3*math.cos(r),-0.25,-0.3*math.sin(r))))],0.006,mat('crease',(0.25,0.1,0.06),0.6),order=3)
-    n=sph(tuple(base+c*0.55+Vector((0,-0.3,0))),(0.23,0.05,0.38),nailM,24); n.rotation_euler=(0,-r,0)
+    emp=bpy.data.objects.new("fe",None); bpy.context.collection.objects.link(emp)
+    L=0.095
+    objs=finger_obj("fg",(0,0,0),(0,0,0),0,0) if False else None
+    p1=Vector((0,0,0)); p0=c*L
+    os_=finger_obj("fg",tuple(p0),tuple(p1),0.0092,0.0080,up=(0,-1,0),nail=True,curl=0.0,crease=1.3,mt=FSK)
+    for o in os_: o.parent=emp
+    emp.scale=(FK,FK,FK); emp.location=(x,-0.1,z)
 def cell(kind,x,z,face,tilt=0.0,sq=0.0):
     K=1.3
     emp=bpy.data.objects.new("e",None); bpy.context.collection.objects.link(emp)
