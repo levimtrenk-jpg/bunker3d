@@ -156,22 +156,32 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     # orbital fat: irregular lobules separated by thin septa
     rr=random.Random(2)
     def lobule(x,z):
-        sc=rr.uniform(0.7,1.3); r_=rr.uniform(0.17,0.3)*sc
+        sc=1.0; r_=rr.uniform(0.2,0.24)
         tint=rr.choice([(0.88,0.66,0.2),(0.92,0.75,0.3),(0.85,0.58,0.15)])
         o=sph((x,1.05,z),(r_*rr.uniform(0.9,1.2),0.12,r_*rr.uniform(0.8,1.1)),pm("lob",tint,0.55,sss=0.8,coat=0.0,bumps=(("noise",40,0.6,None),("voro",14,0.3,None))),20)
         o.rotation_euler=(0,rr.uniform(0,3),0)
-    for i in range(110):
-        x=rr.uniform(-3.4,3.4); z=rr.uniform(-6.0,0.8)
-        if math.hypot(x,z)<1.45: continue
-        if abs(x+0.25*math.sin(z))<0.42 and z<-0.9: continue
-        if z>-0.1 and abs(x)<1.7: continue
-        lobule(x,z)
+    MP=[]
+    for sx_ in (-1,1):
+        for a_ in range(62,-80,-10): MP.append((sx_*1.3*math.cos(math.radians(a_)),1.3*math.sin(math.radians(a_))))
+        for k_ in range(10): MP.append((sx_*(0.9-0.06*k_*1.0),-1.4-0.12*k_*6))
+    row=0
+    zz_=-0.2
+    while zz_>-6.2:
+        xx_=-3.6+(0.28 if row%2 else 0.0)
+        while xx_<3.7:
+            x,z=xx_+rr.uniform(-0.04,0.04),zz_+rr.uniform(-0.04,0.04)
+            ok=math.hypot(x,z)>1.95 and not (abs(x+0.25*math.sin(z))<0.55 and z<-0.9) and not (z>-0.1 and abs(x)<2.0)
+            if ok and all(math.hypot(x-p[0],z-p[1])>0.5 for p in MP): lobule(x,z)
+            xx_+=0.56
+        zz_-=0.4; row+=1
     # muscles around the ball
-    musP=pm("musP",(0.72,0.24,0.26),0.45,sss=0.6,coat=0.25,bumps=(("wave",70,0.5,"Z"),("noise",50,0.2,None)))
-    musO=mat("musO",(0.45,0.12,0.14),0.6)
+    musP=pm("musP",(0.74,0.22,0.25),0.4,sss=0.7,coat=0.3,bumps=(("wave",38,1.4,"Z"),("noise",60,0.35,None)))
+    musO=mat("musO",(0.5,0.13,0.15),0.55)
+    tend=pm("tend",(0.93,0.85,0.78),0.35,sss=0.3,coat=0.4,bumps=(("noise",90,0.2,None),))
     for sx in (-1,1):
-        P=[(sx*1.26*math.cos(math.radians(a_)),-0.02,1.26*math.sin(math.radians(a_))) for a_ in (62,35,8,-20,-48,-72)]+[(sx*0.5,0.2,-1.8),(sx*0.3,0.3,-2.5)]
-        tubeN(P,0.15,musO); tubeN([(p[0],p[1]-0.02,p[2]) for p in P],0.125,musP)
+        P=[(sx*1.2*math.cos(math.radians(a_)),-0.04,1.2*math.sin(math.radians(a_))) for a_ in (60,40,18,-4,-26,-50,-70)]+[(sx*0.55,0.15,-1.7),(sx*0.3,0.3,-2.5)]
+        tubeN(P,0.2,musO); tubeN([(p[0],p[1]-0.03,p[2]) for p in P],0.17,musP)
+        sph((sx*1.04*math.cos(math.radians(55)),-0.04,1.04*math.sin(math.radians(55))),(0.12,0.05,0.22),tend,16).rotation_euler=(0,math.radians(-sx*35),0)
     _b0=set(bpy.data.objects.keys())
     # ball: back shell + rim
     halfshell(1.0,sclM,0.06); halfshell(0.94,pm("chor",(0.18,0.05,0.04),0.4,coat=0.4),0.02); halfshell(0.92,inM,0.012)
@@ -246,7 +256,7 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     return lidz
 exec(open(os.path.join(D,'finger_lib.py')).read())
 FSK=skin_mat("fsk",(0.56,0.33,0.22),scale=1000,st=1.1,sss=0.3,rough=0.5,lines=0.12)
-FK=31.0
+FK=41.0
 def finger(x,z,tilt=-18):
     r=math.radians(tilt); c=Vector((math.sin(-r),0,math.cos(r)))
     emp=bpy.data.objects.new("fe",None); bpy.context.collection.objects.link(emp)
