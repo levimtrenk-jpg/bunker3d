@@ -211,7 +211,7 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
         p0=(rf.uniform(-0.5,0.5),rf.uniform(0.2,0.7),rf.uniform(-0.3,0.4))
         tubeN([p0,(p0[0]+rf.uniform(-.15,.15),p0[1]+0.05,p0[2]+rf.uniform(-0.3,0.3)),(p0[0]+rf.uniform(-.3,.3),p0[1]+0.1,p0[2]+rf.uniform(-.5,.5))],0.003,mat("vit",(0.9,0.95,1),0.2,trans=0.8),order=3)
     # eyelid layers + lashes
-    def lidz(x): return 1.30+0.05*math.sin(x*2.6)-(0.25*press)*math.exp(-((x-rubx)/0.5)**2)-0.36*closed*math.exp(-(x/1.5)**2)
+    def lidz(x): return 1.40+0.05*math.sin(x*2.6)-(0.25*press)*math.exp(-((x-rubx)/0.5)**2)-0.36*closed*math.exp(-(x/1.5)**2)
     for (yy,mm,rd) in ((-0.03,lidO,0.06),(0.04,lidI,0.07)):
         pts=[(x,yy,lidz(x)-(0.0 if yy<0 else 0.07)) for x in np.linspace(-3.4,3.4,60)]
         tubeN(pts,rd,mm,order=4)
@@ -292,12 +292,12 @@ shake=0
 if SCN==1:   # rubbing + brace
     lz=build_world(press=1.0,rubx=0.3*math.sin(T*16)); fx=0.3*math.sin(T*16)
     finger(fx,lz(fx)-0.02,-18); cells(('brace','brace','brace'),0.1)
-    camera(Vector((-0.1*T,-4.5,0.6)),Vector((0,0,0.6)),lens=40,fstop=4.0)
+    camera(Vector((-0.15*T,-5.2+0.7*T,0.6)),Vector((0,0,0.6)),lens=40,fstop=4.0)
 elif SCN==2: # fire
     lz=build_world(press=0.5,rubx=0.1); finger(0.55,lz(0.1)+0.3,-18); lightdisc(); 
     for p in ((-0.55,0.4),(0.1,0.7),(0.6,0.55),(-0.2,-0.05),(0.45,0.2)): star((p[0],0.0,p[1]),0.06)
     cells(('awe','calm','awe')); nerve_sparks(T)
-    camera(Vector((0.1-0.1*T,-4.3,0.2)),Vector((0,0,0.2)),lens=40,fstop=4.0)
+    camera(Vector((0.1-0.2*T,-5.0+0.6*T,0.2)),Vector((0,0,0.2)),lens=40,fstop=4.0)
 elif SCN==3: # macro cells squashed
     lz=build_world(press=1.0,rubx=0.0); finger(0.2,lz(0)-0.02,-18); cells(('brace','brace','brace'),0.3)
     camera(Vector((0.3-0.3*T,-2.4,-0.4)),Vector((0,0,-0.5)),lens=40,fstop=3.0)
