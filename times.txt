@@ -1,0 +1,4 @@
+scene 3 cycles 82 sec
+scene 3 eevee(opengl, software, no GPU) 102 sec
+scene 7 cycles 80 sec
+scene 7 eevee(opengl, software, no GPU) 87 sec
