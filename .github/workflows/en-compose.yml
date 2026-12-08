@@ -13,15 +13,23 @@ jobs:
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { path: /tmp/fr, pattern: '${{ inputs.pat }}', merge-multiple: true, run-id: '${{ inputs.run }}', github-token: '${{ github.token }}' }
+      - name: dl
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p /tmp/fr /tmp/z
+          PAT='${{ inputs.pat }}'; PAT="${PAT%\*}"
+          gh api --paginate "repos/${{ github.repository }}/actions/runs/${{ inputs.run }}/artifacts?per_page=100" --jq ".artifacts[]|select(.expired==false)|select(.name|startswith(\"$PAT\"))|[.id,.name]|@tsv" > /tmp/list.txt
+          wc -l /tmp/list.txt
+          dl(){ id=$1; n=$2; for t in 1 2 3 4 5; do gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > /tmp/z/$n.zip 2>/dev/null && unzip -oq /tmp/z/$n.zip -d /tmp/fr && return; sleep $((t*5)); done; echo FAIL $n; }
+          export -f dl; export GH_TOKEN
+          cat /tmp/list.txt | xargs -P 3 -L 1 bash -c 'dl $0 $1'
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
           pip install pillow numpy faster-whisper
           ls /tmp/fr | wc -l
           mkdir -p w && cd w
           FPS=${{ inputs.fps }}
-          if [ $FPS = 15 ]; then ffmpeg -v error -y -framerate 15 -pattern_type glob -i '/tmp/fr/${{ inputs.glob }}' -vf framerate=fps=30 -c:v libx264 -crf 14 -preset veryfast -pix_fmt yuv420p silent.mp4; else ffmpeg -v error -y -framerate 30 -pattern_type glob -i '/tmp/fr/${{ inputs.glob }}' -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p silent.mp4; fi
+          if [ $FPS = 15 ]; then ffmpeg -v error -y -framerate 15 -pattern_type glob -i '/tmp/fr/${{ inputs.glob }}' -vf framerate=fps=30 -c:v libx264 -crf 14 -preset veryfast -pix_fmt yuv420p silent.mp4; else ffmpeg -v error -y -framerate ${{ inputs.fps }} -pattern_type glob -i '/tmp/fr/${{ inputs.glob }}' -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p silent.mp4; fi
           curl -sSf -o vo_en.mp3 "$(cat ../en/${{ inputs.proj }}_vo_url.txt)" && ls -la vo_en.mp3
           PROJ=${{ inputs.proj }} python3 ../en/en_compose.py
           mkdir -p /tmp/pub && cp final_${{ inputs.proj }}_en.mp4 /tmp/pub/final.mp4 && ls -la /tmp/pub
