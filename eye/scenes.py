@@ -157,7 +157,7 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     def lobule(x,z):
         sc=rr.uniform(0.7,1.3); r_=rr.uniform(0.17,0.3)*sc
         tint=rr.choice([(0.88,0.66,0.2),(0.92,0.75,0.3),(0.85,0.58,0.15)])
-        o=sph((x,1.05,z),(r_*rr.uniform(0.9,1.2),0.12,r_*rr.uniform(0.8,1.1)),pm("lob",tint,0.35,sss=0.7,coat=0.3,bumps=(("noise",70,0.35,None),("voro",18,0.12,None))),20)
+        o=sph((x,1.05,z),(r_*rr.uniform(0.9,1.2),0.12,r_*rr.uniform(0.8,1.1)),pm("lob",tint,0.55,sss=0.8,coat=0.0,bumps=(("noise",40,0.6,None),("voro",14,0.3,None))),20)
         o.rotation_euler=(0,rr.uniform(0,3),0)
     for i in range(110):
         x=rr.uniform(-3.4,3.4); z=rr.uniform(-6.0,0.8)
@@ -187,7 +187,7 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     # optic nerve (golden, curving)
     NP=[(0.0,0.35,-0.95),(-0.02,0.35,-1.4),(-0.3,0.35,-2.0),(-0.6,0.35,-2.7),(-0.55,0.35,-3.6)]
     if SCN==4: NP=NP+[(-0.45,0.35,-4.2)]
-    sheath=pm("sheath",(0.9,0.82,0.7),0.35,sss=0.4,coat=0.5,trans=0.45,ior=1.3,bumps=(("noise",80,0.2,None),))
+    sheath=pm("sheath",(0.95,0.9,0.8),0.3,sss=0.1,coat=0.3,trans=0.92,ior=1.15,bumps=(("noise",80,0.2,None),))
     tubeN(NP,0.24,sheath)
     rf=random.Random(21)
     for k in range(30):
@@ -300,7 +300,7 @@ elif SCN==4: # LIGHT!
     cells(('shout','shout','shout')); nerve_sparks(T)
     br=sph((-0.2,0.75,-6.0),(2.0,0.9,1.5),pm("brain",(0.72,0.45,0.45),0.35,sss=0.4,coat=0.6,bumps=(("noise",14,0.5,None),("voro",30,0.2,None))),64)
     tx=bpy.data.textures.new("gy","CLOUDS"); tx.noise_scale=0.22; tx.noise_depth=3
-    md=br.modifiers.new("d","DISPLACE"); md.texture=tx; md.strength=0.28; md.mid_level=0.5
+    md=br.modifiers.new("d","DISPLACE"); md.texture=tx; md.strength=0.45; md.mid_level=0.5
     sb=br.modifiers.new("s","SUBSURF"); sb.levels=1; sb.render_levels=1
     camera(Vector((0.1*T,-5.6,-1.9-0.5*T)),Vector((-0.1,0,-2.3-0.6*T)),lens=40,fstop=4.0)
 elif SCN==5: # eyes shut
