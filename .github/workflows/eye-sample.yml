@@ -19,8 +19,8 @@ jobs:
           mkdir -p out
           for k in 0 1 2 3; do
             f=$(( ${{ matrix.g }} * 4 + k ))
-            if [ $f -lt 48 ]; then S=1; T=$(python3 -c "print($f/47)"); else S=2; T=$(python3 -c "print(($f-48)/51)"); fi
-            SCN=$S CT=$T RES=50 SMP=40 OUT=$PWD/out/f$(printf %03d $f).png python3 scenes.py 2>&1 | tail -2
+            TS=$(python3 -c "print($f/10)")
+            SCN=9 TS=$TS RES=50 SMP=40 OUT=$PWD/out/f$(printf %03d $f).png python3 scenes.py 2>&1 | tail -2
           done
           ls out | wc -l
       - uses: actions/upload-artifact@v4
