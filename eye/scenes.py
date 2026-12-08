@@ -155,11 +155,12 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     for (x,z,sx,sz) in ((-2.0,2.5,0.7,0.14),(2.1,3.1,0.8,0.16),(0.9,3.7,0.5,0.1)): sph((x,1.34,z),(sx,0.03,sz),cloud,16)
     # orbital fat: irregular lobules separated by thin septa
     rr=random.Random(2)
+    fatM=[pm("lob%d"%i,c,0.35,sss=1.0,coat=0.6,bumps=(("noise",45,0.35,None),("voro",16,0.2,None))) for i,c in enumerate(((1.0,0.86,0.45),(0.98,0.8,0.36),(1.0,0.9,0.55)))]
     def lobule(x,z):
-        sc=1.0; r_=rr.uniform(0.24,0.28)
-        tint=rr.choice([(1.0,0.74,0.22),(1.0,0.8,0.3),(0.97,0.68,0.18)])
-        o=sph((x,1.05,z),(r_*rr.uniform(1.15,1.35),0.12,r_*rr.uniform(0.72,0.85)),pm("lob",tint,0.4,sss=1.0,coat=0.5,bumps=(("noise",30,0.5,None),("voro",10,0.35,None))),20)
-        o.rotation_euler=(0,rr.uniform(0,3),0)
+        for k in range(rr.randint(4,6)):
+            ox,oz=rr.uniform(-0.26,0.26),rr.uniform(-0.2,0.2); r_=rr.uniform(0.09,0.17)
+            o=sph((x+ox,1.05,z+oz),(r_*rr.uniform(0.9,1.3),0.12,r_*rr.uniform(0.8,1.1)),rr.choice(fatM),18)
+            o.rotation_euler=(0,rr.uniform(0,3),0)
     MP=[]
     for sx_ in (-1,1):
         for a_ in range(62,-80,-10): MP.append((sx_*1.3*math.cos(math.radians(a_)),1.3*math.sin(math.radians(a_))))
@@ -172,20 +173,31 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
             x,z=xx_+rr.uniform(-0.04,0.04),zz_+rr.uniform(-0.04,0.04)
             ok=math.hypot(x,z)>1.7 and not (abs(x+0.25*math.sin(z))<0.55 and z<-0.9) and not (z>-0.1 and abs(x)<2.0)
             if ok and all(math.hypot(x-p[0],z-p[1])>0.38 for p in MP): lobule(x,z)
-            xx_+=0.62
-        zz_-=0.36; row+=1
+            xx_+=0.72
+        zz_-=0.5; row+=1
     # muscles around the ball
-    musP=pm("musP",(0.85,0.36,0.38),0.4,sss=0.7,coat=0.3,bumps=(("wave",38,1.4,"Z"),("noise",60,0.35,None)))
-    musO=mat("musO",(0.55,0.16,0.18),0.55)
-    musF=pm("musF",(0.7,0.22,0.25),0.35,sss=0.5,coat=0.4)
-    tend=pm("tend",(0.97,0.92,0.85),0.3,sss=0.3,coat=0.5,bumps=(("noise",90,0.2,None),))
+    musP=pm("musP",(0.9,0.42,0.42),0.35,sss=0.8,coat=0.4,bumps=(("noise",80,0.3,None),))
+    musD=pm("musD",(0.72,0.2,0.24),0.4,sss=0.6,coat=0.3)
+    musB=mat("musB",(0.5,0.14,0.16),0.6)
+    tend=pm("tend",(0.98,0.94,0.88),0.3,sss=0.3,coat=0.6,bumps=(("noise",90,0.15,None),))
+    angs=(12,2,-10,-24,-40,-58,-74)
     for sx in (-1,1):
-        P=[(sx*1.2*math.cos(math.radians(a_)),-0.04,1.2*math.sin(math.radians(a_))) for a_ in (30,18,6,-10,-28,-50,-70)]+[(sx*0.62 if sx<0 else -0.12,0.2 if sx<0 else 0.6,-1.55)]
-        tubeN(P,0.14,musO); tubeN([(p[0],p[1]-0.03,p[2]) for p in P],0.115,musP)
-        for off in (-0.07,0.0,0.07):
-            Q=[((1.2+off)*math.cos(math.radians(a_))*sx,-0.08,(1.2+off)*math.sin(math.radians(a_))) for a_ in (30,18,6,-10,-28,-50,-70)]
-            tubeN(Q,0.02,musF)
-        o=sph((sx*1.03*math.cos(math.radians(26)),-0.05,1.03*math.sin(math.radians(26))),(0.09,0.05,0.18),tend,16); o.rotation_euler=(0,math.radians(sx*-26),0); o.parent=EYEROOT
+        endp=(sx*0.62 if sx<0 else -0.12, 0.2 if sx<0 else 0.6, -1.55)
+        def path(off,rb=1.17):
+            P=[(sx*(rb+off)*math.cos(math.radians(a_)),-0.05,(rb+off)*math.sin(math.radians(a_))) for a_ in angs]
+            P.append((endp[0]+off*0.5,endp[1],endp[2]-abs(off)*0.2)); return P
+        tubeN(path(0.0),0.09,musB)
+        for fi in range(9):
+            off=(fi-4)*0.036
+            tubeN([(p[0],p[1]-0.045,p[2]) for p in path(off)],0.03,musP if fi%2==0 else musD)
+        # tendon: white strands fanning onto the globe
+        for fi in range(7):
+            off=(fi-3)*0.05; fan=(fi-3)*6
+            Q=[(sx*(1.04+0.0*abs(off))*math.cos(math.radians(a_+fan)),-0.06,(1.04)*math.sin(math.radians(a_+fan))) for a_ in (38,30,22,14,10)]
+            Q=[(sx*(1.16)*math.cos(math.radians(12)),-0.08,1.16*math.sin(math.radians(12)))]+[(sx*1.045*math.cos(math.radians(a_+fan)),-0.06,1.045*math.sin(math.radians(a_+fan))) for a_ in (32,44,56)]
+            o=tubeN(Q,0.02,tend); 
+            try: o.parent=EYEROOT
+            except Exception: pass
     _b0=set(bpy.data.objects.keys())
     # ball: back shell + rim
     halfshell(1.0,sclM,0.06); halfshell(0.94,pm("chor",(0.6,0.32,0.3),0.4,coat=0.4),0.02); halfshell(0.92,inM,0.012)
@@ -242,7 +254,7 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     for sx in (-1,1):
         bpy.ops.mesh.primitive_cone_add(vertices=24,radius1=0.07,radius2=0.0,depth=0.2,location=(sx*1.5,-0.05,1.02),rotation=(math.pi,0,0)); put(bpy.context.object,tiss)
     # eyelid layers + lashes
-    def lidz(x): return 1.40+0.05*math.sin(x*2.6)-(0.25*press)*math.exp(-((x-rubx)/0.5)**2)-0.36*closed*math.exp(-(x/1.5)**2)
+    def lidz(x): return 1.22+0.05*math.sin(x*2.6)-(0.25*press)*math.exp(-((x-rubx)/0.5)**2)-0.36*closed*math.exp(-(x/1.5)**2)
     for (yy,mm,rd) in ((-0.03,lidO,0.06),(0.04,lidI,0.07)):
         pts=[(x,yy,lidz(x)-(0.0 if yy<0 else 0.07)) for x in np.linspace(-3.4,3.4,60)]
         tubeN(pts,rd,mm,order=4)
