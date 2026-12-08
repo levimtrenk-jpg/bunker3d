@@ -9,8 +9,18 @@ jobs:
     permissions: { contents: write, actions: read }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { path: rice/fr, pattern: rf-*, merge-multiple: true, run-id: "${{ inputs.run_id }}", github-token: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: download frames
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          mkdir -p rice/fr dl
+          for i in $(seq 0 217); do
+            for t in 1 2 3 4 5; do
+              gh run download ${{ inputs.run_id }} -R ${{ github.repository }} -n rf-$i -D dl/$i 2>/dev/null && break
+              sleep $((t*5))
+            done
+            cp dl/$i/*.png rice/fr/ 2>/dev/null; rm -rf dl/$i
+          done
+          ls rice/fr | wc -l
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libfribidi0 libraqm0 fonts-noto-core fonts-dejavu-core
           pip install pillow
