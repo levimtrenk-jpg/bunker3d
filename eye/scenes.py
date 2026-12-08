@@ -15,7 +15,7 @@ skin=mat("skin",(0.72,0.40,0.26),0.5,noise=0.03,nscale=90)
 tiss=mat("tiss",(0.72,0.17,0.22),0.6,noise=0.05,nscale=60)
 fat=mat("fat",(0.9,0.55,0.12),0.45,noise=0.05,nscale=80)
 scl=mat("scl",(0.85,0.68,0.5),0.35,coat=0.3)
-inner=mat("inner",(0.28,0.5,0.8),0.5,emit=(0.2,0.4,0.8),es=0.12)
+inner=mat("inner",(0.28,0.5,0.8),0.5,emit=(0.1,0.25,0.7),es=0.05)
 retM=mat("ret",(0.75,0.2,0.28),0.45)
 iris=mat("iris",(0.2,0.4,0.85),0.3,coat=0.8)
 lensM=mat("lensm",(0.97,0.93,0.85),0.2,coat=1.0)
@@ -162,17 +162,16 @@ elif SCN==3: # macro cells squashed
     build_eye(press=0.8,rubx=0.1); 
     for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x*1.15,-0.8,'brace',0.28)
     for sx in (-0.55,0.55): sph((sx,0.15,-0.9),(0.1,0.1,0.02),retM,12)
-    camera(Vector((0.4-0.4*T,-2.6,-0.5)),Vector((0,0.1,-0.7)),lens=40,fstop=2.4)
+    camera(Vector((0.4-0.4*T,-2.4,-0.95)),Vector((0,0.1,-0.72)),lens=55,fstop=2.4)
 elif SCN==4: # LIGHT!
     build_eye(); disc(rings_tex(),(0,0.62,0.12),1.8,1.2); stars(18,5,((-0.8,0.8),(-0.4,0.7))); nerve_sparks(T)
     for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x*1.15,-0.8,'shout')
     # brain at bottom
-    br=sph((0,0.6,-3.5),(1.3,0.5,0.9),mat("brain",(0.95,0.55,0.65),0.5,noise=0.4,nscale=14,emit=(1,0.5,0.6),es=0.15),32)
+    br=sph((0,0.6,-3.5),(1.3,0.5,0.9),mat("brain",(0.75,0.25,0.35),0.5,noise=0.4,nscale=14,emit=(0.8,0.2,0.3),es=0.1),32)
     camera(Vector((0.0,-3.6,-1.2+0.2*T)),Vector((0,0.2,-1.9)),lens=34,fstop=3.0)
-elif SCN==5: # eyes shut: lid covers top, colors inside
-    build_eye(press=0.0); disc(rings_tex(),(0,0.62,0.12),1.8,1.5); stars(30,7,((-0.8,0.8),(-0.4,0.7)))
+elif SCN==5: # eyes shut
+    build_eye(press=0.4); disc(rings_tex(),(0,0.62,0.12),1.8,1.5); stars(30,7,((-0.8,0.8),(-0.4,0.7)))
     for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x*1.15,-0.8,'awe')
-    sph((0,0.0,1.0),(1.25,0.7,0.1),skin,24)  # closed lid cap
     camera(Vector((0.4*math.sin(T*2),-4.0,0.6)),Vector((0,0,0.0)),lens=36,fstop=3.0)
 elif SCN==6: # checkerboard + spiral
     build_eye(); lst=[checker_tex(),spiral_tex()]
@@ -186,6 +185,6 @@ elif SCN==7: # conclusion: stop sign over finger
     bpy.ops.mesh.primitive_torus_add(location=(0,-0.3,2.5),rotation=(math.pi/2,0,0),major_radius=0.85,minor_radius=0.11); put(bpy.context.object,red)
     box("bar",(0,-0.3,2.5),(1.5,0.2,0.2),red,0.03,rot=(0,math.radians(45),0))
     camera(Vector((0.0,-4.4+0.4*T,1.2)),Vector((0,0,1.0)),lens=34,fstop=3.2)
-S.view_settings.view_transform='Standard'; S.view_settings.look='None'; S.view_settings.exposure=-0.5
+S.view_settings.view_transform='Standard'; S.view_settings.look='None'; S.view_settings.exposure=-1.1
 lights()
 bpy.ops.render.render(write_still=True)
