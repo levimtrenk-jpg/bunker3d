@@ -1,0 +1,38 @@
+name: engine-test
+# One-machine experiment: same shots in the slow engine (Cycles) and the fast one (Eevee). Does not touch other renders.
+on:
+  push:
+    branches: [engine-test]
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0 xvfb libgl1-mesa-dri mesa-vulkan-drivers
+          pip install bpy==5.3.0 pillow numpy
+          python3 enginetest/patch.py
+      - name: render both engines
+        working-directory: lock
+        run: |
+          mkdir -p out_t; : > out_t/times.txt
+          for SCN in 3 7; do
+            s=$(date +%s)
+            SCN=$SCN RES=100 SMP=24 ENG=CYCLES OUT=$PWD/out_t/s${SCN}_cycles.png python3 scene_t.py 2>&1 | tail -5 || echo "cycles $SCN FAILED"
+            echo "scene $SCN cycles $(( $(date +%s)-s )) sec" | tee -a out_t/times.txt
+            s=$(date +%s)
+            ( SCN=$SCN RES=100 SMP=24 ENG=EEVEE OUT=$PWD/out_t/s${SCN}_eevee.png python3 scene_t.py 2>&1 | tail -15 ) || true
+            if [ ! -f out_t/s${SCN}_eevee.png ]; then
+              echo "retry eevee under xvfb"
+              ( SCN=$SCN RES=100 SMP=24 ENG=EEVEE OUT=$PWD/out_t/s${SCN}_eevee.png LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a python3 scene_t.py 2>&1 | tail -25 ) || true
+            fi
+            [ -f out_t/s${SCN}_eevee.png ] && echo "scene $SCN eevee(software, no GPU) $(( $(date +%s)-s )) sec" | tee -a out_t/times.txt || echo "scene $SCN eevee FAILED" | tee -a out_t/times.txt
+          done
+          ls -la out_t
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: engine-test, path: lock/out_t/, retention-days: 5 }
