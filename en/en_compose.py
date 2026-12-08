@@ -34,7 +34,8 @@ CFG={
  "That's how an idea that was abandoned twice became something you do without thinking, every morning. So the next time you zip up, remember:",
  "someone almost gave up on it."],
  key={"decades","sell","scratch","1851","1893","sundback","ten","slider","zipper","abandoned","almost","howe","judson"},
- hook="THE INVENTION THAT ALMOST VANISHED", style="word", fps=30, scale_up=False)"flick":dict(
+ hook="THE INVENTION THAT ALMOST VANISHED", style="word", fps=30, scale_up=False),
+"flick":dict(
  old=[0,3.57,6.5,9.03,12.07,14.63,19.5,24.1,26.57,34.67,39.4,41.63,45.87],
  chunks=["Your screen is flickering right now, and you can't see it.",
  "You turned the brightness down to rest your eyes.",
@@ -51,6 +52,16 @@ CFG={
  "And if so, dim it less, and switch on a lamp in the room."],
  key={"flickering","dimmer","lights","off","hundreds","headaches","smoothly","slow","bands","lamp","brightness"},
  hook="YOUR SCREEN IS FLICKERING", style="phrase", fps=30, scale_up=True, capy=1500, caps=104),
+"rice":dict(
+ old=[0,2.708,4.5,6.875,11.167,17.25,22.458,25.125,28.125,32.0],
+ chunks=["You bury your wet phone in rice,","and while you wait,","the water inside is eating it.",
+ "But rice pulls moisture out more slowly than plain air.",
+ "And if you didn't turn it off, the water eats the tiny metal parts even faster.",
+ "Rice dust gets in through the openings and dirties the wet parts.",
+ "So take it out, and turn it off.","Tap it gently, port facing down,","and stand it in front of a fan.",
+ "The fan dries. But what the water already ate never comes back."],
+ key={"wet","rice","water","eating","slowly","off","metal","faster","dust","fan","never"},
+ hook="THE RICE TRICK IS A MYTH", style="phrase", fps=24, scale_up=True, capy=1500, caps=104),
 }[P]
 nz=lambda s: re.sub(r"[^a-z0-9]","",s.lower())
 # script words
@@ -131,7 +142,7 @@ for gi,g in enumerate(groups):
     else: drawline([SW[i] for i in g],fn,CFG.get("caps",130),CFG.get("capy",1000))
     a=st[g[0]]; b=(st[groups[gi+1][0]] if gi+1<len(groups) else aend+0.2)-0.01
     ins+=["-i",fn]; flt.append(f"[{last}][{k}:v]overlay=0:0:enable='between(t,{a:.3f},{b:.3f})'[v{k}]"); last=f"v{k}"; k+=1
-drawline(CFG["hook"].split(),"caps/hook.png",104 if P in("lock","flick") else 76,300 if P=="lock" else 300)
+drawline(CFG["hook"].split(),"caps/hook.png",104 if P in("lock","flick","rice") else 76,300 if P=="lock" else 300)
 ins+=["-i","caps/hook.png"]; flt.append(f"[{last}][{k}:v]overlay=0:0:enable='between(t,0.2,{min(3.4,new[1]-0.2):.2f})'[v{k}]"); last=f"v{k}"; k+=1
 # sfx
 T=new[-1]+1.0; n=int(T*SR); sfx=np.zeros(n,dtype=np.float32); rng=np.random.default_rng(1)
