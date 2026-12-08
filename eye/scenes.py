@@ -217,9 +217,10 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
         tubeN(pts,rd,mm,order=4)
     tubeN([(x,-0.09,lidz(x)-0.2) for x in np.linspace(-2.6,2.6,40)],0.012,outl,order=4)
     rl=random.Random(7)
-    for k in range(46):
-        x=-1.15+k*0.052+rl.uniform(-0.01,0.01); z=lidz(x); L=rl.uniform(0.18,0.34)
-        tubeN([(x,-0.09,z),(x-0.04*L,-0.09-0.01,z+0.55*L),(x-0.22*L-0.1,-0.1,z+0.95*L)],0.0055,mat("lash",(0.03,0.02,0.015),0.4),order=3)
+    for k in range(26):
+        x=-1.0+k*0.08+rl.uniform(-0.015,0.015); z=lidz(x); L=rl.uniform(0.16,0.3)*(1.0-0.25*abs(x)); sg=1 if x>=0 else -1
+        ln=sg*(0.12+0.5*abs(x))*L
+        tubeN([(x,-0.09,z),(x+ln*0.35,-0.09-0.01,z+0.55*L),(x+ln,-0.1,z+0.95*L)],0.0048,mat("lash",(0.03,0.02,0.015),0.4),order=3)
     return lidz
 exec(open(os.path.join(D,'finger_lib.py')).read())
 FSK=skin_mat("fsk",(0.56,0.33,0.22),scale=1000,st=1.1,sss=0.3,rough=0.5,lines=0.12)
