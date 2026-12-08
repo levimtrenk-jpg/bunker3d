@@ -167,11 +167,11 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
         if z>-0.1 and abs(x)<1.7: continue
         lobule(x,z)
     # muscles around the ball
-    musP=pm("musP",(0.78,0.28,0.30),0.45,sss=0.6,coat=0.25,bumps=(("wave",70,0.5,"Z"),("noise",50,0.2,None)))
+    musP=pm("musP",(0.72,0.24,0.26),0.45,sss=0.6,coat=0.25,bumps=(("wave",70,0.5,"Z"),("noise",50,0.2,None)))
     musO=mat("musO",(0.45,0.12,0.14),0.6)
     for sx in (-1,1):
-        P=[(sx*1.18,-0.02,1.0),(sx*1.33,-0.02,0.35),(sx*1.3,-0.02,-0.4),(sx*1.0,0.05,-1.05),(sx*0.55,0.2,-1.7),(sx*0.3,0.3,-2.4)]
-        tubeN(P,0.24,musO); tubeN([(p[0],p[1]-0.03,p[2]) for p in P],0.2,musP)
+        P=[(sx*1.26*math.cos(math.radians(a_)),-0.02,1.26*math.sin(math.radians(a_))) for a_ in (62,35,8,-20,-48,-72)]+[(sx*0.5,0.2,-1.8),(sx*0.3,0.3,-2.5)]
+        tubeN(P,0.15,musO); tubeN([(p[0],p[1]-0.02,p[2]) for p in P],0.125,musP)
     _b0=set(bpy.data.objects.keys())
     # ball: back shell + rim
     halfshell(1.0,sclM,0.06); halfshell(0.94,pm("chor",(0.18,0.05,0.04),0.4,coat=0.4),0.02); halfshell(0.92,inM,0.012)
@@ -246,7 +246,7 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     return lidz
 exec(open(os.path.join(D,'finger_lib.py')).read())
 FSK=skin_mat("fsk",(0.56,0.33,0.22),scale=1000,st=1.1,sss=0.3,rough=0.5,lines=0.12)
-FK=37.0
+FK=31.0
 def finger(x,z,tilt=-18):
     r=math.radians(tilt); c=Vector((math.sin(-r),0,math.cos(r)))
     emp=bpy.data.objects.new("fe",None); bpy.context.collection.objects.link(emp)
@@ -265,15 +265,15 @@ def cell(kind,x,z,face,tilt=0.0,sq=0.0,gaze=(0.0,0.0),blink=0.0):
     ez=0.27*(1-sq*0.45)
     for sx in (-1,1):
         ex=sx*0.085
-        objs.append(sph((ex,-0.15,ez),(0.075,0.045,0.085),white,20))
+        objs.append(sph((ex,-0.15,ez+0.01),(0.09,0.05,0.105),white,20))
         if face in('brace',):
             for dz,ang in ((0.024,-32),(-0.024,32)):
                 o=sph((ex-sx*0.012,-0.19,ez+dz),(0.036,0.01,0.01),black,8); o.rotation_euler=(0,sx*math.radians(ang),0); objs.append(o)
         else:
-            gx=0.03*gaze[0]+(0.015*sx if face!='tired' else 0)*(0 if gaze!=(0.0,0.0) else 1); gz=0.025+0.03*gaze[1]
-            objs.append(sph((ex+gx,-0.19,ez+gz),(0.034,0.012,0.04),black,12))
+            gx=0.03*gaze[0]+(0.015*sx if face!='tired' else 0)*(0 if gaze!=(0.0,0.0) else 1); gz=0.02+0.04*gaze[1]
+            objs.append(sph((ex+gx,-0.2,ez+gz),(0.04,0.012,0.05),black,12))
             objs.append(sph((ex+gx+0.01,-0.2,ez+gz+0.015),(0.01,0.006,0.012),white,8))
-            lid=max({'tired':0.06,'calm':0.05,'awe':0.03,'shout':0.0}.get(face,0.0),0.11*blink)
+            lid=max({'tired':0.05,'calm':0.02,'awe':0.0,'shout':0.0}.get(face,0.0),0.11*blink)
             if lid>0: objs.append(sph((ex,-0.19,ez+0.07-lid*0.9),(0.082,0.025,0.05),cellM[kind],14))
     for sx in (-1,1):
         ex=sx*0.085; d={'brace':(-0.03,0.02),'shout':(0.03,0.04),'awe':(0.025,0.045),'calm':(0.0,0.0),'tired':(-0.01,0.0)}.get(face,(0,0))
@@ -365,14 +365,14 @@ elif SCN==9:  # story timeline (seconds, TS env)
     gz=[]
     for i in range(3):
         if 1.4<=t<4.96: gz.append((0,0))
-        else: gz.append((0.9*math.sin(t*1.7+i*1.3),0.7+0.3*math.sin(t*2.3+i)))
+        else: gz.append((0.9*math.sin(t*1.7+i*1.3),0.75+0.25*math.sin(t*2.3+i)))
     bl=[]
     for i in range(3):
         ph=(t+i*0.7)%2.6; bl.append(1.0 if ph<0.14 else 0.0)
     if t>8.0: bl[1]=1.0
     cells(fc,0.1+squash*1.5,gz,bl)
     u=t/10.0
-    camera(Vector((-0.15*u,-5.2+0.8*u,0.6)),Vector((0,0,0.6)),lens=40,fstop=4.0)
+    camera(Vector((-0.15*u,-6.0+0.9*u,0.55)),Vector((0,0,0.55)),lens=40,fstop=4.0)
 S.view_settings.view_transform='Standard'; S.view_settings.look='None'; S.view_settings.exposure=-0.35
 lights()
 bpy.ops.render.render(write_still=True)
