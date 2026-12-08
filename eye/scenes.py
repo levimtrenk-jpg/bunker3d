@@ -196,8 +196,8 @@ def cell(kind,x,z,face,tilt=0.0,sq=0.0):
         ex=sx*0.085
         objs.append(sph((ex,-0.15,ez),(0.075,0.045,0.085),white,20))
         if face in('brace',):
-            for a in (35,-35):
-                o=sph((ex,-0.19,ez),(0.04,0.01,0.01),black,8); o.rotation_euler=(0,math.radians(a*sx),0); objs.append(o)
+            for dz,ang in ((0.024,-32),(-0.024,32)):
+                o=sph((ex-sx*0.012,-0.19,ez+dz),(0.036,0.01,0.01),black,8); o.rotation_euler=(0,sx*math.radians(ang),0); objs.append(o)
         else:
             gx=0.015*sx if face!='tired' else 0; gz=0.025
             objs.append(sph((ex+gx,-0.19,ez+gz),(0.034,0.012,0.04),black,12))
@@ -234,12 +234,12 @@ shake=0
 if SCN==1:   # rubbing + brace
     lz=build_world(press=1.0,rubx=0.3*math.sin(T*16)); fx=0.3*math.sin(T*16)
     finger(fx+0.2,lz(fx)-0.02,-18); cells(('brace','brace','brace'),0.1)
-    camera(Vector((-0.1*T,-3.3,0.35)),Vector((0,0,0.35)),lens=40,fstop=4.0)
+    camera(Vector((-0.1*T,-4.5,0.6)),Vector((0,0,0.6)),lens=40,fstop=4.0)
 elif SCN==2: # fire
     lz=build_world(press=0.5,rubx=0.1); finger(0.55,lz(0.1)+0.3,-18); lightdisc(); 
     for p in ((-0.55,0.4),(0.1,0.7),(0.6,0.55),(-0.2,-0.05),(0.45,0.2)): star((p[0],0.0,p[1]),0.06)
     cells(('awe','calm','awe')); nerve_sparks(T)
-    camera(Vector((0.1-0.1*T,-3.2,0.3)),Vector((0,0,0.3)),lens=40,fstop=4.0)
+    camera(Vector((0.1-0.1*T,-4.3,0.2)),Vector((0,0,0.2)),lens=40,fstop=4.0)
 elif SCN==3: # macro cells squashed
     lz=build_world(press=1.0,rubx=0.0); finger(0.2,lz(0)-0.02,-18); cells(('brace','brace','brace'),0.3)
     camera(Vector((0.3-0.3*T,-2.4,-0.4)),Vector((0,0,-0.5)),lens=40,fstop=3.0)
@@ -252,19 +252,19 @@ elif SCN==4: # LIGHT!
 elif SCN==5: # eyes shut
     lz=build_world(press=0.0); lightdisc(); cells(('calm','tired','calm'))
     for p in ((-0.55,0.4),(0.1,0.7),(0.6,0.55),(-0.2,-0.05)): star((p[0],0.0,p[1]),0.06)
-    camera(Vector((0.15*math.sin(T*2),-3.2,0.35)),Vector((0,0,0.35)),lens=40,fstop=4.0)
+    camera(Vector((0.15*math.sin(T*2),-4.2,0.3)),Vector((0,0,0.3)),lens=40,fstop=4.0)
 elif SCN==6: # checkerboard + spiral
     lz=build_world(); disc(checker_tex(),(-0.32,0.5,0.28),0.85,1.6); disc(spiral_tex(),(0.32,0.45,-0.05),0.85,1.5)
     for p in ((-0.55,0.4),(0.6,0.55),(0.1,0.7)): star((p[0],0.0,p[1]),0.06)
     cells(('awe','awe','calm')); nerve_sparks(T)
-    camera(Vector((-0.15+0.3*T,-3.1,0.3)),Vector((0,0,0.3)),lens=40,fstop=4.0)
+    camera(Vector((-0.15+0.3*T,-4.1,0.2)),Vector((0,0,0.2)),lens=40,fstop=4.0)
 elif SCN==7: # conclusion
     lz=build_world(press=0.0); cells(('calm','calm','calm'))
     finger(1.9,2.3,-18)
     red=mat("red",(0.9,0.04,0.04),0.3,emit=(1,0.08,0.08),es=1.3)
     bpy.ops.mesh.primitive_torus_add(location=(1.2,-0.4,2.7),rotation=(math.pi/2,0,0),major_radius=1.0,minor_radius=0.12); put(bpy.context.object,red)
     box("bar",(1.2,-0.4,2.7),(1.8,0.24,0.24),red,0.03,rot=(0,math.radians(45),0))
-    camera(Vector((0.0,-4.6+0.3*T,0.7)),Vector((0.2,0,0.7)),lens=40,fstop=4.0)
+    camera(Vector((0.0,-5.6+0.3*T,0.9)),Vector((0.2,0,0.9)),lens=40,fstop=4.0)
 S.view_settings.view_transform='Standard'; S.view_settings.look='None'; S.view_settings.exposure=-0.7
 lights()
 bpy.ops.render.render(write_still=True)
