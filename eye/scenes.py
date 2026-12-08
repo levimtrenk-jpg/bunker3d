@@ -169,11 +169,17 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     # optic nerve (golden, curving)
     tubeN([(0.0,0.35,-0.95),(-0.02,0.35,-1.4),(-0.3,0.35,-2.0),(-0.6,0.35,-2.7),(-0.55,0.35,-3.6)],0.22,mat("nerveO",(0.55,0.35,0.05),0.5))
     tubeN([(0.0,0.3,-0.95),(-0.02,0.3,-1.4),(-0.3,0.3,-2.0),(-0.6,0.3,-2.7),(-0.55,0.3,-3.6)],0.19,nerveM)
+    rv=random.Random(9)
+    for k in range(7):
+        a=math.radians(rv.uniform(20,160)+ (0 if k%2 else 180)); x0=0.97*math.cos(a); z0=0.97*math.sin(a)
+        if z0<-0.5: continue
+        tubeN([(x0,-0.07,z0),(x0*1.02+rv.uniform(-.05,.05),-0.07,z0*1.02),(x0*1.04+rv.uniform(-.06,.06),-0.07,z0*1.05+0.08)],0.008,mat("vein",(0.8,0.1,0.15),0.5),order=3)
     # eyelid layers + lashes
     def lidz(x): return 1.62+0.05*math.sin(x*2.6)-(0.25*press)*math.exp(-((x-rubx)/0.5)**2)-0.36*closed*math.exp(-(x/1.5)**2)
     for (yy,mm,rd) in ((-0.03,lidO,0.06),(0.04,lidI,0.07)):
         pts=[(x,yy,lidz(x)-(0.0 if yy<0 else 0.07)) for x in np.linspace(-3.4,3.4,60)]
         tubeN(pts,rd,mm,order=4)
+    tubeN([(x,-0.09,lidz(x)-0.2) for x in np.linspace(-2.6,2.6,40)],0.012,outl,order=4)
     for k in range(6):
         x=-1.0+k*0.14; z=lidz(x); tubeN([(x,-0.08,z),(x-0.1,-0.08,z+0.12),(x-0.28,-0.08,z+0.2)],0.018,black,order=3)
     return lidz
@@ -186,7 +192,7 @@ def finger(x,z,tilt=-18):
     put(o,fingM); sph(tuple(base+c*0.15),(0.34,0.34,0.34),fingM,32)
     n=sph(tuple(base+c*0.55+Vector((0,-0.3,0))),(0.23,0.05,0.38),nailM,24); n.rotation_euler=(0,-r,0)
 def cell(kind,x,z,face,tilt=0.0,sq=0.0):
-    K=1.45
+    K=1.3
     emp=bpy.data.objects.new("e",None); bpy.context.collection.objects.link(emp)
     prof=[(0,0),(0.15,0.02),(0.2,0.12),(0.19,0.25),(0.13,0.38),(0.05,0.47),(0,0.5)]
     prof=[(r*(1+sq*0.6),h*(1-sq*0.45)) for r,h in prof]
@@ -213,7 +219,7 @@ def cell(kind,x,z,face,tilt=0.0,sq=0.0):
         objs.append(sph((0,-0.17,mz),(0.03,0.012,0.03),black,10))
     else:
         o=sph((0,-0.17,mz),(0.05,0.012,0.012),black,10); objs.append(o)
-    objs.append(sph((-0.1,-0.12,0.36*(1-sq*0.45)),(0.03,0.02,0.09),white,10))
+    objs.append(sph((-0.085,-0.15,0.3*(1-sq*0.45)),(0.018,0.006,0.06),white,10))
     for o in objs: o.parent=emp
     emp.scale=(K,K,K); emp.location=(x,0.0,z); emp.rotation_euler=(0,math.radians(tilt),0)
 def nerve_sparks(t):
