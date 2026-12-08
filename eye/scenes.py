@@ -60,132 +60,211 @@ def disc(path,loc,sz,es=1.4):
     bpy.ops.mesh.primitive_plane_add(size=sz,location=loc,rotation=(math.pi/2,0,0)); o=bpy.context.object
     o.data.materials.append(screen_mat(path,es)); return o
 
+
 # ---------- procedural textures ----------
-def rings_tex():
-    N=1024; y,x=np.mgrid[0:N,0:N]; r=np.hypot(x-N/2,y-N*0.62)/N; a=np.zeros((N,N,4),np.uint8)
-    pal=[(255,235,140),(255,150,40),(255,50,80),(150,60,255),(40,150,255),(40,220,120),(255,210,40)]
-    k=(r*9).astype(int)%len(pal)
-    for i,c in enumerate(pal):
-        m=k==i; a[m,0:3]=c
-    mask=np.hypot(x-N/2,y-N/2)<N/2-6; a[...,3]=np.where(mask,235,0); return tex_img("rings",a)
+def light_tex():
+    N=1024; im=Image.new('RGBA',(N,N),(0,0,0,0)); d=ImageDraw.Draw(im)
+    def circ(cx,cy,r,col,a):
+        l=Image.new('RGBA',(N,N),(0,0,0,0)); ImageDraw.Draw(l).ellipse([cx-r,cy-r,cx+r,cy+r],fill=col+(a,)); im.alpha_composite(l)
+    circ(560,520,470,(150,170,245),255)
+    circ(250,640,300,(255,110,150),235); circ(470,640,330,(90,235,150),225); circ(740,590,400,(70,130,255),225)
+    circ(300,720,150,(160,250,190),230); circ(800,520,130,(255,238,170),255); circ(560,700,200,(130,215,255),150)
+    g=np.array(im); y=np.arange(N)[:,None]; fade=np.clip((y-150)/350,0,1); 
+    navy=np.array([35,30,110],np.float32); g[...,:3]=(navy*(1-fade[...,None])*0.8+g[...,:3]*(0.2+0.8*fade[...,None])*1.0).clip(0,255).astype(np.uint8) if False else (g[...,:3]*fade[...,None]+navy*(1-fade[...,None])*0.9+g[...,:3]*(1-fade[...,None])*0.1).clip(0,255).astype(np.uint8)
+    yy,xx=np.mgrid[0:N,0:N]; g[...,3]=np.where(np.hypot(xx-N/2,yy-N/2)<N/2-4,255,0).astype(np.uint8)
+    return tex_img("light",g)
 def checker_tex():
-    N=1024; a=np.zeros((N,N,4),np.uint8); d=ImageDraw.Draw(Image.new('RGBA',(N,N)))
-    im=Image.new('RGBA',(N,N),(0,0,0,0)); d=ImageDraw.Draw(im); cs=[(255,60,110),(40,170,255),(60,230,120),(255,200,30)]
-    n=7; s=N//n
+    N=1024; im=Image.new('RGBA',(N,N),(0,0,0,0)); d=ImageDraw.Draw(im); cs=[(255,90,130),(60,170,255),(80,225,130),(255,205,50)]
+    n=6; s=N//n
     for i in range(n):
         for j in range(n):
-            if (i+j)%2==0: d.rounded_rectangle([i*s+8,j*s+8,(i+1)*s-8,(j+1)*s-8],24,fill=cs[(i*2+j)%4]+(240,))
+            if (i+j)%2==0: d.rounded_rectangle([i*s+10,j*s+10,(i+1)*s-10,(j+1)*s-10],34,fill=cs[(i*2+j)%4]+(245,))
     return tex_img("checker",np.array(im))
 def spiral_tex():
     N=1024; y,x=np.mgrid[0:N,0:N]; dx=x-N/2; dy=y-N/2; r=np.hypot(dx,dy); th=np.arctan2(dy,dx)
-    v=np.sin(th*2+r/N*28); pal=np.array([(255,60,140),(40,160,255),(255,200,30)])
-    k=((v*0.5+0.5)*3).astype(int)%3; a=np.zeros((N,N,4),np.uint8); a[...,:3]=pal[k]; a[...,3]=np.where(r<N/2-6,235,0); return tex_img("spiral",a)
+    v=np.sin(th*2+r/N*30); pal=np.array([(255,100,170),(110,190,255),(255,225,120)])
+    k=((v*0.5+0.5)*3).astype(int)%3; a=np.zeros((N,N,4),np.uint8); a[...,:3]=pal[k]; a[...,3]=np.where(r<N/2-4,235,0)
+    cen=r<70; a[cen,:3]=255
+    return tex_img("spiral",a)
 
-# ---------- scene pieces ----------
-def build_eye(press=0.0,rubx=0.0,lids=False,flat=0.0):
-    halfshell(1.0,scl,0.05)
-    halfshell(0.94,inner,0.01)
-    sh=halfshell(0.93,retM,0.02,zmax=-0.58)
-    sph((0,0.3,0.82),(0.4,0.12,0.07),lensM); 
-    for sx in (-1,1): sph((sx*0.6,0.25,0.74),(0.28,0.1,0.1),iris)
-    # skin slab with dent
-    n=140; me=bpy.data.meshes.new("skin"); bm_=bmesh.new()
-    xs=np.linspace(-3.2,3.2,n); ys=np.linspace(-0.05,1.25,14)
-    V=[[bm_.verts.new((x,y,1.28+0.04*math.sin(x*3)-0.55*press*math.exp(-((x-rubx)/0.55)**2)+0.05*np.cos(x*1.2))) for y in ys] for x in xs]
-    for i in range(n-1):
-        for j in range(13): bm_.faces.new((V[i][j],V[i+1][j],V[i+1][j+1],V[i][j+1]))
-    bm_.to_mesh(me); o=bpy.data.objects.new("skin",me); bpy.context.collection.objects.link(o)
-    for p in me.polygons: p.use_smooth=True
-    sd=o.modifiers.new("sd","SOLIDIFY"); sd.thickness=0.5; sd.offset=-1; sd2=o.modifiers.new("ss","SUBSURF"); sd2.levels=1
-    put(o,skin)
-    # lashes
-    rr=random.Random(4)
-    for k in range(30):
-        x=-1.0+k*0.07; z=1.28+0.04*math.sin(x*3)-0.55*press*math.exp(-((x-rubx)/0.55)**2)+0.05*math.cos(x*1.2)
-        tube([(x,-0.05,z),(x-0.02,-0.05,z+0.08),(x-0.06,-0.05,z+0.13)],0.008,black)
-    # tissue and fat blobs below / sides
-    bpy.ops.mesh.primitive_plane_add(size=1,location=(0,1.3,-2.2)); p=bpy.context.object; p.scale=(7,1,5); p.rotation_euler=(math.pi/2,0,0); put(p,tiss)
-    for k in range(160):
-        x=rr.uniform(-3.2,3.2); z=rr.uniform(-4.4,0.9)
-        if math.hypot(x,z)<1.35 or abs(x)<0.3 and z<0: continue
-        sph((x,1.0,z),(0.17,0.05,0.12),fat,12)
-    # muscles
-    for sx in (-1,1): tube([(sx*1.05,0.55,0.5),(sx*1.3,0.55,-0.4),(sx*1.0,0.55,-1.2)],0.09,mat("mus",(0.65,0.12,0.18),0.5)); 
-    sph((0,0.25,-0.96),(0.19,0.25,0.12),scl,24)
-    tube([(0,0.35,-0.97),(0,0.35,-1.6),(0.05,0.4,-3.2)],0.11,nerve)
-def finger(zc,x):
-    o=sph((x,0.5,zc+0.55),(0.28,0.3,0.7),skin,24); o.rotation_euler=(0,math.radians(8),0)
-    sph((x+0.0,0.2,zc+0.22),(0.17,0.04,0.2),nail,16)
-    sph((x,0.5,zc+1.2),(0.28,0.3,0.6),skin,16)
-def cell(kind,x,z,face,sq=0.0):
-    K=1.7
-    prof=[(0,0),(0.1,0.01),(0.135,0.07),(0.12,0.15),(0.08,0.24),(0.035,0.3),(0.0,0.32)]
-    prof=[(r*K*(1+sq),h*K*(1-0.5*sq)) for r,h in prof]
-    lathe("c",prof,cellM[kind],loc=(x,0.12,z),seg=40)
-    yf=0.12-0.092*K
+def tubeN(pts,rad,m,order=4):
+    cu=bpy.data.curves.new("t","CURVE"); cu.dimensions='3D'; cu.bevel_depth=rad; cu.bevel_resolution=8
+    sp=cu.splines.new('NURBS'); sp.points.add(len(pts)-1)
+    for i,p in enumerate(pts): sp.points[i].co=(*p,1)
+    sp.order_u=min(order,len(pts)); sp.use_endpoint_u=True
+    o=bpy.data.objects.new("t",cu); bpy.context.collection.objects.link(o); cu.materials.append(m); return o
+def star(p,s,m=None):
+    m=m or spark
+    for rot in (0,math.pi/4):
+        for ax in (0,1):
+            o=sph(p,(s*(1 if ax==0 else 0.14),0.01,s*(0.14 if ax==0 else 1)),m,8); o.rotation_euler=(0,rot,0)
+
+# ---------- materials (eye world) ----------
+sky=mat("sky",(0.5,0.72,0.95),0.8,emit=(0.4,0.65,0.95),es=0.25)
+cloud=mat("cloud",(0.4,0.62,0.9),0.8)
+pinkB=mat("pinkB",(0.9,0.42,0.45),0.7,noise=0.03,nscale=40)
+fatM=mat("fatM",(0.86,0.66,0.28),0.45,noise=0.04,nscale=70); fatO=mat("fatO",(0.5,0.34,0.1),0.6)
+lidO=mat("lidO",(0.9,0.62,0.4),0.5); lidI=mat("lidI",(0.85,0.35,0.4),0.55)
+musM=mat("musM",(0.72,0.25,0.3),0.45,coat=0.3); outl=mat("outl",(0.25,0.08,0.1),0.7)
+sclM=mat("sclM",(0.97,0.88,0.72),0.35,coat=0.3)
+inM=mat("inM",(0.6,0.78,0.95),0.5,emit=(0.45,0.7,0.95),es=0.35)
+retS=mat("retS",(1.0,0.45,0.35),0.4,coat=0.4)
+irisM=mat("irisM",(0.12,0.3,0.85),0.25,coat=0.8)
+lensC=mat("lensC",(0.98,0.94,0.82),0.2,coat=0.9)
+nerveM=mat("nerveM",(0.95,0.7,0.12),0.3,coat=0.6,emit=(1,0.6,0.05),es=0.25)
+fingM=mat("fingM",(0.88,0.58,0.4),0.45,coat=0.2,noise=0.02,nscale=120)
+nailM=mat("nailM",(0.98,0.8,0.76),0.2,coat=0.9)
+cols={'r':(0.9,0.06,0.07),'g':(0.1,0.65,0.12),'b':(0.06,0.25,0.92)}
+cellM={k:mat("c"+k,v,0.28,coat=0.8,noise=0.01,nscale=300) for k,v in cols.items()}
+spark=mat("spark",(1,0.95,0.6),0.3,emit=(1,0.9,0.4),es=8)
+
+def build_world(press=0.0,rubx=0.0,itch=False):
+    # back planes
+    bpy.ops.mesh.primitive_plane_add(size=1,location=(0,1.4,-1.5)); p=bpy.context.object; p.scale=(14,8,1); p.rotation_euler=(math.pi/2,0,0); put(p,pinkB)
+    bpy.ops.mesh.primitive_plane_add(size=1,location=(0,1.38,4.5)); p=bpy.context.object; p.scale=(14,5,1); p.rotation_euler=(math.pi/2,0,0); put(p,sky)
+    rr=random.Random(2)
+    for (x,z,sx,sz) in ((-2.0,2.5,0.7,0.14),(2.1,3.1,0.8,0.16),(0.9,3.7,0.5,0.1)): sph((x,1.34,z),(sx,0.03,sz),cloud,16)
+    # fat cells
+    for row in range(7):
+        z=-1.6-row*0.36
+        for col in range(-9,10):
+            x=col*0.4+(0.2 if row%2 else 0)+rr.uniform(-0.04,0.04)
+            if abs(x+0.2*math.sin(z))<0.38 and z>-9: continue
+            if math.hypot(x,z-0.0)<1.55 or (z>-1.9 and abs(x)<1.6): continue
+            if x<-3.3 or x>3.3: continue
+            sc=rr.uniform(0.9,1.1); sph((x,1.1,z),(0.2*1.15*sc,0.04,0.15*1.15*sc),fatO,12); sph((x,1.06,z),(0.2*sc,0.05,0.15*sc),fatM,14)
+    for row in range(3):  # fat beside the eye
+        for sx in (-1,1):
+            for col in range(3):
+                x=sx*(1.7+col*0.4+(0.2 if row%2 else 0)); z=-0.8-row*0.36+0.9
+                if x<-3.3 or x>3.3: continue
+                sph((x,1.1,z),(0.23,0.04,0.17),fatO,12); sph((x,1.06,z),(0.2,0.05,0.15),fatM,14)
+    # muscles around the ball
+    tubeN([(-1.25,0.45,0.6),(-1.28,0.45,-0.2),(-0.8,0.45,-1.0),(-0.15,0.45,-1.35)],0.13,outl); tubeN([(-1.25,0.42,0.6),(-1.28,0.42,-0.2),(-0.8,0.42,-1.0),(-0.15,0.42,-1.35)],0.105,musM)
+    tubeN([(1.22,0.45,0.5),(1.25,0.45,-0.4),(1.0,0.45,-1.1),(0.55,0.45,-2.2),(0.2,0.45,-2.9)],0.13,outl); tubeN([(1.22,0.42,0.5),(1.25,0.42,-0.4),(1.0,0.42,-1.1),(0.55,0.42,-2.2),(0.2,0.42,-2.9)],0.105,musM)
+    # ball: back shell + rim
+    halfshell(1.0,sclM,0.06); halfshell(0.94,inM,0.01)
+    bpy.ops.mesh.primitive_torus_add(location=(0,0,0),rotation=(math.pi/2,0,0),major_radius=0.97,minor_radius=0.045,major_segments=96); put(bpy.context.object,sclM)
+    # retina strips with ticks
+    for side in (-1,1):
+        pts=[]
+        for d in range(0,100,6):
+            th=math.radians(180+8+d*0.9) if side<0 else math.radians(360-8-d*0.9)
+            pts.append((0.88*math.cos(th),-0.01,0.88*math.sin(th)))
+        tubeN(pts[::1],0.03,retS,order=4)
+        for i,pt in enumerate(pts):
+            x,_,z=pt; th=math.atan2(z,x); 
+            if i%1==0: tubeN([(x,-0.01,z),(x*0.93,-0.01,z*0.93)],0.012,retS,order=2)
+    # bottom retina arc between
+    pts=[(0.88*math.cos(math.radians(a)),-0.01,0.88*math.sin(math.radians(a))) for a in range(215,326,5)]
+    tubeN(pts,0.03,retS)
+    for pt in pts[::1]:
+        x,_,z=pt; tubeN([(x,-0.01,z),(x*0.94,-0.01,z*0.94)],0.012,retS,order=2)
+    # cornea dome, iris, lens
+    tubeN([(-0.62,-0.03,0.8),(-0.35,-0.03,1.08),(0.0,-0.03,1.17),(0.35,-0.03,1.08),(0.62,-0.03,0.8)],0.035,sclM)
+    tubeN([(-0.58,-0.03,0.8),(-0.33,-0.03,1.04),(0.0,-0.03,1.12),(0.33,-0.03,1.04),(0.58,-0.03,0.8)],0.012,mat("glass",(0.9,0.95,1),0.05,trans=0.6))
     for sx in (-1,1):
-        ex=x+sx*0.05*K; ez=z+0.155*K*(1-0.5*sq)
-        sph((ex,yf,ez),(0.04*K,0.025*K,0.045*K),white,16)
-        if face=='brace': sph((ex,yf-0.02,ez),(0.045*K,0.01,0.012*K),black,12)
+        o=sph((sx*0.5,0.0,0.74),(0.3,0.08,0.085),irisM,24); o.rotation_euler=(0,sx*math.radians(-12),0)
+    sph((0,-0.02,0.76),(0.36,0.09,0.09),lensC,32)
+    # optic nerve (golden, curving)
+    tubeN([(0.0,0.35,-0.95),(-0.02,0.35,-1.4),(-0.3,0.35,-2.0),(-0.6,0.35,-2.7),(-0.55,0.35,-3.6)],0.22,mat("nerveO",(0.55,0.35,0.05),0.5))
+    tubeN([(0.0,0.3,-0.95),(-0.02,0.3,-1.4),(-0.3,0.3,-2.0),(-0.6,0.3,-2.7),(-0.55,0.3,-3.6)],0.19,nerveM)
+    # eyelid layers + lashes
+    def lidz(x): return 1.62+0.05*math.sin(x*2.6)-(0.17*press)*math.exp(-((x-rubx)/0.5)**2)
+    for (yy,mm,rd) in ((-0.03,lidO,0.06),(0.04,lidI,0.07)):
+        pts=[(x,yy,lidz(x)-(0.0 if yy<0 else 0.07)) for x in np.linspace(-3.4,3.4,60)]
+        tubeN(pts,rd,mm,order=4)
+    for k in range(6):
+        x=-1.0+k*0.14; z=lidz(x); tubeN([(x,-0.08,z),(x-0.1,-0.08,z+0.12),(x-0.28,-0.08,z+0.2)],0.018,black,order=3)
+    return lidz
+def finger(x,z,tilt=-18):
+    r=math.radians(tilt); c=Vector((math.sin(-r),0,math.cos(r)))
+    base=Vector((x,-0.1,z))
+    # body: capsule built from spheres along axis
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.34,depth=3.2,location=tuple(base+c*1.75),rotation=(0,-r,0),vertices=48); o=bpy.context.object
+    for pp in o.data.polygons: pp.use_smooth=True
+    put(o,fingM); sph(tuple(base+c*0.15),(0.34,0.34,0.34),fingM,32)
+    n=sph(tuple(base+c*0.5+Vector((0,-0.3,0))),(0.2,0.04,0.32),nailM,24); n.rotation_euler=(0,-r,0)
+def cell(kind,x,z,face,tilt=0.0,sq=0.0):
+    K=1.45
+    emp=bpy.data.objects.new("e",None); bpy.context.collection.objects.link(emp)
+    prof=[(0,0),(0.15,0.02),(0.2,0.12),(0.19,0.25),(0.13,0.38),(0.05,0.47),(0,0.5)]
+    prof=[(r*(1+sq*0.6),h*(1-sq*0.45)) for r,h in prof]
+    objs=[lathe("c",prof,cellM[kind],loc=(0,0,0),seg=48)]
+    ez=0.27*(1-sq*0.45)
+    for sx in (-1,1):
+        ex=sx*0.085
+        objs.append(sph((ex,-0.15,ez),(0.075,0.045,0.085),white,20))
+        if face in('brace',):
+            for a in (35,-35):
+                o=sph((ex,-0.19,ez),(0.04,0.01,0.01),black,8); o.rotation_euler=(0,math.radians(a*sx),0); objs.append(o)
         else:
-            sph((ex+0.003*sx*K,yf-0.02,ez+0.008*K),(0.026*K,0.008,0.03*K),black,12)
-            if face=='calm': sph((ex,yf-0.018,ez+0.02*K),(0.044*K,0.012,0.022*K),cellM[kind],12)
-    mz=ez-0.075*K
-    if face in('awe','shout'): sph((x,yf,mz),((0.05 if face=='shout' else 0.03)*K,0.012,(0.07 if face=='shout' else 0.025)*K),black,12)
-    elif face=='brace': sph((x,yf,mz),(0.05*K,0.012,0.014*K),white,12)
-    else: sph((x,yf,mz),(0.03*K,0.01,0.007*K),black,12)
-def stars(n,seed,zone):
-    r=random.Random(seed)
-    for k in range(n):
-        x=r.uniform(*zone[0]); z=r.uniform(*zone[1]); s=r.uniform(0.012,0.03)
-        a=sph((x,0.7,z),(s,s*0.4,s*0.4),spark,8); b=sph((x,0.7,z),(s*0.4,s*0.4,s),spark,8)
+            gx=0.015*sx if face!='tired' else 0; gz=0.025
+            objs.append(sph((ex+gx,-0.19,ez+gz),(0.034,0.012,0.04),black,12))
+            objs.append(sph((ex+gx+0.01,-0.2,ez+gz+0.015),(0.01,0.006,0.012),white,8))
+            lid={'tired':0.06,'calm':0.05,'awe':0.03,'shout':0.0}.get(face,0.0)
+            if lid>0: objs.append(sph((ex,-0.19,ez+0.07-lid*0.9),(0.082,0.025,0.05),cellM[kind],14))
+    mz=ez-0.12
+    if face=='shout':
+        objs.append(sph((0,-0.17,mz-0.01),(0.075,0.02,0.09),black,16)); objs.append(sph((0,-0.185,mz-0.05),(0.04,0.012,0.03),mat("tg",(0.9,0.3,0.4),0.5),10))
+    elif face=='brace':
+        objs.append(sph((0,-0.17,mz),(0.085,0.015,0.03),white,12)); objs.append(sph((0,-0.18,mz),(0.085,0.008,0.004),black,8))
+    elif face=='awe':
+        objs.append(sph((0,-0.17,mz),(0.03,0.012,0.03),black,10))
+    else:
+        o=sph((0,-0.17,mz),(0.05,0.012,0.012),black,10); objs.append(o)
+    objs.append(sph((-0.1,-0.12,0.36*(1-sq*0.45)),(0.03,0.02,0.09),white,10))
+    for o in objs: o.parent=emp
+    emp.scale=(K,K,K); emp.location=(x,0.0,z); emp.rotation_euler=(0,math.radians(tilt),0)
 def nerve_sparks(t):
     for k in range(5):
-        z=-1.1-((t*1.4+k*0.45)%2.2); sph((0.0,0.27,z),(0.05,0.03,0.05),spark,10)
+        u=(t*0.9+k*0.2)%1.0; z=-1.1-u*2.2; star((-0.02-0.3*u,0.1,z),0.06)
 def lights():
-    light('AREA',(-2.5,-4,3.5),900,(1,0.95,0.9),3.0,rot=(math.radians(60),0,math.radians(-35)))
-    light('AREA',(3,-4,-0.5),300,(0.8,0.95,1),3.0,rot=(math.radians(85),0,math.radians(35)))
-    light('AREA',(0,-5,0.5),260,(1,1,1),4.0,rot=(math.pi/2,0,0))
-    light('AREA',(0,1.8,0.3),120,(1,1,1),2.0,rot=(-math.pi/2,0,0))
+    light('AREA',(-2.0,-5,3.0),700,(1,0.96,0.9),4.0,rot=(math.radians(62),0,math.radians(-28)))
+    light('AREA',(3.0,-5,-0.5),260,(0.9,0.95,1),4.0,rot=(math.radians(85),0,math.radians(30)))
+    light('AREA',(0,-6,0.3),380,(1,1,1),6.0,rot=(math.pi/2,0,0))
+CELLX=(-0.36,0.0,0.36)
+def cells(faces,sq=0.0):
+    tilts=(-18,0,18)
+    for k,x,f,t in zip('rgb',CELLX,faces,tilts):
+        zz=-math.sqrt(0.9**2-x**2)+0.03; cell(k,x,zz,f,t,sq)
+def lightdisc(sz=1.78,es=1.5): disc(light_tex(),(0,0.5,0.0),sz,es)
 
-shake=math.sin(T*40)*0.05
+shake=0
 if SCN==1:   # rubbing + brace
-    build_eye(press=0.9,rubx=0.25*math.sin(T*18)); finger(0.63+0.17,0.25*math.sin(T*18))
-    for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x,-0.86+0.0,'brace',0.1)
-    CL=Vector((0.0-0.1*T,-4.2+0.3*T,1.1)); camera(CL,Vector((0,0,0.1)),lens=34,fstop=3.2)
-elif SCN==2: # fire, colors
-    build_eye(press=0.0); finger(1.4+0.4,0.5)
-    disc(rings_tex(),(0,0.62,0.1),2.0,2.0); stars(26,3,((-0.8,0.8),(-0.4,0.7)))
-    for k,x,f in zip('rgb',(-0.3,0,0.3),('awe','awe','awe')): cell(k,x*1.15,-math.sqrt(0.93**2-(x*1.15)**2-0.12**2)+0.01,f)
-    nerve_sparks(T)
-    camera(Vector((0.3-0.3*T,-4.0,0.5)),Vector((0,0,-0.1)),lens=36,fstop=3.0)
+    lz=build_world(press=1.0,rubx=0.3*math.sin(T*16)); fx=0.3*math.sin(T*16)
+    finger(fx+0.2,lz(fx)-0.02,-18); cells(('brace','brace','brace'),0.1)
+    camera(Vector((-0.1*T,-3.3,0.35)),Vector((0,0,0.35)),lens=40,fstop=4.0)
+elif SCN==2: # fire
+    lz=build_world(press=0.5,rubx=0.1); finger(0.55,lz(0.1)+0.3,-18); lightdisc(); 
+    for p in ((-0.55,0.4),(0.1,0.7),(0.6,0.55),(-0.2,-0.05),(0.45,0.2)): star((p[0],0.0,p[1]),0.06)
+    cells(('awe','calm','awe')); nerve_sparks(T)
+    camera(Vector((0.1-0.1*T,-3.2,0.3)),Vector((0,0,0.3)),lens=40,fstop=4.0)
 elif SCN==3: # macro cells squashed
-    build_eye(press=0.8,rubx=0.1); 
-    for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x*1.15,-math.sqrt(0.93**2-(x*1.15)**2-0.12**2)+0.01,'brace',0.28)
-    for sx in (-0.55,0.55): sph((sx,0.15,-0.9),(0.1,0.1,0.02),retM,12)
-    camera(Vector((0.3-0.3*T,-3.3,-0.7)),Vector((0,0.1,-0.7)),lens=50,fstop=2.6)
+    lz=build_world(press=1.0,rubx=0.0); finger(0.2,lz(0)-0.02,-18); cells(('brace','brace','brace'),0.3)
+    camera(Vector((0.3-0.3*T,-2.4,-0.4)),Vector((0,0,-0.5)),lens=40,fstop=3.0)
 elif SCN==4: # LIGHT!
-    build_eye(); disc(rings_tex(),(0,0.62,0.1),2.2,2.6); stars(18,5,((-0.8,0.8),(-0.4,0.7))); nerve_sparks(T)
-    for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x*1.15,-math.sqrt(0.93**2-(x*1.15)**2-0.12**2)+0.01,'shout')
-    # brain at bottom
-    br=sph((0,0.6,-3.5),(1.3,0.5,0.9),mat("brain",(0.75,0.25,0.35),0.5,noise=0.4,nscale=14,emit=(0.8,0.2,0.3),es=0.1),32)
-    camera(Vector((0.0,-3.6,-1.2+0.2*T)),Vector((0,0.2,-1.9)),lens=34,fstop=3.0)
+    lz=build_world(); lightdisc(1.78,1.8)
+    for p in ((-0.55,0.4),(0.1,0.7),(0.6,0.55)): star((p[0],0.0,p[1]),0.07)
+    cells(('shout','shout','shout')); nerve_sparks(T)
+    br=sph((-0.3,0.7,-4.6),(1.5,0.5,1.0),mat("brain",(0.8,0.3,0.4),0.5,noise=0.5,nscale=12,emit=(0.8,0.2,0.3),es=0.12),32)
+    camera(Vector((0.1*T,-5.2,-0.9-0.4*T)),Vector((-0.1,0,-1.1-0.4*T)),lens=40,fstop=4.0)
 elif SCN==5: # eyes shut
-    build_eye(press=0.4); disc(rings_tex(),(0,0.62,0.1),2.0,2.0); stars(30,7,((-0.8,0.8),(-0.4,0.7)))
-    for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x*1.15,-math.sqrt(0.93**2-(x*1.15)**2-0.12**2)+0.01,'awe')
-    camera(Vector((0.4*math.sin(T*2),-4.0,0.6)),Vector((0,0,0.0)),lens=36,fstop=3.0)
+    lz=build_world(press=0.0); lightdisc(); cells(('calm','tired','calm'))
+    for p in ((-0.55,0.4),(0.1,0.7),(0.6,0.55),(-0.2,-0.05)): star((p[0],0.0,p[1]),0.06)
+    camera(Vector((0.15*math.sin(T*2),-3.2,0.35)),Vector((0,0,0.35)),lens=40,fstop=4.0)
 elif SCN==6: # checkerboard + spiral
-    build_eye(); lst=[checker_tex(),spiral_tex()]
-    disc(lst[0],(-0.25,0.62,0.15),1.0,1.5); disc(lst[1],(0.4,0.6,-0.1),0.9,1.5); stars(18,9,((-0.8,0.8),(-0.4,0.7)))
-    for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x*1.15,-math.sqrt(0.93**2-(x*1.15)**2-0.12**2)+0.01,'awe')
-    camera(Vector((-0.3+0.5*T,-3.2,0.2)),Vector((0,0,0.1)),lens=36,fstop=3.0)
-elif SCN==7: # conclusion: stop sign over finger
-    build_eye(press=0.15,rubx=0.0); finger(2.0,0.0)
-    for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x*1.15,-math.sqrt(0.93**2-(x*1.15)**2-0.12**2)+0.01,'calm')
-    red=mat("red",(0.9,0.05,0.05),0.3,emit=(1,0.1,0.1),es=1.2)
-    bpy.ops.mesh.primitive_torus_add(location=(0,-0.3,2.5),rotation=(math.pi/2,0,0),major_radius=0.85,minor_radius=0.11); put(bpy.context.object,red)
-    box("bar",(0,-0.3,2.5),(1.5,0.2,0.2),red,0.03,rot=(0,math.radians(45),0))
-    camera(Vector((0.0,-4.4+0.4*T,1.2)),Vector((0,0,1.0)),lens=34,fstop=3.2)
-S.view_settings.view_transform='Standard'; S.view_settings.look='None'; S.view_settings.exposure=-1.1
+    lz=build_world(); disc(checker_tex(),(-0.32,0.5,0.28),0.85,1.6); disc(spiral_tex(),(0.32,0.45,-0.05),0.85,1.5)
+    for p in ((-0.55,0.4),(0.6,0.55),(0.1,0.7)): star((p[0],0.0,p[1]),0.06)
+    cells(('awe','awe','calm')); nerve_sparks(T)
+    camera(Vector((-0.15+0.3*T,-3.1,0.3)),Vector((0,0,0.3)),lens=40,fstop=4.0)
+elif SCN==7: # conclusion
+    lz=build_world(press=0.0); cells(('calm','calm','calm'))
+    finger(1.9,2.3,-18)
+    red=mat("red",(0.9,0.04,0.04),0.3,emit=(1,0.08,0.08),es=1.3)
+    bpy.ops.mesh.primitive_torus_add(location=(1.2,-0.4,2.7),rotation=(math.pi/2,0,0),major_radius=1.0,minor_radius=0.12); put(bpy.context.object,red)
+    box("bar",(1.2,-0.4,2.7),(1.8,0.24,0.24),red,0.03,rot=(0,math.radians(45),0))
+    camera(Vector((0.0,-4.6+0.3*T,0.7)),Vector((0.2,0,0.7)),lens=40,fstop=4.0)
+S.view_settings.view_transform='Standard'; S.view_settings.look='None'; S.view_settings.exposure=-0.7
 lights()
 bpy.ops.render.render(write_still=True)
