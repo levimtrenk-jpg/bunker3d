@@ -8,7 +8,7 @@ exec(src.split("# ---------- materials ----------")[0])
 D=os.path.dirname(os.path.abspath(__file__))
 T=CT
 # ---- world: deep turquoise studio
-W.node_tree.nodes["Background"].inputs[0].default_value=(0.005,0.10,0.12,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.8
+W.node_tree.nodes["Background"].inputs[0].default_value=(0.005,0.10,0.12,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.25
 bpy.ops.mesh.primitive_plane_add(size=40,location=(0,6,0),rotation=(math.pi/2,0,0)); bk=bpy.context.object
 put(bk,mat("bk",(0.01,0.25,0.28),0.7,noise=0.05,nscale=20))
 skin=mat("skin",(0.55,0.27,0.15),0.5,noise=0.03,nscale=90)
@@ -99,24 +99,52 @@ def star(p,s,m=None):
         for ax in (0,1):
             o=sph(p,(s*(1 if ax==0 else 0.14),0.01,s*(0.14 if ax==0 else 1)),m,8); o.rotation_euler=(0,rot,0)
 
+
+def pm(name,col,rough=0.5,sss=0.0,sss_rad=(1.0,0.4,0.25),coat=0.0,trans=0.0,ior=1.45,emit=None,es=0.0,bumps=(),spec=0.5):
+    m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value=(*col,1); b.inputs["Roughness"].default_value=rough
+    b.inputs["Coat Weight"].default_value=coat; b.inputs["Transmission Weight"].default_value=trans; b.inputs["IOR"].default_value=ior
+    try:
+        b.inputs["Subsurface Weight"].default_value=sss; b.inputs["Subsurface Radius"].default_value=sss_rad; b.inputs["Subsurface Scale"].default_value=0.05
+    except Exception: pass
+    if emit: b.inputs["Emission Color"].default_value=(*emit,1); b.inputs["Emission Strength"].default_value=es
+    tc=nt.nodes.new("ShaderNodeTexCoord"); last=None
+    for (kind,scale,strength,extra) in bumps:
+        if kind=='noise':
+            t=nt.nodes.new("ShaderNodeTexNoise"); t.inputs["Scale"].default_value=scale; t.inputs["Detail"].default_value=12
+            nt.links.new(tc.outputs["Object"],t.inputs["Vector"]); out=t.outputs["Fac"]
+        elif kind=='voro':
+            t=nt.nodes.new("ShaderNodeTexVoronoi"); t.inputs["Scale"].default_value=scale
+            nt.links.new(tc.outputs["Object"],t.inputs["Vector"]); out=t.outputs["Distance"]
+        else:
+            t=nt.nodes.new("ShaderNodeTexWave"); t.wave_type='BANDS'; t.bands_direction=extra or 'X'; t.inputs["Scale"].default_value=scale; t.inputs["Distortion"].default_value=5; t.inputs["Detail"].default_value=2
+            nt.links.new(tc.outputs["Object"],t.inputs["Vector"]); out=t.outputs["Fac"]
+        bm=nt.nodes.new("ShaderNodeBump"); bm.inputs["Strength"].default_value=strength; bm.inputs["Distance"].default_value=0.02
+        nt.links.new(out,bm.inputs["Height"])
+        if last is not None: nt.links.new(last,bm.inputs["Normal"])
+        last=bm.outputs["Normal"]
+    if last is not None: nt.links.new(last,b.inputs["Normal"])
+    return m
+
 # ---------- materials (eye world) ----------
-sky=mat("sky",(0.5,0.72,0.95),0.8,emit=(0.4,0.65,0.95),es=0.25)
+sky=mat("sky",(0.12,0.22,0.35),0.9,emit=(0.1,0.2,0.35),es=0.15)
 cloud=mat("cloud",(0.4,0.62,0.9),0.8)
-pinkB=mat("pinkB",(0.9,0.42,0.45),0.7,noise=0.03,nscale=40)
-fatM=mat("fatM",(0.86,0.66,0.28),0.45,noise=0.04,nscale=70); fatO=mat("fatO",(0.5,0.34,0.1),0.6)
-lidO=mat("lidO",(0.9,0.62,0.4),0.5); lidI=mat("lidI",(0.85,0.35,0.4),0.55)
-musM=mat("musM",(0.72,0.25,0.3),0.45,coat=0.3); outl=mat("outl",(0.25,0.08,0.1),0.7)
-sclM=mat("sclM",(0.97,0.88,0.72),0.35,coat=0.3)
-inM=mat("inM",(0.5,0.68,0.88),0.5,emit=(0.35,0.55,0.85),es=0.12)
+pinkB=pm("pinkB",(0.62,0.2,0.2),0.55,sss=0.3,bumps=(("noise",30,0.25,None),("voro",90,0.15,None)))
+fatM=pm("fatM",(0.85,0.6,0.15),0.35,sss=0.7,coat=0.3,bumps=(("noise",60,0.3,None),)); fatO=mat("fatO",(0.5,0.34,0.1),0.6)
+lidO=pm("lidO",(0.55,0.28,0.17),0.5,sss=0.4,bumps=(("noise",300,0.4,None),("voro",200,0.2,None))); lidI=pm("lidI",(0.6,0.15,0.17),0.4,sss=0.3,coat=0.3)
+musM=pm("musM",(0.5,0.08,0.1),0.4,sss=0.3,coat=0.3,bumps=(("wave",60,0.6,"Z"),("noise",40,0.2,None))); outl=mat("outl",(0.25,0.08,0.1),0.7)
+sclM=pm("sclM",(0.8,0.74,0.65),0.3,sss=0.25,coat=0.5,bumps=(("noise",120,0.1,None),))
+inM=pm("inM",(0.78,0.32,0.26),0.3,sss=0.3,coat=0.7,bumps=(("noise",50,0.25,None),("voro",120,0.12,None)))
 retS=mat("retS",(1.0,0.45,0.35),0.4,coat=0.4)
-irisM=mat("irisM",(0.12,0.3,0.85),0.25,coat=0.8)
-lensC=mat("lensC",(0.98,0.94,0.82),0.2,coat=0.9)
-nerveM=mat("nerveM",(0.95,0.7,0.12),0.3,coat=0.6,emit=(1,0.6,0.05),es=0.25)
-fingM=mat("fingM",(0.88,0.58,0.4),0.45,coat=0.2,noise=0.02,nscale=120)
-nailM=mat("nailM",(0.95,0.68,0.6),0.25,coat=0.9)
+irisM=pm("irisM",(0.12,0.28,0.6),0.25,coat=0.9,bumps=(("wave",80,0.5,"Z"),("noise",30,0.3,None)))
+lensC=pm("lensC",(0.95,0.9,0.7),0.05,coat=1.0,trans=0.9,ior=1.42)
+nerveM=pm("nerveM",(0.85,0.6,0.12),0.35,sss=0.5,coat=0.5,bumps=(("wave",50,0.5,"Z"),("noise",40,0.2,None)),emit=(0.9,0.5,0.05),es=0.1)
+fingM=pm("fingM",(0.62,0.34,0.22),0.45,sss=0.5,coat=0.15,bumps=(("wave",140,0.6,"X"),("noise",600,0.5,None),("voro",250,0.25,None)))
+nailM=pm("nailM",(0.82,0.5,0.45),0.2,sss=0.2,coat=0.8,bumps=(("wave",90,0.35,"Z"),))
 cols={'r':(0.9,0.06,0.07),'g':(0.1,0.65,0.12),'b':(0.06,0.25,0.92)}
-cellM={k:mat("c"+k,v,0.28,coat=0.8,noise=0.01,nscale=300) for k,v in cols.items()}
+cellM={k:pm("c"+k,v,0.3,sss=0.5,coat=0.9,bumps=(("noise",200,0.08,None),)) for k,v in cols.items()}
 spark=mat("spark",(1,0.95,0.6),0.3,emit=(1,0.9,0.4),es=8)
+
 
 def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     # back planes
@@ -143,26 +171,18 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     tubeN([(-1.25,0.45,0.6),(-1.28,0.45,-0.2),(-0.8,0.45,-1.0),(-0.15,0.45,-1.35)],0.13,outl); tubeN([(-1.25,0.42,0.6),(-1.28,0.42,-0.2),(-0.8,0.42,-1.0),(-0.15,0.42,-1.35)],0.105,musM)
     tubeN([(1.22,0.45,0.5),(1.25,0.45,-0.4),(1.0,0.45,-1.1),(0.55,0.45,-2.2),(0.2,0.45,-2.9)],0.13,outl); tubeN([(1.22,0.42,0.5),(1.25,0.42,-0.4),(1.0,0.42,-1.1),(0.55,0.42,-2.2),(0.2,0.42,-2.9)],0.105,musM)
     # ball: back shell + rim
-    halfshell(1.0,sclM,0.06); halfshell(0.94,inM,0.01)
+    halfshell(1.0,sclM,0.06); halfshell(0.94,pm("chor",(0.18,0.05,0.04),0.4,coat=0.4),0.02); halfshell(0.92,inM,0.012)
     bpy.ops.mesh.primitive_torus_add(location=(0,0,0),rotation=(math.pi/2,0,0),major_radius=0.97,minor_radius=0.045,major_segments=96); put(bpy.context.object,sclM)
-    # retina strips with ticks
-    for side in (-1,1):
-        pts=[]
-        for d in range(0,100,6):
-            th=math.radians(180+8+d*0.9) if side<0 else math.radians(360-8-d*0.9)
-            pts.append((0.88*math.cos(th),-0.01,0.88*math.sin(th)))
-        tubeN(pts[::1],0.03,retS,order=4)
-        for i,pt in enumerate(pts):
-            x,_,z=pt; th=math.atan2(z,x); 
-            if i%1==0: tubeN([(x,-0.01,z),(x*0.93,-0.01,z*0.93)],0.012,retS,order=2)
-    # bottom retina arc between
-    pts=[(0.88*math.cos(math.radians(a)),-0.01,0.88*math.sin(math.radians(a))) for a in range(215,326,5)]
-    tubeN(pts,0.03,retS)
-    for pt in pts[::1]:
-        x,_,z=pt; tubeN([(x,-0.01,z),(x*0.94,-0.01,z*0.94)],0.012,retS,order=2)
+    rv2=random.Random(5)
+    for k in range(16):
+        ph=math.radians(rv2.uniform(-80,80)); pts=[]
+        for i in range(9):
+            a_=0.1+i*0.2+rv2.uniform(-0.02,0.02); ph2=ph+0.25*math.sin(i*1.3+k)*0.2+ph*i*0.04
+            pts.append((0.915*math.sin(a_)*math.sin(ph2),0.915*math.sin(a_)*math.cos(ph2)*0.98,-0.915*math.cos(a_)))
+        tubeN(pts,0.006,mat("vess",(0.55,0.03,0.05),0.4,coat=0.6),order=4)
     # cornea dome, iris, lens
-    tubeN([(-0.62,-0.03,0.8),(-0.35,-0.03,1.08),(0.0,-0.03,1.17),(0.35,-0.03,1.08),(0.62,-0.03,0.8)],0.035,sclM)
-    tubeN([(-0.58,-0.03,0.8),(-0.33,-0.03,1.04),(0.0,-0.03,1.12),(0.33,-0.03,1.04),(0.58,-0.03,0.8)],0.012,mat("glass",(0.9,0.95,1),0.05,trans=0.6))
+    cg=halfshell(0.6,pm("glass",(0.95,0.97,1.0),0.02,coat=1.0,trans=1.0,ior=1.376),0.02,zmin=0.25); cg.location=(0,0,0.58)
+    tubeN([(-0.62*0.98,0.0,0.8),(-0.35,0.0,1.03),(0,0.0,1.1),(0.35,0.0,1.03),(0.62*0.98,0.0,0.8)],0.012,sclM)
     for sx in (-1,1):
         o=sph((sx*0.5,0.0,0.74),(0.3,0.08,0.085),irisM,24); o.rotation_euler=(0,sx*math.radians(-12),0)
     sph((0,-0.02,0.76),(0.36,0.09,0.09),lensC,32)
@@ -230,15 +250,15 @@ def nerve_sparks(t):
     for k in range(5):
         u=(t*0.9+k*0.2)%1.0; z=-1.1-u*2.2; star((-0.02-0.3*u,0.1,z),0.06)
 def lights():
-    light('AREA',(-2.5,-5,3.5),520,(1,0.96,0.9),4.0,rot=(math.radians(62),0,math.radians(-28)))
-    light('AREA',(3.0,-5,-0.5),140,(0.9,0.95,1),4.0,rot=(math.radians(85),0,math.radians(30)))
-    light('AREA',(0,-6,0.3),170,(1,1,1),6.0,rot=(math.pi/2,0,0))
+    light('AREA',(-3.0,-5,3.0),420,(1,0.92,0.82),2.2,rot=(math.radians(60),0,math.radians(-32)))
+    light('AREA',(3.5,-4,-1.0),110,(0.7,0.85,1.0),3.0,rot=(math.radians(80),0,math.radians(35)))
+    light('AREA',(0,-6,-1.5),60,(1,0.9,0.8),5.0,rot=(math.radians(100),0,0))
 CELLX=(-0.36,0.0,0.36)
 def cells(faces,sq=0.0):
     tilts=(-18,0,18)
     for k,x,f,t in zip('rgb',CELLX,faces,tilts):
         zz=-math.sqrt(0.9**2-x**2)+0.03; cell(k,x,zz,f,t,sq)
-def lightdisc(sz=1.78,es=1.5): disc(light_tex(),(0,0.5,0.0),sz,es)
+def lightdisc(sz=1.6,es=1.3): disc(light_tex(),(0,0.5,0.0),sz,es)
 
 shake=0
 if SCN==1:   # rubbing + brace
@@ -275,6 +295,6 @@ elif SCN==7: # conclusion
     bpy.ops.mesh.primitive_torus_add(location=(0.7,-0.4,2.5),rotation=(math.pi/2,0,0),major_radius=1.0,minor_radius=0.12); put(bpy.context.object,red)
     box("bar",(0.7,-0.4,2.5),(1.8,0.24,0.24),red,0.03,rot=(0,math.radians(45),0))
     camera(Vector((0.0,-6.4+0.3*T,1.2)),Vector((0.2,0,1.2)),lens=40,fstop=4.0)
-S.view_settings.view_transform='Standard'; S.view_settings.look='None'; S.view_settings.exposure=-0.55
+S.view_settings.view_transform='Standard'; S.view_settings.look='None'; S.view_settings.exposure=-0.15
 lights()
 bpy.ops.render.render(write_still=True)
