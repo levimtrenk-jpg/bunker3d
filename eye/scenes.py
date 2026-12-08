@@ -180,12 +180,12 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     musF=pm("musF",(0.7,0.22,0.25),0.35,sss=0.5,coat=0.4)
     tend=pm("tend",(0.97,0.92,0.85),0.3,sss=0.3,coat=0.5,bumps=(("noise",90,0.2,None),))
     for sx in (-1,1):
-        P=[(sx*1.2*math.cos(math.radians(a_)),-0.04,1.2*math.sin(math.radians(a_))) for a_ in (45,28,10,-10,-30,-52,-72)]+[(sx*(0.3 if sx<0 else 0.0),0.2,-1.65)]
-        tubeN(P,0.2,musO); tubeN([(p[0],p[1]-0.03,p[2]) for p in P],0.17,musP)
+        P=[(sx*1.2*math.cos(math.radians(a_)),-0.04,1.2*math.sin(math.radians(a_))) for a_ in (30,18,6,-10,-28,-50,-70)]+[(sx*0.62 if sx<0 else -0.12,0.2 if sx<0 else 0.6,-1.55)]
+        tubeN(P,0.14,musO); tubeN([(p[0],p[1]-0.03,p[2]) for p in P],0.115,musP)
         for off in (-0.07,0.0,0.07):
-            Q=[((1.2+off)*math.cos(math.radians(a_))*sx,-0.09,(1.2+off)*math.sin(math.radians(a_))) for a_ in (45,28,10,-10,-30,-52,-72)]
-            tubeN(Q,0.025,musF)
-        o=sph((sx*1.03*math.cos(math.radians(55)),-0.05,1.03*math.sin(math.radians(55))),(0.1,0.05,0.2),tend,16); o.rotation_euler=(0,math.radians(sx*-30),0)
+            Q=[((1.2+off)*math.cos(math.radians(a_))*sx,-0.08,(1.2+off)*math.sin(math.radians(a_))) for a_ in (30,18,6,-10,-28,-50,-70)]
+            tubeN(Q,0.02,musF)
+        o=sph((sx*1.03*math.cos(math.radians(26)),-0.05,1.03*math.sin(math.radians(26))),(0.09,0.05,0.18),tend,16); o.rotation_euler=(0,math.radians(sx*-26),0); o.parent=EYEROOT
     _b0=set(bpy.data.objects.keys())
     # ball: back shell + rim
     halfshell(1.0,sclM,0.06); halfshell(0.94,pm("chor",(0.6,0.32,0.3),0.4,coat=0.4),0.02); halfshell(0.92,inM,0.012)
