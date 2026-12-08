@@ -62,6 +62,34 @@ CFG={
  "The fan dries. But what the water already ate never comes back."],
  key={"wet","rice","water","eating","slowly","off","metal","faster","dust","fan","never"},
  hook="THE RICE TRICK IS A MYTH", style="phrase", fps=24, scale_up=True, capy=1500, caps=104),
+"alc":dict(
+ old=[0,3.4,6.0,9.0,12.5,21.2,24.0,34.5,42.0,45.0,48.6],
+ chunks=["We've all done it: alcohol disinfectant","on a small cut. It burns like fire.","But there's no fire. So what's burning?",
+ "Inside your skin are pain sensors that are sensitive to heat.",
+ "Tiny nerves that scream: hot, move! Like when you touch a boiling kettle. When the heat reaches about 42 degrees, they switch on.",
+ "So how does alcohol manage to trigger this sensor?",
+ "It was discovered by the scientist David Julius, using chili pepper. A Nobel Prize in 2021, together with Ardem Patapoutian.",
+ "When alcohol was added to the cells, the alarm threshold dropped from 42 to 34 degrees.",
+ "And your body's heat? 37 degrees.","They get a message: fire! But there's no fire.",
+ "So next time it burns, it's just a false alarm."],
+ key={"alcohol","fire","burning","heat","scream","42","nobel","34","37","alarm","false","chili"},
+ hook="WHY ALCOHOL BURNS", style="phrase", fps=15, scale_up=True, capy=1500, caps=104),
+"tch":dict(
+ old=[0,3.0,6.5,11.3,17.9,24.2,28.0,33.0,36.5,41.4,48.7,56.5,64.5],
+ chunks=["A hot dog can operate your phone.","A pen can't, no matter how hard you press.",
+ "Why? Your screen doesn't measure pressure, it measures electricity.",
+ "Under the glass are wires so thin you can't see them, in rows and columns.",
+ "At every crossing, your phone holds a tiny charge and checks it hundreds of times a second.",
+ "Your finger is mostly salt water, and that conducts electricity.",
+ "Bring it close, and it pulls a bit of charge from the crossings beneath it.",
+ "The phone sees it drop there, and knows where you touched.",
+ "A hot dog is salt water too. To your phone, it's a finger.",
+ "In Korea, this even made the news. In winter, people used hot dogs to avoid taking off their gloves.",
+ "A pen is made of plastic, and your fingernail doesn't conduct either. They take nothing. Try it: tap with your fingernail. Nothing.",
+ "That's why, when the screen is wet, things get pressed by themselves. Every drop pulls charge like a finger.",
+ "Your phone has never felt your finger. It only notices when something steals its electricity."],
+ key={"hot","dog","pressure","electricity","wires","charge","salt","finger","korea","plastic","nothing","wet","steals"},
+ hook="A HOT DOG RUNS YOUR PHONE", style="phrase", fps=15, scale_up=True, capy=1500, caps=104),
 }[P]
 nz=lambda s: re.sub(r"[^a-z0-9]","",s.lower())
 # script words
@@ -142,7 +170,7 @@ for gi,g in enumerate(groups):
     else: drawline([SW[i] for i in g],fn,CFG.get("caps",130),CFG.get("capy",1000))
     a=st[g[0]]; b=(st[groups[gi+1][0]] if gi+1<len(groups) else aend+0.2)-0.01
     ins+=["-i",fn]; flt.append(f"[{last}][{k}:v]overlay=0:0:enable='between(t,{a:.3f},{b:.3f})'[v{k}]"); last=f"v{k}"; k+=1
-drawline(CFG["hook"].split(),"caps/hook.png",104 if P in("lock","flick","rice") else 76,300 if P=="lock" else 300)
+drawline(CFG["hook"].split(),"caps/hook.png",104 if P in("lock","flick","rice","alc","tch") else 76,300 if P=="lock" else 300)
 ins+=["-i","caps/hook.png"]; flt.append(f"[{last}][{k}:v]overlay=0:0:enable='between(t,0.2,{min(3.4,new[1]-0.2):.2f})'[v{k}]"); last=f"v{k}"; k+=1
 # sfx
 T=new[-1]+1.0; n=int(T*SR); sfx=np.zeros(n,dtype=np.float32); rng=np.random.default_rng(1)
