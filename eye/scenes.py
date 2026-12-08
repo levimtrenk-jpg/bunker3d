@@ -280,7 +280,7 @@ def cells(faces,sq=0.0):
     tilts=(-18,0,18)
     for k,x,f,t in zip('rgb',CELLX,faces,tilts):
         zz=-math.sqrt(0.9**2-x**2)+0.03; cell(k,x,zz,f,t,sq)
-def lightdisc(sz=1.6,es=1.3): disc(light_tex(),(0,0.5,0.0),sz,es)
+def lightdisc(sz=1.15,es=0.9): disc(light_tex(),(0,0.5,0.0),sz,es)
 
 shake=0
 if SCN==1:   # rubbing + brace
@@ -315,11 +315,11 @@ elif SCN==6: # checkerboard + spiral
     camera(Vector((-0.15+0.3*T,-4.4,0.3)),Vector((0,0,0.3)),lens=40,fstop=4.0)
 elif SCN==7: # conclusion
     lz=build_world(press=0.0); cells(('calm','calm','calm'))
-    finger(0.9,2.0,-18)
+    finger(0.25,1.7,-18)
     red=mat("red",(0.9,0.04,0.04),0.3,emit=(1,0.08,0.08),es=1.3)
-    bpy.ops.mesh.primitive_torus_add(location=(0.7,-0.4,2.5),rotation=(math.pi/2,0,0),major_radius=1.0,minor_radius=0.12); put(bpy.context.object,red)
-    box("bar",(0.7,-0.4,2.5),(1.8,0.24,0.24),red,0.03,rot=(0,math.radians(45),0))
-    camera(Vector((0.0,-6.4+0.3*T,1.2)),Vector((0.2,0,1.2)),lens=40,fstop=4.0)
+    bpy.ops.mesh.primitive_torus_add(location=(0.25,-0.8,2.0),rotation=(math.pi/2,0,0),major_radius=1.0,minor_radius=0.12); put(bpy.context.object,red)
+    box("bar",(0.25,-0.8,2.0),(1.8,0.24,0.24),red,0.03,rot=(0,math.radians(45),0))
+    camera(Vector((0.0,-6.4+0.3*T,1.0)),Vector((0.15,0,1.0)),lens=40,fstop=4.0)
 S.view_settings.view_transform='Standard'; S.view_settings.look='None'; S.view_settings.exposure=-0.35
 lights()
 bpy.ops.render.render(write_still=True)
