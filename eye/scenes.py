@@ -139,7 +139,7 @@ retS=mat("retS",(1.0,0.45,0.35),0.4,coat=0.4)
 irisM=pm("irisM",(0.12,0.28,0.6),0.25,coat=0.9,bumps=(("wave",80,0.5,"Z"),("noise",30,0.3,None)))
 lensC=pm("lensC",(0.95,0.9,0.7),0.05,coat=1.0,trans=0.9,ior=1.42)
 nerveM=pm("nerveM",(0.85,0.6,0.12),0.35,sss=0.5,coat=0.5,bumps=(("wave",50,0.5,"Z"),("noise",40,0.2,None)),emit=(0.9,0.5,0.05),es=0.1)
-fingM=pm("fingM",(0.62,0.34,0.22),0.45,sss=0.5,coat=0.15,bumps=(("wave",140,0.6,"X"),("noise",600,0.5,None),("voro",250,0.25,None)))
+fingM=pm("fingM",(0.62,0.34,0.22),0.45,sss=0.5,coat=0.05,bumps=(("wave",140,0.6,"X"),("noise",600,0.5,None),("voro",250,0.25,None)))
 nailM=pm("nailM",(0.82,0.5,0.45),0.2,sss=0.2,coat=0.8,bumps=(("wave",90,0.35,"Z"),))
 cols={'r':(0.9,0.06,0.07),'g':(0.1,0.65,0.12),'b':(0.06,0.25,0.92)}
 cellM={k:pm("c"+k,v,0.3,sss=0.5,coat=0.9,bumps=(("noise",200,0.08,None),)) for k,v in cols.items()}
@@ -152,21 +152,19 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     bpy.ops.mesh.primitive_plane_add(size=1,location=(0,1.38,4.5)); p=bpy.context.object; p.scale=(14,5,1); p.rotation_euler=(math.pi/2,0,0); put(p,sky)
     rr=random.Random(2)
     for (x,z,sx,sz) in ((-2.0,2.5,0.7,0.14),(2.1,3.1,0.8,0.16),(0.9,3.7,0.5,0.1)): sph((x,1.34,z),(sx,0.03,sz),cloud,16)
-    # fat cells
-    for row in range(7):
-        z=-1.6-row*0.36
-        for col in range(-9,10):
-            x=col*0.4+(0.2 if row%2 else 0)+rr.uniform(-0.04,0.04)
-            if abs(x+0.2*math.sin(z))<0.38 and z>-9: continue
-            if math.hypot(x,z-0.0)<1.55 or (z>-1.9 and abs(x)<1.6): continue
-            if x<-3.3 or x>3.3: continue
-            sc=rr.uniform(0.9,1.1); sph((x,1.1,z),(0.2*1.15*sc,0.04,0.15*1.15*sc),fatO,12); sph((x,1.06,z),(0.2*sc,0.05,0.15*sc),fatM,14)
-    for row in range(3):  # fat beside the eye
-        for sx in (-1,1):
-            for col in range(3):
-                x=sx*(1.7+col*0.4+(0.2 if row%2 else 0)); z=-0.8-row*0.36+0.9
-                if x<-3.3 or x>3.3: continue
-                sph((x,1.1,z),(0.23,0.04,0.17),fatO,12); sph((x,1.06,z),(0.2,0.05,0.15),fatM,14)
+    # orbital fat: irregular lobules separated by thin septa
+    rr=random.Random(2)
+    def lobule(x,z):
+        sc=rr.uniform(0.7,1.3); r_=rr.uniform(0.17,0.3)*sc
+        tint=rr.choice([(0.88,0.66,0.2),(0.92,0.75,0.3),(0.85,0.58,0.15)])
+        o=sph((x,1.05,z),(r_*rr.uniform(0.9,1.2),0.12,r_*rr.uniform(0.8,1.1)),pm("lob",tint,0.35,sss=0.7,coat=0.3,bumps=(("noise",70,0.35,None),("voro",18,0.12,None))),20)
+        o.rotation_euler=(0,rr.uniform(0,3),0)
+    for i in range(110):
+        x=rr.uniform(-3.4,3.4); z=rr.uniform(-6.0,0.8)
+        if math.hypot(x,z)<1.45: continue
+        if abs(x+0.25*math.sin(z))<0.42 and z<-0.9: continue
+        if z>-0.1 and abs(x)<1.7: continue
+        lobule(x,z)
     # muscles around the ball
     tubeN([(-1.25,0.45,0.6),(-1.28,0.45,-0.2),(-0.8,0.45,-1.0),(-0.15,0.45,-1.35)],0.13,outl); tubeN([(-1.25,0.42,0.6),(-1.28,0.42,-0.2),(-0.8,0.42,-1.0),(-0.15,0.42,-1.35)],0.105,musM)
     tubeN([(1.22,0.45,0.5),(1.25,0.45,-0.4),(1.0,0.45,-1.1),(0.55,0.45,-2.2),(0.2,0.45,-2.9)],0.13,outl); tubeN([(1.22,0.42,0.5),(1.25,0.42,-0.4),(1.0,0.42,-1.1),(0.55,0.42,-2.2),(0.2,0.42,-2.9)],0.105,musM)
@@ -187,21 +185,41 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
         o=sph((sx*0.5,0.0,0.74),(0.3,0.08,0.085),irisM,24); o.rotation_euler=(0,sx*math.radians(-12),0)
     sph((0,-0.02,0.76),(0.36,0.09,0.09),lensC,32)
     # optic nerve (golden, curving)
-    tubeN([(0.0,0.35,-0.95),(-0.02,0.35,-1.4),(-0.3,0.35,-2.0),(-0.6,0.35,-2.7),(-0.55,0.35,-3.6)],0.22,mat("nerveO",(0.55,0.35,0.05),0.5))
-    tubeN([(0.0,0.3,-0.95),(-0.02,0.3,-1.4),(-0.3,0.3,-2.0),(-0.6,0.3,-2.7),(-0.55,0.3,-3.6)],0.19,nerveM)
-    rv=random.Random(9)
-    for k in range(7):
-        a=math.radians(rv.uniform(20,160)+ (0 if k%2 else 180)); x0=0.97*math.cos(a); z0=0.97*math.sin(a)
-        if z0<-0.5: continue
-        tubeN([(x0,-0.07,z0),(x0*1.02+rv.uniform(-.05,.05),-0.07,z0*1.02),(x0*1.04+rv.uniform(-.06,.06),-0.07,z0*1.05+0.08)],0.008,mat("vein",(0.8,0.1,0.15),0.5),order=3)
+    NP=[(0.0,0.35,-0.95),(-0.02,0.35,-1.4),(-0.3,0.35,-2.0),(-0.6,0.35,-2.7),(-0.55,0.35,-3.6)]
+    if SCN==4: NP=NP+[(-0.45,0.35,-4.2)]
+    sheath=pm("sheath",(0.9,0.82,0.7),0.35,sss=0.4,coat=0.5,trans=0.45,ior=1.3,bumps=(("noise",80,0.2,None),))
+    tubeN(NP,0.24,sheath)
+    rf=random.Random(21)
+    for k in range(30):
+        ang=rf.uniform(0,6.283); rr_=rf.uniform(0.0,0.17); ox=rr_*math.cos(ang); oy=rr_*math.sin(ang)
+        tubeN([(p[0]+ox,p[1]+oy,p[2]) for p in NP],0.017,pm("fib",(0.95,0.8,0.35),0.35,sss=0.4,emit=(0.9,0.6,0.1),es=0.15),order=4)
+    # nerve fibre layer: pale fibres fanning from the disc over the retina
+    for k in range(26):
+        ph=math.radians(rf.uniform(-85,85)); pts=[]
+        for i in range(8):
+            a_=0.03+i*0.19; pts.append((0.918*math.sin(a_)*math.sin(ph*(0.6+0.15*i)),0.918*math.sin(a_)*math.cos(ph*(0.6+0.15*i)),-0.918*math.cos(a_)))
+        tubeN(pts,0.004,mat("nfl",(1.0,0.85,0.5),0.4,emit=(1,0.8,0.4),es=0.2),order=4)
+    if SCN==4:
+        tubeN([(0.75,0.35,-3.1),(0.5,0.35,-3.7),(-0.45,0.35,-4.2)],0.2,sheath)
+        tubeN([(-0.45,0.35,-4.2),(-0.9,0.4,-4.7),(-1.3,0.5,-5.2)],0.18,sheath); tubeN([(-0.45,0.35,-4.2),(0.2,0.4,-4.8),(0.5,0.5,-5.3)],0.18,sheath)
+    # macula + vitreous strands + ciliary body + zonules
+    mac=sph((0,0.905,0.0),(0.11,0.015,0.11),mat("mac",(0.9,0.6,0.15),0.4,coat=0.5),24); sph((0,0.895,0.0),(0.025,0.01,0.025),mat("fov",(0.5,0.2,0.05),0.5),12)
+    for sx in (-1,1):
+        sph((sx*0.74,0.08,0.58),(0.12,0.07,0.16),pm("cil",(0.25,0.1,0.06),0.4,coat=0.4,bumps=(("noise",90,0.3,None),)),20)
+        for q in range(6): tubeN([(sx*0.7,0.05,0.5+q*0.03),(sx*0.5,0.02,0.7-q*0.01),(sx*0.3,0.0,0.74)],0.0035,mat("zon",(0.95,0.95,0.9),0.3),order=3)
+    for k in range(10):
+        p0=(rf.uniform(-0.5,0.5),rf.uniform(0.2,0.7),rf.uniform(-0.3,0.4))
+        tubeN([p0,(p0[0]+rf.uniform(-.15,.15),p0[1]+0.05,p0[2]+rf.uniform(-0.3,0.3)),(p0[0]+rf.uniform(-.3,.3),p0[1]+0.1,p0[2]+rf.uniform(-.5,.5))],0.003,mat("vit",(0.9,0.95,1),0.2,trans=0.8),order=3)
     # eyelid layers + lashes
     def lidz(x): return 1.62+0.05*math.sin(x*2.6)-(0.25*press)*math.exp(-((x-rubx)/0.5)**2)-0.36*closed*math.exp(-(x/1.5)**2)
     for (yy,mm,rd) in ((-0.03,lidO,0.06),(0.04,lidI,0.07)):
         pts=[(x,yy,lidz(x)-(0.0 if yy<0 else 0.07)) for x in np.linspace(-3.4,3.4,60)]
         tubeN(pts,rd,mm,order=4)
     tubeN([(x,-0.09,lidz(x)-0.2) for x in np.linspace(-2.6,2.6,40)],0.012,outl,order=4)
-    for k in range(6):
-        x=-1.0+k*0.14; z=lidz(x); tubeN([(x,-0.08,z),(x-0.1,-0.08,z+0.12),(x-0.28,-0.08,z+0.2)],0.018,black,order=3)
+    rl=random.Random(7)
+    for k in range(46):
+        x=-1.15+k*0.052+rl.uniform(-0.01,0.01); z=lidz(x); L=rl.uniform(0.18,0.34)
+        tubeN([(x,-0.09,z),(x-0.04*L,-0.09-0.01,z+0.55*L),(x-0.22*L-0.1,-0.1,z+0.95*L)],0.0055,mat("lash",(0.03,0.02,0.015),0.4),order=3)
     return lidz
 def finger(x,z,tilt=-18):
     r=math.radians(tilt); c=Vector((math.sin(-r),0,math.cos(r)))
@@ -210,6 +228,9 @@ def finger(x,z,tilt=-18):
     bpy.ops.mesh.primitive_cylinder_add(radius=0.34,depth=3.2,location=tuple(base+c*1.75),rotation=(0,-r,0),vertices=48); o=bpy.context.object
     for pp in o.data.polygons: pp.use_smooth=True
     put(o,fingM); sph(tuple(base+c*0.15),(0.34,0.34,0.34),fingM,32)
+    for q,off in enumerate((1.45,1.75,2.15)):
+        cp=base+c*off
+        tubeN([tuple(cp+Vector((-0.3,-0.27,0)).rotated_mock if False else cp+Vector((-0.3*math.cos(r),-0.25,0.3*math.sin(r)))),tuple(cp+Vector((0,-0.345,0))),tuple(cp+Vector((0.3*math.cos(r),-0.25,-0.3*math.sin(r))))],0.006,mat('crease',(0.25,0.1,0.06),0.6),order=3)
     n=sph(tuple(base+c*0.55+Vector((0,-0.3,0))),(0.23,0.05,0.38),nailM,24); n.rotation_euler=(0,-r,0)
 def cell(kind,x,z,face,tilt=0.0,sq=0.0):
     K=1.3
@@ -250,7 +271,7 @@ def nerve_sparks(t):
     for k in range(5):
         u=(t*0.9+k*0.2)%1.0; z=-1.1-u*2.2; star((-0.02-0.3*u,0.1,z),0.06)
 def lights():
-    light('AREA',(-3.0,-5,3.0),420,(1,0.92,0.82),2.2,rot=(math.radians(60),0,math.radians(-32)))
+    light('AREA',(-3.0,-5,2.2),300,(1,0.92,0.82),2.2,rot=(math.radians(60),0,math.radians(-32)))
     light('AREA',(3.5,-4,-1.0),110,(0.7,0.85,1.0),3.0,rot=(math.radians(80),0,math.radians(35)))
     light('AREA',(0,-6,-1.5),60,(1,0.9,0.8),5.0,rot=(math.radians(100),0,0))
 CELLX=(-0.36,0.0,0.36)
@@ -277,8 +298,11 @@ elif SCN==4: # LIGHT!
     lz=build_world(); lightdisc(1.78,1.8)
     for p in ((-0.55,0.4),(0.1,0.7),(0.6,0.55)): star((p[0],0.0,p[1]),0.07)
     cells(('shout','shout','shout')); nerve_sparks(T)
-    br=sph((-0.3,0.7,-4.6),(1.5,0.5,1.0),mat("brain",(0.8,0.3,0.4),0.5,noise=0.5,nscale=12,emit=(0.8,0.2,0.3),es=0.12),32)
-    camera(Vector((0.1*T,-5.2,-0.9-0.4*T)),Vector((-0.1,0,-1.1-0.4*T)),lens=40,fstop=4.0)
+    br=sph((-0.2,0.75,-6.0),(2.0,0.9,1.5),pm("brain",(0.72,0.45,0.45),0.35,sss=0.4,coat=0.6,bumps=(("noise",14,0.5,None),("voro",30,0.2,None))),64)
+    tx=bpy.data.textures.new("gy","CLOUDS"); tx.noise_scale=0.22; tx.noise_depth=3
+    md=br.modifiers.new("d","DISPLACE"); md.texture=tx; md.strength=0.28; md.mid_level=0.5
+    sb=br.modifiers.new("s","SUBSURF"); sb.levels=1; sb.render_levels=1
+    camera(Vector((0.1*T,-5.6,-1.9-0.5*T)),Vector((-0.1,0,-2.3-0.6*T)),lens=40,fstop=4.0)
 elif SCN==5: # eyes shut
     lz=build_world(press=0.0,closed=1.0); lightdisc(); cells(('calm','tired','calm'))
     for p in ((-0.55,0.4),(0.1,0.7),(0.6,0.55),(-0.2,-0.05)): star((p[0],0.0,p[1]),0.06)
@@ -295,6 +319,6 @@ elif SCN==7: # conclusion
     bpy.ops.mesh.primitive_torus_add(location=(0.7,-0.4,2.5),rotation=(math.pi/2,0,0),major_radius=1.0,minor_radius=0.12); put(bpy.context.object,red)
     box("bar",(0.7,-0.4,2.5),(1.8,0.24,0.24),red,0.03,rot=(0,math.radians(45),0))
     camera(Vector((0.0,-6.4+0.3*T,1.2)),Vector((0.2,0,1.2)),lens=40,fstop=4.0)
-S.view_settings.view_transform='Standard'; S.view_settings.look='None'; S.view_settings.exposure=-0.15
+S.view_settings.view_transform='Standard'; S.view_settings.look='None'; S.view_settings.exposure=-0.35
 lights()
 bpy.ops.render.render(write_still=True)
