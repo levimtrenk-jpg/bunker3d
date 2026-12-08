@@ -16,9 +16,9 @@ jobs:
           for i in $(seq 0 217); do
             for t in 1 2 3 4 5; do
               gh run download ${{ inputs.run_id }} -R ${{ github.repository }} -n rf-$i -D dl/$i 2>/dev/null && break
-              sleep $((t*5))
+              sleep $((t*8))
             done
-            cp dl/$i/*.png rice/fr/ 2>/dev/null; rm -rf dl/$i
+            cp dl/$i/*.png rice/fr/ 2>/dev/null || echo MISSING $i; rm -rf dl/$i
           done
           ls rice/fr | wc -l
       - run: |
