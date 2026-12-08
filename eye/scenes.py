@@ -113,7 +113,7 @@ irisM=mat("irisM",(0.12,0.3,0.85),0.25,coat=0.8)
 lensC=mat("lensC",(0.98,0.94,0.82),0.2,coat=0.9)
 nerveM=mat("nerveM",(0.95,0.7,0.12),0.3,coat=0.6,emit=(1,0.6,0.05),es=0.25)
 fingM=mat("fingM",(0.88,0.58,0.4),0.45,coat=0.2,noise=0.02,nscale=120)
-nailM=mat("nailM",(0.98,0.8,0.76),0.2,coat=0.9)
+nailM=mat("nailM",(0.95,0.68,0.6),0.25,coat=0.9)
 cols={'r':(0.9,0.06,0.07),'g':(0.1,0.65,0.12),'b':(0.06,0.25,0.92)}
 cellM={k:mat("c"+k,v,0.28,coat=0.8,noise=0.01,nscale=300) for k,v in cols.items()}
 spark=mat("spark",(1,0.95,0.6),0.3,emit=(1,0.9,0.4),es=8)
@@ -233,7 +233,7 @@ def lightdisc(sz=1.78,es=1.5): disc(light_tex(),(0,0.5,0.0),sz,es)
 shake=0
 if SCN==1:   # rubbing + brace
     lz=build_world(press=1.0,rubx=0.3*math.sin(T*16)); fx=0.3*math.sin(T*16)
-    finger(fx+0.2,lz(fx)-0.02,-18); cells(('brace','brace','brace'),0.1)
+    finger(fx-0.15,lz(fx)-0.03,-18); cells(('brace','brace','brace'),0.1)
     camera(Vector((-0.1*T,-4.5,0.6)),Vector((0,0,0.6)),lens=40,fstop=4.0)
 elif SCN==2: # fire
     lz=build_world(press=0.5,rubx=0.1); finger(0.55,lz(0.1)+0.3,-18); lightdisc(); 
@@ -252,19 +252,19 @@ elif SCN==4: # LIGHT!
 elif SCN==5: # eyes shut
     lz=build_world(press=0.0); lightdisc(); cells(('calm','tired','calm'))
     for p in ((-0.55,0.4),(0.1,0.7),(0.6,0.55),(-0.2,-0.05)): star((p[0],0.0,p[1]),0.06)
-    camera(Vector((0.15*math.sin(T*2),-4.2,0.3)),Vector((0,0,0.3)),lens=40,fstop=4.0)
+    camera(Vector((0.15*math.sin(T*2),-4.5,0.4)),Vector((0,0,0.4)),lens=40,fstop=4.0)
 elif SCN==6: # checkerboard + spiral
     lz=build_world(); disc(checker_tex(),(-0.32,0.5,0.28),0.85,1.6); disc(spiral_tex(),(0.32,0.45,-0.05),0.85,1.5)
     for p in ((-0.55,0.4),(0.6,0.55),(0.1,0.7)): star((p[0],0.0,p[1]),0.06)
     cells(('awe','awe','calm')); nerve_sparks(T)
-    camera(Vector((-0.15+0.3*T,-4.1,0.2)),Vector((0,0,0.2)),lens=40,fstop=4.0)
+    camera(Vector((-0.15+0.3*T,-4.4,0.3)),Vector((0,0,0.3)),lens=40,fstop=4.0)
 elif SCN==7: # conclusion
     lz=build_world(press=0.0); cells(('calm','calm','calm'))
-    finger(1.9,2.3,-18)
+    finger(0.9,2.0,-18)
     red=mat("red",(0.9,0.04,0.04),0.3,emit=(1,0.08,0.08),es=1.3)
-    bpy.ops.mesh.primitive_torus_add(location=(1.2,-0.4,2.7),rotation=(math.pi/2,0,0),major_radius=1.0,minor_radius=0.12); put(bpy.context.object,red)
-    box("bar",(1.2,-0.4,2.7),(1.8,0.24,0.24),red,0.03,rot=(0,math.radians(45),0))
-    camera(Vector((0.0,-5.6+0.3*T,0.9)),Vector((0.2,0,0.9)),lens=40,fstop=4.0)
+    bpy.ops.mesh.primitive_torus_add(location=(0.7,-0.4,2.5),rotation=(math.pi/2,0,0),major_radius=1.0,minor_radius=0.12); put(bpy.context.object,red)
+    box("bar",(0.7,-0.4,2.5),(1.8,0.24,0.24),red,0.03,rot=(0,math.radians(45),0))
+    camera(Vector((0.0,-6.4+0.3*T,1.2)),Vector((0.2,0,1.2)),lens=40,fstop=4.0)
 S.view_settings.view_transform='Standard'; S.view_settings.look='None'; S.view_settings.exposure=-0.7
 lights()
 bpy.ops.render.render(write_still=True)
