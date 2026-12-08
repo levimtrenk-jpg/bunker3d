@@ -210,6 +210,10 @@ def cell(kind,x,z,face,tilt=0.0,sq=0.0):
             objs.append(sph((ex+gx+0.01,-0.2,ez+gz+0.015),(0.01,0.006,0.012),white,8))
             lid={'tired':0.06,'calm':0.05,'awe':0.03,'shout':0.0}.get(face,0.0)
             if lid>0: objs.append(sph((ex,-0.19,ez+0.07-lid*0.9),(0.082,0.025,0.05),cellM[kind],14))
+    for sx in (-1,1):
+        ex=sx*0.085; d={'brace':(-0.03,0.02),'shout':(0.03,0.04),'awe':(0.025,0.045),'calm':(0.0,0.0),'tired':(-0.01,0.0)}.get(face,(0,0))
+        a,b=(d[0],d[1]) if sx<0 else (d[1],d[0])
+        objs.append(tubeN([(ex-0.065,-0.18,ez+0.105+a),(ex,-0.19,ez+0.115+(a+b)/2),(ex+0.065,-0.18,ez+0.105+b)],0.008,black,order=3))
     mz=ez-0.12
     if face=='shout':
         objs.append(sph((0,-0.17,mz-0.01),(0.075,0.02,0.09),black,16)); objs.append(sph((0,-0.185,mz-0.05),(0.04,0.012,0.03),mat("tg",(0.9,0.3,0.4),0.5),10))
@@ -218,7 +222,7 @@ def cell(kind,x,z,face,tilt=0.0,sq=0.0):
     elif face=='awe':
         objs.append(sph((0,-0.17,mz),(0.03,0.012,0.03),black,10))
     else:
-        o=sph((0,-0.17,mz),(0.05,0.012,0.012),black,10); objs.append(o)
+        objs.append(tubeN([(-0.045,-0.165,mz+0.015),(0,-0.175,mz-0.015),(0.045,-0.165,mz+0.015)],0.008,black,order=3))
     objs.append(sph((-0.085,-0.15,0.3*(1-sq*0.45)),(0.018,0.006,0.06),white,10))
     for o in objs: o.parent=emp
     emp.scale=(K,K,K); emp.location=(x,0.0,z); emp.rotation_euler=(0,math.radians(tilt),0)
