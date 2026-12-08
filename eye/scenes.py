@@ -156,9 +156,9 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     # orbital fat: irregular lobules separated by thin septa
     rr=random.Random(2)
     def lobule(x,z):
-        sc=1.0; r_=rr.uniform(0.23,0.27)
-        tint=rr.choice([(0.96,0.80,0.38),(0.98,0.86,0.5),(0.93,0.74,0.3)])
-        o=sph((x,1.05,z),(r_*rr.uniform(0.9,1.2),0.12,r_*rr.uniform(0.8,1.1)),pm("lob",tint,0.4,sss=1.0,coat=0.5,bumps=(("noise",30,0.5,None),("voro",10,0.35,None))),20)
+        sc=1.0; r_=rr.uniform(0.24,0.28)
+        tint=rr.choice([(1.0,0.74,0.22),(1.0,0.8,0.3),(0.97,0.68,0.18)])
+        o=sph((x,1.05,z),(r_*rr.uniform(1.15,1.35),0.12,r_*rr.uniform(0.72,0.85)),pm("lob",tint,0.4,sss=1.0,coat=0.5,bumps=(("noise",30,0.5,None),("voro",10,0.35,None))),20)
         o.rotation_euler=(0,rr.uniform(0,3),0)
     MP=[]
     for sx_ in (-1,1):
@@ -172,8 +172,8 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
             x,z=xx_+rr.uniform(-0.04,0.04),zz_+rr.uniform(-0.04,0.04)
             ok=math.hypot(x,z)>1.7 and not (abs(x+0.25*math.sin(z))<0.55 and z<-0.9) and not (z>-0.1 and abs(x)<2.0)
             if ok and all(math.hypot(x-p[0],z-p[1])>0.38 for p in MP): lobule(x,z)
-            xx_+=0.56
-        zz_-=0.4; row+=1
+            xx_+=0.62
+        zz_-=0.36; row+=1
     # muscles around the ball
     musP=pm("musP",(0.78,0.26,0.28),0.35,sss=0.7,coat=0.45,bumps=(("noise",70,0.25,None),))
     musD=pm("musD",(0.55,0.15,0.17),0.45,sss=0.5,coat=0.3)
