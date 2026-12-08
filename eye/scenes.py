@@ -211,7 +211,7 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
         p0=(rf.uniform(-0.5,0.5),rf.uniform(0.2,0.7),rf.uniform(-0.3,0.4))
         tubeN([p0,(p0[0]+rf.uniform(-.15,.15),p0[1]+0.05,p0[2]+rf.uniform(-0.3,0.3)),(p0[0]+rf.uniform(-.3,.3),p0[1]+0.1,p0[2]+rf.uniform(-.5,.5))],0.003,mat("vit",(0.9,0.95,1),0.2,trans=0.8),order=3)
     # eyelid layers + lashes
-    def lidz(x): return 1.62+0.05*math.sin(x*2.6)-(0.25*press)*math.exp(-((x-rubx)/0.5)**2)-0.36*closed*math.exp(-(x/1.5)**2)
+    def lidz(x): return 1.30+0.05*math.sin(x*2.6)-(0.25*press)*math.exp(-((x-rubx)/0.5)**2)-0.36*closed*math.exp(-(x/1.5)**2)
     for (yy,mm,rd) in ((-0.03,lidO,0.06),(0.04,lidI,0.07)):
         pts=[(x,yy,lidz(x)-(0.0 if yy<0 else 0.07)) for x in np.linspace(-3.4,3.4,60)]
         tubeN(pts,rd,mm,order=4)
@@ -219,7 +219,7 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     rl=random.Random(7)
     for sg in (-1,1):
         for k in range(14):
-            x=sg*(1.12+k*0.07+rl.uniform(-0.015,0.015)); z=lidz(x); L=rl.uniform(0.2,0.34)*(0.85+0.02*k)
+            x=sg*(0.9+k*0.06+rl.uniform(-0.015,0.015)); z=lidz(x); L=rl.uniform(0.2,0.34)*(0.85+0.02*k)
             ln=sg*(0.2+0.03*k)*L*2.0
             tubeN([(x,-0.09,z),(x+ln*0.3,-0.09-0.01,z+0.6*L),(x+ln,-0.1,z+0.9*L)],0.0048,mat("lash",(0.03,0.02,0.015),0.4),order=3)
     # cornea glints so it reads as a wet eye
@@ -321,7 +321,7 @@ elif SCN==6: # checkerboard + spiral
     camera(Vector((-0.15+0.3*T,-4.4,0.3)),Vector((0,0,0.3)),lens=40,fstop=4.0)
 elif SCN==7: # conclusion
     lz=build_world(press=0.0); cells(('calm','calm','calm'))
-    finger(0.25,1.7,-18)
+    finger(0.25,1.45,-18)
     red=mat("red",(0.9,0.04,0.04),0.3,emit=(1,0.08,0.08),es=1.3)
     bpy.ops.mesh.primitive_torus_add(location=(0.25,-0.8,2.0),rotation=(math.pi/2,0,0),major_radius=1.0,minor_radius=0.12); put(bpy.context.object,red)
     box("bar",(0.25,-0.8,2.0),(1.8,0.24,0.24),red,0.03,rot=(0,math.radians(45),0))
