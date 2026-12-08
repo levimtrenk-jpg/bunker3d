@@ -107,7 +107,7 @@ fatM=mat("fatM",(0.86,0.66,0.28),0.45,noise=0.04,nscale=70); fatO=mat("fatO",(0.
 lidO=mat("lidO",(0.9,0.62,0.4),0.5); lidI=mat("lidI",(0.85,0.35,0.4),0.55)
 musM=mat("musM",(0.72,0.25,0.3),0.45,coat=0.3); outl=mat("outl",(0.25,0.08,0.1),0.7)
 sclM=mat("sclM",(0.97,0.88,0.72),0.35,coat=0.3)
-inM=mat("inM",(0.6,0.78,0.95),0.5,emit=(0.45,0.7,0.95),es=0.35)
+inM=mat("inM",(0.5,0.68,0.88),0.5,emit=(0.35,0.55,0.85),es=0.12)
 retS=mat("retS",(1.0,0.45,0.35),0.4,coat=0.4)
 irisM=mat("irisM",(0.12,0.3,0.85),0.25,coat=0.8)
 lensC=mat("lensC",(0.98,0.94,0.82),0.2,coat=0.9)
@@ -118,7 +118,7 @@ cols={'r':(0.9,0.06,0.07),'g':(0.1,0.65,0.12),'b':(0.06,0.25,0.92)}
 cellM={k:mat("c"+k,v,0.28,coat=0.8,noise=0.01,nscale=300) for k,v in cols.items()}
 spark=mat("spark",(1,0.95,0.6),0.3,emit=(1,0.9,0.4),es=8)
 
-def build_world(press=0.0,rubx=0.0,itch=False):
+def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     # back planes
     bpy.ops.mesh.primitive_plane_add(size=1,location=(0,1.4,-1.5)); p=bpy.context.object; p.scale=(14,8,1); p.rotation_euler=(math.pi/2,0,0); put(p,pinkB)
     bpy.ops.mesh.primitive_plane_add(size=1,location=(0,1.38,4.5)); p=bpy.context.object; p.scale=(14,5,1); p.rotation_euler=(math.pi/2,0,0); put(p,sky)
@@ -170,7 +170,7 @@ def build_world(press=0.0,rubx=0.0,itch=False):
     tubeN([(0.0,0.35,-0.95),(-0.02,0.35,-1.4),(-0.3,0.35,-2.0),(-0.6,0.35,-2.7),(-0.55,0.35,-3.6)],0.22,mat("nerveO",(0.55,0.35,0.05),0.5))
     tubeN([(0.0,0.3,-0.95),(-0.02,0.3,-1.4),(-0.3,0.3,-2.0),(-0.6,0.3,-2.7),(-0.55,0.3,-3.6)],0.19,nerveM)
     # eyelid layers + lashes
-    def lidz(x): return 1.62+0.05*math.sin(x*2.6)-(0.17*press)*math.exp(-((x-rubx)/0.5)**2)
+    def lidz(x): return 1.62+0.05*math.sin(x*2.6)-(0.25*press)*math.exp(-((x-rubx)/0.5)**2)-0.36*closed*math.exp(-(x/1.5)**2)
     for (yy,mm,rd) in ((-0.03,lidO,0.06),(0.04,lidI,0.07)):
         pts=[(x,yy,lidz(x)-(0.0 if yy<0 else 0.07)) for x in np.linspace(-3.4,3.4,60)]
         tubeN(pts,rd,mm,order=4)
@@ -184,7 +184,7 @@ def finger(x,z,tilt=-18):
     bpy.ops.mesh.primitive_cylinder_add(radius=0.34,depth=3.2,location=tuple(base+c*1.75),rotation=(0,-r,0),vertices=48); o=bpy.context.object
     for pp in o.data.polygons: pp.use_smooth=True
     put(o,fingM); sph(tuple(base+c*0.15),(0.34,0.34,0.34),fingM,32)
-    n=sph(tuple(base+c*0.5+Vector((0,-0.3,0))),(0.2,0.04,0.32),nailM,24); n.rotation_euler=(0,-r,0)
+    n=sph(tuple(base+c*0.55+Vector((0,-0.3,0))),(0.23,0.05,0.38),nailM,24); n.rotation_euler=(0,-r,0)
 def cell(kind,x,z,face,tilt=0.0,sq=0.0):
     K=1.45
     emp=bpy.data.objects.new("e",None); bpy.context.collection.objects.link(emp)
@@ -220,9 +220,9 @@ def nerve_sparks(t):
     for k in range(5):
         u=(t*0.9+k*0.2)%1.0; z=-1.1-u*2.2; star((-0.02-0.3*u,0.1,z),0.06)
 def lights():
-    light('AREA',(-2.0,-5,3.0),700,(1,0.96,0.9),4.0,rot=(math.radians(62),0,math.radians(-28)))
-    light('AREA',(3.0,-5,-0.5),260,(0.9,0.95,1),4.0,rot=(math.radians(85),0,math.radians(30)))
-    light('AREA',(0,-6,0.3),380,(1,1,1),6.0,rot=(math.pi/2,0,0))
+    light('AREA',(-2.5,-5,3.5),520,(1,0.96,0.9),4.0,rot=(math.radians(62),0,math.radians(-28)))
+    light('AREA',(3.0,-5,-0.5),140,(0.9,0.95,1),4.0,rot=(math.radians(85),0,math.radians(30)))
+    light('AREA',(0,-6,0.3),170,(1,1,1),6.0,rot=(math.pi/2,0,0))
 CELLX=(-0.36,0.0,0.36)
 def cells(faces,sq=0.0):
     tilts=(-18,0,18)
@@ -233,7 +233,7 @@ def lightdisc(sz=1.78,es=1.5): disc(light_tex(),(0,0.5,0.0),sz,es)
 shake=0
 if SCN==1:   # rubbing + brace
     lz=build_world(press=1.0,rubx=0.3*math.sin(T*16)); fx=0.3*math.sin(T*16)
-    finger(fx-0.15,lz(fx)-0.03,-18); cells(('brace','brace','brace'),0.1)
+    finger(fx,lz(fx)-0.02,-18); cells(('brace','brace','brace'),0.1)
     camera(Vector((-0.1*T,-4.5,0.6)),Vector((0,0,0.6)),lens=40,fstop=4.0)
 elif SCN==2: # fire
     lz=build_world(press=0.5,rubx=0.1); finger(0.55,lz(0.1)+0.3,-18); lightdisc(); 
@@ -250,7 +250,7 @@ elif SCN==4: # LIGHT!
     br=sph((-0.3,0.7,-4.6),(1.5,0.5,1.0),mat("brain",(0.8,0.3,0.4),0.5,noise=0.5,nscale=12,emit=(0.8,0.2,0.3),es=0.12),32)
     camera(Vector((0.1*T,-5.2,-0.9-0.4*T)),Vector((-0.1,0,-1.1-0.4*T)),lens=40,fstop=4.0)
 elif SCN==5: # eyes shut
-    lz=build_world(press=0.0); lightdisc(); cells(('calm','tired','calm'))
+    lz=build_world(press=0.0,closed=1.0); lightdisc(); cells(('calm','tired','calm'))
     for p in ((-0.55,0.4),(0.1,0.7),(0.6,0.55),(-0.2,-0.05)): star((p[0],0.0,p[1]),0.06)
     camera(Vector((0.15*math.sin(T*2),-4.5,0.4)),Vector((0,0,0.4)),lens=40,fstop=4.0)
 elif SCN==6: # checkerboard + spiral
@@ -265,6 +265,6 @@ elif SCN==7: # conclusion
     bpy.ops.mesh.primitive_torus_add(location=(0.7,-0.4,2.5),rotation=(math.pi/2,0,0),major_radius=1.0,minor_radius=0.12); put(bpy.context.object,red)
     box("bar",(0.7,-0.4,2.5),(1.8,0.24,0.24),red,0.03,rot=(0,math.radians(45),0))
     camera(Vector((0.0,-6.4+0.3*T,1.2)),Vector((0.2,0,1.2)),lens=40,fstop=4.0)
-S.view_settings.view_transform='Standard'; S.view_settings.look='None'; S.view_settings.exposure=-0.7
+S.view_settings.view_transform='Standard'; S.view_settings.look='None'; S.view_settings.exposure=-0.55
 lights()
 bpy.ops.render.render(write_still=True)
