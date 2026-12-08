@@ -7,6 +7,7 @@ jobs:
   compare:
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -16,23 +17,28 @@ jobs:
           sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0 xvfb libgl1-mesa-dri mesa-vulkan-drivers
           pip install bpy==5.3.0 pillow numpy
           python3 enginetest/patch.py
+      - name: get full Blender (the bpy module crashes in the fast engine without a GPU)
+        run: |
+          curl -sSfL -o /tmp/b.tar.xz https://download.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz
+          mkdir -p /tmp/bl && tar -xf /tmp/b.tar.xz -C /tmp/bl --strip-components=1 && /tmp/bl/blender --version | head -1
       - name: render both engines
         working-directory: lock
         run: |
           mkdir -p out_t; : > out_t/times.txt
           for SCN in 3 7; do
             s=$(date +%s)
-            SCN=$SCN RES=100 SMP=24 ENG=CYCLES OUT=$PWD/out_t/s${SCN}_cycles.png python3 scene_t.py 2>&1 | tail -5 || echo "cycles $SCN FAILED"
+            SCN=$SCN RES=100 SMP=24 ENG=CYCLES OUT=$PWD/out_t/s${SCN}_cycles.png python3 scene_t.py 2>&1 | tail -3 || echo "cycles $SCN FAILED"
             echo "scene $SCN cycles $(( $(date +%s)-s )) sec" | tee -a out_t/times.txt
-            s=$(date +%s)
-            ( SCN=$SCN RES=100 SMP=24 ENG=EEVEE OUT=$PWD/out_t/s${SCN}_eevee.png python3 scene_t.py 2>&1 | tail -15 ) || true
-            if [ ! -f out_t/s${SCN}_eevee.png ]; then
-              echo "retry eevee under xvfb"
-              ( SCN=$SCN RES=100 SMP=24 ENG=EEVEE OUT=$PWD/out_t/s${SCN}_eevee.png LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a python3 scene_t.py 2>&1 | tail -25 ) || true
-            fi
-            [ -f out_t/s${SCN}_eevee.png ] && echo "scene $SCN eevee(software, no GPU) $(( $(date +%s)-s )) sec" | tee -a out_t/times.txt || echo "scene $SCN eevee FAILED" | tee -a out_t/times.txt
+            for BK in opengl vulkan; do
+              [ -f out_t/s${SCN}_eevee.png ] && break
+              s=$(date +%s)
+              ( SCN=$SCN RES=100 SMP=24 ENG=EEVEE OUT=$PWD/out_t/s${SCN}_eevee.png LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a /tmp/bl/blender -b --gpu-backend $BK -P scene_t.py 2>&1 | tail -20 ) || true
+              [ -f out_t/s${SCN}_eevee.png ] && echo "scene $SCN eevee($BK, software, no GPU) $(( $(date +%s)-s )) sec" | tee -a out_t/times.txt || echo "scene $SCN eevee $BK FAILED" | tee -a out_t/times.txt
+            done
           done
           ls -la out_t
-      - uses: actions/upload-artifact@v4
+      - name: publish results to a side branch
         if: always()
-        with: { name: engine-test, path: lock/out_t/, retention-days: 5 }
+        run: |
+          cd lock/out_t && git init -q -b engine-test-out && git config user.name film-bot && git config user.email bot@users.noreply.github.com
+          git add . && git commit -qm results && git push -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} engine-test-out
