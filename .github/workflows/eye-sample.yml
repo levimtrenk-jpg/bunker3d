@@ -40,7 +40,7 @@ jobs:
           pip install -q pillow
           ls fr | wc -l
           mkdir w && mv fr w/fr && cd w && cp ../repo/eye/mux_s.py ../repo/eye/words_s.json . 
-          curl -fsS -o voice.mp3 'https://elevenlabsusercontent.com/database/workspace/f2aee75a260f486b86a81400eb468c60/content_generation/ggKtTeKjdNvLTWEcfpPg/OXb8Kj7OhFK4GJTGH6rp/content.mp3?Expires=1796745600&KeyName=assets-cdn-key-1&Signature=S8A9GOFTtll7BVhZvxrDIpYt7IQ='
+          cp ../repo/eye/voice_s.mp3 voice.mp3
           python3 mux_s.py
           mkdir ../out && cp final.mp4 ../out/sample.mp4 && cp fr/f010.png fr/f040.png fr/f060.png fr/f090.png ../out/ && cd ../out
           git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com

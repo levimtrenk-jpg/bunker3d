@@ -1,0 +1,13 @@
+name: eye-voice
+on: { workflow_dispatch: {} }
+jobs:
+  grab:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fsS -o eye/voice_s.mp3 'https://elevenlabsusercontent.com/database/workspace/f2aee75a260f486b86a81400eb468c60/content_generation/ggKtTeKjdNvLTWEcfpPg/OXb8Kj7OhFK4GJTGH6rp/content.mp3?Expires=1796756400&KeyName=assets-cdn-key-1&Signature=hmHv4Z5DyfuwhQYSrd0o6rqf3s8='
+          ls -la eye/voice_s.mp3
+          git config user.name film-bot && git config user.email bot@users.noreply.github.com
+          git add eye/voice_s.mp3 && git commit -qm "eye: narration" && git pull -q --rebase && git push
