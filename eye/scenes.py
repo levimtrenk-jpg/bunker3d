@@ -11,7 +11,7 @@ T=CT
 W.node_tree.nodes["Background"].inputs[0].default_value=(0.005,0.10,0.12,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.8
 bpy.ops.mesh.primitive_plane_add(size=40,location=(0,6,0),rotation=(math.pi/2,0,0)); bk=bpy.context.object
 put(bk,mat("bk",(0.01,0.25,0.28),0.7,noise=0.05,nscale=20))
-skin=mat("skin",(0.72,0.40,0.26),0.5,noise=0.03,nscale=90)
+skin=mat("skin",(0.55,0.27,0.15),0.5,noise=0.03,nscale=90)
 tiss=mat("tiss",(0.72,0.17,0.22),0.6,noise=0.05,nscale=60)
 fat=mat("fat",(0.9,0.55,0.12),0.45,noise=0.05,nscale=80)
 scl=mat("scl",(0.85,0.68,0.5),0.35,coat=0.3)
@@ -85,7 +85,7 @@ def spiral_tex():
 def build_eye(press=0.0,rubx=0.0,lids=False,flat=0.0):
     halfshell(1.0,scl,0.05)
     halfshell(0.94,inner,0.01)
-    sh=halfshell(0.93,retM,0.02,zmax=-0.18)
+    sh=halfshell(0.93,retM,0.02,zmax=-0.58)
     sph((0,0.3,0.82),(0.4,0.12,0.07),lensM); 
     for sx in (-1,1): sph((sx*0.6,0.25,0.74),(0.28,0.1,0.1),iris)
     # skin slab with dent
@@ -111,6 +111,7 @@ def build_eye(press=0.0,rubx=0.0,lids=False,flat=0.0):
         sph((x,1.0,z),(0.17,0.05,0.12),fat,12)
     # muscles
     for sx in (-1,1): tube([(sx*1.05,0.55,0.5),(sx*1.3,0.55,-0.4),(sx*1.0,0.55,-1.2)],0.09,mat("mus",(0.65,0.12,0.18),0.5)); 
+    sph((0,0.25,-0.96),(0.19,0.25,0.12),scl,24)
     tube([(0,0.35,-0.97),(0,0.35,-1.6),(0.05,0.4,-3.2)],0.11,nerve)
 def finger(zc,x):
     o=sph((x,0.5,zc+0.55),(0.28,0.3,0.7),skin,24); o.rotation_euler=(0,math.radians(8),0)
@@ -130,7 +131,7 @@ def cell(kind,x,z,face,sq=0.0):
             sph((ex+0.003*sx*K,yf-0.02,ez+0.008*K),(0.018*K,0.008,0.02*K),black,12)
             if face=='calm': sph((ex,yf-0.018,ez+0.02*K),(0.044*K,0.012,0.022*K),cellM[kind],12)
     mz=ez-0.075*K
-    if face in('awe','shout'): sph((x,yf,mz),(0.026*K,0.012,(0.034 if face=='shout' else 0.02)*K),black,12)
+    if face in('awe','shout'): sph((x,yf,mz),((0.05 if face=='shout' else 0.03)*K,0.012,(0.07 if face=='shout' else 0.025)*K),black,12)
     elif face=='brace': sph((x,yf,mz),(0.05*K,0.012,0.014*K),white,12)
     else: sph((x,yf,mz),(0.03*K,0.01,0.007*K),black,12)
 def stars(n,seed,zone):
@@ -154,7 +155,7 @@ if SCN==1:   # rubbing + brace
     CL=Vector((0.0-0.1*T,-4.2+0.3*T,1.1)); camera(CL,Vector((0,0,0.1)),lens=34,fstop=3.2)
 elif SCN==2: # fire, colors
     build_eye(press=0.0); finger(1.4+0.4,0.5)
-    disc(rings_tex(),(0,0.62,0.12),1.8,1.6); stars(26,3,((-0.8,0.8),(-0.4,0.7)))
+    disc(rings_tex(),(0,0.62,0.1),2.0,2.0); stars(26,3,((-0.8,0.8),(-0.4,0.7)))
     for k,x,f in zip('rgb',(-0.3,0,0.3),('awe','awe','awe')): cell(k,x*1.15,-math.sqrt(0.93**2-(x*1.15)**2-0.12**2)+0.01,f)
     nerve_sparks(T)
     camera(Vector((0.3-0.3*T,-4.0,0.5)),Vector((0,0,-0.1)),lens=36,fstop=3.0)
@@ -164,13 +165,13 @@ elif SCN==3: # macro cells squashed
     for sx in (-0.55,0.55): sph((sx,0.15,-0.9),(0.1,0.1,0.02),retM,12)
     camera(Vector((0.4-0.4*T,-2.4,-0.95)),Vector((0,0.1,-0.72)),lens=55,fstop=2.4)
 elif SCN==4: # LIGHT!
-    build_eye(); disc(rings_tex(),(0,0.62,0.12),1.8,1.2); stars(18,5,((-0.8,0.8),(-0.4,0.7))); nerve_sparks(T)
+    build_eye(); disc(rings_tex(),(0,0.62,0.1),2.2,2.6); stars(18,5,((-0.8,0.8),(-0.4,0.7))); nerve_sparks(T)
     for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x*1.15,-math.sqrt(0.93**2-(x*1.15)**2-0.12**2)+0.01,'shout')
     # brain at bottom
     br=sph((0,0.6,-3.5),(1.3,0.5,0.9),mat("brain",(0.75,0.25,0.35),0.5,noise=0.4,nscale=14,emit=(0.8,0.2,0.3),es=0.1),32)
     camera(Vector((0.0,-3.6,-1.2+0.2*T)),Vector((0,0.2,-1.9)),lens=34,fstop=3.0)
 elif SCN==5: # eyes shut
-    build_eye(press=0.4); disc(rings_tex(),(0,0.62,0.12),1.8,1.5); stars(30,7,((-0.8,0.8),(-0.4,0.7)))
+    build_eye(press=0.4); disc(rings_tex(),(0,0.62,0.1),2.0,2.0); stars(30,7,((-0.8,0.8),(-0.4,0.7)))
     for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x*1.15,-math.sqrt(0.93**2-(x*1.15)**2-0.12**2)+0.01,'awe')
     camera(Vector((0.4*math.sin(T*2),-4.0,0.6)),Vector((0,0,0.0)),lens=36,fstop=3.0)
 elif SCN==6: # checkerboard + spiral
