@@ -219,7 +219,7 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     rl=random.Random(7)
     for sg in (-1,1):
         for k in range(14):
-            x=sg*(1.35+k*0.105+rl.uniform(-0.02,0.02)); z=lidz(x); L=rl.uniform(0.2,0.34)*(0.85+0.02*k)
+            x=sg*(1.12+k*0.07+rl.uniform(-0.015,0.015)); z=lidz(x); L=rl.uniform(0.2,0.34)*(0.85+0.02*k)
             ln=sg*(0.2+0.03*k)*L*2.0
             tubeN([(x,-0.09,z),(x+ln*0.3,-0.09-0.01,z+0.6*L),(x+ln,-0.1,z+0.9*L)],0.0048,mat("lash",(0.03,0.02,0.015),0.4),order=3)
     # cornea glints so it reads as a wet eye
