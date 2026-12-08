@@ -8,7 +8,7 @@ exec(src.split("# ---------- materials ----------")[0])
 D=os.path.dirname(os.path.abspath(__file__))
 T=CT
 # ---- world: deep turquoise studio
-W.node_tree.nodes["Background"].inputs[0].default_value=(0.005,0.10,0.12,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.25
+W.node_tree.nodes["Background"].inputs[0].default_value=(0.005,0.10,0.12,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.6
 bpy.ops.mesh.primitive_plane_add(size=40,location=(0,6,0),rotation=(math.pi/2,0,0)); bk=bpy.context.object
 put(bk,mat("bk",(0.01,0.25,0.28),0.7,noise=0.05,nscale=20))
 skin=mat("skin",(0.55,0.27,0.15),0.5,noise=0.03,nscale=90)
@@ -127,14 +127,14 @@ def pm(name,col,rough=0.5,sss=0.0,sss_rad=(1.0,0.4,0.25),coat=0.0,trans=0.0,ior=
     return m
 
 # ---------- materials (eye world) ----------
-sky=mat("sky",(0.12,0.22,0.35),0.9,emit=(0.1,0.2,0.35),es=0.15)
-cloud=mat("cloud",(0.4,0.62,0.9),0.8)
-pinkB=pm("pinkB",(0.62,0.2,0.2),0.55,sss=0.3,bumps=(("noise",30,0.25,None),("voro",90,0.15,None)))
+sky=mat("sky",(0.5,0.74,0.95),0.9,emit=(0.45,0.7,0.95),es=0.6)
+cloud=mat("cloud",(0.8,0.9,1.0),0.8)
+pinkB=pm("pinkB",(0.92,0.46,0.5),0.55,sss=0.3,bumps=(("noise",30,0.25,None),("voro",90,0.15,None)))
 fatM=pm("fatM",(0.85,0.6,0.15),0.35,sss=0.7,coat=0.3,bumps=(("noise",60,0.3,None),)); fatO=mat("fatO",(0.5,0.34,0.1),0.6)
 lidO=pm("lidO",(0.55,0.28,0.17),0.5,sss=0.4,bumps=(("noise",300,0.4,None),("voro",200,0.2,None))); lidI=pm("lidI",(0.6,0.15,0.17),0.4,sss=0.3,coat=0.3)
 musM=pm("musM",(0.5,0.08,0.1),0.4,sss=0.3,coat=0.3,bumps=(("wave",60,0.6,"Z"),("noise",40,0.2,None))); outl=mat("outl",(0.25,0.08,0.1),0.7)
 sclM=pm("sclM",(0.8,0.74,0.65),0.3,sss=0.25,coat=0.5,bumps=(("noise",120,0.1,None),))
-inM=pm("inM",(0.7,0.2,0.16),0.35,sss=0.3,coat=0.25,bumps=(("noise",50,0.25,None),("voro",120,0.12,None)))
+inM=pm("inM",(0.72,0.86,0.95),0.35,sss=0.3,coat=0.25,emit=(0.55,0.75,0.92),es=0.45,bumps=(("noise",50,0.25,None),("voro",120,0.12,None)))
 retS=mat("retS",(1.0,0.45,0.35),0.4,coat=0.4)
 irisM=pm("irisM",(0.12,0.28,0.6),0.25,coat=0.9,bumps=(("wave",80,0.5,"Z"),("noise",30,0.3,None)))
 lensC=pm("lensC",(0.95,0.9,0.7),0.05,coat=1.0,trans=0.9,ior=1.42)
@@ -175,25 +175,20 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
             xx_+=0.62
         zz_-=0.36; row+=1
     # muscles around the ball
-    musP=pm("musP",(0.78,0.26,0.28),0.35,sss=0.7,coat=0.45,bumps=(("noise",70,0.25,None),))
-    musD=pm("musD",(0.55,0.15,0.17),0.45,sss=0.5,coat=0.3)
-    tend=pm("tend",(0.95,0.88,0.8),0.3,sss=0.3,coat=0.5,bumps=(("noise",90,0.2,None),))
+    musP=pm("musP",(0.85,0.36,0.38),0.4,sss=0.7,coat=0.3,bumps=(("wave",38,1.4,"Z"),("noise",60,0.35,None)))
+    musO=mat("musO",(0.55,0.16,0.18),0.55)
+    musF=pm("musF",(0.7,0.22,0.25),0.35,sss=0.5,coat=0.4)
+    tend=pm("tend",(0.97,0.92,0.85),0.3,sss=0.3,coat=0.5,bumps=(("noise",90,0.2,None),))
     for sx in (-1,1):
-        ang=[22,5,-15,-35,-55,-72]
-        endp=(sx*(-0.05 if sx>0 else 0.35),0.1 if sx<0 else 0.5,-1.55)
-        for fi in range(6):
-            off=(fi-2.5)*0.075; pts=[]
-            for k,a_ in enumerate(ang):
-                u=k/(len(ang)-1); r_=1.14+off*(1-0.85*u)*1.0
-                pts.append((sx*r_*math.cos(math.radians(a_)),-0.04+0.02*abs(off),r_*math.sin(math.radians(a_))))
-            e=(endp[0]+off*0.12,endp[1]+0.0,endp[2]+abs(off)*0.2)
-            pts.append(e)
-            tubeN(pts,0.052*(1-0.1*abs(fi-2.5)),musP if fi%2==0 else musD)
-        # tendon cap on the globe
-        o=sph((sx*1.01*math.cos(math.radians(22)),-0.05,1.01*math.sin(math.radians(22))),(0.09,0.05,0.2),tend,16); o.rotation_euler=(0,math.radians(sx*-22),0)
+        P=[(sx*1.2*math.cos(math.radians(a_)),-0.04,1.2*math.sin(math.radians(a_))) for a_ in (45,28,10,-10,-30,-52,-72)]+[(sx*(0.3 if sx<0 else 0.0),0.2,-1.65)]
+        tubeN(P,0.2,musO); tubeN([(p[0],p[1]-0.03,p[2]) for p in P],0.17,musP)
+        for off in (-0.07,0.0,0.07):
+            Q=[((1.2+off)*math.cos(math.radians(a_))*sx,-0.09,(1.2+off)*math.sin(math.radians(a_))) for a_ in (45,28,10,-10,-30,-52,-72)]
+            tubeN(Q,0.025,musF)
+        o=sph((sx*1.03*math.cos(math.radians(55)),-0.05,1.03*math.sin(math.radians(55))),(0.1,0.05,0.2),tend,16); o.rotation_euler=(0,math.radians(sx*-30),0)
     _b0=set(bpy.data.objects.keys())
     # ball: back shell + rim
-    halfshell(1.0,sclM,0.06); halfshell(0.94,pm("chor",(0.18,0.05,0.04),0.4,coat=0.4),0.02); halfshell(0.92,inM,0.012)
+    halfshell(1.0,sclM,0.06); halfshell(0.94,pm("chor",(0.6,0.32,0.3),0.4,coat=0.4),0.02); halfshell(0.92,inM,0.012)
     bpy.ops.mesh.primitive_torus_add(location=(0,0,0),rotation=(math.pi/2,0,0),major_radius=0.97,minor_radius=0.045,major_segments=96); put(bpy.context.object,sclM)
     rv2=random.Random(5)
     for k in range(16):
@@ -371,7 +366,7 @@ elif SCN==9:  # story timeline (seconds, TS env)
     rub=0.0 if t<0.64 else (0.12+0.2*sm(1.4,3.4,t))*math.sin((t-0.64)*(9+4*sm(1.4,4.9,t)))
     pr=0.35+0.2*sm(0.5,1.4,t)+0.45*sm(1.4,4.2,t)-0.35*sm(4.96,5.6,t)
     squash=0.12*sm(3.0,4.9,t)*(1+0.2*math.sin(t*30))*(1-sm(4.96,5.1,t))+0.05*math.exp(-(max(0,t-4.96))*5)*math.sin((t-4.96)*22)*(t>4.96)
-    EYEROOT.scale=(1+0.5*squash,1,1-squash); EYEROOT.location=(0.15*rub,0,-0.05*pr*0.3); EYEROOT.rotation_euler=(0,0.03*rub,0)
+    EYEROOT.scale=(1+0.5*squash,1,1-squash); EYEROOT.location=(0.15*rub,0,-0.2*pr); EYEROOT.rotation_euler=(0,0.03*rub,0)
     lz=build_world(press=pr,rubx=rub); finger(rub,lz(rub)-0.02,-18)
     glow=sm(4.96,6.2,t)
     if glow>0.02: lightdisc(1.15,0.9*glow)
