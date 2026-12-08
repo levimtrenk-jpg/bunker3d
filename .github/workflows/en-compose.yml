@@ -3,6 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       proj: { description: 'lock or zip', default: 'zip' }
+      pat: { description: 'artifact pattern', default: 'fr-*' }
+      fps: { description: 'fps', default: '30' }
+      glob: { description: 'frame glob', default: 'f*.png' }
       run: { description: 'render run id', default: '47579257490' }
 jobs:
   c:
@@ -11,14 +14,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { path: /tmp/fr, pattern: fr-*, merge-multiple: true, run-id: '${{ inputs.run }}', github-token: '${{ github.token }}' }
+        with: { path: /tmp/fr, pattern: '${{ inputs.pat }}', merge-multiple: true, run-id: '${{ inputs.run }}', github-token: '${{ github.token }}' }
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
           pip install pillow numpy faster-whisper
           ls /tmp/fr | wc -l
           mkdir -p w && cd w
-          FPS=30; [ "${{ inputs.proj }}" = "lock" ] && FPS=15
-          if [ $FPS = 15 ]; then ffmpeg -v error -y -framerate 15 -pattern_type glob -i '/tmp/fr/f*.png' -vf framerate=fps=30 -c:v libx264 -crf 14 -preset veryfast -pix_fmt yuv420p silent.mp4; else ffmpeg -v error -y -framerate 30 -pattern_type glob -i '/tmp/fr/f*.png' -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p silent.mp4; fi
+          FPS=${{ inputs.fps }}
+          if [ $FPS = 15 ]; then ffmpeg -v error -y -framerate 15 -pattern_type glob -i '/tmp/fr/${{ inputs.glob }}' -vf framerate=fps=30 -c:v libx264 -crf 14 -preset veryfast -pix_fmt yuv420p silent.mp4; else ffmpeg -v error -y -framerate 30 -pattern_type glob -i '/tmp/fr/${{ inputs.glob }}' -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p silent.mp4; fi
           curl -sSf -o vo_en.mp3 "$(cat ../en/${{ inputs.proj }}_vo_url.txt)" && ls -la vo_en.mp3
           PROJ=${{ inputs.proj }} python3 ../en/en_compose.py
           mkdir -p /tmp/pub && cp final_${{ inputs.proj }}_en.mp4 /tmp/pub/final.mp4 && ls -la /tmp/pub

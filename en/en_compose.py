@@ -34,7 +34,24 @@ CFG={
  "That's how an idea that was abandoned twice became something you do without thinking, every morning. So the next time you zip up, remember:",
  "someone almost gave up on it."],
  key={"decades","sell","scratch","1851","1893","sundback","ten","slider","zipper","abandoned","almost","howe","judson"},
- hook="THE INVENTION THAT ALMOST VANISHED", style="word", fps=30, scale_up=False)}[P]
+ hook="THE INVENTION THAT ALMOST VANISHED", style="word", fps=30, scale_up=False)"flick":dict(
+ old=[0,3.57,6.5,9.03,12.07,14.63,19.5,24.1,26.57,34.67,39.4,41.63,45.87],
+ chunks=["Your screen is flickering right now, and you can't see it.",
+ "You turned the brightness down to rest your eyes.",
+ "But the screen didn't really get dimmer.",
+ "Inside it are thousands of tiny lights,",
+ "and they only know two states: on and off.",
+ "To dim them, the screen switches them off and on hundreds of times a second.",
+ "The lower you dim, the longer the dark gaps last. But that's not all.",
+ "Here's the part nobody tells you.",
+ "Your eye can't see the flicker. Yet for some people, it's enough to tire the eyes and cause headaches.",
+ "And not every screen does this. Some dim smoothly.",
+ "Want to know which one you have?",
+ "Film it in slow motion. If dark bands run across it, it flickers.",
+ "And if so, dim it less, and switch on a lamp in the room."],
+ key={"flickering","dimmer","lights","off","hundreds","headaches","smoothly","slow","bands","lamp","brightness"},
+ hook="YOUR SCREEN IS FLICKERING", style="phrase", fps=30, scale_up=True, capy=1500, caps=104),
+}[P]
 nz=lambda s: re.sub(r"[^a-z0-9]","",s.lower())
 # script words
 SW=[];CH=[]
@@ -111,10 +128,10 @@ ins=[];flt=[];last="0:v";k=1
 for gi,g in enumerate(groups):
     fn=f"caps/g{gi}.png"
     if CFG["style"]=="word": drawline([SW[g[0]]],fn,156,1180)
-    else: drawline([SW[i] for i in g],fn,130,1000)
+    else: drawline([SW[i] for i in g],fn,CFG.get("caps",130),CFG.get("capy",1000))
     a=st[g[0]]; b=(st[groups[gi+1][0]] if gi+1<len(groups) else aend+0.2)-0.01
     ins+=["-i",fn]; flt.append(f"[{last}][{k}:v]overlay=0:0:enable='between(t,{a:.3f},{b:.3f})'[v{k}]"); last=f"v{k}"; k+=1
-drawline(CFG["hook"].split(),"caps/hook.png",104 if P=="lock" else 76,300 if P=="lock" else 300)
+drawline(CFG["hook"].split(),"caps/hook.png",104 if P in("lock","flick") else 76,300 if P=="lock" else 300)
 ins+=["-i","caps/hook.png"]; flt.append(f"[{last}][{k}:v]overlay=0:0:enable='between(t,0.2,{min(3.4,new[1]-0.2):.2f})'[v{k}]"); last=f"v{k}"; k+=1
 # sfx
 T=new[-1]+1.0; n=int(T*SR); sfx=np.zeros(n,dtype=np.float32); rng=np.random.default_rng(1)
@@ -137,12 +154,12 @@ if P=="lock":
                 if 0.115-0.30*(1-smt(l/0.6))-y+0.012>=0.5*0.035: click(mapt(Tq),2000+300*YP.index(y)); break
     for i in range(14): click(mapt(51.7+i*0.16),1200+i*180,0.35)
     click(mapt(7.0),900,0.5)
-else:
+elif P=="zip":
     for i in range(10): click(mapt(52.4+i*0.09),1400+i*160,0.25)
     click(mapt(55.2),900,0.4)
 sfx=np.clip(sfx*0.55,-1,1)
 with wave.open("sfx.wav","wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((sfx*32767).astype(np.int16).tobytes())
-enc=["-b:v","9M","-maxrate","11M","-bufsize","18M"] if P=="zip" else ["-crf","16"]
+enc=["-b:v","9M","-maxrate","11M","-bufsize","18M"] if P=="zip" else ["-crf","20","-maxrate","8M","-bufsize","16M"]
 subprocess.check_call(["ffmpeg","-v","error","-y","-i","retimed.mp4"]+ins+["-filter_complex",";".join(flt)+f";[{last}]vignette=PI/5,tpad=stop_mode=clone:stop_duration=0.8[vout]","-map","[vout]","-c:v","libx264"]+enc+["-preset","veryfast","-pix_fmt","yuv420p","cap.mp4"])
 subprocess.check_call(["ffmpeg","-v","error","-y","-i","cap.mp4","-i","vo_en.mp3","-i","sfx.wav","-filter_complex",
  "[1:a]loudnorm=I=-14:TP=-1.5:LRA=7[v];[2:a]volume=0.8[s];[v][s]amix=inputs=2:duration=longest:normalize=0[a]","-map","0:v","-map","[a]","-t",f"{new[-1]+0.6:.2f}","-c:v","copy","-c:a","aac","-b:a","192k",f"final_{P}_en.mp4"])
