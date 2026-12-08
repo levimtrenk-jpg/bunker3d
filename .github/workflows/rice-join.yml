@@ -1,0 +1,22 @@
+name: rice-join
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: { required: true }
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: rice/fr, pattern: rf-*, merge-multiple: true, run-id: "${{ inputs.run_id }}", github-token: "${{ secrets.GITHUB_TOKEN }}" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libfribidi0 libraqm0 fonts-noto-core fonts-dejavu-core
+          pip install pillow
+          cd rice && ls fr | wc -l
+          python3 cF.py
+          ffmpeg -y -loglevel error -framerate 24 -i out/%04d.png -i vo.mp3 -filter_complex "[1:a]adelay=0|0,apad=whole_dur=40,loudnorm=I=-16:TP=-1.5:LRA=7[a]" -map 0:v -map "[a]" -t $(python3 -c "import json;print(len(json.load(open('manF.json')))/24)") -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart rice_full.mp4
+          mkdir -p /tmp/pub && cp rice_full.mp4 /tmp/pub/ && for n in 0030 0085 0130 0210 0330 0470 0570 0640 0720 0800; do cp out/$n.png /tmp/pub/ 2>/dev/null; done
+          cd /tmp/pub && git init -q -b rice-full && git config user.name film-bot && git config user.email bot@users.noreply.github.com && git add . && git commit -qm full
+          git push -f https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }} rice-full
