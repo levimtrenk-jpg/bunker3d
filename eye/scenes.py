@@ -84,10 +84,10 @@ def spiral_tex():
 # ---------- scene pieces ----------
 def build_eye(press=0.0,rubx=0.0,lids=False,flat=0.0):
     halfshell(1.0,scl,0.05)
-    halfshell(0.99,inner,0.01)
-    sh=halfshell(0.985,retM,0.02,zmax=-0.18)
-    sph((0,0.35,0.88),(0.42,0.14,0.07),lensM); 
-    for sx in (-1,1): sph((sx*0.62,0.3,0.78),(0.3,0.1,0.11),iris)
+    halfshell(0.94,inner,0.01)
+    sh=halfshell(0.93,retM,0.02,zmax=-0.18)
+    sph((0,0.3,0.82),(0.4,0.12,0.07),lensM); 
+    for sx in (-1,1): sph((sx*0.6,0.25,0.74),(0.28,0.1,0.1),iris)
     # skin slab with dent
     n=140; me=bpy.data.meshes.new("skin"); bm_=bmesh.new()
     xs=np.linspace(-3.2,3.2,n); ys=np.linspace(-0.05,1.25,14)
@@ -155,32 +155,32 @@ if SCN==1:   # rubbing + brace
 elif SCN==2: # fire, colors
     build_eye(press=0.0); finger(1.4+0.4,0.5)
     disc(rings_tex(),(0,0.62,0.12),1.8,1.6); stars(26,3,((-0.8,0.8),(-0.4,0.7)))
-    for k,x,f in zip('rgb',(-0.3,0,0.3),('awe','awe','awe')): cell(k,x*1.15,-0.8,f)
+    for k,x,f in zip('rgb',(-0.3,0,0.3),('awe','awe','awe')): cell(k,x*1.15,-math.sqrt(0.93**2-(x*1.15)**2-0.12**2)+0.01,f)
     nerve_sparks(T)
     camera(Vector((0.3-0.3*T,-4.0,0.5)),Vector((0,0,-0.1)),lens=36,fstop=3.0)
 elif SCN==3: # macro cells squashed
     build_eye(press=0.8,rubx=0.1); 
-    for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x*1.15,-0.8,'brace',0.28)
+    for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x*1.15,-math.sqrt(0.93**2-(x*1.15)**2-0.12**2)+0.01,'brace',0.28)
     for sx in (-0.55,0.55): sph((sx,0.15,-0.9),(0.1,0.1,0.02),retM,12)
     camera(Vector((0.4-0.4*T,-2.4,-0.95)),Vector((0,0.1,-0.72)),lens=55,fstop=2.4)
 elif SCN==4: # LIGHT!
     build_eye(); disc(rings_tex(),(0,0.62,0.12),1.8,1.2); stars(18,5,((-0.8,0.8),(-0.4,0.7))); nerve_sparks(T)
-    for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x*1.15,-0.8,'shout')
+    for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x*1.15,-math.sqrt(0.93**2-(x*1.15)**2-0.12**2)+0.01,'shout')
     # brain at bottom
     br=sph((0,0.6,-3.5),(1.3,0.5,0.9),mat("brain",(0.75,0.25,0.35),0.5,noise=0.4,nscale=14,emit=(0.8,0.2,0.3),es=0.1),32)
     camera(Vector((0.0,-3.6,-1.2+0.2*T)),Vector((0,0.2,-1.9)),lens=34,fstop=3.0)
 elif SCN==5: # eyes shut
     build_eye(press=0.4); disc(rings_tex(),(0,0.62,0.12),1.8,1.5); stars(30,7,((-0.8,0.8),(-0.4,0.7)))
-    for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x*1.15,-0.8,'awe')
+    for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x*1.15,-math.sqrt(0.93**2-(x*1.15)**2-0.12**2)+0.01,'awe')
     camera(Vector((0.4*math.sin(T*2),-4.0,0.6)),Vector((0,0,0.0)),lens=36,fstop=3.0)
 elif SCN==6: # checkerboard + spiral
     build_eye(); lst=[checker_tex(),spiral_tex()]
     disc(lst[0],(-0.25,0.62,0.15),1.0,1.5); disc(lst[1],(0.4,0.6,-0.1),0.9,1.5); stars(18,9,((-0.8,0.8),(-0.4,0.7)))
-    for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x*1.15,-0.8,'awe')
+    for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x*1.15,-math.sqrt(0.93**2-(x*1.15)**2-0.12**2)+0.01,'awe')
     camera(Vector((-0.3+0.5*T,-3.2,0.2)),Vector((0,0,0.1)),lens=36,fstop=3.0)
 elif SCN==7: # conclusion: stop sign over finger
     build_eye(press=0.15,rubx=0.0); finger(2.0,0.0)
-    for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x*1.15,-0.8,'calm')
+    for k,x in zip('rgb',(-0.3,0,0.3)): cell(k,x*1.15,-math.sqrt(0.93**2-(x*1.15)**2-0.12**2)+0.01,'calm')
     red=mat("red",(0.9,0.05,0.05),0.3,emit=(1,0.1,0.1),es=1.2)
     bpy.ops.mesh.primitive_torus_add(location=(0,-0.3,2.5),rotation=(math.pi/2,0,0),major_radius=0.85,minor_radius=0.11); put(bpy.context.object,red)
     box("bar",(0,-0.3,2.5),(1.5,0.2,0.2),red,0.03,rot=(0,math.radians(45),0))
