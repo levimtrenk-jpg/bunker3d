@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        c: ["1:0.5","2:0.5","3:0.5","4:0.5","5:0.5","6:0.5","7:0.5"]
+        c: ["0.3","1.0","2.5","4.2","5.0","5.5","7.0","9.0"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,9 +21,8 @@ jobs:
       - name: render
         working-directory: eye
         run: |
-          IFS=: read S T <<< "${{ matrix.c }}"
-          N=$(printf "c%02d" $S)
-          SCN=$S CT=$T RES=${{ inputs.res }} SMP=96 OUT=$PWD/$N.png python3 scenes.py 2>&1 | tail -6
+          N=$(printf "c%02d" $((${{ strategy.job-index }}+1)))
+          SCN=9 TS=${{ matrix.c }} RES=${{ inputs.res }} SMP=96 OUT=$PWD/$N.png python3 scenes.py 2>&1 | tail -6
       - uses: actions/upload-artifact@v4
         with:
           name: cam-${{ strategy.job-index }}

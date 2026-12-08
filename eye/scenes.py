@@ -146,6 +146,7 @@ cellM={k:pm("c"+k,v,0.3,sss=0.5,coat=0.9,bumps=(("noise",200,0.08,None),)) for k
 spark=mat("spark",(1,0.95,0.6),0.3,emit=(1,0.9,0.4),es=8)
 
 
+EYEROOT=bpy.data.objects.new('eyeroot',None); bpy.context.collection.objects.link(EYEROOT)
 def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     # back planes
     bpy.ops.mesh.primitive_plane_add(size=1,location=(0,1.4,-1.5)); p=bpy.context.object; p.scale=(14,8,1); p.rotation_euler=(math.pi/2,0,0); put(p,pinkB)
@@ -166,8 +167,12 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
         if z>-0.1 and abs(x)<1.7: continue
         lobule(x,z)
     # muscles around the ball
-    tubeN([(-1.25,0.45,0.6),(-1.28,0.45,-0.2),(-0.8,0.45,-1.0),(-0.15,0.45,-1.35)],0.13,outl); tubeN([(-1.25,0.42,0.6),(-1.28,0.42,-0.2),(-0.8,0.42,-1.0),(-0.15,0.42,-1.35)],0.105,musM)
-    tubeN([(1.22,0.45,0.5),(1.25,0.45,-0.4),(1.0,0.45,-1.1),(0.55,0.45,-2.2),(0.2,0.45,-2.9)],0.13,outl); tubeN([(1.22,0.42,0.5),(1.25,0.42,-0.4),(1.0,0.42,-1.1),(0.55,0.42,-2.2),(0.2,0.42,-2.9)],0.105,musM)
+    musP=pm("musP",(0.78,0.28,0.30),0.45,sss=0.6,coat=0.25,bumps=(("wave",70,0.5,"Z"),("noise",50,0.2,None)))
+    musO=mat("musO",(0.45,0.12,0.14),0.6)
+    for sx in (-1,1):
+        P=[(sx*1.18,-0.02,1.0),(sx*1.33,-0.02,0.35),(sx*1.3,-0.02,-0.4),(sx*1.0,0.05,-1.05),(sx*0.55,0.2,-1.7),(sx*0.3,0.3,-2.4)]
+        tubeN(P,0.24,musO); tubeN([(p[0],p[1]-0.03,p[2]) for p in P],0.2,musP)
+    _b0=set(bpy.data.objects.keys())
     # ball: back shell + rim
     halfshell(1.0,sclM,0.06); halfshell(0.94,pm("chor",(0.18,0.05,0.04),0.4,coat=0.4),0.02); halfshell(0.92,inM,0.012)
     bpy.ops.mesh.primitive_torus_add(location=(0,0,0),rotation=(math.pi/2,0,0),major_radius=0.97,minor_radius=0.045,major_segments=96); put(bpy.context.object,sclM)
@@ -210,6 +215,18 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     for k in range(10):
         p0=(rf.uniform(-0.5,0.5),rf.uniform(0.2,0.7),rf.uniform(-0.3,0.4))
         tubeN([p0,(p0[0]+rf.uniform(-.15,.15),p0[1]+0.05,p0[2]+rf.uniform(-0.3,0.3)),(p0[0]+rf.uniform(-.3,.3),p0[1]+0.1,p0[2]+rf.uniform(-.5,.5))],0.003,mat("vit",(0.9,0.95,1),0.2,trans=0.8),order=3)
+    # retina strips along the inner sides with serrated inner edge
+    retS=pm("retS",(0.95,0.5,0.45),0.5,sss=0.5,coat=0.2,bumps=(("noise",120,0.15,None),))
+    for sx in (-1,1):
+        AP=[(sx*0.9*math.cos(math.radians(a_)),0.06,0.9*math.sin(math.radians(a_))) for a_ in range(-78,28,8)]
+        tubeN(AP,0.05,retS)
+        for a_ in range(-76,26,4):
+            ar=math.radians(a_); sph((sx*0.855*math.cos(ar),0.03,0.855*math.sin(ar)),(0.03,0.04,0.03),retS,10)
+    _new=[bpy.data.objects[k] for k in bpy.data.objects.keys() if k not in _b0]
+    for o in _new: o.parent=EYEROOT
+    # lid-end tear points
+    for sx in (-1,1):
+        bpy.ops.mesh.primitive_cone_add(vertices=24,radius1=0.07,radius2=0.0,depth=0.2,location=(sx*1.5,-0.05,1.02),rotation=(math.pi,0,0)); put(bpy.context.object,tiss)
     # eyelid layers + lashes
     def lidz(x): return 1.40+0.05*math.sin(x*2.6)-(0.25*press)*math.exp(-((x-rubx)/0.5)**2)-0.36*closed*math.exp(-(x/1.5)**2)
     for (yy,mm,rd) in ((-0.03,lidO,0.06),(0.04,lidI,0.07)):
@@ -239,7 +256,7 @@ def finger(x,z,tilt=-18):
     os_=finger_obj("fg",tuple(p0),tuple(p1),0.0092,0.0080,up=(0,-1,0),nail=True,curl=0.0,crease=1.3,mt=FSK)
     for o in os_: o.parent=emp
     emp.scale=(FK,FK,FK); emp.location=(x,-0.1,z)
-def cell(kind,x,z,face,tilt=0.0,sq=0.0):
+def cell(kind,x,z,face,tilt=0.0,sq=0.0,gaze=(0.0,0.0),blink=0.0):
     K=1.3
     emp=bpy.data.objects.new("e",None); bpy.context.collection.objects.link(emp)
     prof=[(0,0),(0.15,0.02),(0.2,0.12),(0.19,0.25),(0.13,0.38),(0.05,0.47),(0,0.5)]
@@ -253,10 +270,10 @@ def cell(kind,x,z,face,tilt=0.0,sq=0.0):
             for dz,ang in ((0.024,-32),(-0.024,32)):
                 o=sph((ex-sx*0.012,-0.19,ez+dz),(0.036,0.01,0.01),black,8); o.rotation_euler=(0,sx*math.radians(ang),0); objs.append(o)
         else:
-            gx=0.015*sx if face!='tired' else 0; gz=0.025
+            gx=0.03*gaze[0]+(0.015*sx if face!='tired' else 0)*(0 if gaze!=(0.0,0.0) else 1); gz=0.025+0.03*gaze[1]
             objs.append(sph((ex+gx,-0.19,ez+gz),(0.034,0.012,0.04),black,12))
             objs.append(sph((ex+gx+0.01,-0.2,ez+gz+0.015),(0.01,0.006,0.012),white,8))
-            lid={'tired':0.06,'calm':0.05,'awe':0.03,'shout':0.0}.get(face,0.0)
+            lid=max({'tired':0.06,'calm':0.05,'awe':0.03,'shout':0.0}.get(face,0.0),0.11*blink)
             if lid>0: objs.append(sph((ex,-0.19,ez+0.07-lid*0.9),(0.082,0.025,0.05),cellM[kind],14))
     for sx in (-1,1):
         ex=sx*0.085; d={'brace':(-0.03,0.02),'shout':(0.03,0.04),'awe':(0.025,0.045),'calm':(0.0,0.0),'tired':(-0.01,0.0)}.get(face,(0,0))
@@ -273,7 +290,7 @@ def cell(kind,x,z,face,tilt=0.0,sq=0.0):
         objs.append(tubeN([(-0.045,-0.165,mz+0.015),(0,-0.175,mz-0.015),(0.045,-0.165,mz+0.015)],0.008,black,order=3))
     objs.append(sph((-0.085,-0.15,0.3*(1-sq*0.45)),(0.018,0.006,0.06),white,10))
     for o in objs: o.parent=emp
-    emp.scale=(K,K,K); emp.location=(x,0.0,z); emp.rotation_euler=(0,math.radians(tilt),0)
+    emp.scale=(K,K,K); emp.location=(x,0.0,z); emp.rotation_euler=(0,math.radians(tilt),0); emp.parent=EYEROOT
 def nerve_sparks(t):
     for k in range(5):
         u=(t*0.9+k*0.2)%1.0; z=-1.1-u*2.2; star((-0.02-0.3*u,0.1,z),0.06)
@@ -282,10 +299,10 @@ def lights():
     light('AREA',(3.5,-4,-1.0),110,(0.7,0.85,1.0),3.0,rot=(math.radians(80),0,math.radians(35)))
     light('AREA',(0,-6,-1.5),60,(1,0.9,0.8),5.0,rot=(math.radians(100),0,0))
 CELLX=(-0.36,0.0,0.36)
-def cells(faces,sq=0.0):
-    tilts=(-18,0,18)
-    for k,x,f,t in zip('rgb',CELLX,faces,tilts):
-        zz=-math.sqrt(0.9**2-x**2)+0.03; cell(k,x,zz,f,t,sq)
+def cells(faces,sq=0.0,gazes=None,blinks=(0,0,0)):
+    tilts=(-18,0,18); gazes=gazes or ((0,0),)*3
+    for k,x,f,t,g,bl in zip('rgb',CELLX,faces,tilts,gazes,blinks):
+        zz=-math.sqrt(0.9**2-x**2)+0.03; cell(k,x,zz,f,t,sq,g,bl)
 def lightdisc(sz=1.15,es=0.9): disc(light_tex(),(0,0.5,0.0),sz,es)
 
 shake=0
@@ -326,6 +343,36 @@ elif SCN==7: # conclusion
     bpy.ops.mesh.primitive_torus_add(location=(0.25,-0.8,2.0),rotation=(math.pi/2,0,0),major_radius=1.0,minor_radius=0.12); put(bpy.context.object,red)
     box("bar",(0.25,-0.8,2.0),(1.8,0.24,0.24),red,0.03,rot=(0,math.radians(45),0))
     camera(Vector((0.0,-6.4+0.3*T,1.0)),Vector((0.15,0,1.0)),lens=40,fstop=4.0)
+elif SCN==9:  # story timeline (seconds, TS env)
+    t=float(os.environ.get("TS","0"))
+    def sm(a,b,x): 
+        u=min(1,max(0,(x-a)/(b-a))); return u*u*(3-2*u)
+    rub=0.0 if t<0.64 else (0.12+0.2*sm(1.4,3.4,t))*math.sin((t-0.64)*(9+4*sm(1.4,4.9,t)))
+    pr=0.35+0.2*sm(0.5,1.4,t)+0.45*sm(1.4,4.2,t)-0.35*sm(4.96,5.6,t)
+    squash=0.12*sm(3.0,4.9,t)*(1+0.2*math.sin(t*30))*(1-sm(4.96,5.1,t))+0.05*math.exp(-(max(0,t-4.96))*5)*math.sin((t-4.96)*22)*(t>4.96)
+    EYEROOT.scale=(1+0.5*squash,1,1-squash); EYEROOT.location=(0.15*rub,0,-0.05*pr*0.3); EYEROOT.rotation_euler=(0,0.03*rub,0)
+    lz=build_world(press=pr,rubx=rub); finger(rub,lz(rub)-0.02,-18)
+    glow=sm(4.96,6.2,t)
+    if glow>0.02: lightdisc(1.15,0.9*glow)
+    for p in ((-0.55,0.4),(0.1,0.7),(0.6,0.55),(-0.2,-0.05),(0.45,0.2)):
+        if glow>0.3: star((p[0],0.0,p[1]),0.06*glow*(0.8+0.2*math.sin(t*9+p[0]*5)))
+    if t>4.96: nerve_sparks(t-4.96)
+    if t<1.4: fc=('awe','calm','calm')
+    elif t<4.96: fc=('brace','brace','brace')
+    elif t<6.2: fc=('awe','awe','awe')
+    elif t<8.0: fc=('awe','calm','awe')
+    else: fc=('awe','tired','calm')
+    gz=[]
+    for i in range(3):
+        if 1.4<=t<4.96: gz.append((0,0))
+        else: gz.append((0.9*math.sin(t*1.7+i*1.3),0.7+0.3*math.sin(t*2.3+i)))
+    bl=[]
+    for i in range(3):
+        ph=(t+i*0.7)%2.6; bl.append(1.0 if ph<0.14 else 0.0)
+    if t>8.0: bl[1]=1.0
+    cells(fc,0.1+squash*1.5,gz,bl)
+    u=t/10.0
+    camera(Vector((-0.15*u,-5.2+0.8*u,0.6)),Vector((0,0,0.6)),lens=40,fstop=4.0)
 S.view_settings.view_transform='Standard'; S.view_settings.look='None'; S.view_settings.exposure=-0.35
 lights()
 bpy.ops.render.render(write_still=True)
