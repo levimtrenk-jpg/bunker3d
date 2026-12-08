@@ -14,7 +14,7 @@ put(bk,mat("bk",(0.01,0.25,0.28),0.7,noise=0.05,nscale=20))
 skin=mat("skin",(0.55,0.27,0.15),0.5,noise=0.03,nscale=90)
 tiss=mat("tiss",(0.72,0.17,0.22),0.6,noise=0.05,nscale=60)
 fat=mat("fat",(0.9,0.55,0.12),0.45,noise=0.05,nscale=80)
-scl=mat("scl",(0.85,0.68,0.5),0.35,coat=0.3)
+scl=mat("scl",(0.95,0.9,0.82),0.3,coat=0.4)
 inner=mat("inner",(0.28,0.5,0.8),0.5,emit=(0.1,0.25,0.7),es=0.05)
 retM=mat("ret",(0.75,0.2,0.28),0.45)
 iris=mat("iris",(0.2,0.4,0.85),0.3,coat=0.8)
@@ -217,10 +217,15 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
         tubeN(pts,rd,mm,order=4)
     tubeN([(x,-0.09,lidz(x)-0.2) for x in np.linspace(-2.6,2.6,40)],0.012,outl,order=4)
     rl=random.Random(7)
-    for k in range(26):
-        x=-1.0+k*0.08+rl.uniform(-0.015,0.015); z=lidz(x); L=rl.uniform(0.16,0.3)*(1.0-0.25*abs(x)); sg=1 if x>=0 else -1
-        ln=sg*(0.12+0.5*abs(x))*L
-        tubeN([(x,-0.09,z),(x+ln*0.35,-0.09-0.01,z+0.55*L),(x+ln,-0.1,z+0.95*L)],0.0048,mat("lash",(0.03,0.02,0.015),0.4),order=3)
+    for sg in (-1,1):
+        for k in range(14):
+            x=sg*(1.35+k*0.105+rl.uniform(-0.02,0.02)); z=lidz(x); L=rl.uniform(0.2,0.34)*(0.85+0.02*k)
+            ln=sg*(0.2+0.03*k)*L*2.0
+            tubeN([(x,-0.09,z),(x+ln*0.3,-0.09-0.01,z+0.6*L),(x+ln,-0.1,z+0.9*L)],0.0048,mat("lash",(0.03,0.02,0.015),0.4),order=3)
+    # cornea glints so it reads as a wet eye
+    gl=mat("glint",(1,1,1),0.1,emit=(1,1,1),es=3.0)
+    g1=sph((-0.27,-0.05,1.0),(0.13,0.012,0.04),gl,16); g1.rotation_euler=(0,math.radians(-25),0)
+    sph((0.3,-0.05,0.93),(0.035,0.01,0.035),gl,12)
     return lidz
 exec(open(os.path.join(D,'finger_lib.py')).read())
 FSK=skin_mat("fsk",(0.56,0.33,0.22),scale=1000,st=1.1,sss=0.3,rough=0.5,lines=0.12)
