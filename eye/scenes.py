@@ -156,9 +156,9 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     # orbital fat: irregular lobules separated by thin septa
     rr=random.Random(2)
     def lobule(x,z):
-        sc=1.0; r_=rr.uniform(0.2,0.24)
-        tint=rr.choice([(0.88,0.66,0.2),(0.92,0.75,0.3),(0.85,0.58,0.15)])
-        o=sph((x,1.05,z),(r_*rr.uniform(0.9,1.2),0.12,r_*rr.uniform(0.8,1.1)),pm("lob",tint,0.55,sss=0.8,coat=0.0,bumps=(("noise",40,0.6,None),("voro",14,0.3,None))),20)
+        sc=1.0; r_=rr.uniform(0.23,0.27)
+        tint=rr.choice([(0.96,0.80,0.38),(0.98,0.86,0.5),(0.93,0.74,0.3)])
+        o=sph((x,1.05,z),(r_*rr.uniform(0.9,1.2),0.12,r_*rr.uniform(0.8,1.1)),pm("lob",tint,0.4,sss=1.0,coat=0.5,bumps=(("noise",30,0.5,None),("voro",10,0.35,None))),20)
         o.rotation_euler=(0,rr.uniform(0,3),0)
     MP=[]
     for sx_ in (-1,1):
@@ -170,18 +170,27 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
         xx_=-3.6+(0.28 if row%2 else 0.0)
         while xx_<3.7:
             x,z=xx_+rr.uniform(-0.04,0.04),zz_+rr.uniform(-0.04,0.04)
-            ok=math.hypot(x,z)>1.95 and not (abs(x+0.25*math.sin(z))<0.55 and z<-0.9) and not (z>-0.1 and abs(x)<2.0)
-            if ok and all(math.hypot(x-p[0],z-p[1])>0.5 for p in MP): lobule(x,z)
+            ok=math.hypot(x,z)>1.7 and not (abs(x+0.25*math.sin(z))<0.55 and z<-0.9) and not (z>-0.1 and abs(x)<2.0)
+            if ok and all(math.hypot(x-p[0],z-p[1])>0.38 for p in MP): lobule(x,z)
             xx_+=0.56
         zz_-=0.4; row+=1
     # muscles around the ball
-    musP=pm("musP",(0.74,0.22,0.25),0.4,sss=0.7,coat=0.3,bumps=(("wave",38,1.4,"Z"),("noise",60,0.35,None)))
-    musO=mat("musO",(0.5,0.13,0.15),0.55)
-    tend=pm("tend",(0.93,0.85,0.78),0.35,sss=0.3,coat=0.4,bumps=(("noise",90,0.2,None),))
+    musP=pm("musP",(0.78,0.26,0.28),0.35,sss=0.7,coat=0.45,bumps=(("noise",70,0.25,None),))
+    musD=pm("musD",(0.55,0.15,0.17),0.45,sss=0.5,coat=0.3)
+    tend=pm("tend",(0.95,0.88,0.8),0.3,sss=0.3,coat=0.5,bumps=(("noise",90,0.2,None),))
     for sx in (-1,1):
-        P=[(sx*1.2*math.cos(math.radians(a_)),-0.04,1.2*math.sin(math.radians(a_))) for a_ in (60,40,18,-4,-26,-50,-70)]+[(sx*0.55,0.15,-1.7),(sx*0.3,0.3,-2.5)]
-        tubeN(P,0.2,musO); tubeN([(p[0],p[1]-0.03,p[2]) for p in P],0.17,musP)
-        sph((sx*1.04*math.cos(math.radians(55)),-0.04,1.04*math.sin(math.radians(55))),(0.12,0.05,0.22),tend,16).rotation_euler=(0,math.radians(-sx*35),0)
+        ang=[22,5,-15,-35,-55,-72]
+        endp=(sx*(-0.05 if sx>0 else 0.35),0.1 if sx<0 else 0.5,-1.55)
+        for fi in range(6):
+            off=(fi-2.5)*0.075; pts=[]
+            for k,a_ in enumerate(ang):
+                u=k/(len(ang)-1); r_=1.14+off*(1-0.85*u)*1.0
+                pts.append((sx*r_*math.cos(math.radians(a_)),-0.04+0.02*abs(off),r_*math.sin(math.radians(a_))))
+            e=(endp[0]+off*0.12,endp[1]+0.0,endp[2]+abs(off)*0.2)
+            pts.append(e)
+            tubeN(pts,0.052*(1-0.1*abs(fi-2.5)),musP if fi%2==0 else musD)
+        # tendon cap on the globe
+        o=sph((sx*1.01*math.cos(math.radians(22)),-0.05,1.01*math.sin(math.radians(22))),(0.09,0.05,0.2),tend,16); o.rotation_euler=(0,math.radians(sx*-22),0)
     _b0=set(bpy.data.objects.keys())
     # ball: back shell + rim
     halfshell(1.0,sclM,0.06); halfshell(0.94,pm("chor",(0.18,0.05,0.04),0.4,coat=0.4),0.02); halfshell(0.92,inM,0.012)
@@ -266,7 +275,7 @@ def finger(x,z,tilt=-18):
     os_=finger_obj("fg",tuple(p0),tuple(p1),0.0092,0.0080,up=(0,-1,0),nail=True,curl=0.0,crease=1.3,mt=FSK)
     for o in os_: o.parent=emp
     emp.scale=(FK,FK,FK); emp.location=(x,-0.1,z)
-def cell(kind,x,z,face,tilt=0.0,sq=0.0,gaze=(0.0,0.0),blink=0.0):
+def cell(kind,x,z,face,tilt=0.0,sq=0.0,gaze=(0.0,0.0),blink=0.0,mouth=0.0):
     K=1.3
     emp=bpy.data.objects.new("e",None); bpy.context.collection.objects.link(emp)
     prof=[(0,0),(0.15,0.02),(0.2,0.12),(0.19,0.25),(0.13,0.38),(0.05,0.47),(0,0.5)]
@@ -296,6 +305,8 @@ def cell(kind,x,z,face,tilt=0.0,sq=0.0,gaze=(0.0,0.0),blink=0.0):
         objs.append(sph((0,-0.17,mz),(0.085,0.015,0.03),white,12)); objs.append(sph((0,-0.18,mz),(0.085,0.008,0.004),black,8))
     elif face=='awe':
         objs.append(sph((0,-0.17,mz),(0.03,0.012,0.03),black,10))
+    elif mouth>0.05:
+        objs.append(sph((0,-0.17,mz-0.01),(0.03+0.03*mouth,0.02,0.015+0.05*mouth),black,16)); objs.append(sph((0,-0.185,mz-0.03*mouth-0.012),(0.02+0.015*mouth,0.01,0.012*mouth+0.004),mat("tg",(0.9,0.3,0.4),0.5),10))
     else:
         objs.append(tubeN([(-0.045,-0.165,mz+0.015),(0,-0.175,mz-0.015),(0.045,-0.165,mz+0.015)],0.008,black,order=3))
     objs.append(sph((-0.085,-0.15,0.3*(1-sq*0.45)),(0.018,0.006,0.06),white,10))
@@ -309,10 +320,10 @@ def lights():
     light('AREA',(3.5,-4,-1.0),110,(0.7,0.85,1.0),3.0,rot=(math.radians(80),0,math.radians(35)))
     light('AREA',(0,-6,-1.5),60,(1,0.9,0.8),5.0,rot=(math.radians(100),0,0))
 CELLX=(-0.36,0.0,0.36)
-def cells(faces,sq=0.0,gazes=None,blinks=(0,0,0)):
+def cells(faces,sq=0.0,gazes=None,blinks=(0,0,0),mouths=(0,0,0)):
     tilts=(-18,0,18); gazes=gazes or ((0,0),)*3
-    for k,x,f,t,g,bl in zip('rgb',CELLX,faces,tilts,gazes,blinks):
-        zz=-math.sqrt(0.9**2-x**2)+0.03; cell(k,x,zz,f,t,sq,g,bl)
+    for k,x,f,t,g,bl,mo in zip('rgb',CELLX,faces,tilts,gazes,blinks,mouths):
+        zz=-math.sqrt(0.9**2-x**2)+0.03; cell(k,x,zz,f,t,sq,g,bl,mo)
 def lightdisc(sz=1.15,es=0.9): disc(light_tex(),(0,0.5,0.0),sz,es)
 
 shake=0
@@ -367,20 +378,31 @@ elif SCN==9:  # story timeline (seconds, TS env)
     for p in ((-0.55,0.4),(0.1,0.7),(0.6,0.55),(-0.2,-0.05),(0.45,0.2)):
         if glow>0.3: star((p[0],0.0,p[1]),0.06*glow*(0.8+0.2*math.sin(t*9+p[0]*5)))
     if t>4.96: nerve_sparks(t-4.96)
-    if t<1.4: fc=('awe','calm','calm')
+    if t<1.4: fc=('calm','calm','calm')
     elif t<4.96: fc=('brace','brace','brace')
+    elif t<6.0: fc=('shout','shout','shout')
     elif t<6.2: fc=('awe','awe','awe')
-    elif t<8.0: fc=('awe','calm','awe')
-    else: fc=('awe','tired','calm')
-    gz=[]
+    elif t<8.0: fc=('calm','calm','calm')
+    else: fc=('calm','tired','calm')
+    gz=[]; mo=[]
     for i in range(3):
         if 1.4<=t<4.96: gz.append((0,0))
-        else: gz.append((0.9*math.sin(t*1.7+i*1.3),0.75+0.25*math.sin(t*2.3+i)))
+        else:
+            g=(max(-1,min(1,(rub-CELLX[i])*2.5)),0.95)
+            ph=(t*0.9+i*0.37)%1.6
+            if ph>1.25: g=(1.0 if i%2==0 else -1.0,0.4)
+            gz.append(g)
+        # talking mouths: open/close pulses at different times per cell
+        m=0.0
+        if t<1.4 and (i==0 and 0.1<t<1.2 or i==2 and 0.7<t<1.3): m=0.5+0.5*math.sin(t*22+i)
+        if 4.96<=t<6.0: m=0.7+0.3*math.sin(t*20+i)
+        if 6.0<=t<8.0 and i!=1: m=0.35+0.35*math.sin(t*14+i*2)
+        if t>=8.0 and i==1: m=0.5+0.5*math.sin(t*16)
+        mo.append(max(0.0,m))
     bl=[]
     for i in range(3):
-        ph=(t+i*0.7)%2.6; bl.append(1.0 if ph<0.14 else 0.0)
-    if t>8.0: bl[1]=1.0
-    cells(fc,0.1+squash*1.5,gz,bl)
+        ph=(t+i*0.7)%2.4; bl.append(1.0 if ph<0.13 else 0.0)
+    cells(fc,0.1+squash*1.5,gz,bl,mo)
     u=t/10.0
     camera(Vector((-0.15*u,-6.0+0.9*u,0.55)),Vector((0,0,0.55)),lens=40,fstop=4.0)
 S.view_settings.view_transform='Standard'; S.view_settings.look='None'; S.view_settings.exposure=-0.35
