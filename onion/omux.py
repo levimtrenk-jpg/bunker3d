@@ -1,7 +1,7 @@
 import json,subprocess,re,sys
 from PIL import Image, ImageDraw, ImageFont
 DURV=float(sys.argv[1]) if len(sys.argv)>1 else 10.0
-W,H=Image.open("fr/f0000.jpg").size; K=W/540
+W,H=1080,1920; K=W/540
 F=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",int(44*K))
 words=[w for w in json.load(open("owords.json")) if w[0]<DURV-0.2]
 chunks=[];cur=[]
@@ -22,7 +22,7 @@ for i,(a,b,t,k) in enumerate(CAPS):
         x-=l; col=(255,224,40,255) if w==k else (255,255,255,255)
         d.text((x,int(1540*K/2)),w,font=F,fill=col,stroke_width=int(6*K),stroke_fill=(0,0,0,255)); x-=sp
     im.save(f"cap{i}.png"); inp+=["-i",f"cap{i}.png"]
-fc="[0:v]minterpolate=fps=30:mi_mode=blend[b0];";prev="b0"
+fc="[0:v]scale=1080:1920:flags=lanczos,minterpolate=fps=30:mi_mode=blend[b0];";prev="b0"
 for i,(a,b,t,k) in enumerate(CAPS):
     fc+=f"[{prev}][{i+1}:v]overlay=enable='between(t,{a:.2f},{b:.2f})'[v{i}];"; prev=f"v{i}"
 n=len(CAPS)
