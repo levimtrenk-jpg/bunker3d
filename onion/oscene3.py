@@ -312,7 +312,7 @@ def smoke(loc,w,h,col=(0.78,0.92,0.30),dens=3.0,es=0.7,seed=0.0):
     width=math_(nt,'ADD',math_(nt,'MULTIPLY',math_(nt,'POWER',z01,vb=0.7),vb=0.62),vb=0.10)
     core=math_(nt,'SUBTRACT',va=1.0,b=math_(nt,'DIVIDE',rad,width)); core=math_(nt,'MAXIMUM',core,vb=0.0)
     fade=math_(nt,'MULTIPLY',math_(nt,'MINIMUM',math_(nt,'MULTIPLY',z01,vb=8.0),vb=1.0),math_(nt,'MINIMUM',math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',va=1.0,b=z01),vb=3.0),vb=1.0))
-    mp=N(nt,"ShaderNodeMapping"); mp.inputs["Scale"].default_value=(1.0,1.0,0.75); mp.inputs["Location"].default_value=(seed,0,0); L(nt,tc.outputs["Object"],mp.inputs["Vector"])
+    mp=N(nt,"ShaderNodeMapping"); mp.inputs["Scale"].default_value=(1.0,1.0,0.75); mp.inputs["Location"].default_value=(seed,0,-T*1.6); L(nt,tc.outputs["Object"],mp.inputs["Vector"])
     n=N(nt,"ShaderNodeTexNoise",Scale=3.2,Detail=10.0,Roughness=0.7,Distortion=3.5); L(nt,mp.outputs[0],n.inputs["Vector"])
     nn=N(nt,"ShaderNodeMapRange"); nn.inputs["From Min"].default_value=0.45; nn.inputs["From Max"].default_value=0.66; L(nt,n.outputs["Fac"],nn.inputs["Value"])
     edge=math_(nt,'MULTIPLY',math_(nt,'MAXIMUM',math_(nt,'SUBTRACT',va=1.0,b=math_(nt,'POWER',math_(nt,'ABSOLUTE',sx.outputs["X"]),vb=1.6)),vb=0.0),math_(nt,'MAXIMUM',math_(nt,'SUBTRACT',va=1.0,b=math_(nt,'POWER',math_(nt,'ABSOLUTE',sx.outputs["Y"]),vb=1.6)),vb=0.0))
@@ -379,6 +379,7 @@ def post():
         dark=im.point(lambda p:int(p*0.42)); im=Image.composite(im,dark,v)
         gl=im.filter(ImageFilter.GaussianBlur(w*0.02)).point(lambda p:int(max(0,p-170)*0.9)); im=ImageChops.screen(im,gl)      # soft bloom on highlights
         im.save(OUT)
+        if os.environ.get('JPG'): im.save(OUT[:-4]+'.jpg',quality=90); os.remove(OUT)
     except Exception as e: print("post skipped",e)
 
 # ============================ SCENES ============================
@@ -391,12 +392,12 @@ if SCN==1:   # HOOK: same knife, two onions. the warm one pours gas, the frozen 
         if frost:
             frost_shards(loc,rot,260,seed=3); frost_shards((cx+0.05,0.30,OH*0.89),(0,0,math.radians(18)),200,seed=4)
     # warm gas: three plumes that merge
-    g=0.6+0.4*sm(T)
+    g=0.06+0.94*sm((T-0.12)/0.45)
     smoke((-0.55,-0.1,0.6),0.75,2.3*g,dens=60.0,seed=0.0); smoke((-0.40,0.05,0.75),0.42,1.8*g,dens=55.0,seed=2.1); smoke((-0.80,-0.2,0.5),0.36,1.6*g,dens=48.0,seed=4.2)
     smoke((0.60,-0.40,0.42),0.12,0.42,dens=22.0,seed=1.3)                                                                # cold: a tiny puff
     cold_mist((0.62,-0.2,-0.02),0.95,0.9,0.5)
     for i,(x,y,rz) in enumerate(((1.02,-0.62,0.3),(1.12,-0.42,1.1),(0.92,-0.80,0.7),(0.25,-0.86,0.2))): ice_cube((x,y,0.035),0.10+0.01*i,rz)
-    if T<0.3: knife((-0.95,-0.62,0.02+1.1*(1-sm(T/0.3))),(0,math.radians(5),0),0.9)          # the chop
+    if T<0.14: knife((-0.95,-0.62,0.02+1.1*(1-sm(T/0.14))),(math.radians(-22),math.radians(5),math.radians(-4)),0.9); aim(light('AREA',(0.3,-5.0,2.6),90,(1,0.95,0.9),5.0),(0,0,0.5))          # the chop
     else: knife((-0.38,-0.9,0.006),(math.radians(90),0,math.radians(7)),0.8)                 # resting on the board
     for i,(x,y,r_) in enumerate(((0.02,-0.60,0.12),(-1.02,-0.30,0.10))): ring((x,y,-0.02),r_,(0,0,0),0.014)
     peel((-1.05,-0.55,0.03),(2.6,0.3,0.5),0.8,1); peel((-0.15,0.55,0.03),(2.9,0.2,2.0),0.6,2); peel((0.15,-0.62,0.02),(3.0,0.1,1.2),0.5,3)
@@ -616,7 +617,7 @@ def worm(p0,ln=0.7,seed=0):
 
 if SCN==3:    # INSIDE: the blade splits a row of cells; enzymes spill out of the vacuoles onto the sulfur; gas is born
     backdrop((0.05,0.008,0.04))
-    cut=sm(T*1.4); zedge=3.3-1.9*cut; cxk=0.21
+    cut=sm((T-0.3)/0.2); zedge=4.25-2.85*cut; cxk=0.21
     tissue_poly(9,6,0.40,0.86,0.0,seed=3,skip=lambda cx,cz: abs(cx-cxk)<0.17 and cz>zedge-0.25)
     wedge_blade((cxk,0.12,zedge),math.radians(-66),1.25)
     r=random.Random(9); zt=min(zedge+1.5,3.9)
@@ -627,9 +628,9 @@ if SCN==3:    # INSIDE: the blade splits a row of cells; enzymes spill out of th
         z_=r.uniform(zedge-0.42,zt); p=(cxk+r.uniform(-0.17,0.17),-0.06+r.uniform(-0.02,0.01),z_)
         blob(p,(0.02,0.018,0.02),ENZ if k%2 else SULF,k,0.25,10)
     for k in range(40): blob((cxk+r.uniform(-0.5,0.5),-0.10,r.uniform(zedge-1.0,zedge+0.8)),(r.uniform(0.006,0.02),)*3,JUICE,k,0.1,10)
-    g=sm(T*1.6-0.3)
+    g=sm((T-0.55)/0.3)
     if g>0.02:
-        smoke((cxk-0.25,-0.3,zedge-0.1),0.42,2.0*g+0.3,dens=70.0,seed=0.7); smoke((cxk+0.3,-0.28,zedge+0.1),0.34,1.6*g+0.2,dens=55.0,seed=3.0)
+        smoke((cxk-0.25,-0.3,zedge-0.1),0.42,2.0*g+0.3,dens=120.0,seed=0.7); smoke((cxk+0.3,-0.28,zedge+0.1),0.34,1.6*g+0.2,dens=55.0,seed=3.0)
     motes(140,3,(-1.2,1.2),(-1.2,-0.2),(0.2,3.6),(1.0,0.8,0.85),2.0,0.004)
     camera(Vector((0.35-0.3*T,-4.2+0.5*T,1.9)),Vector((0.1,0,1.85)),lens=44,fstop=5.0,focus=3.95-0.5*T)
     micro_lights()
