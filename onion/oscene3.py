@@ -306,7 +306,7 @@ def smoke(loc,w,h,col=(0.78,0.92,0.30),dens=3.0,es=0.7,seed=0.0):
     tc=N(nt,"ShaderNodeTexCoord"); sx=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["Object"],sx.inputs[0])       # -1..1 in the box
     z01=math_(nt,'ADD',math_(nt,'MULTIPLY',sx.outputs["Z"],vb=0.5),vb=0.5)
     # swaying centre line
-    sway=math_(nt,'MULTIPLY',math_(nt,'SINE',math_(nt,'ADD',math_(nt,'MULTIPLY',z01,vb=5.0),vb=seed)),math_(nt,'MULTIPLY',z01,vb=0.30))
+    sway=math_(nt,'MULTIPLY',math_(nt,'SINE',math_(nt,'ADD',math_(nt,'MULTIPLY',z01,vb=5.0),vb=seed)),math_(nt,'MULTIPLY',z01,vb=0.45))
     dx=math_(nt,'SUBTRACT',sx.outputs["X"],sway)
     rad=math_(nt,'SQRT',math_(nt,'ADD',math_(nt,'POWER',dx,vb=2.0),math_(nt,'POWER',sx.outputs["Y"],vb=2.0)))
     width=math_(nt,'ADD',math_(nt,'MULTIPLY',math_(nt,'POWER',z01,vb=0.7),vb=0.62),vb=0.10)
@@ -397,8 +397,13 @@ if SCN==1:   # HOOK: same knife, two onions. the warm one pours gas, the frozen 
     smoke((0.60,-0.40,0.42),0.12,0.42,dens=22.0,seed=1.3)                                                                # cold: a tiny puff
     cold_mist((0.62,-0.2,-0.02),0.95,0.9,0.5)
     for i,(x,y,rz) in enumerate(((1.02,-0.62,0.3),(1.12,-0.42,1.1),(0.92,-0.80,0.7),(0.25,-0.86,0.2))): ice_cube((x,y,0.035),0.10+0.01*i,rz)
-    if T<0.14: knife((-0.95,-0.62,0.02+1.1*(1-sm(T/0.14))),(math.radians(-22),math.radians(5),math.radians(-4)),0.9); aim(light('AREA',(0.3,-5.0,2.6),90,(1,0.95,0.9),5.0),(0,0,0.5))          # the chop
-    else: knife((-0.38,-0.9,0.006),(math.radians(90),0,math.radians(7)),0.8)                 # resting on the board
+    A=((-0.95,-0.62,1.12),(-22,5,-4)); B=((-0.95,-0.62,0.02),(-22,5,-4)); C=((-0.38,-0.9,0.006),(90,0,7))
+    if T<0.10: u=sm(T/0.10); P,Q=A,B
+    elif T<0.16: u=0.0; P,Q=B,B
+    else: u=sm((T-0.16)/0.14); P,Q=B,C
+    kl=[P[0][i]+(Q[0][i]-P[0][i])*u for i in range(3)]; kr=[math.radians(P[1][i]+(Q[1][i]-P[1][i])*u) for i in range(3)]
+    if 0<u<1 and P is B: kl[2]+=0.35*math.sin(math.pi*u)
+    knife(tuple(kl),tuple(kr),0.9-0.1*(u if P is B and Q is C else 0)); aim(light('AREA',(0.3,-5.0,2.6),90,(1,0.95,0.9),5.0),(0,0,0.5))
     for i,(x,y,r_) in enumerate(((0.02,-0.60,0.12),(-1.02,-0.30,0.10))): ring((x,y,-0.02),r_,(0,0,0),0.014)
     peel((-1.05,-0.55,0.03),(2.6,0.3,0.5),0.8,1); peel((-0.15,0.55,0.03),(2.9,0.2,2.0),0.6,2); peel((0.15,-0.62,0.02),(3.0,0.1,1.2),0.5,3)
     rr=random.Random(8)
@@ -602,7 +607,7 @@ def wedge_blade(loc,rz,L_=2.8,H=3.2,back=0.3):
     prof=[(-0.04,H),(0.04,H),(0.04,0.5),(0.0,0.0),(-0.04,0.5)]
     vs=[(x,y_,z) for x in (-back,L_) for (y_,z) in prof]; fs=[(i,(i+1)%5,5+(i+1)%5,5+i) for i in range(5)]+[(0,4,3,2,1),(5,6,7,8,9)]
     me=bpy.data.meshes.new("wb"); me.from_pydata(vs,[],fs); me.update(); o=bpy.data.objects.new("wb",me); bpy.context.collection.objects.link(o)
-    put(o,STEEL); o.location=loc; o.rotation_euler=(0,0,rz); return o
+    put(o,simple('steel2',(0.80,0.82,0.86),0.38,0.15,300,metal=1.0)); o.location=loc; o.rotation_euler=(0,0,rz); return o
 def thermo(loc,level,hot=True,s=1.0):
     g=lathe("thg",[(0.0,0.0),(0.06,0.0),(0.075,0.05),(0.06,0.11),(0.028,0.14),(0.028,0.9),(0.0,0.92)],GLASSM,loc=loc); g.scale=(s,s,s)
     c=(0.95,0.08,0.04) if hot else (0.10,0.35,1.0); m=simple("thm%d"%hot,c,0.2,0.0,emit=c,es=3.0)
@@ -633,7 +638,7 @@ if SCN==3:    # INSIDE: the blade splits a row of cells; enzymes spill out of th
         smoke((cxk-0.25,-0.3,zedge-0.1),0.42,2.0*g+0.3,dens=120.0,seed=0.7); smoke((cxk+0.3,-0.28,zedge+0.1),0.34,1.6*g+0.2,dens=55.0,seed=3.0)
     motes(140,3,(-1.2,1.2),(-1.2,-0.2),(0.2,3.6),(1.0,0.8,0.85),2.0,0.004)
     camera(Vector((0.35-0.3*T,-4.2+0.5*T,1.9)),Vector((0.1,0,1.85)),lens=44,fstop=5.0,focus=3.95-0.5*T)
-    micro_lights()
+    micro_lights(); aim(light('AREA',(-3.5,-3.0,2.5),260,(1,1,1),5.0),(0.3,-0.8,2.4)); aim(light('AREA',(3.8,-2.0,3.0),200,(0.9,0.95,1),5.0),(0.3,-0.8,2.4))
 elif SCN==4:  # COLD vs WARM: the same cut cell twice. warm: enzymes race, lots of gas. cold: they crawl, almost none
     backdrop((0.02,0.02,0.05))
     tissue_poly(9,7,0.40,0.86,1.1,seed=70,lod=True,zc=1.9)
@@ -643,7 +648,7 @@ elif SCN==4:  # COLD vs WARM: the same cut cell twice. warm: enzymes race, lots 
     hp=lambda zc:[(x+XO,z) for x,z in hexp(zc)]
     poly_cell(hp(ZW),0.0,11,False,False,0.0,0.3,0.14,2.2,leak=1.0)
     for k in range(46):     # racing enzymes with motion trails
-        a=r.uniform(0,6.28); rad=r.uniform(0.08,0.46); p=Vector((XO+math.cos(a)*rad*1.05,-0.19,ZW+math.sin(a)*rad*0.9)); t=Vector((-math.sin(a),0,math.cos(a)))
+        a=r.uniform(0,6.28)+T*7.0; rad=r.uniform(0.08,0.46); p=Vector((XO+math.cos(a)*rad*1.05,-0.19,ZW+math.sin(a)*rad*0.9)); t=Vector((-math.sin(a),0,math.cos(a)))
         blob(p,(0.028,0.024,0.028),ENZ,k,0.25,10)
         for j in range(1,6): blob(p-t*0.03*j,(0.024*(1-j*0.15),)*3,ENZ,k,0.1,6)
     smoke((XO,-0.34,ZW+0.1),0.62,1.7,dens=120.0,seed=0.4); smoke((XO-0.38,-0.34,ZW+0.1),0.42,1.4,dens=55.0,seed=2.5); smoke((XO+0.36,-0.34,ZW+0.15),0.42,1.5,dens=55.0,seed=5.0)
@@ -687,8 +692,8 @@ elif SCN==5:  # SOIL: one garden bed cut open. left: sulfur-rich dark soil, stro
         root_system((x,-0.325,bz-OH*0.86*s_),15 if rich else 8,1.1 if rich else 0.55,rich,0.9 if rich else 0.6)
         if rich:
             for k in range(34):   # sulfur being pulled up the roots into the bulb
-                u=k/34; blob((x+math.sin(u*8)*0.3*(1-u),-0.345,-1.0+u*1.0),(0.02,)*3,SULF,k,0.3,8)
-            smoke((x,-0.45,bz+0.15),0.5,1.6,dens=65.0,seed=0.3)
+                u=(k/34+T*1.6)%1.0; blob((x+math.sin(u*8)*0.3*(1-u),-0.345,-1.0+u*1.0),(0.02,)*3,SULF,k,0.3,8)
+            smoke((x,-0.45,bz+0.15),0.5,0.5+1.1*sm(T*2.2),dens=65.0,seed=0.3)
             worm((-1.35,-0.33,-1.55),0.5,1)
         else: smoke((x,-0.45,bz+0.15),0.12,0.4,dens=40.0,seed=0.3)
     r=random.Random(77)
@@ -719,7 +724,7 @@ elif SCN==6:  # PAYOFF: 30 minutes in the fridge before cutting
         else: blob(p,(0.2,0.18,0.22),simple("pep",(0.92,0.62,0.04),0.15,0.2,20,coat=0.8),k,0.14,40,2.2)
     hz=zs+OH*0.89
     onion_whole((0.0,-0.30,hz),1.0,0.6,2).data.materials[0]=SKINF
-    frost_shards((0.0,-0.30,hz),(0,0,0.6),190,seed=8,face=False); frost_shards((0.0,-0.30,hz),(0,0,0.6+math.pi),190,seed=9,face=False)
+    fn_=int(12+178*sm(T*1.6)); frost_shards((0.0,-0.30,hz),(0,0,0.6),fn_,seed=8,face=False); frost_shards((0.0,-0.30,hz),(0,0,0.6+math.pi),fn_,seed=9,face=False)
     lathe("jar1",[(0.0,0.0),(0.17,0.0),(0.185,0.03),(0.185,0.42),(0.15,0.47),(0.15,0.52),(0.0,0.52)],simple("jam",(0.5,0.03,0.06),0.05,0.0,trans=0.45,coat=1.0),loc=(-0.95,0.2,zs))
     lathe("lid1",[(0.0,0.0),(0.16,0.0),(0.16,0.06),(0.0,0.06)],simple("lidm",(0.75,0.12,0.1),0.3,0.3,80,metal=0.6),loc=(-0.95,0.2,zs+0.52))
     lathe("milk",[(0.0,0.0),(0.15,0.0),(0.16,0.03),(0.16,0.58),(0.07,0.78),(0.07,0.88),(0.0,0.88)],GLASSM,loc=(0.95,0.3,zs))
