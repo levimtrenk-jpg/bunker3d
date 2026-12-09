@@ -17,7 +17,7 @@ jobs:
       - working-directory: onion
         run: |
           mkdir -p out
-          SCN=${{ matrix.s }} CT=0.55 RES=100 SMP=110 OUT="$PWD/out/s${{ matrix.s }}.png" python3 oscene3.py 2>&1 | tail -3
+          SCN=${{ matrix.s }} CT=0.55 RES=100 SMP=64 OUT="$PWD/out/s${{ matrix.s }}.png" python3 oscene3.py 2>&1 | tail -3
       - uses: actions/upload-artifact@v4
         with: { name: 'st-${{ matrix.s }}', path: 'onion/out/*.png', retention-days: 3 }
   sheet:

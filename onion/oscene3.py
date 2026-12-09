@@ -306,14 +306,14 @@ def smoke(loc,w,h,col=(0.78,0.92,0.30),dens=3.0,es=0.7,seed=0.0):
     tc=N(nt,"ShaderNodeTexCoord"); sx=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["Object"],sx.inputs[0])       # -1..1 in the box
     z01=math_(nt,'ADD',math_(nt,'MULTIPLY',sx.outputs["Z"],vb=0.5),vb=0.5)
     # swaying centre line
-    sway=math_(nt,'MULTIPLY',math_(nt,'SINE',math_(nt,'ADD',math_(nt,'MULTIPLY',z01,vb=5.0),vb=seed)),math_(nt,'MULTIPLY',z01,vb=0.16))
+    sway=math_(nt,'MULTIPLY',math_(nt,'SINE',math_(nt,'ADD',math_(nt,'MULTIPLY',z01,vb=5.0),vb=seed)),math_(nt,'MULTIPLY',z01,vb=0.30))
     dx=math_(nt,'SUBTRACT',sx.outputs["X"],sway)
     rad=math_(nt,'SQRT',math_(nt,'ADD',math_(nt,'POWER',dx,vb=2.0),math_(nt,'POWER',sx.outputs["Y"],vb=2.0)))
-    width=math_(nt,'ADD',math_(nt,'MULTIPLY',math_(nt,'POWER',z01,vb=0.8),vb=0.36),vb=0.10)
+    width=math_(nt,'ADD',math_(nt,'MULTIPLY',math_(nt,'POWER',z01,vb=0.7),vb=0.62),vb=0.10)
     core=math_(nt,'SUBTRACT',va=1.0,b=math_(nt,'DIVIDE',rad,width)); core=math_(nt,'MAXIMUM',core,vb=0.0)
     fade=math_(nt,'MULTIPLY',math_(nt,'MINIMUM',math_(nt,'MULTIPLY',z01,vb=8.0),vb=1.0),math_(nt,'MINIMUM',math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',va=1.0,b=z01),vb=3.0),vb=1.0))
     mp=N(nt,"ShaderNodeMapping"); mp.inputs["Scale"].default_value=(1.0,1.0,0.75); mp.inputs["Location"].default_value=(seed,0,0); L(nt,tc.outputs["Object"],mp.inputs["Vector"])
-    n=N(nt,"ShaderNodeTexNoise",Scale=4.5,Detail=10.0,Roughness=0.7,Distortion=3.0); L(nt,mp.outputs[0],n.inputs["Vector"])
+    n=N(nt,"ShaderNodeTexNoise",Scale=3.2,Detail=10.0,Roughness=0.7,Distortion=3.5); L(nt,mp.outputs[0],n.inputs["Vector"])
     nn=N(nt,"ShaderNodeMapRange"); nn.inputs["From Min"].default_value=0.45; nn.inputs["From Max"].default_value=0.66; L(nt,n.outputs["Fac"],nn.inputs["Value"])
     edge=math_(nt,'MULTIPLY',math_(nt,'MAXIMUM',math_(nt,'SUBTRACT',va=1.0,b=math_(nt,'POWER',math_(nt,'ABSOLUTE',sx.outputs["X"]),vb=1.6)),vb=0.0),math_(nt,'MAXIMUM',math_(nt,'SUBTRACT',va=1.0,b=math_(nt,'POWER',math_(nt,'ABSOLUTE',sx.outputs["Y"]),vb=1.6)),vb=0.0))
     d=math_(nt,'MULTIPLY',math_(nt,'MULTIPLY',math_(nt,'MULTIPLY',math_(nt,'MULTIPLY',nn.outputs["Result"],math_(nt,'POWER',core,vb=2.2)),fade),edge),vb=dens)
@@ -392,11 +392,12 @@ if SCN==1:   # HOOK: same knife, two onions. the warm one pours gas, the frozen 
             frost_shards(loc,rot,260,seed=3); frost_shards((cx+0.05,0.30,OH*0.89),(0,0,math.radians(18)),200,seed=4)
     # warm gas: three plumes that merge
     g=0.6+0.4*sm(T)
-    smoke((-0.60,-0.40,0.42),0.5,2.2*g,dens=70.0,seed=0.0); smoke((-0.40,0.05,0.75),0.42,1.8*g,dens=55.0,seed=2.1); smoke((-0.80,-0.2,0.5),0.36,1.6*g,dens=48.0,seed=4.2)
+    smoke((-0.55,-0.1,0.6),0.75,2.3*g,dens=60.0,seed=0.0); smoke((-0.40,0.05,0.75),0.42,1.8*g,dens=55.0,seed=2.1); smoke((-0.80,-0.2,0.5),0.36,1.6*g,dens=48.0,seed=4.2)
     smoke((0.60,-0.40,0.42),0.12,0.42,dens=22.0,seed=1.3)                                                                # cold: a tiny puff
     cold_mist((0.62,-0.2,-0.02),0.95,0.9,0.5)
     for i,(x,y,rz) in enumerate(((1.02,-0.62,0.3),(1.12,-0.42,1.1),(0.92,-0.80,0.7),(0.25,-0.86,0.2))): ice_cube((x,y,0.035),0.10+0.01*i,rz)
-    knife((-0.38,-0.9,0.006),(math.radians(90),0,math.radians(7)),0.8)
+    if T<0.3: knife((-0.95,-0.62,0.02+1.1*(1-sm(T/0.3))),(0,math.radians(5),0),0.9)          # the chop
+    else: knife((-0.38,-0.9,0.006),(math.radians(90),0,math.radians(7)),0.8)                 # resting on the board
     for i,(x,y,r_) in enumerate(((0.02,-0.60,0.12),(-1.02,-0.30,0.10))): ring((x,y,-0.02),r_,(0,0,0),0.014)
     peel((-1.05,-0.55,0.03),(2.6,0.3,0.5),0.8,1); peel((-0.15,0.55,0.03),(2.9,0.2,2.0),0.6,2); peel((0.15,-0.62,0.02),(3.0,0.1,1.2),0.5,3)
     rr=random.Random(8)
@@ -441,11 +442,13 @@ def soil_mat(name,dark,lite):
     h=math_(nt,'ADD',math_(nt,'MULTIPLY',v.outputs["Distance"],vb=1.0),math_(nt,'ADD',n.outputs["Fac"],math_(nt,'MULTIPLY',n2.outputs["Fac"],vb=0.3)))
     bm=N(nt,"ShaderNodeBump",Strength=1.0,Distance=0.03); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"]); b.inputs["Roughness"].default_value=0.92; return m
 def blob(loc,sc,m,seed=0,amp=0.12,seg=40,freq=1.6):
-    """organic lump: sphere with low-frequency noise so nothing is a perfect ball"""
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=seg,ring_count=seg//2); o=bpy.context.object
-    for v in o.data.vertices:
-        k=1+amp*noise.noise(Vector(v.co)*freq+Vector((seed*3.1,seed,0))); v.co=(v.co.x*sc[0]*k,v.co.y*sc[1]*k,v.co.z*sc[2]*k)
-    smooth(o); o.location=loc; put(o,m); return o
+    """organic lump: sphere with low-frequency noise so nothing is a perfect ball (pure bmesh: fast)"""
+    bm_=bmesh.new(); bmesh.ops.create_uvsphere(bm_,u_segments=seg,v_segments=max(3,seg//2),radius=1.0)
+    off=Vector((seed*3.1,seed,0))
+    for v in bm_.verts:
+        k=1+amp*noise.noise(v.co*freq+off); v.co=(v.co.x*sc[0]*k,v.co.y*sc[1]*k,v.co.z*sc[2]*k)
+    for f in bm_.faces: f.smooth=True
+    me=bpy.data.meshes.new("blob"); bm_.to_mesh(me); bm_.free(); o=bpy.data.objects.new("blob",me); bpy.context.collection.objects.link(o); o.location=loc; me.materials.append(m); return o
 def cushion(loc,size,m,seed=0,amp=0.035,bw=0.4):
     """soft rounded slab (a cell body): super-ellipsoid with gentle noise"""
     bpy.ops.mesh.primitive_uv_sphere_add(segments=56,ring_count=28); o=bpy.context.object; e=0.42
@@ -532,125 +535,209 @@ def micro_lights():
                               ((0.8,2.2,2.4),600,(1.0,0.45,0.55),2.5,(0,0,1.6)),((0,-1.5,-1.2),60,(1.0,0.7,0.8),3.0,(0,0,1.5))):
         aim(light('AREA',loc,e,col,size),tg)
 
-if SCN==3:    # INSIDE: the blade tears a column of cells open, enzymes meet the sulfur store, gas is born
-    backdrop((0.05,0.008,0.04)); 
-    tissue(7,5,0.40,0.86,0.75,seed=50,lod=True)                                     # deep layer, out of focus
-    skip={(3,1),(3,2)} if T>0.3 else set()
-    tissue(6,5,0.40,0.86,0.0,seed=3,skip=skip)
-    cut=sm(T*1.4)
-    big_blade((0.75-0.25*cut,-0.02,1.02),(math.radians(8),math.radians(0),math.radians(0)),3.4,2.6) if False else None
-    bl=big_blade((0.30,-0.10,2.75-1.45*cut),(math.radians(-10),math.radians(-28),0),2.6,2.4)
-    # torn cells: collapsed wall rags, spilled sap, enzymes (orange) swarming the sulfur grains (yellow)
-    r=random.Random(9); cx,cz=0.21,1.55
-    for k in range(6): blob((cx+r.uniform(-0.2,0.2),0.10,cz+r.uniform(-0.5,0.4)),(r.uniform(0.08,0.16),0.05,r.uniform(0.10,0.2)),WALLM,k,0.5,24,2.5)
-    blob((cx,0.02,cz-0.1),(0.26,0.07,0.52),gel_mat("sap",(0.98,0.80,0.72),(0.92,0.60,0.56),0.06,0.8,0.15,18.0,1.0),4,0.25)
-    for k in range(34):
-        a=r.uniform(0,6.28); rr=r.uniform(0,1)**0.6; p=(cx+math.cos(a)*0.2*rr,-0.07+r.uniform(-0.02,0.02),cz-0.1+math.sin(a)*0.42*rr)
-        blob(p,(0.02,0.018,0.02),ENZ if k%2 else SULF,k,0.25,12)
-    for k in range(26): droplet((cx+r.uniform(-0.45,0.45),-0.16,cz+r.uniform(-0.8,0.5)),r.uniform(0.006,0.02)) if False else blob((cx+r.uniform(-0.4,0.4),-0.15,cz+r.uniform(-0.8,0.5)),(r.uniform(0.008,0.02),)*3,JUICE,k,0.1,12)
+# ============================ real onion-epidermis tissue ============================
+def cell_mat(name,cold=False):
+    """turgid red-onion epidermal cell: every cell its own shade of magenta, wet, slightly translucent, grainy sap"""
+    m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord"); oi=nt.nodes.new("ShaderNodeObjectInfo")
+    n=N(nt,"ShaderNodeTexNoise",Scale=6.0,Detail=8.0,Roughness=0.6); L(nt,tc.outputs["Object"],n.inputs["Vector"])
+    v=N(nt,"ShaderNodeTexVoronoi",Scale=230.0); L(nt,tc.outputs["Object"],v.inputs["Vector"])
+    fac=math_(nt,'ADD',math_(nt,'MULTIPLY',oi.outputs["Random"],vb=0.7),math_(nt,'MULTIPLY',n.outputs["Fac"],vb=0.3))
+    st=[(0.1,(0.30,0.40,0.62)),(0.55,(0.50,0.62,0.82)),(0.9,(0.72,0.82,0.94))] if cold else [(0.1,(0.36,0.02,0.20)),(0.5,(0.62,0.10,0.36)),(0.9,(0.86,0.42,0.60))]
+    cr=ramp(nt,st); L(nt,fac,cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"])
+    h=math_(nt,'ADD',math_(nt,'MULTIPLY',n.outputs["Fac"],vb=0.6),math_(nt,'MULTIPLY',v.outputs["Distance"],vb=0.5))
+    bm=N(nt,"ShaderNodeBump",Strength=0.3,Distance=0.006); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    b.inputs["Roughness"].default_value=0.14 if not cold else 0.3; b.inputs["Coat Weight"].default_value=0.9; b.inputs["Coat Roughness"].default_value=0.06
+    b.inputs["Subsurface Weight"].default_value=0.6; b.inputs["Subsurface Radius"].default_value=(1.0,0.3,0.5); b.inputs["Subsurface Scale"].default_value=0.05
+    return m
+CELLM=cell_mat("cellm"); CELLC=cell_mat("cellc",True)
+VACC=simple("vacc",(0.90,0.84,0.98),0.04,0.0,trans=0.55,ior=1.36,coat=1.0)
+GRAN=simple("gran",(0.95,0.75,0.85),0.3,0.0)
+def poly_cell(pts,y=0.0,seed=0,cold=False,lod=False,gap=0.012,depth=0.16,dome=0.075,osz=1.0,leak=0.0):
+    """one cell from its outline (list of (x,z)); neighbours share outlines so the tissue is packed with thin walls like a real peel"""
+    P=[]; n=len(pts)
+    for i in range(n):
+        a=Vector((pts[i][0],pts[i][1])); b_=Vector((pts[(i+1)%n][0],pts[(i+1)%n][1]))
+        for t in (0,0.2,0.4,0.6,0.8): P.append(a+(b_-a)*t)
+    for it in range(3): P=[(P[i-1]+P[i]*2+P[(i+1)%len(P)])/4 for i in range(len(P))]       # soft corners
+    c=sum(P,Vector((0,0)))/len(P); P=[p-(p-c).normalized()*gap for p in P]
+    w=max(p.x for p in P)-min(p.x for p in P); h=max(p.y for p in P)-min(p.y for p in P)
+    bm_=bmesh.new(); rings=[]
+    for s_,yy in ((1.0,depth),(1.0,0.0),(0.965,-dome*0.42),(0.90,-dome*0.72),(0.76,-dome*0.9),(0.5,-dome*0.98),(0.22,-dome)):
+        rings.append([bm_.verts.new((c.x+(p.x-c.x)*s_,y+yy,c.y+(p.y-c.y)*s_)) for p in P])
+    m_=len(P)
+    for a,b_ in zip(rings,rings[1:]):
+        for i in range(m_): bm_.faces.new((a[i],a[(i+1)%m_],b_[(i+1)%m_],b_[i]))
+    cv=bm_.verts.new((c.x,y-dome,c.y)); cb=bm_.verts.new((c.x,y+depth,c.y))
+    for i in range(m_): bm_.faces.new((rings[-1][i],rings[-1][(i+1)%m_],cv)); bm_.faces.new((rings[0][(i+1)%m_],rings[0][i],cb))
+    bmesh.ops.recalc_face_normals(bm_,faces=bm_.faces[:])
+    me=bpy.data.meshes.new("cell"); bm_.to_mesh(me); bm_.free(); o=bpy.data.objects.new("cell",me); bpy.context.collection.objects.link(o); smooth(o); put(o,CELLC if cold else CELLM)
+    r=random.Random(seed); yo=y-dome*0.80
+    sx_=r.choice((-1,1)); nx=c.x+sx_*w*0.24; nz=c.y+r.uniform(-0.3,0.3)*h
+    blob((nx,yo-0.008,nz),(w*0.13,0.035*osz,w*0.13),NUC,seed,0.08,28)                                           # nucleus pressed to the side wall
+    blob((nx+w*0.03,yo-0.035*osz,nz+w*0.02),(w*0.04,0.012*osz,w*0.04),simple("nucl",(0.16,0.02,0.10),0.4,0.0),seed,0.1,12)
+    if lod: return o,c,w,h
+    vx=c.x-sx_*w*0.10; vz=c.y
+    blob((vx,yo-0.012,vz),(w*0.27,0.03*osz,h*0.30),VACC,seed+3,0.10,32)                                         # vacuole: the sac that holds the enzymes
+    for k in range(9):                                                                                          # enzymes (orange): inside the vacuole until the cell is cut
+        a=r.uniform(0,6.28); rr=r.uniform(0,0.8)*(1+leak*1.4)
+        blob((vx+math.cos(a)*w*0.2*rr,yo-0.04*osz,vz+math.sin(a)*h*0.22*rr),(0.016*osz,0.014*osz,0.016*osz),ENZC if cold else ENZ,seed+k,0.25,10)
+    for k in range(10):                                                                                         # sulfur compounds (yellow): out in the cytoplasm
+        a=r.uniform(0,6.28); p=(c.x+math.cos(a)*w*0.38,yo+0.012,c.y+math.sin(a)*h*0.40)
+        blob(p,(0.013*osz,0.012*osz,0.013*osz),SULF,seed+k+30,0.3,8)
+    for k in range(16): blob((c.x+r.uniform(-0.36,0.36)*w,yo+0.004,c.y+r.uniform(-0.4,0.4)*h),(0.006*osz,0.005*osz,0.006*osz),GRAN,k,0.2,6)
+    return o,c,w,h
+def tissue_poly(cols,rows,w=0.40,h=0.86,y=0.0,seed=0,cold=False,skip=None,lod=False,zc=1.85):
+    x0=-(cols*w)/2; z0=zc-rows*h/2
+    def V(i,k):
+        r=random.Random(seed*100003+i*971+k*13); return (x0+i*w+r.uniform(-0.05,0.05),z0+k*h/2+r.uniform(-0.085,0.085))
+    box("wallslab",(0,y+0.105,zc),(cols*w+0.6,0.2,rows*h+1.2),WALLM,0.0)
+    for ix in range(cols):
+        for j in range(-1,rows):
+            k0=2*j+(ix%2); pts=[V(ix,k0),V(ix+1,k0),V(ix+1,k0+1),V(ix+1,k0+2),V(ix,k0+2),V(ix,k0+1)]
+            cx=sum(p[0] for p in pts)/6; cz=sum(p[1] for p in pts)/6
+            if skip and skip(cx,cz): continue
+            poly_cell(pts,y,seed+ix*17+j*31,cold,lod)
+def wedge_blade(loc,rz,L_=2.8,H=3.2,back=0.3):
+    prof=[(-0.04,H),(0.04,H),(0.04,0.5),(0.0,0.0),(-0.04,0.5)]
+    vs=[(x,y_,z) for x in (-back,L_) for (y_,z) in prof]; fs=[(i,(i+1)%5,5+(i+1)%5,5+i) for i in range(5)]+[(0,4,3,2,1),(5,6,7,8,9)]
+    me=bpy.data.meshes.new("wb"); me.from_pydata(vs,[],fs); me.update(); o=bpy.data.objects.new("wb",me); bpy.context.collection.objects.link(o)
+    put(o,STEEL); o.location=loc; o.rotation_euler=(0,0,rz); return o
+def thermo(loc,level,hot=True,s=1.0):
+    g=lathe("thg",[(0.0,0.0),(0.06,0.0),(0.075,0.05),(0.06,0.11),(0.028,0.14),(0.028,0.9),(0.0,0.92)],GLASSM,loc=loc); g.scale=(s,s,s)
+    c=(0.95,0.08,0.04) if hot else (0.10,0.35,1.0); m=simple("thm%d"%hot,c,0.2,0.0,emit=c,es=3.0)
+    q=lathe("thl",[(0.0,0.01),(0.045,0.012),(0.055,0.05),(0.045,0.10),(0.014,0.13),(0.014,0.13+0.72*level),(0.0,0.14+0.72*level)],m,loc=loc); q.scale=(s,s,s)
+    box("thback",(loc[0],loc[1]+0.05*s,loc[2]+0.5*s),(0.2*s,0.02,1.0*s),simple("thb",(0.92,0.9,0.85),0.5,0.2,80),0.03)
+    for k in range(9): box("tick",(loc[0]+0.065*s,loc[1]+0.035*s,loc[2]+(0.2+0.075*k)*s),((0.04 if k%2 else 0.06)*s,0.006,0.008*s),simple("tk",(0.1,0.1,0.1),0.5,0.0),0.0)
+def worm(p0,ln=0.7,seed=0):
+    cu=bpy.data.curves.new("wm",'CURVE'); cu.dimensions='3D'; sp=cu.splines.new('BEZIER'); sp.bezier_points.add(3)
+    for i,bp in enumerate(sp.bezier_points): bp.co=(i*ln/3,0,0.07*math.sin(i*2.1+seed)); bp.handle_left_type='AUTO'; bp.handle_right_type='AUTO'; bp.radius=1.0 if 0<i<3 else 0.6
+    cu.bevel_depth=0.026; cu.bevel_resolution=5; cu.resolution_u=16
+    o=bpy.data.objects.new("wm",cu); bpy.context.collection.objects.link(o); o.location=p0; o.data.materials.append(simple("wormm",(0.62,0.30,0.28),0.3,0.6,260,coat=0.7))
+
+if SCN==3:    # INSIDE: the blade splits a row of cells; enzymes spill out of the vacuoles onto the sulfur; gas is born
+    backdrop((0.05,0.008,0.04))
+    cut=sm(T*1.4); zedge=3.3-1.9*cut; cxk=0.21
+    tissue_poly(9,6,0.40,0.86,0.0,seed=3,skip=lambda cx,cz: abs(cx-cxk)<0.17 and cz>zedge-0.25)
+    wedge_blade((cxk,0.12,zedge),math.radians(-66),1.25)
+    r=random.Random(9); zt=min(zedge+1.5,3.9)
+    for k in range(18):     # torn cell walls and collapsed cells along the cut
+        z_=r.uniform(zedge-0.35,zt); sd=r.choice((-1,1)); blob((cxk+sd*r.uniform(0.07,0.17),-0.01,z_),(r.uniform(0.04,0.09),0.035,r.uniform(0.08,0.2)),CELLM,k,0.55,20,2.6)
+    blob((cxk,0.0,zedge-0.05),(0.2,0.05,0.42),gel_mat("sap",(0.98,0.80,0.80),(0.92,0.60,0.66),0.05,0.8,0.15,18.0,1.0),4,0.3)        # pooled cell sap under the edge
+    for k in range(70):     # enzymes meeting sulfur in the spill
+        z_=r.uniform(zedge-0.42,zt); p=(cxk+r.uniform(-0.17,0.17),-0.06+r.uniform(-0.02,0.01),z_)
+        blob(p,(0.02,0.018,0.02),ENZ if k%2 else SULF,k,0.25,10)
+    for k in range(40): blob((cxk+r.uniform(-0.5,0.5),-0.10,r.uniform(zedge-1.0,zedge+0.8)),(r.uniform(0.006,0.02),)*3,JUICE,k,0.1,10)
     g=sm(T*1.6-0.3)
     if g>0.02:
-        smoke((cx-0.05,-0.22,cz-0.1),0.34,1.9*g+0.3,dens=80.0,seed=0.7); smoke((cx+0.16,-0.2,cz+0.1),0.26,1.5*g+0.2,dens=60.0,seed=3.0)
-    motes(160,3,(-1.4,1.4),(-1.2,0.6),(0.0,3.6),(1.0,0.8,0.85),2.0,0.005)
-    camera(Vector((0.25-0.3*T,-4.3+0.5*T,1.95)),Vector((0.1,0,1.85)),lens=44,fstop=2.8,focus=4.0-0.5*T)
+        smoke((cxk-0.25,-0.3,zedge-0.1),0.42,2.0*g+0.3,dens=70.0,seed=0.7); smoke((cxk+0.3,-0.28,zedge+0.1),0.34,1.6*g+0.2,dens=55.0,seed=3.0)
+    motes(140,3,(-1.2,1.2),(-1.2,-0.2),(0.2,3.6),(1.0,0.8,0.85),2.0,0.004)
+    camera(Vector((0.35-0.3*T,-4.2+0.5*T,1.9)),Vector((0.1,0,1.85)),lens=44,fstop=5.0,focus=3.95-0.5*T)
     micro_lights()
-elif SCN==4:  # COLD vs WARM: the same cell, fast enzymes in the heat, frozen slow ones in the cold
-    backdrop((0.02,0.03,0.05))
-    tissue(7,5,0.40,0.86,1.0,seed=70,lod=True)
-    # warm cell (top) torn, enzymes everywhere with speed streaks
-    r=random.Random(5)
-    plant_cell(0,2.55,1.15,1.05,11,0.0,False,leak=1.0)
-    for k in range(40):
-        a=r.uniform(0,6.28); p=Vector((math.cos(a)*r.uniform(0.05,0.5),-0.16,2.55+math.sin(a)*r.uniform(0.05,0.45)))
-        blob(p,(0.024,0.02,0.024),ENZ,k,0.25,12)
-        for j in range(1,5): blob(p-Vector((math.cos(a+1.4),0,math.sin(a+1.4)))*0.03*j,(0.02*(1-j*0.18),)*3,ENZ,k,0.1,8)        # motion trail
-    smoke((0.0,-0.3,2.5),0.55,1.5,dens=90.0,seed=0.4); smoke((-0.3,-0.3,2.4),0.4,1.3,dens=60.0,seed=2.5); smoke((0.32,-0.3,2.45),0.4,1.4,dens=60.0,seed=5.0)
-    thermometer((0.78,-0.45,2.05),0.85,True,1.0)
-    # cold cell (bottom): frosted, enzymes sluggish and few, a thin wisp
-    plant_cell(0,0.75,1.15,1.05,12,0.0,True,leak=0.25)
+elif SCN==4:  # COLD vs WARM: the same cut cell twice. warm: enzymes race, lots of gas. cold: they crawl, almost none
+    backdrop((0.02,0.02,0.05))
+    tissue_poly(9,7,0.40,0.86,1.1,seed=70,lod=True,zc=1.9)
+    r=random.Random(5); w_,h_=1.12,1.02
+    def hexp(zc): return [(-w_/2,zc-h_/2+0.04),(w_/2,zc-h_/2),(w_/2+0.05,zc+0.02),(w_/2,zc+h_/2),(-w_/2,zc+h_/2-0.05),(-w_/2-0.05,zc)]
+    ZW,ZC=2.85,0.85; XO=-0.14
+    hp=lambda zc:[(x+XO,z) for x,z in hexp(zc)]
+    poly_cell(hp(ZW),0.0,11,False,False,0.0,0.3,0.14,2.2,leak=1.0)
+    for k in range(46):     # racing enzymes with motion trails
+        a=r.uniform(0,6.28); rad=r.uniform(0.08,0.46); p=Vector((XO+math.cos(a)*rad*1.05,-0.19,ZW+math.sin(a)*rad*0.9)); t=Vector((-math.sin(a),0,math.cos(a)))
+        blob(p,(0.028,0.024,0.028),ENZ,k,0.25,10)
+        for j in range(1,6): blob(p-t*0.03*j,(0.024*(1-j*0.15),)*3,ENZ,k,0.1,6)
+    smoke((XO,-0.34,ZW+0.1),0.62,1.7,dens=120.0,seed=0.4); smoke((XO-0.38,-0.34,ZW+0.1),0.42,1.4,dens=55.0,seed=2.5); smoke((XO+0.36,-0.34,ZW+0.15),0.42,1.5,dens=55.0,seed=5.0)
+    thermo((0.86,-0.45,ZW-0.75),0.88,True,1.55)
+    poly_cell(hp(ZC),0.0,12,True,False,0.0,0.3,0.14,2.2,leak=0.0)
     bm_=bmesh.new()
-    for i in range(5200):
-        a=r.uniform(0,6.28); rr=r.uniform(0.55,1.03) if r.random()<0.8 else r.uniform(0,1)
-        p=Vector((math.cos(a)*0.58*rr,-0.12+r.uniform(-0.05,0.02)-0.06*(1-rr),0.75+math.sin(a)*0.53*rr))
+    for i in range(6500):   # hoar frost creeping in from the rim
+        a=r.uniform(0,6.28); rr=r.uniform(0.6,1.04) if r.random()<0.8 else r.uniform(0,1)
+        p=Vector((XO+math.cos(a)*0.60*rr,-0.05-0.13*(1-rr**2)+r.uniform(-0.03,0.0),ZC+math.sin(a)*0.54*rr))
         if noise.noise(p*5)<-0.2: continue
         sz=r.uniform(0.004,0.011); res=bmesh.ops.create_cube(bm_,size=1.0); q=Euler((r.uniform(0,3),r.uniform(0,3),r.uniform(0,3))).to_matrix()
         for v in res["verts"]: v.co=p+q@(Vector(v.co)*sz)
     me=bpy.data.meshes.new("fr"); bm_.to_mesh(me); bm_.free(); o=bpy.data.objects.new("fr",me); bpy.context.collection.objects.link(o); put(o,HOAR)
-    for k in range(7): ice_cube((r.uniform(-0.75,0.75),-0.22,0.12+r.uniform(-0.04,0.04)),r.uniform(0.09,0.15),r.uniform(0,3))
-    smoke((0.05,-0.25,1.2),0.12,0.5,dens=50.0,seed=1.1)
-    cold_mist((0,-0.3,0.0),1.5,0.8,1.0)
-    thermometer((0.78,-0.45,0.25),0.12,False,1.0)
-    motes(120,4,(-1.3,1.3),(-1.0,0.5),(0.0,4.0),(0.9,0.95,1.0),1.5,0.005)
-    camera(Vector((0.2*T-0.1,-5.3+0.4*T,2.2)),Vector((0.05,0,1.95)),lens=40,fstop=3.5,focus=5.0)
-    for loc,e,col,size,tg in (((-2.6,-3.0,4.4),620,(1.0,0.72,0.45),2.0,(0,0,2.5)),((2.8,-3.0,0.2),320,(0.45,0.72,1.0),2.5,(0,0,0.8)),
-                              ((0.8,2.0,2.6),420,(1.0,0.5,0.55),2.5,(0,0,1.7)),((-2.5,-2.0,0.5),60,(0.7,0.85,1.0),3.0,(0,0,0.8))):
+    for k in range(8): ice_cube((XO+r.uniform(-0.8,0.8),-0.3+r.uniform(-0.1,0.1),ZC-0.62+r.uniform(-0.05,0.05)),r.uniform(0.10,0.17),r.uniform(0,3))
+    smoke((XO+0.05,-0.3,ZC+0.45),0.13,0.5,dens=45.0,seed=1.1)
+    cold_mist((XO,-0.4,ZC-0.9),1.5,0.8,1.0)
+    thermo((0.86,-0.45,ZC-0.75),0.10,False,1.55)
+    motes(110,4,(-1.2,1.2),(-1.0,-0.3),(0.0,4.2),(0.9,0.95,1.0),1.5,0.004)
+    camera(Vector((0.2*T-0.1,-5.6+0.4*T,2.05)),Vector((0.0,0,1.9)),lens=40,fstop=4.0,focus=5.3)
+    for loc,e,col,size,tg in (((-2.6,-3.0,4.6),700,(1.0,0.72,0.45),2.0,(0,0,2.7)),((2.8,-3.0,0.0),380,(0.45,0.72,1.0),2.5,(0,0,0.8)),
+                              ((0.8,-0.6,5.4),300,(1.0,0.5,0.55),2.5,(0,0.6,2.0)),((-2.5,-2.0,0.5),70,(0.7,0.85,1.0),3.0,(0,0,0.8))):
         aim(light('AREA',loc,e,col,size),tg)
-elif SCN==5:  # SOIL: onions drink sulfur from the ground. rich soil (top) = fierce onion, poor soil (bottom) = mild
-    backdrop((0.02,0.10,0.12),2.4)
-    for z0,rich in ((2.15,1),(0.0,0)):
-        sm_=soil_mat("soil%d"%rich,(0.035,0.016,0.008) if rich else (0.20,0.14,0.085),(0.13,0.065,0.03) if rich else (0.40,0.31,0.20))
-        soil_block((0,0.25,z0+0.42),(2.3,1.1,0.95),sm_,rich)
-        r=random.Random(20+rich)
-        for k in range(30): blob((r.uniform(-1.05,1.05),-0.30+r.uniform(-0.03,0.02),z0+r.uniform(0.02,0.82)),(r.uniform(0.02,0.06),0.03,r.uniform(0.015,0.045)),simple("peb%d"%(k%5),(0.30+0.05*(k%5),0.27+0.04*(k%5),0.24),0.8,0.8,60),k,0.3,16)
-        for k in range(120 if rich else 7):
-            p=(r.uniform(-1.05,1.05),-0.31,z0+r.uniform(0.03,0.80)); bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=r.uniform(0.010,0.022),location=p,rotation=(r.uniform(0,3),r.uniform(0,3),0)); put(bpy.context.object,SULF)
-        # grass + mulch on the surface
-        for k in range(90):
-            gx=r.uniform(-1.12,1.12); gy=r.uniform(-0.28,0.75)
-            bpy.ops.mesh.primitive_cone_add(radius1=0.012,radius2=0.0,depth=r.uniform(0.10,0.26),location=(gx,gy,z0+0.99),rotation=(r.uniform(-0.3,0.3),r.uniform(-0.4,0.4),0),vertices=4); put(bpy.context.object,LEAF)
-        bz=z0+0.93+OH*0.12
-        o=onion_half((0,-0.30,bz),(0,0,0),False,3+rich,roots=False); 
-        if not rich: o.scale=(0.82,0.82,0.82)
-        onion_leaves((0,-0.24,bz+OH*(1.25 if rich else 1.0)),6 if rich else 4,1.0 if rich else 0.7,rich)
-        root_system((0,-0.31,bz-OH*(0.9 if rich else 0.74)),13 if rich else 8,0.72 if rich else 0.5,rich,0.75)
+elif SCN==5:  # SOIL: one garden bed cut open. left: sulfur-rich dark soil, strong onion. right: poor pale soil, mild onion
+    backdrop((0.02,0.10,0.12),5.0)
+    for sgn,rich in ((-1,1),(1,0)):
+        sm_=soil_mat("soil%d"%rich,(0.030,0.014,0.007) if rich else (0.17,0.12,0.075),(0.12,0.06,0.028) if rich else (0.36,0.28,0.18))
+        sb=soil_block((sgn*2.0,1.2,-1.6),(4.04,3.0,3.2),sm_,rich); sb.modifiers["sd"].levels=6; sb.modifiers["sd"].render_levels=7; sb.modifiers["dp"].strength=0.03; sb.modifiers["dp2"].strength=0.012
+        r=random.Random(20+rich); x=sgn*0.60; s_=1.0 if rich else 0.78
+        for k in range(46):
+            px=sgn*r.uniform(0.03,1.45); blob((px,-0.31,r.uniform(-2.6,-0.06)),(r.uniform(0.025,0.07),0.035,r.uniform(0.02,0.05)),simple("peb%d"%(k%5),(0.30+0.05*(k%5),0.27+0.04*(k%5),0.24),0.8,0.8,60),k,0.3,14)
+        for k in range(170 if rich else 9):
+            p=(sgn*r.uniform(0.03,1.45),-0.325,r.uniform(-2.6,-0.05)); bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=r.uniform(0.012,0.026),location=p,rotation=(r.uniform(0,3),r.uniform(0,3),0)); put(bpy.context.object,SULF)
+        for k in range(150):
+            gx=sgn*r.uniform(0.0,1.6); gy=r.uniform(-0.28,1.6)
+            if abs(gx-x)<0.3 and gy<0.1: continue
+            bpy.ops.mesh.primitive_cone_add(radius1=0.012,radius2=0.0,depth=r.uniform(0.10,0.3),location=(gx,gy,0.08),rotation=(r.uniform(-0.3,0.3),r.uniform(-0.4,0.4),0),vertices=4); put(bpy.context.object,LEAF)
+        for k in range(8): blob((sgn*r.uniform(0.1,1.5),r.uniform(-0.2,1.2),0.02),(r.uniform(0.04,0.09),r.uniform(0.04,0.08),0.035),simple("stn%d"%(k%3),(0.36+0.05*(k%3),0.33,0.3),0.8,0.8,50),k,0.3,14)
+        bz=0.80*OH*s_-0.05
+        o=onion_half((x,-0.30,bz),(0,0,0),False,3+rich,roots=False); o.scale=(s_,s_,s_)
+        onion_leaves((x,-0.24,bz+OH*1.28*s_),7 if rich else 4,1.35 if rich else 0.8,rich)
+        root_system((x,-0.325,bz-OH*0.86*s_),15 if rich else 8,1.1 if rich else 0.55,rich,0.9 if rich else 0.6)
         if rich:
-            for k in range(26):       # sulfur travelling up the roots into the bulb
-                u=k/26; blob((math.sin(u*9)*0.25*(1-u),-0.33,z0+0.25+u*0.75),(0.016,)*3,SULF,k,0.3,8)
-            smoke((0,-0.42,bz+0.1),0.36,1.0,dens=70.0,seed=0.3)
-        else: smoke((0,-0.42,bz+0.1),0.10,0.35,dens=40.0,seed=0.3)
-    motes(90,5,(-1.3,1.3),(-1.2,0.3),(0.0,4.4),(1.0,0.9,0.6),2.0,0.005)
-    camera(Vector((0.2*T-0.1,-6.3+0.4*T,2.5)),Vector((0,0,2.25)),lens=40,fstop=4.0,focus=5.9)
-    for loc,e,col,size,tg in (((-3.0,-3.5,5.5),1100,(1.0,0.82,0.55),2.0,(0,0,2.2)),((3.0,-3.0,1.0),140,(0.5,0.75,1.0),3.0,(0,0,1.5)),
-                              ((1.6,0.6,5.2),420,(1.0,0.8,0.5),2.0,(0,-0.3,2.6)),((0,-2.5,-0.6),50,(1,0.9,0.8),3.0,(0,0,1.0))):
+            for k in range(34):   # sulfur being pulled up the roots into the bulb
+                u=k/34; blob((x+math.sin(u*8)*0.3*(1-u),-0.345,-1.0+u*1.0),(0.02,)*3,SULF,k,0.3,8)
+            smoke((x,-0.45,bz+0.15),0.5,1.6,dens=65.0,seed=0.3)
+            worm((-1.35,-0.33,-1.55),0.5,1)
+        else: smoke((x,-0.45,bz+0.15),0.12,0.4,dens=40.0,seed=0.3)
+    r=random.Random(77)
+    for k in range(9): box("fence",(-2.0+0.5*k,2.9,0.9+r.uniform(-0.06,0.06)),(0.42,0.06,1.9),WOOD,0.02,rot=(0,r.uniform(-0.02,0.02),0))
+    for k in range(7): blob((r.uniform(-1.8,1.8),r.uniform(2.0,2.6),0.3),(r.uniform(0.35,0.6),0.4,r.uniform(0.3,0.5)),simple('bush',(0.03,0.14,0.04),0.6,0.9,25),k,0.35,24,3.0)
+    motes(90,5,(-1.2,1.2),(-1.2,0.3),(0.1,2.4),(1.0,0.9,0.6),2.0,0.005)
+    camera(Vector((0.2*T-0.1,-5.7+0.4*T,0.15)),Vector((0,0,-0.25)),lens=40,fstop=4.0,focus=5.4)
+    for loc,e,col,size,tg in (((-3.0,-3.5,4.0),1000,(1.0,0.80,0.55),2.0,(0,0,0.0)),((3.0,-3.0,-0.5),150,(0.5,0.75,1.0),3.0,(0,0,-0.5)),
+                              ((1.8,1.2,3.2),480,(1.0,0.75,0.45),2.0,(0,-0.3,0.6)),((0,-3.0,-3.0),80,(1,0.85,0.7),3.0,(0,0,-1.5))):
         aim(light('AREA',loc,e,col,size),tg)
 elif SCN==6:  # PAYOFF: 30 minutes in the fridge before cutting
-    W.node_tree.nodes["Background"].inputs[1].default_value=0.03
-    # fridge interior: ribbed plastic walls, glass shelves with trim, LED strip, door shelf with bottles
-    FW,FD,FH=2.3,1.5,3.6
-    box("fback",(0,FD/2,FH/2),(FW,0.08,FH),PLAST,0.0); box("fl",(-FW/2,0,FH/2),(0.08,FD,FH),PLAST,0.0); box("fr",(FW/2,0,FH/2),(0.08,FD,FH),PLAST,0.0)
-    box("ftop",(0,0,FH),(FW,FD,0.08),PLAST,0.0); box("fbot",(0,0,-0.04),(FW,FD,0.08),PLAST,0.0)
-    for k in range(18): box("rib",(-FW/2+0.13*k+0.06,FD/2-0.05,FH/2),(0.045,0.03,FH),PLAST,0.012)
-    box("led",(0,0.0,FH-0.07),(FW*0.7,0.10,0.03),LEDM,0.01)
-    for sz in (1.2,2.45):
-        box("gshelf",(0,0.02,sz),(FW-0.1,FD-0.12,0.035),GLASSM,0.006); box("trim",(0,-FD/2+0.09,sz),(FW-0.08,0.05,0.06),PLASTD,0.015)
-        for sx_ in (-1,1): box("rail",(sx_*(FW/2-0.07),0,sz-0.04),(0.06,FD-0.1,0.05),PLASTD,0.012)
-    box("drawer",(0,-0.05,0.42),(FW-0.16,FD-0.25,0.78),simple("drw",(0.78,0.88,0.92),0.08,0.0,trans=0.75,coat=0.6),0.05)
+    W.node_tree.nodes["Background"].inputs[1].default_value=0.02
+    FW,FD,FH=3.0,1.7,4.6
+    PL=simple("plf",(0.20,0.30,0.34),0.32,0.25,55,coat=0.35)
+    box("fback",(0,FD/2,FH/2),(FW,0.08,FH),PL,0.0); box("fl",(-FW/2,0,FH/2),(0.08,FD,FH),PL,0.0); box("fr",(FW/2,0,FH/2),(0.08,FD,FH),PL,0.0)
+    box("ftop",(0,0,FH),(FW,FD,0.08),PL,0.0); box("fbot",(0,0,-0.04),(FW,FD,0.08),PL,0.0)
+    for k in range(24): box("rib",(-FW/2+0.125*k+0.06,FD/2-0.05,FH/2),(0.045,0.03,FH),PL,0.012)
+    box("led",(0,-0.1,FH-0.07),(FW*0.7,0.10,0.03),LEDM,0.01)
+    zs,zt=1.22,2.80
+    for sz in (zs-0.02,zt-0.02):
+        box("gshelf",(0,0.02,sz),(FW-0.1,FD-0.12,0.035),GLASSM,0.006); box("trim",(0,-FD/2+0.09,sz),(FW-0.08,0.05,0.07),simple("trimm",(0.85,0.87,0.9),0.25,0.1,80,metal=0.8),0.015)
+    box("drawer",(0,-0.05,0.50),(FW-0.2,FD-0.3,0.9),simple("drw",(0.80,0.92,0.95),0.03,0.0,trans=0.9,ior=1.3),0.05)
     r=random.Random(6)
-    for k in range(7): blob((r.uniform(-0.8,0.8),r.uniform(-0.4,0.3),0.2+0.1*(k%3)),(0.17,0.17,0.15),simple("veg%d"%k,((0.7,0.08,0.05),(0.15,0.4,0.08),(0.85,0.5,0.05))[k%3],0.3,0.4,30,coat=0.5),k,0.08)
-    # hero shelf (z=1.2): the onion in the middle, slowly frosting
-    zs=1.22
-    onion_whole((0.0,-0.28,zs+OH*0.87),1.0,0.6,2).data.materials[0]=SKINF
-    frost_shards((0.0,-0.28,zs+OH*0.87),(0,0,0.6),170,seed=8,face=False); frost_shards((0.0,-0.28,zs+OH*0.87),(0,0,0.6+math.pi),170,seed=9,face=False)
-    lathe("jar1",[(0.0,0.0),(0.17,0.0),(0.185,0.03),(0.185,0.42),(0.15,0.47),(0.15,0.52),(0.0,0.52)],simple("jam",(0.5,0.03,0.06),0.05,0.0,trans=0.45,coat=1.0),loc=(-0.72,0.15,zs))
-    lathe("lid1",[(0.0,0.0),(0.16,0.0),(0.16,0.06),(0.0,0.06)],simple("lidm",(0.75,0.12,0.1),0.3,0.3,80,metal=0.6),loc=(-0.72,0.15,zs+0.52))
-    lathe("milk",[(0.0,0.0),(0.13,0.0),(0.14,0.03),(0.14,0.5),(0.06,0.68),(0.06,0.76),(0.0,0.76)],GLASSM,loc=(0.72,0.25,zs))
-    lathe("milkin",[(0.0,0.01),(0.125,0.012),(0.13,0.03),(0.13,0.46),(0.0,0.47)],simple("milkw",(0.96,0.95,0.92),0.3,0.0),loc=(0.72,0.25,zs))
-    for k in range(4): blob((-0.45+0.16*k,0.42,zs+0.075),(0.07,0.07,0.092),simple("egg",(0.86,0.72,0.58),0.45,0.3,160),k,0.01)
-    blob((0.52,-0.35,zs+0.10),(0.14,0.11,0.10),simple("lemon",(0.95,0.78,0.08),0.35,0.7,70,coat=0.4),3,0.05)
-    box("butter",(-0.55,-0.38,zs+0.07),(0.34,0.2,0.12),simple("butter",(0.95,0.85,0.4),0.3,0.3,90,coat=0.3),0.025,rot=(0,0,0.3))
-    # top shelf
-    zt=2.47
-    for k,(x,c) in enumerate(((-0.7,(0.85,0.45,0.05)),(-0.25,(0.25,0.5,0.12)),(0.3,(0.6,0.08,0.06)),(0.75,(0.9,0.85,0.7)))):
-        lathe("bt%d"%k,[(0.0,0.0),(0.11,0.0),(0.12,0.03),(0.12,0.38),(0.045,0.55),(0.045,0.72),(0.0,0.72)],simple("btm%d"%k,c,0.06,0.0,trans=0.5,coat=1.0),loc=(x,0.2,zt))
-        lathe("cap%d"%k,[(0.0,0.0),(0.05,0.0),(0.05,0.05),(0.0,0.05)],simple("capm%d"%k,(0.1,0.1,0.12),0.4,0.3,100),loc=(x,0.2,zt+0.72))
-    cold_mist((0,-0.5,zs-0.1),1.1,0.9,0.6)
-    smoke((0.0,-0.3,zs+OH*1.7),0.08,0.3,dens=35.0,seed=1.0)
-    for k in range(34):   # condensation beads on the glass shelf edge
-        droplet((r.uniform(-1.0,1.0),r.uniform(-0.62,-0.45),zs+0.02),r.uniform(0.006,0.016))
-    motes(70,6,(-1.0,1.0),(-1.4,0.2),(0.9,3.2),(0.85,0.95,1.0),2.0,0.004)
-    camera(Vector((0.3-0.4*T,-3.9+0.5*T,1.95)),Vector((0,0,1.72)),lens=40,fstop=3.2,focus=3.6)
-    for loc,e,col,size,tg in (((0,-0.2,FH-0.25),70,(0.75,0.92,1.0),1.4,(0,-0.2,1.3)),((-2.2,-3.6,2.6),170,(1.0,0.78,0.55),2.0,(0,0,1.6)),
-                              ((2.4,-3.2,1.0),60,(0.55,0.8,1.0),3.0,(0,0,1.6)),((0,-0.5,1.05),18,(0.7,0.9,1.0),1.2,(0,-0.3,1.6))):
+    for k in range(6):
+        p=(-1.1+0.44*k,-0.35+0.1*(k%2),0.25)
+        if k%3==0: blob(p,(0.19,0.19,0.16),simple("tom",(0.70,0.05,0.03),0.2,0.2,30,coat=0.7),k,0.05); bpy.ops.mesh.primitive_cone_add(radius1=0.06,radius2=0.01,depth=0.05,location=(p[0],p[1],p[2]+0.16),vertices=5); put(bpy.context.object,LEAF)
+        elif k%3==1: blob((p[0],p[1],0.2),(0.11,0.34,0.11),simple("cuc",(0.08,0.30,0.06),0.35,0.9,60,coat=0.4),k,0.08).rotation_euler=(0,0,0.4)
+        else: blob(p,(0.2,0.18,0.22),simple("pep",(0.92,0.62,0.04),0.15,0.2,20,coat=0.8),k,0.14,40,2.2)
+    hz=zs+OH*0.89
+    onion_whole((0.0,-0.30,hz),1.0,0.6,2).data.materials[0]=SKINF
+    frost_shards((0.0,-0.30,hz),(0,0,0.6),190,seed=8,face=False); frost_shards((0.0,-0.30,hz),(0,0,0.6+math.pi),190,seed=9,face=False)
+    lathe("jar1",[(0.0,0.0),(0.17,0.0),(0.185,0.03),(0.185,0.42),(0.15,0.47),(0.15,0.52),(0.0,0.52)],simple("jam",(0.5,0.03,0.06),0.05,0.0,trans=0.45,coat=1.0),loc=(-0.95,0.2,zs))
+    lathe("lid1",[(0.0,0.0),(0.16,0.0),(0.16,0.06),(0.0,0.06)],simple("lidm",(0.75,0.12,0.1),0.3,0.3,80,metal=0.6),loc=(-0.95,0.2,zs+0.52))
+    lathe("milk",[(0.0,0.0),(0.15,0.0),(0.16,0.03),(0.16,0.58),(0.07,0.78),(0.07,0.88),(0.0,0.88)],GLASSM,loc=(0.95,0.3,zs))
+    lathe("milkin",[(0.0,0.01),(0.145,0.012),(0.15,0.03),(0.15,0.52),(0.0,0.53)],simple("milkw",(0.96,0.95,0.92),0.3,0.0),loc=(0.95,0.3,zs))
+    for k in range(5): blob((-0.42+0.17*k,0.5,zs+0.09),(0.075,0.075,0.098),simple("egg",(0.80,0.62,0.46),0.45,0.3,160),k,0.01)
+    box("eggtray",(-0.08,0.5,zs+0.02),(0.95,0.22,0.05),simple("tray",(0.5,0.45,0.38),0.9,0.9,90),0.02)
+    blob((0.62,-0.42,zs+0.105),(0.15,0.115,0.105),simple("lemon",(0.92,0.74,0.06),0.35,0.8,70,coat=0.4),3,0.05)
+    box("butter",(-0.62,-0.42,zs+0.07),(0.36,0.2,0.12),simple("butter",(0.93,0.80,0.36),0.3,0.3,90,coat=0.3),0.025,rot=(0,0,0.3))
+    box("dish",(-0.62,-0.42,zs+0.008),(0.46,0.3,0.02),simple("dishm",(0.9,0.92,0.95),0.1,0.1,60,coat=0.8),0.008,rot=(0,0,0.3))
+    for k,(x,c) in enumerate(((-1.0,(0.85,0.45,0.05)),(-0.5,(0.25,0.5,0.12)),(0.05,(0.6,0.08,0.06)),(0.55,(0.9,0.85,0.7)),(1.05,(0.3,0.15,0.5)))):
+        lathe("bt%d"%k,[(0.0,0.0),(0.12,0.0),(0.13,0.03),(0.13,0.42),(0.05,0.62),(0.05,0.8),(0.0,0.8)],simple("btm%d"%k,c,0.06,0.0,trans=0.5,coat=1.0),loc=(x,0.25,zt))
+        lathe("cap%d"%k,[(0.0,0.0),(0.055,0.0),(0.055,0.05),(0.0,0.05)],simple("capm%d"%k,(0.75,0.6,0.2),0.3,0.3,100,metal=0.8),loc=(x,0.25,zt+0.8))
+    cold_mist((0,-0.5,zs-0.15),1.3,0.9,0.5)
+    smoke((0.0,-0.32,hz+OH*0.9),0.09,0.32,dens=35.0,seed=1.0)
+    for k in range(40): droplet((r.uniform(-1.3,1.3),r.uniform(-0.72,-0.5),zs+0.002),r.uniform(0.006,0.016))
+    motes(60,6,(-1.0,1.0),(-1.4,-0.4),(1.0,3.2),(0.85,0.95,1.0),2.0,0.004)
+    camera(Vector((0.3-0.4*T,-4.5+0.4*T,2.0)),Vector((0,0,1.9)),lens=40,fstop=3.2,focus=4.1)
+    for loc,e,col,size,tg in (((0,-0.3,FH-0.3),90,(0.7,0.9,1.0),1.4,(0,-0.2,1.3)),((-2.4,-3.4,2.8),330,(1.0,0.74,0.48),1.6,(0,-0.2,1.6)),
+                              ((2.4,-3.2,1.0),45,(0.55,0.8,1.0),3.0,(0,0,1.6)),((0.0,-3.6,0.6),40,(0.6,0.9,1.0),2.0,(0,-0.3,1.4))):
         aim(light('AREA',loc,e,col,size),tg)
 
 S.view_settings.look='AgX - Punchy'
