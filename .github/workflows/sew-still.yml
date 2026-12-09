@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { s: [1] }
+      matrix: { s: [1,2,3,4,5,6,7,8] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,7 +17,7 @@ jobs:
       - working-directory: sew
         run: |
           mkdir -p out
-          SCN=${{ matrix.s }} CT=0.1 RES=100 SMP=64 OUT="$PWD/out/s${{ matrix.s }}.png" python3 sscene.py 2>&1 | tail -3
+          SCN=${{ matrix.s }} CT=0.5 RES=100 SMP=64 OUT="$PWD/out/s${{ matrix.s }}.png" python3 sfilm.py 2>&1 | tail -3
       - uses: actions/upload-artifact@v4
         with: { name: 'st-${{ matrix.s }}', path: 'sew/out/*.png', retention-days: 3 }
   sheet:
@@ -31,8 +31,8 @@ jobs:
           pip install -q pillow
           python3 - <<'PY'
           from PIL import Image
-          ids=[1]
-          im=Image.new('RGB',(540*1,960))
+          ids=[1,2,3,4,5,6,7,8]
+          im=Image.new('RGB',(540*8,960))
           for i,s in enumerate(ids): im.paste(Image.open(f'st/s{s}.png').convert('RGB').resize((540,960)),(540*i,0))
           im.save('st/sheet.jpg',quality=90)
           PY
