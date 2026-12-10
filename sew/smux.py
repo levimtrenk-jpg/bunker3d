@@ -40,6 +40,6 @@ fc+=f"[{n+1}:a]atrim=0:{DURV},apad[va];"
 labs="[va]"
 for j,(e,at,v) in enumerate(sfx):
     fc+=f"[{n+2+j}:a]volume={v},adelay={int(at*1000)}|{int(at*1000)}[s{j}];"; labs+=f"[s{j}]"
-fc+=f"{labs}amix=inputs={len(sfx)+1}:duration=first:normalize=0,loudnorm=I=-15:TP=-1.5[au]"
+fc+=f"{labs}amix=inputs={len(sfx)+1}:duration=first:normalize=0,volume=2.0[au]"
 open("fc.txt","w").write(fc)
 subprocess.check_call(["ffmpeg","-y","-v","error"]+inp+["-filter_complex_script","fc.txt","-map",f"[{prev}]","-map","[au]","-t",str(DURV),"-c:v","libx264","-crf","22","-maxrate","14M","-bufsize","28M","-preset","medium","-pix_fmt","yuv420p","-c:a","aac","-b:a","160k","final.mp4"])

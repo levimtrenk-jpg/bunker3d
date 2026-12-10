@@ -5,7 +5,7 @@ exec(open(os.path.join(here,'..','onion','oscene3.py')).read().split("# ========
 import re
 _src=open(os.path.join(here,'..','onion','oscene3.py')).read()
 for _n in ("simple","wood_mat","smooth","post"):
-    _m=re.search(r"^def %s\(.*?(?=^\S)"%_n,_src,re.S|re.M); exec(_m.group(0))
+    _m=re.search(r"^def %s\(.*?(?=^\S)"%_n,_src,re.S|re.M); exec(_m.group(0).replace("p*0.42","p*0.72"))
 WOOD=wood_mat("wood")
 T=CT
 exec(open(os.path.join(here,"..","common","stage.py")).read())
@@ -83,16 +83,24 @@ def cyl(a,b,r,m,v=24):
         if abs(p.normal.z)>0.9: p.use_smooth=False
     return put(o,m)
 Y0=-0.55
-def fabric(x1=2.5,frame=True):
+def fabric(x1=2.5,frame=True,xo=0.0):
     x0=-2.5; w=x1-x0
-    box("fabric",((x0+x1)/2,0,-0.035),(w,2.2,0.07),CLOTH,0.012)
+    box("fabric",((x0+x1)/2+xo,0,-0.035),(w,2.2,0.07),CLOTH,0.012)
     if frame:      # wooden stretcher frame on four turned legs: the cloth is held taut and the underside stays open
-        for sy in (-1,1): box("fr",(0,sy*1.2,-0.03),(5.5,0.22,0.2),FRAME,0.04)
-        for sx in (-1,1): box("fr",(sx*2.64,0,-0.03),(0.22,2.62,0.2),FRAME,0.04)
+        for sy in (-1,1): box("fr",(xo,sy*1.2,-0.03),(5.5,0.22,0.2),FRAME,0.04)
+        for sx in (-1,1): box("fr",(sx*2.64+xo,0,-0.03),(0.22,2.62,0.2),FRAME,0.04)
         for sx in (-1,1):
             for sy in (-1,1):
-                lathe("leg",[(0.0,0.0),(0.13,0.0),(0.14,0.06),(0.08,0.16),(0.07,0.75),(0.10,0.9),(0.07,1.05),(0.09,1.46),(0.0,1.46)],FRAME,loc=(sx*2.64,sy*1.2,-H))
-                bpy.ops.mesh.primitive_cylinder_add(radius=0.03,depth=0.02,location=(sx*2.64,sy*1.2,0.075),vertices=16); put(bpy.context.object,BRASS)
+                lathe("leg",[(0.0,0.0),(0.13,0.0),(0.14,0.06),(0.08,0.16),(0.07,0.75),(0.10,0.9),(0.07,1.05),(0.09,1.46),(0.0,1.46)],FRAME,loc=(sx*2.64+xo,sy*1.2,-H))
+                bpy.ops.mesh.primitive_cylinder_add(radius=0.03,depth=0.02,location=(sx*2.64+xo,sy*1.2,0.075),vertices=16); put(bpy.context.object,BRASS)
+    # things lying on the cloth: pins pushed in, two buttons, a thimble on the frame
+    for i,(px,py,a_) in enumerate(((-1.9,0.45,0.5),(-1.6,0.62,1.1),(-1.3,0.4,0.2))):
+        if px+xo>x1+xo-0.2: continue
+        d=Vector((math.cos(a_)*0.5,math.sin(a_)*0.5,0.22)); p0=Vector((px+xo,py,0.0)); cyl(p0-d*0.2,p0+d,0.008,STEEL,8)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.045,location=p0+d); put(smooth(bpy.context.object),RED)
+    for i,(px,py) in enumerate(((-2.1,0.8),(-0.7,0.75))):
+        lathe("fbtn%d"%i,[(0.0,0.0),(0.12,0.0),(0.14,0.025),(0.12,0.05),(0.05,0.035),(0.0,0.035)],simple("fbtnm%d"%i,((0.7,0.5,0.2),(0.6,0.1,0.06))[i],0.25,0.2,80,coat=0.6),loc=(px+xo,py,0.0))
+    if frame: lathe("thimble2",[(0.0,0.26),(0.10,0.26),(0.12,0.2),(0.13,0.0),(0.12,0.0),(0.105,0.2),(0.0,0.23)],BRASS,loc=(1.9+xo,1.2,0.07))
 def top_stitches(n,x_end,dx=0.5,z=0.0,y=Y0,sgn=1):
     """finished stitches ending at the hole at x_end; sgn=-1 draws the underside row"""
     pts=[]; x0=x_end-n*dx
@@ -146,7 +154,7 @@ def tension(xn):
 def lever(xn,up=1.0):
     """take-up lever: pivots on the beam, eyelet at its end; up=1 pulled to the top"""
     piv=Vector((xn+0.75,Y0-0.12,3.75)); a=math.radians(200-55*up); end=piv+Vector((math.cos(a)*0.95,0,-math.sin(a)*0.95*-1 if False else math.sin(a)*0.95))
-    cyl(piv+Vector((0,-0.06,0)),piv+Vector((0,2.2,0)),0.06,STEEL,16); box("lev",(piv+end)/2,(0.95,0.06,0.11),STEEL,0.02,rot=(0,-math.atan2(end.z-piv.z,end.x-piv.x),0))
+    cyl(piv+Vector((0,-0.06,0)),piv+Vector((0,2.2,0)),0.06,STEEL,16); box("lev",(piv+end)/2,(0.95,0.07,0.13),BRASS,0.02,rot=(0,-math.atan2(end.z-piv.z,end.x-piv.x),0))
     bpy.ops.mesh.primitive_torus_add(location=end,rotation=(math.pi/2,0,0),major_radius=0.085,minor_radius=0.028); put(smooth(bpy.context.object),STEEL)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.1,location=piv+Vector((0,-0.08,0))); put(smooth(bpy.context.object),DARK)
     return tuple(end)
@@ -186,8 +194,12 @@ def machine(xn):
 before=set(bpy.data.objects)
 xn=0.30
 if SCN==1:    # HOOK: the needle never passes all the way through, yet a locked row of stitches is left behind
-    fabric(); tip=-0.12-0.38*math.sin(T*6.2832*5+1.57); eye=mneedle(xn,tip); holes(5,xn)
-    thread(top_stitches(5,xn)+[(xn-0.06,Y0-0.03,0.03)]+([(xn-0.05,Y0-0.04,max(0.06,eye[2]*0.5))] if eye[2]>0.15 else [])+up_thread(xn,eye,6.0))
+    p=T*5.0; n=int(p); fr_=p-n; feed=sm((fr_-0.3)/0.4); dx=0.5
+    tip=-0.12-0.38*math.cos(fr_*6.2832)
+    fabric(xo=1.0-(n+feed)*dx*0.4-0.0); eye=mneedle(xn,tip)
+    xe=xn-feed*dx; NS=3+n; holes(NS,xe)
+    extra=[(xn-0.05,Y0-0.04,max(0.06,eye[2]*0.5))] if eye[2]>0.15 else []
+    thread(top_stitches(NS,xe)+[(xe,Y0,-0.02),(xe+0.02,Y0-0.02,0.04)]+extra+up_thread(xn,eye,6.0))
     C=((-1.6+0.4*T,-3.4,0.95),(0.0,-0.5,0.5),48)
 elif SCN==2:  # BY HAND: needle with the eye at the blunt end goes right through, the thread follows, then it comes back up
     fabric()
@@ -198,7 +210,7 @@ elif SCN==2:  # BY HAND: needle with the eye at the blunt end goes right through
     for i in range(4):
         x=-2.1+i*0.6; run+=[(x,Y0,-0.09),(x+0.05,Y0,0.0),(x+0.1,Y0,0.03),(x+0.28,Y0,0.03),(x+0.33,Y0,0.0),(x+0.38,Y0,-0.09),(x+0.5,Y0,-0.1)]
     e=b_+d*0.04
-    thread([(-2.35,Y0,0.03),(-2.3,Y0,0.03)]+run+[(0.28,Y0,-0.1),(0.33,Y0,-0.02),(0.3,Y0-0.02,0.2),(e.x+0.02,e.y-0.02,e.z-0.05),(e.x-0.02,e.y+0.02,e.z+0.02),(e.x-0.25,Y0+0.05,e.z+0.05),(e.x-0.6,Y0+0.15,0.25),(e.x-0.9,Y0+0.3,0.06),(e.x-1.3,Y0+0.55,0.035),(e.x-1.7,Y0+0.5,0.035)],0.024)
+    thread([(-2.35,Y0,0.03),(-2.3,Y0,0.03)]+run+[(0.28,Y0,-0.1),(0.33,Y0,-0.02),(0.32,Y0-0.02,0.08),((0.33+e.x)/2-0.22,Y0-0.03,max(0.06,e.z*0.45)),(e.x+0.02,e.y-0.02,e.z-0.05),(e.x-0.02,e.y+0.02,e.z+0.02),(e.x-0.07,Y0+0.03,e.z-0.14),(e.x-0.09,Y0+0.04,e.z-0.32)],0.024)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.045,location=(-2.36,Y0,0.035)); put(smooth(bpy.context.object),THREAD)       # the knot
     spool((1.6,0.55,0.0)); lathe("thimble",[(0.0,0.26),(0.10,0.26),(0.12,0.2),(0.13,0.0),(0.12,0.0),(0.105,0.2),(0.0,0.23)],BRASS,loc=(-1.3,0.6,0.0))
     C=((-1.5+0.4*T,-3.3,1.0),(-0.2,-0.5,0.15),50)
@@ -268,7 +280,7 @@ build_stage(W,S,mat,put,light)
 aim(light('AREA',Wp((-4.5,-3.0,5.0)),4200,(1.0,0.86,0.66),6.0),Wp((0.2,-0.4,0.6)))       # key from the left: one bright side, one shadow side
 aim(light('AREA',Wp((4.0,2.5,2.5)),1100,(0.55,0.8,1.0),5.0),Wp((0.2,-0.4,0.4)))             # cool rim from behind-right
 cam(C[0],C[1],lens=C[2],fstop=5.6)
-S.view_settings.exposure=-0.75
+S.view_settings.exposure=-0.6
 S.render.use_motion_blur=False
 bpy.ops.render.render(write_still=True)
 post()
