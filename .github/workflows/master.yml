@@ -1,0 +1,30 @@
+name: master
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: { description: 'render run whose frames to reuse', required: true }
+      name: { description: 'film name (branch <name>-master)', required: true }
+jobs:
+  clean:
+    permissions: { contents: write, actions: read }
+    runs-on: ubuntu-latest
+    steps:
+      - name: fetch frames
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p fr dl
+          gh api --paginate "repos/${{ github.repository }}/actions/runs/${{ inputs.run_id }}/artifacts?per_page=100" -q '.artifacts[]|select(.name|startswith("fr-"))|"\(.id) \(.name)"' | sort -k2 -u > list.txt
+          wc -l list.txt
+          cat list.txt | xargs -P 8 -L1 sh -c 'gh api "repos/${{ github.repository }}/actions/artifacts/$0/zip" > dl/$1.zip'
+          for z in dl/fr-*.zip; do unzip -q -o $z -d fr; done
+          ls fr | wc -l
+      - run: |
+          set -e
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -v error -framerate 15 -i fr/f%04d.jpg -vf "scale=1080:1920:flags=lanczos,minterpolate=fps=30:mi_mode=blend" -c:v libx264 -crf 19 -maxrate 16M -bufsize 32M -preset medium -pix_fmt yuv420p clean.mp4
+          ls -la clean.mp4
+          mkdir out && cp clean.mp4 out/ && cd out
+          git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
+          git init -q -b ${{ inputs.name }}-master && git add . && git commit -qm master
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ inputs.name }}-master
