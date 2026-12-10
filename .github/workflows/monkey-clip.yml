@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { g: [0,1,2,3,4,5] }
+      matrix: { g: [0,1,2,3,4,5,6,7,8,9,10,11] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,7 +23,7 @@ jobs:
           mkdir -p out
           for k in 0 1 2 3 4 5 6 7 8 9; do
             f=$(( ${{ matrix.g }} * 10 + k ))
-            sc=${{ inputs.scn }}; t=$(python3 -c "print(round($f/59,4))")
+            sc=${{ inputs.scn }}; t=$(python3 -c "print(round($f/119,4))")
             JPG=1 SCN=$sc CT=$t RES=50 SMP=28 OUT="$PWD/out/f$(printf %04d $f).png" python3 mfilm.py 2>&1 | tail -1
           done
           ls out
@@ -40,7 +40,7 @@ jobs:
           set -e
           for i in 1 2 3 4 5 6; do (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg) && break || sleep 25; done
           ls fr | wc -l
-          mkdir out && ffmpeg -v error -framerate 15 -i fr/f%04d.jpg -vf "atadenoise=0a=0.06:0b=0.12:1a=0.06:1b=0.12:2a=0.06:2b=0.12:s=7,scale=1080:1920:flags=lanczos,minterpolate=fps=30:mi_mode=blend" -c:v libx264 -crf 19 -maxrate 12M -bufsize 24M -pix_fmt yuv420p out/clean.mp4 && cd out
+          mkdir out && ffmpeg -v error -framerate 30 -i fr/f%04d.jpg -vf "atadenoise=0a=0.05:0b=0.10:1a=0.05:1b=0.10:2a=0.05:2b=0.10:s=9,scale=1080:1920:flags=lanczos" -c:v libx264 -crf 19 -maxrate 12M -bufsize 24M -pix_fmt yuv420p out/clean.mp4 && cd out
           git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
           git init -q -b ${{ inputs.branch }} && git add . && git commit -qm sample
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ inputs.branch }}
