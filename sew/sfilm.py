@@ -31,10 +31,12 @@ def weave_mat(name,c1,c2,scale=70.0):
     chk=math_(nt,'MODULO',math_(nt,'ADD',math_(nt,'FLOOR',u),math_(nt,'FLOOR',v)),vb=2.0)
     h=math_(nt,'ADD',math_(nt,'MULTIPLY',su,chk),math_(nt,'MULTIPLY',sv,math_(nt,'SUBTRACT',va=1.0,b=chk)))
     fz=N(nt,"ShaderNodeTexNoise",Scale=500.0,Detail=4.0); L(nt,tc.outputs["Object"],fz.inputs["Vector"])
-    hh=math_(nt,'ADD',h,math_(nt,'MULTIPLY',fz.outputs["Fac"],vb=0.3))
-    cr=ramp(nt,[(0.1,c1),(0.9,c2)]); L(nt,hh,cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"])
+    tw=math_(nt,'ABSOLUTE',math_(nt,'SINE',math_(nt,'MULTIPLY',math_(nt,'ADD',u,v),vb=math.pi*0.5)))
+    wr=N(nt,"ShaderNodeTexNoise",Scale=5.0,Detail=6.0); L(nt,tc.outputs["Object"],wr.inputs["Vector"])
+    hh=math_(nt,'ADD',math_(nt,'ADD',math_(nt,'MULTIPLY',h,vb=0.6),math_(nt,'MULTIPLY',tw,vb=0.6)),math_(nt,'ADD',math_(nt,'MULTIPLY',fz.outputs["Fac"],vb=0.3),math_(nt,'MULTIPLY',wr.outputs["Fac"],vb=0.35)))
+    cr=ramp(nt,[(0.25,c1),(0.95,c2)]); L(nt,math_(nt,"MULTIPLY",hh,vb=0.5),cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"])
     bm=N(nt,"ShaderNodeBump",Strength=0.9,Distance=0.006); L(nt,hh,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
-    b.inputs["Roughness"].default_value=0.9; b.inputs["Sheen Weight"].default_value=0.6; return m
+    b.inputs["Roughness"].default_value=0.85; b.inputs["Sheen Weight"].default_value=0.05; return m
 def rope_mat(name,col):
     """twisted sewing thread: diagonal plies + fuzz"""
     m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord"); sx=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["UV"],sx.inputs[0])
@@ -44,14 +46,14 @@ def rope_mat(name,col):
     h=math_(nt,'ADD',s,math_(nt,'MULTIPLY',fz.outputs["Fac"],vb=0.35))
     cr=ramp(nt,[(0.0,(col[0]*0.35,col[1]*0.35,col[2]*0.35)),(0.6,col),(1.0,(min(1,col[0]*1.3),min(1,col[1]*1.3),min(1,col[2]*1.3)))]); L(nt,h,cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"])
     bm=N(nt,"ShaderNodeBump",Strength=1.0,Distance=0.004); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
-    b.inputs["Roughness"].default_value=0.75; b.inputs["Sheen Weight"].default_value=0.8; return m
+    b.inputs["Roughness"].default_value=0.7; b.inputs["Sheen Weight"].default_value=0.08; return m
 def steel_m():
     m,nt,b=NM("needle"); b.inputs["Base Color"].default_value=(0.86,0.87,0.9,1); b.inputs["Metallic"].default_value=1.0
     tc=N(nt,"ShaderNodeTexCoord"); mp=N(nt,"ShaderNodeMapping"); mp.inputs["Scale"].default_value=(900.0,900.0,3.0); L(nt,tc.outputs["Object"],mp.inputs["Vector"])
     n=N(nt,"ShaderNodeTexNoise",Scale=1.0,Detail=2.0); L(nt,mp.outputs[0],n.inputs["Vector"])
     rr=N(nt,"ShaderNodeMapRange"); rr.inputs["To Min"].default_value=0.08; rr.inputs["To Max"].default_value=0.22; L(nt,n.outputs["Fac"],rr.inputs["Value"]); L(nt,rr.outputs["Result"],b.inputs["Roughness"]); return m
-MAT=grid_mat(); CLOTH=weave_mat("cloth",(0.20,0.16,0.10),(0.50,0.44,0.32),46.0); THREAD=rope_mat("thr",(0.85,0.17,0.02)); STEEL=steel_m()
-EDGE=weave_mat("edge",(0.45,0.38,0.27),(0.80,0.74,0.60),160.0)
+MAT=grid_mat(); CLOTH=weave_mat("cloth",(0.002,0.006,0.03),(0.02,0.05,0.19),52.0); THREAD=rope_mat("thr",(0.55,0.07,0.005)); STEEL=steel_m()
+EDGE=weave_mat("edge",(0.005,0.015,0.06),(0.04,0.09,0.25),160.0)
 
 def thread(pts,r=0.028,m=None):
     cu=bpy.data.curves.new("th",'CURVE'); cu.dimensions='3D'; sp=cu.splines.new('NURBS'); sp.points.add(len(pts)-1)
@@ -67,7 +69,7 @@ def needle(tip,L_=2.4,r=0.05):
     box("groove",(tip[0],tip[1]-r*0.93,tip[2]+0.36+L_*0.17),(r*0.4,r*0.2,L_*0.30),simple("grv",(0.25,0.26,0.28),0.3,0.0,metal=1.0),0.0)
     return o
 
-BLUE=rope_mat("thb",(0.05,0.22,0.85)); BRASS=simple("brass",(0.85,0.62,0.22),0.22,0.25,260,metal=1.0)
+BLUE=rope_mat("thb",(0.62,0.52,0.30)); BRASS=simple("brass",(0.85,0.62,0.22),0.22,0.25,260,metal=1.0)
 DARK=simple("darkm",(0.06,0.06,0.07),0.35,0.3,200,metal=0.9); WHITE=simple("white",(0.62,0.60,0.54),0.22,0.12,40,coat=0.7)
 RED=simple("redp",(0.75,0.08,0.05),0.3,0.2,80,coat=0.5); FRAME=wood_mat("framew",(0.05,0.02,0.01),(0.16,0.07,0.03),(0.30,0.15,0.07))
 K=3.2; H=1.6; OFF=Vector((0.0,-7.0,H*K+0.02))
@@ -151,15 +153,17 @@ def lever(xn,up=1.0):
 def presser(xn):
     cyl((xn+0.38,Y0+0.25,0.45),(xn+0.38,Y0+0.25,4.1),0.07,STEEL,16)
     box("pf_ank",(xn+0.38,Y0+0.12,0.32),(0.16,0.4,0.34),STEEL,0.03)
-    for sy in (-1,1): box("pf_toe",(xn+0.02,Y0+sy*0.13,0.055),(1.0,0.14,0.05),STEEL,0.02)
+    for sy in (-1,1): box("pf_toe",(xn+0.02,Y0+sy*0.12,0.055),(1.0,0.12,0.05),STEEL,0.02)
     box("pf_heel",(xn+0.42,Y0,0.075),(0.34,0.44,0.09),STEEL,0.03)
 def plate_and_dogs(xn,lift=1.0):
-    box("plate",(xn+0.1,Y0+0.1,-0.11),(2.0,1.5,0.07),STEEL,0.015); cyl((xn+0.6,Y0+0.5,-0.14),(xn+0.6,Y0+0.5,-H),0.12,DARK)
+    box("plate",(xn+0.15,Y0+0.05,-0.11),(1.5,1.1,0.07),STEEL,0.015); cyl((xn+0.5,Y0+0.2,-0.14),(xn+0.5,Y0+0.2,-H),0.12,DARK)
+    lathe("pbase",[(0.0,0.0),(0.34,0.0),(0.36,0.05),(0.2,0.12),(0.0,0.12)],DARK,loc=(xn+0.5,Y0+0.2,-H))
+    for k,(px,py) in enumerate(((0.75,0.5),(0.75,-0.4),(-0.45,0.5))): cyl((xn+px,Y0+py,-0.076),(xn+px,Y0+py,-0.07),0.045,DARK,16)       # plate screws
     for sy in (-1,1):
-        box("slot",(xn+0.05,Y0+sy*0.2,-0.073),(0.9,0.12,0.012),DARK,0.0)
-        zb=-0.14+0.09*lift; box("dogbar",(xn+0.05,Y0+sy*0.2,zb-0.06),(0.82,0.09,0.12),STEEL,0.005)
-        for k in range(9):
-            bpy.ops.mesh.primitive_cone_add(vertices=4,radius1=0.062,radius2=0.0,depth=0.07,location=(xn-0.31+0.09*k,Y0+sy*0.2,zb+0.035),rotation=(0,0.35,math.pi/4)); put(bpy.context.object,STEEL)
+        box("slot",(xn+0.12,Y0+sy*0.3,-0.073),(0.9,0.13,0.012),DARK,0.0)
+        zb=-0.13+0.12*lift; box("dogbar",(xn+0.12,Y0+sy*0.3,zb-0.06),(0.82,0.1,0.12),STEEL,0.005)
+        for k in range(10):
+            bpy.ops.mesh.primitive_cone_add(vertices=4,radius1=0.07,radius2=0.0,depth=0.09,location=(xn-0.24+0.08*k,Y0+sy*0.3,zb+0.045),rotation=(0,0.4,math.pi/4)); put(bpy.context.object,STEEL)
 def machine(xn):
     """the finished sewing machine: bed, column, arm, head, handwheel, dials, spool"""
     box("bed",(0.2,0.1,-0.42),(5.6,2.4,0.7),WHITE,0.12); box("bedtrim",(0.2,0.1,-0.76),(5.7,2.5,0.08),DARK,0.03)
@@ -172,23 +176,29 @@ def machine(xn):
     cyl((1.6,0.5,3.05),(1.6,0.5,3.55),0.035,STEEL,12); spool((1.6,0.5,3.08))
     cyl((xn,Y0,1.0),(xn,Y0,2.3),0.09,STEEL,16)
     box("npl",(xn+0.1,Y0+0.1,-0.062),(1.3,1.0,0.02),STEEL,0.005)
+    box("stripe",(0.55,-0.505,2.2),(4.5,0.02,0.09),simple("stripe",(0.85,0.2,0.03),0.3,0.1,60,coat=0.6),0.0)
+    for sx in (-2.3,2.7):
+        for sy in (-0.9,1.1): cyl((sx,sy,-0.8),(sx,sy,-0.86),0.14,DARK,20)
+    box("lamp",(xn+0.5,0.1,2.04),(0.5,0.3,0.03),simple("lampm",(1,0.9,0.7),0.3,0.0,emit=(1.0,0.85,0.6),es=4.0),0.01)
+    box("seam",(1.75,-0.502,1.5),(0.015,0.01,3.0),DARK,0.0); box("lvr",(2.35,-0.52,2.0),(0.07,0.1,0.34),DARK,0.02)
+    cyl((xn+0.05,Y0-0.08,2.35),(xn+0.05,Y0-0.2,2.35),0.03,STEEL,12)
 
 before=set(bpy.data.objects)
 xn=0.30
 if SCN==1:    # HOOK: the needle never passes all the way through, yet a locked row of stitches is left behind
-    fabric(); tip=-0.45; eye=mneedle(xn,tip); holes(5,xn)
-    thread(top_stitches(5,xn)+[(xn-0.06,Y0-0.03,0.03)]+up_thread(xn,eye,6.0))
+    fabric(); tip=-0.12-0.38*math.sin(T*6.2832*5+1.57); eye=mneedle(xn,tip); holes(5,xn)
+    thread(top_stitches(5,xn)+[(xn-0.06,Y0-0.03,0.03)]+([(xn-0.05,Y0-0.04,max(0.06,eye[2]*0.5))] if eye[2]>0.15 else [])+up_thread(xn,eye,6.0))
     C=((-1.6+0.4*T,-3.4,0.95),(0.0,-0.5,0.5),48)
 elif SCN==2:  # BY HAND: needle with the eye at the blunt end goes right through, the thread follows, then it comes back up
     fabric()
-    a=Vector((0.55,Y0,-0.62)); b_=Vector((0.05,Y0,0.72))       # needle axis: point below the cloth, eye above
-    d=(b_-a).normalized(); cyl(a+d*0.25,b_,0.022,STEEL,16); bpy.ops.mesh.primitive_cone_add(radius1=0.022,radius2=0.0,depth=0.25,location=a+d*0.125,vertices=16); o=bpy.context.object; o.rotation_euler=(-d).to_track_quat('Z','Y').to_euler(); put(smooth(o),STEEL)
-    bpy.ops.mesh.primitive_torus_add(location=b_+d*0.04,rotation=(math.pi/2,0,0),major_radius=0.035,minor_radius=0.014); o=bpy.context.object; o.scale=(0.6,1,1.6); put(smooth(o),STEEL)
+    sl=0.55-0.9*sm(T*1.2); a=Vector((0.55,Y0,-0.62))+Vector((-0.35,0,0.93))*sl; b_=Vector((0.05,Y0,0.72))+Vector((-0.35,0,0.93))*sl       # needle axis: point below the cloth, eye above
+    d=(b_-a).normalized(); cyl(a+d*0.25,b_,0.036,STEEL,16); bpy.ops.mesh.primitive_cone_add(radius1=0.036,radius2=0.0,depth=0.25,location=a+d*0.125,vertices=16); o=bpy.context.object; o.rotation_euler=(-d).to_track_quat('Z','Y').to_euler(); put(smooth(o),STEEL)
+    bpy.ops.mesh.primitive_torus_add(location=b_+d*0.04,rotation=(math.pi/2,0,0),major_radius=0.05,minor_radius=0.02); o=bpy.context.object; o.scale=(0.6,1,1.6); put(smooth(o),STEEL)
     run=[]; 
     for i in range(4):
         x=-2.1+i*0.6; run+=[(x,Y0,-0.09),(x+0.05,Y0,0.0),(x+0.1,Y0,0.03),(x+0.28,Y0,0.03),(x+0.33,Y0,0.0),(x+0.38,Y0,-0.09),(x+0.5,Y0,-0.1)]
     e=b_+d*0.04
-    thread([(-2.35,Y0,0.03),(-2.3,Y0,0.03)]+run+[(0.28,Y0,-0.1),(0.33,Y0,-0.02),(0.3,Y0-0.02,0.2),(e.x+0.02,e.y-0.02,e.z-0.05),(e.x-0.02,e.y+0.02,e.z+0.02),(e.x-0.3,Y0+0.05,e.z+0.25),(e.x-0.75,Y0+0.1,e.z+0.05),(e.x-1.0,Y0+0.2,0.06),(e.x-1.3,Y0+0.45,0.04)],0.024)
+    thread([(-2.35,Y0,0.03),(-2.3,Y0,0.03)]+run+[(0.28,Y0,-0.1),(0.33,Y0,-0.02),(0.3,Y0-0.02,0.2),(e.x+0.02,e.y-0.02,e.z-0.05),(e.x-0.02,e.y+0.02,e.z+0.02),(e.x-0.25,Y0+0.05,e.z+0.05),(e.x-0.6,Y0+0.15,0.25),(e.x-0.9,Y0+0.3,0.06),(e.x-1.3,Y0+0.55,0.035),(e.x-1.7,Y0+0.5,0.035)],0.024)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.045,location=(-2.36,Y0,0.035)); put(smooth(bpy.context.object),THREAD)       # the knot
     spool((1.6,0.55,0.0)); lathe("thimble",[(0.0,0.26),(0.10,0.26),(0.12,0.2),(0.13,0.0),(0.12,0.0),(0.105,0.2),(0.0,0.23)],BRASS,loc=(-1.3,0.6,0.0))
     C=((-1.5+0.4*T,-3.3,1.0),(-0.2,-0.5,0.15),50)
@@ -219,19 +229,35 @@ elif SCN==6:  # TAKE-UP LEVER: an arm above yanks the slack back and pulls the s
     thread(top_stitches(5,xn)+[(xn-0.04,Y0-0.03,0.03)]+up_thread(xn,eye,2.4)+[(xn+0.12,Y0-0.05,3.0),(le[0],le[1]-0.03,le[2]-0.06),(le[0]+0.02,le[1]+0.02,le[2]+0.06),(xn+0.6,Y0-0.2,3.3),(xn+0.82,Y0-0.29,3.02),(xn+1.18,Y0-0.29,2.9),(xn+1.4,Y0-0.1,3.5),(2.0,1.2,4.5),(2.2,1.6,4.62)],0.022)
     c=(xn+0.05,Y0-0.02,-0.72); bobbin(c); rotary_hook(c,2.6)
     thread(top_stitches(5,xn,z=-0.07,sgn=-1)+[(xn-0.02,Y0,-0.1),(xn+0.0,Y0-0.03,-0.3),(c[0]+0.05,c[1]-0.12,c[2]+0.22)],0.026,BLUE)
-    C=((-3.4+0.5*T,-6.6,2.6),(0.75,0.0,1.75),40)
+    C=((-1.6+0.4*T,-4.3,2.7),(0.75,-0.3,2.3),42)
 elif SCN==7:  # FEED DOGS: tiny teeth rise under the cloth and push it one stitch forward
-    fabric(x1=xn+0.42,frame=False); box("bedblock",(-1.2,0,-0.86),(2.4,2.0,1.5),FRAME,0.05)
-    plate_and_dogs(xn,0.5+0.5*math.sin(T*6.28)); presser(xn); tip=0.5; eye=mneedle(xn,tip,True); holes(4,xn)
+    fabric(x1=xn+0.02); plate_and_dogs(xn,0.5+0.5*math.sin(T*6.28)); presser(xn); tip=0.5; eye=mneedle(xn,tip,True); holes(4,xn)
     thread(top_stitches(4,xn)+[(xn-0.04,Y0-0.03,0.03)]+up_thread(xn,eye,6.0))
-    C=((1.9-0.3*T,-2.5,0.42),(0.35,-0.45,0.0),55)
+    C=((1.5-0.3*T,-1.9,0.42),(0.42,-0.5,0.02),60)
 elif SCN==8:  # REVEAL: one motor drives it all. you have just invented the sewing machine
     fabric(x1=2.4,frame=False) if False else box("fabric",(-0.9,0.0,-0.035),(3.6,1.6,0.07),CLOTH,0.012)
     machine(xn); presser(xn); eye=mneedle(xn,0.4,False); holes(5,xn)
     thread(top_stitches(5,xn)+[(xn-0.04,Y0-0.03,0.03)]+up_thread(xn,eye,1.7)+[(xn-0.3,Y0-0.25,2.4),(xn-0.2,Y0-0.2,3.1),(0.9,0.2,3.2),(1.45,0.45,3.5),(1.6,0.3,3.6)],0.02)
-    an=math.radians(-118+38*T); R=11.5
-    C=((R*math.cos(an),R*math.sin(an),4.4),(0.2,0.0,1.1),38)
+    an=math.radians(-118+38*T); R=6.6
+    C=((R*math.cos(an),R*math.sin(an),3.0),(0.2,0.0,1.0),38)
 
+def props():
+    r=random.Random(5); z=-H
+    for i in range(6):
+        lathe("btn%d"%i,[(0.0,0.0),(0.12,0.0),(0.14,0.025),(0.12,0.05),(0.05,0.035),(0.0,0.035)],simple("btnm%d"%i,((0.7,0.12,0.08),(0.85,0.7,0.4),(0.08,0.25,0.5))[i%3],0.25,0.2,80,coat=0.6),loc=(-2.0+r.uniform(0,1.4),-1.95+r.uniform(-0.3,0.25),z))
+    for i in range(5):
+        px,py,a=1.2+0.22*i,-1.9+0.08*i,0.4+0.35*i
+        cyl((px,py,z+0.012),(px+0.55*math.cos(a),py+0.55*math.sin(a),z+0.012),0.008,STEEL,8)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.04,location=(px,py,z+0.04)); put(smooth(bpy.context.object),RED)
+    lathe("thimble",[(0.0,0.26),(0.10,0.26),(0.12,0.2),(0.13,0.0),(0.12,0.0),(0.105,0.2),(0.0,0.23)],BRASS,loc=(2.3,-1.6,z))
+    sp=lathe("spool2",[(0.0,0.0),(0.24,0.0),(0.24,0.04),(0.10,0.07),(0.10,0.62),(0.24,0.65),(0.24,0.69),(0.0,0.69)],WOOD,loc=(-3.1,-1.2,z+0.24)); sp.rotation_euler=(0,math.pi/2,0.5)
+    st=lathe("spool2t",[(0.105,0.08),(0.20,0.10),(0.20,0.60),(0.105,0.615)],BLUE,loc=(-3.1,-1.2,z+0.24)); st.rotation_euler=(0,math.pi/2,0.5)
+    tape=simple("tape",(0.9,0.72,0.08),0.5,0.4,150)
+    pts=[(-0.6+0.5*i,-2.3+0.12*math.sin(i*1.3),z+0.012) for i in range(7)]
+    for p,q in zip(pts,pts[1:]):
+        mid=(Vector(p)+Vector(q))/2; d=Vector(q)-Vector(p); box("tp",mid,(d.length+0.01,0.16,0.012),tape,0.0,rot=(0,0,math.atan2(d.y,d.x)))
+        box("tk",mid+Vector((0,0,0.007)),(0.012,0.1,0.002),DARK,0.0,rot=(0,0,math.atan2(d.y,d.x)))
+if SCN!=8: props()
 root=bpy.data.objects.new("rig",None); bpy.context.collection.objects.link(root)
 for o in list(bpy.data.objects):
     if o not in before and o.parent is None and o is not root: o.parent=root
@@ -239,8 +265,10 @@ root.scale=(K,K,K); root.location=OFF
 if SCN==8: root.location=Vector((OFF.x,OFF.y,0.8*K+0.02))
 OFF=root.location.copy()
 build_stage(W,S,mat,put,light)
+aim(light('AREA',Wp((-4.5,-3.0,5.0)),4200,(1.0,0.86,0.66),6.0),Wp((0.2,-0.4,0.6)))       # key from the left: one bright side, one shadow side
+aim(light('AREA',Wp((4.0,2.5,2.5)),1100,(0.55,0.8,1.0),5.0),Wp((0.2,-0.4,0.4)))             # cool rim from behind-right
 cam(C[0],C[1],lens=C[2],fstop=5.6)
-S.view_settings.exposure=-0.6
+S.view_settings.exposure=-0.75
 S.render.use_motion_blur=False
 bpy.ops.render.render(write_still=True)
 post()
