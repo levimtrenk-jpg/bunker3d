@@ -1,0 +1,41 @@
+name: monkey-still
+on: { workflow_dispatch: {} }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { s: [1] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq || (sleep 15; sudo apt-get update -qq)
+          sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0 fonts-dejavu-core
+          pip install bpy==5.3.0 pillow
+      - working-directory: monkey
+        run: |
+          mkdir -p out
+          SCN=${{ matrix.s }} CT=0.5 RES=100 SMP=110 OUT="$PWD/out/s${{ matrix.s }}.png" python3 mfilm.py 2>&1 | tail -3
+      - uses: actions/upload-artifact@v4
+        with: { name: 'st-${{ matrix.s }}', path: 'monkey/out/*.png', retention-days: 3 }
+  sheet:
+    needs: render
+    permissions: { contents: write }
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: st, pattern: 'st-*', merge-multiple: true }
+      - run: |
+          pip install -q pillow
+          python3 - <<'PY'
+          from PIL import Image
+          ids=[1]
+          im=Image.new('RGB',(540*len(ids),960))
+          for i,s in enumerate(ids): im.paste(Image.open(f'st/s{s}.png').convert('RGB').resize((540,960)),(540*i,0))
+          im.save('st/sheet.jpg',quality=90)
+          PY
+          cd st && git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
+          git init -q -b monkey-stills && git add . && git commit -qm stills
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" monkey-stills
