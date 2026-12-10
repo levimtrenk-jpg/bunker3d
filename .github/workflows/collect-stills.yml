@@ -1,0 +1,27 @@
+name: collect-stills
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: { description: 'run to collect from', required: true }
+      branch: { description: 'target branch', required: true }
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: st, pattern: 'st-*', merge-multiple: true, run-id: '${{ inputs.run_id }}', github-token: '${{ github.token }}' }
+      - run: |
+          pip install -q pillow
+          python3 - <<'PY'
+          from PIL import Image
+          import os
+          ids=[n for n in range(1,40) if os.path.exists(f'st/s{n}.png')]
+          im=Image.new('RGB',(360*6,640*((len(ids)+5)//6)))
+          for i,s in enumerate(ids):
+              a=Image.open(f'st/s{s}.png').convert('RGB'); a.save(f'st/s{s}.jpg',quality=92); os.remove(f'st/s{s}.png'); im.paste(a.resize((360,640)),(360*(i%6),640*(i//6)))
+          im.save('st/sheet.jpg',quality=90)
+          PY
+          cd st && git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
+          git init -q -b ${{ inputs.branch }} && git add . && git commit -qm stills
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ inputs.branch }}
