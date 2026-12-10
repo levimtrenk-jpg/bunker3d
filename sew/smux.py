@@ -32,7 +32,7 @@ HISS="anoisesrc=d=3.0:c=white:a=0.3:r=44100,highpass=f=4000,afade=t=in:d=0.8,afa
 SHIM="aevalsrc=0.4*sin(2*PI*(500+900*t)*t)*exp(-t*1.2):d=1.6:s=44100"
 ROOM="anoisesrc=d=%s:c=brown:a=0.25:r=44100,lowpass=f=220"%DURV
 TICK="aevalsrc=0.8*sin(2*PI*900*t)*exp(-t*60)+0.4*random(0)*exp(-t*90):d=0.12:s=44100"
-ALL=[(ROOM,0.0,0.05)]+[(TICK,0.1+0.2*i,0.06) for i in range(29)]+[(WHS,5.9,0.05),(SHIM,7.0,0.04)]
+ALL=[(ROOM,0.0,0.05)]+[(TICK,0.1+0.26*i,0.05) for i in range(24)]+[(WHS,c-0.1,0.05) for c in [7.08, 14.22, 23.51, 28.95, 32.27, 43.0, 46.89, 50.47]]+[(SHIM,26.51,0.04),(SHIM,50.769999999999996,0.04)]
 sfx=[x for x in ALL if x[1]<DURV-0.5]
 inp+=["-f","lavfi","-t",str(DURV),"-i","anullsrc=r=44100:cl=mono"]
 for e,at,v in sfx: inp+=["-f","lavfi","-i",e]
@@ -40,6 +40,6 @@ fc+=f"[{n+1}:a]atrim=0:{DURV},apad[va];"
 labs="[va]"
 for j,(e,at,v) in enumerate(sfx):
     fc+=f"[{n+2+j}:a]volume={v},adelay={int(at*1000)}|{int(at*1000)}[s{j}];"; labs+=f"[s{j}]"
-fc+=f"{labs}amix=inputs={len(sfx)+1}:duration=first:normalize=0,volume=2.0[au]"
+fc+=f"{labs}amix=inputs={len(sfx)+1}:duration=first:normalize=0,volume=0.6[au]"
 open("fc.txt","w").write(fc)
 subprocess.check_call(["ffmpeg","-y","-v","error"]+inp+["-filter_complex_script","fc.txt","-map",f"[{prev}]","-map","[au]","-t",str(DURV),"-c:v","libx264","-crf","22","-maxrate","14M","-bufsize","28M","-preset","medium","-pix_fmt","yuv420p","-c:a","aac","-b:a","160k","final.mp4"])
