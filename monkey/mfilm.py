@@ -64,7 +64,7 @@ def bm_sphere(bm,c,r,u=28,v=16,M=None):
 def bez(a,m,b,n=12):
     a,m,b=Vector(a),Vector(m),Vector(b); c=2*m-(a+b)/2
     return [(1-t)**2*a+2*(1-t)*t*c+t*t*b for t in [i/n for i in range(n+1)]]
-def bm_tube(bm,pts,rad,seg=12):
+def bm_tube(bm,pts,rad,seg=12,cap=1.02):
     """swept tube with rounded ends; rad is a number or a function of u in 0..1"""
     rf=rad if callable(rad) else (lambda u:rad); rings=[]; n=len(pts); up=Vector((0.31,0.22,0.92)).normalized()
     for i,p in enumerate(pts):
@@ -72,7 +72,7 @@ def bm_tube(bm,pts,rad,seg=12):
         rings.append([bm.verts.new(p+(x*math.cos(a)+y*math.sin(a))*r) for a in [2*math.pi*k/seg for k in range(seg)]])
     for A,B in zip(rings,rings[1:]):
         for k in range(seg): bm.faces.new((A[k],A[(k+1)%seg],B[(k+1)%seg],B[k]))
-    bm_sphere(bm,pts[0],(rf(0)*1.02,)*3,12,8); bm_sphere(bm,pts[-1],(rf(1)*1.02,)*3,12,8)
+    bm_sphere(bm,pts[0],(rf(0)*cap,)*3,max(12,seg),8); bm_sphere(bm,pts[-1],(rf(1)*cap,)*3,max(12,seg),8)
 def bm_obj(bm,name,m,parent=None,sub=0):
     for f in bm.faces: f.smooth=True
     me=bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o=bpy.data.objects.new(name,me); bpy.context.collection.objects.link(o); me.materials.append(m)
@@ -284,13 +284,13 @@ def doll(loc,yaw=0.0,pose=None,s=1.5,mood=0.0):
     TA,TB,tz0,tz1=mkprof([(-0.19,.176,.141),(-0.12,.181,.146),(-0.03,.188,.152),(0.07,.200,.152),(0.14,.214,.140),(0.19,.222,.118),(0.225,.198,.098),(0.25,.13,.08),(0.268,.076,.066)])
     def front(x,z,off=0.0): return Vector((x,-TB(z)*math.sqrt(max(1-(x/TA(z))**2,1e-6))-off,z))
     bm=bmesh.new(); loft(bm,TA,TB,tz0,tz1,34,56)
-    for sx in (-1,1): bm_sphere(bm,(sx*0.232,0,0.168),(0.0835,0.0835,0.0835),28,18); bm_sphere(bm,(sx*0.195,0,0.185),(0.075,0.078,0.062),24,16)
-    part(fuse(bm_obj(bm,"shirt",SH,emp,0)),Bm)
+    for sx in (-1,1): bm_sphere(bm,(sx*0.232,0,0.168),(0.0800,0.0800,0.0800),28,18); bm_sphere(bm,(sx*0.195,0,0.185),(0.075,0.078,0.062),24,16)
+    part(fuse(bm_obj(bm,"shirt",SH,emp,0),0.005,14),Bm)
     bpy.ops.mesh.primitive_torus_add(major_radius=0.177,minor_radius=0.013,major_segments=56,minor_segments=10); g=bpy.context.object; put(smooth(g),SH); part(g,SM@Matrix.Translation((0,0,-0.137)))
     # trousers: waistband under the belt, smooth seat, small rounded crotch (no bulb)
     HA,HB,hz0,hz1=mkprof([(-0.385,.150,.080),(-0.355,.184,.104),(-0.31,.190,.132),(-0.25,.189,.148),(-0.165,.183,.147)])
     bm=bmesh.new(); loft(bm,HA,HB,hz0,hz1,22,56)
-    for sx in (-1,1): bm_sphere(bm,(sx*0.096,0,-0.355),(0.094,0.094,0.094),28,18)
+    for sx in (-1,1): bm_sphere(bm,(sx*0.096,0,-0.355),(0.0918,0.0918,0.0918),28,18)
     part(fuse(bm_obj(bm,"hips",PT,emp,0)),Bm)
     part(lathe("belt",[(0.184,0.0),(0.194,0.004),(0.194,0.038),(0.184,0.042)],D['SHOE'],loc=(0,0,0)),SM@Matrix.Translation((0,0,-0.186)))
     part(box("buckle",(0,0,0),(0.052,0.010,0.044),BRASS,0.006),Bm@Matrix.Translation((0,-SQ*0.194-0.004,-0.165))); part(box("buckin",(0,0,0),(0.03,0.012,0.022),D['SHOE'],0.003),Bm@Matrix.Translation((0,-SQ*0.194-0.005,-0.165)))
@@ -321,10 +321,12 @@ def doll(loc,yaw=0.0,pose=None,s=1.5,mood=0.0):
     bm=bmesh.new(); bm_sphere(bm,(0,0,0),(0.25,0.235,0.255),40,26)
     for v in bm.verts:
         if v.co.z<0: t_=(-v.co.z/0.255)**1.6; v.co.x*=1-0.17*t_; v.co.y*=1-0.07*t_
-    bm_sphere(bm,(0,-0.232,-0.035),(0.038,0.04,0.034),12,8)
-    part(bm_obj(bm,"dhead",D['SKIN'],emp),Hm)
+    bm_sphere(bm,(0,-0.232,-0.035),(0.038,0.04,0.034),16,10)
+    bm_sphere(bm,(0,-0.150,-0.188),(0.075,0.062,0.052),20,14)
     for sx in (-1,1):
-        ell("ear",(sx*0.248,0.01,-0.02),(0.035,0.045,0.07),D['SKIN'],emp,Hm,14,10); ell("earin",(sx*0.262,-0.012,-0.02),(0.016,0.018,0.038),D['EARIN'],emp,Hm,10,8)
+        bm_sphere(bm,(sx*0.112,-0.148,-0.078),(0.055,0.05,0.052),20,14); bm_sphere(bm,(sx*0.248,0.01,-0.02),(0.035,0.045,0.07),16,12)
+    part(fuse(bm_obj(bm,"dhead",D['SKIN'],emp,0),0.005,16),Hm)
+    for sx in (-1,1): ell("earin",(sx*0.262,-0.012,-0.02),(0.016,0.018,0.038),D['EARIN'],emp,Hm,10,8)
     # hair: a scalp cap that ends well above the hairline (so no dark patch shows), then three layers of yarn: under-layer, top layer combed from a side parting, short fringe
     hairline=lambda x,y,z: z < (-0.50*y+0.045)
     bm=bmesh.new(); bm_sphere(bm,(0,0.008,0.012),(0.256,0.243,0.26),44,28)
@@ -348,12 +350,12 @@ def doll(loc,yaw=0.0,pose=None,s=1.5,mood=0.0):
     for sx in (-1,1): tubeo("dimple",[Hm@Vector((sx*0.088,-0.198,-0.088+sm_*0.9)),Hm@Vector((sx*0.094,-0.196,-0.10+sm_*0.9)),Hm@Vector((sx*0.09,-0.199,-0.113+sm_*0.9))],0.003,D['THREAD'],emp,5)
     # ---- limbs: rigid sleeves / trouser legs on two-bone IK. Joint balls have the limb's own radius so bends stay seamless (no rings, no pads);
     # sleeves taper to a buttoned cuff; felt hands: rounded palm, four short fingers side by side, thumb ----
-    HM=[]; grip=P.get('grip',(0.5,0.5))
+    HM=[]; grip=P.get('grip',(0.5,0.5)); SA,SB,_a,_b=mkprof([(0.0,.050,.048),(0.04,.062,.054),(0.11,.072,.052),(0.19,.084,.043),(0.25,.080,.036),(0.29,.062,.031)])
     for k in (0,1):
         sx=(-1,1)[k]; S_=Bm@Vector((sx*0.232,0,0.168)); E,Hn=ik2(S_,Vector(P[('hl','hr')[k]]),0.30,0.30,Vector((sx*0.7,0.5,-0.6)))
-        bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,0.15)),Vector((0,0,0.30))],lambda u:0.078-0.008*u,24); part(bm_obj(bm,"sleeve",SH,emp),seg_M(S_,E))
-        bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,0.15)),Vector((0,0,0.285))],lambda u:0.070-0.011*u,24); part(bm_obj(bm,"sleeve",SH,emp),seg_M(E,Hn))
-        ell("elbow",E,(0.0705,0.0705,0.0705),SH,emp,None,20,14)
+        bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,0.15)),Vector((0,0,0.30))],lambda u:0.078-0.008*u,24,0.985); part(bm_obj(bm,"sleeve",SH,emp),seg_M(S_,E))
+        bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,0.15)),Vector((0,0,0.285))],lambda u:0.070-0.011*u,24,0.985); part(bm_obj(bm,"sleeve",SH,emp),seg_M(E,Hn))
+        ell("elbow",E,(0.0702,0.0702,0.0702),SH,emp,None,32,20)
         Mf=seg_M(E,Hn)
         part(lathe("cuff",[(0.055,0.0),(0.066,0.003),(0.066,0.042),(0.055,0.045)],SH,loc=(0,0,0)),Mf@Matrix.Translation((0,0,0.262)))
         part(lathe("cbtn",[(0.0,0.0),(0.008,0.0),(0.009,0.003),(0.0,0.004)],D['WHITEF'],loc=(0,0,0)),Mf@Matrix.Translation((sx*0.0665,0,0.284))@Matrix.Rotation(sx*math.pi/2,4,'Y'))
@@ -366,21 +368,34 @@ def doll(loc,yaw=0.0,pose=None,s=1.5,mood=0.0):
         bm_tube(bm,bez(Vector((-sx*0.052,-0.006,0.035)),Vector((-sx*0.088,-0.016-0.02*c,0.07)),Vector((-sx*0.084,-0.032-0.03*c,0.108)),6),lambda u:0.0185-0.003*u,10)
         part(bm_obj(bm,"hand",D['SKIN'],emp,1),Mh)
         S_=Bm@Vector((sx*0.096,0,-0.355)); E,Fn=ik2(S_,Vector(P[('fl','fr')[k]])+Vector((0,0,0.075)),0.32,0.32,Vector((sx*0.12,-1.0,0.15)))
-        bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,0.16)),Vector((0,0,0.32))],lambda u:0.090-0.010*u,26); part(bm_obj(bm,"leg",PT,emp),seg_M(S_,E))
-        bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,0.16)),Vector((0,0,0.30))],lambda u:0.080-0.010*u,26); part(bm_obj(bm,"leg",PT,emp),seg_M(E,Fn))
-        ell("knee",E,(0.0805,0.0805,0.0805),PT,emp,None,20,14)
+        bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,0.16)),Vector((0,0,0.32))],lambda u:0.090-0.010*u,26,0.985); part(bm_obj(bm,"leg",PT,emp),seg_M(S_,E))
+        bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,0.16)),Vector((0,0,0.30))],lambda u:0.080-0.010*u,26,0.985); part(bm_obj(bm,"leg",PT,emp),seg_M(E,Fn))
+        ell("knee",E,(0.0802,0.0802,0.0802),PT,emp,None,32,20)
         for (p,q,L_,r0,r1) in ((S_,E,0.32,0.090,0.080),(E,Fn,0.30,0.080,0.070)): tubeo("crease",[seg_M(p,q)@Vector((0,-(r0+(r1-r0)*z/L_)-0.0008,z)) for z in (0.04,L_/2,L_-0.03)],0.0014,D['PSTITCH'],emp,5)
         part(lathe("pcuff",[(0.066,0.0),(0.076,0.003),(0.076,0.034),(0.066,0.037)],PT,loc=(0,0,0)),seg_M(E,Fn)@Matrix.Translation((0,0,0.268)))
         Mft=Matrix.Translation(Fn)@Matrix.Rotation(math.radians(P.get(('tl','tr')[k],0)),4,'X')
         ell("sock",Vector((0,-0.005,0.012)),(0.066,0.07,0.055),D['WHITEF'],emp,Mft)
-        sh=Vector((0,-0.055,-0.03)); ell("shoe",sh,(0.088,0.15,0.058),D['SHOE'],emp,Mft,24,14); ell("toecap",sh+Vector((0,-0.085,0.002)),(0.078,0.072,0.05),D['SHOE'],emp,Mft,18,12)
-        ell("welt",sh+Vector((0,0,-0.036)),(0.094,0.156,0.012),D['SOLE'],emp,Mft,24,6); ell("sole",sh+Vector((0,0,-0.05)),(0.092,0.154,0.016),D['SOLE'],emp,Mft,24,6); ell("heel",sh+Vector((0,0.085,-0.058)),(0.07,0.06,0.02),D['SOLE'],emp,Mft,16,6)
-        for q_ in (-0.035,-0.075):
-            for d_ in (-1,1): tubeo("lace",[Mft@(sh+Vector((-0.028*d_,q_,0.05+0.3*q_*-0.2))),Mft@(sh+Vector((0,q_-0.01,0.058-0.06*abs(q_)))),Mft@(sh+Vector((0.028*d_,q_-0.02,0.047-0.06*abs(q_))))],0.0028,D['WHITEF'],emp,5)
+        Msh=Mft@Matrix.Translation((0,0.092,-0.030))@Matrix.Rotation(math.pi/2,4,'X'); ZB=-0.034; EX=2.25
+        bm=bmesh.new(); loft(bm,SA,SB,0.0,0.29,24,36,EX)
+        for v in bm.verts:
+            if v.co.y<ZB: v.co.y=ZB
+        part(bm_obj(bm,"shoe",D['SHOE'],emp,1),Msh)
+        ow=lambda q:SA(q)*max(1-(abs(ZB)/SB(q))**EX,0.05)**(1/EX)+0.009
+        bm=bmesh.new(); loft(bm,ow,lambda q:0.0085,-0.004,0.296,24,36,4.0); part(bm_obj(bm,"sole",D['SOLE'],emp,1),Msh@Matrix.Translation((0,ZB-0.0085,0)))
+        bm=bmesh.new(); loft(bm,lambda q:ow(min(q,0.09))*0.98,lambda q:0.006,-0.002,0.095,8,28,4.0); part(bm_obj(bm,"heel",D['SOLE'],emp,1),Msh@Matrix.Translation((0,ZB-0.019,0)))
+        surf=lambda x,q,off=0.0015: Msh@Vector((x,SB(q)*max(1-(abs(x)/SA(q))**EX,0.0)**(1/EX)+off,q))
+        for d_ in (-1,1): tubeo("welt",[Msh@Vector((d_*(ow(q)-0.004),ZB+0.0035,q)) for q in [0.012+0.266*i/14 for i in range(15)]],0.002,D['STITCH'],emp,5)
+        for q in (0.212,0.220): tubeo("capst",[surf(SA(q)*0.9*math.sin(a_),q) for a_ in [-1.2+2.4*i/12 for i in range(13)]],0.0016,D['SOLE'],emp,5)
+        for i_,q in enumerate((0.085,0.112,0.139,0.166)):
+            w_=0.026-0.002*i_
+            tubeo("lace",[surf(-w_,q,0.003),surf(0,q+0.006,0.0045),surf(w_,q+0.027,0.003)],0.0030,D['WHITEF'],emp,6); tubeo("lace",[surf(w_,q,0.003),surf(0,q+0.006,0.0045),surf(-w_,q+0.027,0.003)],0.0030,D['WHITEF'],emp,6)
+            for d_ in (-1,1): ell("eyelet",surf(d_*w_,q,0.001),(0.0048,0.0048,0.0048),STEEL,emp,None,8,6)
+        for d_ in (-1,1): tubeo("bow",[surf(0,0.082,0.004),surf(d_*0.03,0.07,0.012),surf(d_*0.034,0.088,0.006),surf(0,0.082,0.004)],0.0028,D['WHITEF'],emp,6)
+        tubeo("tongue",[surf(-0.03,0.07,0.0),surf(0,0.068,0.003),surf(0.03,0.07,0.0)],0.006,D['SHOE'],emp,6)
     # ---- extras: ID badge on a lanyard (lying on the shirt), pencil behind the ear ----
     bx,bz_=0.07,-0.06; bp=front(bx,bz_,0.004)
-    tubeo("lany",[Bm@Vector((-0.072,-0.02,0.275)),Bm@front(-0.07,0.21,0.007),Bm@front(-0.02,0.08,0.007),Bm@front(0.045,0.0,0.007),Bm@(bp+Vector((0,-0.002,0.05)))],0.0028,REDD,emp,6)
-    tubeo("lany2",[Bm@Vector((0.072,-0.02,0.275)),Bm@front(0.085,0.21,0.007),Bm@front(0.085,0.09,0.007),Bm@front(0.075,0.01,0.007),Bm@(bp+Vector((0,-0.002,0.05)))],0.0028,REDD,emp,6)
+    tubeo("lany",[Bm@Vector((-0.072,-0.02,0.275)),Bm@front(-0.07,0.21,0.013),Bm@front(-0.02,0.08,0.013),Bm@front(0.045,0.0,0.013),Bm@(bp+Vector((0,-0.002,0.05)))],0.0028,REDD,emp,6)
+    tubeo("lany2",[Bm@Vector((0.072,-0.02,0.275)),Bm@front(0.085,0.21,0.013),Bm@front(0.085,0.09,0.013),Bm@front(0.075,0.01,0.013),Bm@(bp+Vector((0,-0.002,0.05)))],0.0028,REDD,emp,6)
     Mb=Bm@Matrix.Translation(bp)@Matrix.Rotation(math.atan2(bx,-bp.y/SQ)*0.9,4,'Z')
     part(box("badge",(0,0,0),(0.066,0.005,0.088),PAPER,0.004),Mb); part(box("bstrip",(0,0,0),(0.067,0.006,0.02),D['PENB'],0.002),Mb@Matrix.Translation((0,-0.0005,0.032)))
     part(box("bphoto",(0,0,0),(0.026,0.006,0.03),D['SKIN'],0.002),Mb@Matrix.Translation((-0.014,-0.0006,-0.008))); part(box("bclip",(0,0,0),(0.02,0.008,0.014),STEEL,0.002),Mb@Matrix.Translation((0,-0.001,0.05)))
