@@ -87,8 +87,35 @@ def tubeo(name,pts,rad,m,parent=None,seg=12,sub=0):
 FURC=[(0.13,0.05,0.018),(0.17,0.07,0.026),(0.10,0.038,0.015),(0.15,0.06,0.022),(0.115,0.046,0.02),(0.55,0.30,0.05),(0.20,0.21,0.24),(0.62,0.52,0.38),(0.035,0.03,0.035),(0.36,0.08,0.025)]
 FELTC=[(0.55,0.36,0.20),(0.60,0.40,0.23),(0.50,0.32,0.18),(0.57,0.38,0.21),(0.52,0.35,0.20),(0.80,0.62,0.36),(0.62,0.60,0.58),(0.80,0.66,0.50),(0.45,0.36,0.30),(0.70,0.48,0.30)]
 _fm={}
+import numpy as np
+def fur_part(bm,name,emp,M,SK,FUR,seed,count,wet,bald=None):
+    """one RIGID furry piece. The fur is explicit hair curves grown by my own seeded numpy code (Blender's particle hair came out
+    different on every run, so fur boiled between frames). Same seed + same mesh = the same hairs in every frame and on every machine."""
+    bmesh.ops.triangulate(bm,faces=bm.faces[:]); bm.verts.ensure_lookup_table(); bm.normal_update()
+    V=np.array([v.co[:] for v in bm.verts]); Nv=np.array([v.normal[:] for v in bm.verts]); Tr=np.array([[v.index for v in f.verts] for f in bm.faces])
+    o=bm_obj(bm,name,SK,emp); o.matrix_local=M
+    rng=np.random.default_rng(seed); n=int(count*7*FURK)
+    A=V[Tr[:,0]];B=V[Tr[:,1]];C_=V[Tr[:,2]]; area=np.linalg.norm(np.cross(B-A,C_-A),axis=1); f=rng.choice(len(Tr),size=n,p=area/area.sum())
+    u=rng.random(n); v=rng.random(n); m_=u+v>1; u[m_]=1-u[m_]; v[m_]=1-v[m_]; w=1-u-v
+    P0=A[f]*w[:,None]+B[f]*u[:,None]+C_[f]*v[:,None]; Nn=Nv[Tr[f,0]]*w[:,None]+Nv[Tr[f,1]]*u[:,None]+Nv[Tr[f,2]]*v[:,None]; Nn/=np.linalg.norm(Nn,axis=1)[:,None]+1e-9
+    if bald is not None:
+        keep=~bald(P0[:,0],P0[:,1],P0[:,2]); P0=P0[keep]; Nn=Nn[keep]; n=len(P0)
+    L_=0.078*rng.uniform(0.75,1.2,n); lean=rng.normal(0,0.30,(n,3)); lean-=Nn*(lean*Nn).sum(1)[:,None]            # random lean across the surface
+    cl=rng.normal(0,0.22+0.6*wet,(n,3)); droop=np.array([0,0,-0.35-0.9*wet])
+    pts=np.zeros((n,4,3))
+    for k,t in enumerate((0.0,0.34,0.68,1.0)):
+        pts[:,k]=P0+(Nn*t+lean*t*t*0.55+(cl*0.25+droop*0.3)*t*t*t)*L_[:,None]
+    rad=np.tile(np.array([0.0085,0.0075,0.005,0.0015]),n)
+    hc=bpy.data.hair_curves.new(name+"h"); hc.add_curves([4]*n); hc.attributes["position"].data.foreach_set("vector",pts.reshape(-1))
+    ra=hc.attributes.get("radius") or hc.attributes.new("radius",'FLOAT','POINT'); ra.data.foreach_set("value",rad)
+    ho=bpy.data.objects.new(name+"h",hc); bpy.context.collection.objects.link(ho); hc.materials.append(FUR); ho.parent=emp; ho.matrix_local=M
+    return o
+def ik2(S,Hd,L1,L2,hint):
+    d=Hd-S; dl=max(abs(L1-L2)+0.02,min(L1+L2-0.004,d.length)); al=d.normalized(); a=(L1*L1-L2*L2+dl*dl)/(2*dl); h=math.sqrt(max(0,L1*L1-a*a))
+    pd=hint-al*hint.dot(al); pd=pd.normalized() if pd.length>1e-4 else Vector((0,0,-1)); E=S+al*a+pd*h; return E,E+(S+al*dl-E).normalized()*L2
+def seg_M(a,b): return Matrix.Translation(a)@(b-a).to_track_quat('Z','Y').to_matrix().to_4x4()
 def monkey(i,loc,yaw=0.0,pose=None,s=1.0,mood=0.0,wet=0.0):
-    """toy plush monkey facing -Y at yaw 0. pose: bz, hl/hr (hand targets), fl/fr (feet), hp/hy (head pitch/yaw deg), el/er elbow lift."""
+    """toy plush monkey facing -Y at yaw 0. pose: bz, hl/hr (hand targets), fl/fr (feet), hp/hy (head pitch/yaw deg), lean, brow"""
     P=dict(bz=0.62,hl=(-0.40,-0.04,0.36),hr=(0.40,-0.04,0.36),fl=(-0.17,-0.05,0.07),fr=(0.17,-0.05,0.07),hp=0,hy=0,lean=0,tail=1)
     P.update(pose or {})
     key=(i,wet>0)
@@ -99,30 +126,26 @@ def monkey(i,loc,yaw=0.0,pose=None,s=1.0,mood=0.0,wet=0.0):
     emp=bpy.data.objects.new("monkey%d"%i,None); bpy.context.collection.objects.link(emp); emp.location=loc; emp.rotation_euler=(0,0,yaw); emp.scale=(s,s,s)
     bz=P['bz']; Bm=Matrix.Translation((0,0,bz))@Matrix.Rotation(math.radians(P['lean']),4,'X')
     neck=Bm@Vector((0,0,0.33)); Hm=Matrix.Translation(neck)@Matrix.Rotation(math.radians(P['hy']),4,'Z')@Matrix.Rotation(math.radians(-P['hp']),4,'X')@Matrix.Translation((0,-0.02,0.20))
-    bm=bmesh.new()
-    bm_sphere(bm,(0,0,0),(0.30,0.25,0.36),32,20,Bm); bm_sphere(bm,(0,0,0),(0.30,0.27,0.265),32,20,Hm)
-    for sx in (-1,1): bm_sphere(bm,(sx*0.31,0.02,0.06),(0.13,0.05,0.13),20,12,Hm)
-    sh=[Bm@Vector((sx*0.25,0,0.20)) for sx in (-1,1)]; hp_=[Bm@Vector((sx*0.15,0,-0.27)) for sx in (-1,1)]
-    hands=[Vector(P['hl']),Vector(P['hr'])]; feet=[Vector(P['fl']),Vector(P['fr'])]
-    for k in (0,1):
-        sx=(-1,1)[k]; a,b=sh[k],hands[k]; mid=(a+b)/2+Vector((sx*0.10,0.06,-0.06 if b.z<a.z else -0.12)); bm_tube(bm,bez(a,mid,b),0.078)
-        a,b=hp_[k],feet[k]; mid=(a+b)/2+Vector((sx*0.05,-0.10,0.05)); bm_tube(bm,bez(a,mid,b),0.085)
+    sd=i*31
+    bm=bmesh.new(); bm_sphere(bm,(0,0,0),(0.30,0.25,0.36),32,20)
     if P['tail']:
-        t0=Bm@Vector((0,0.22,-0.24)); tp=[t0,t0+Vector((0.05,0.25,-0.10)),t0+Vector((0.22,0.42,0.12)),t0+Vector((0.30,0.38,0.42)),t0+Vector((0.18,0.30,0.55)),t0+Vector((0.10,0.34,0.44))]
-        cu=[]
-        for a,b,c in zip(tp,tp[1:],tp[2:]): cu+=bez((a+b)/2,b,(b+c)/2,6)[:-1]
+        t0=Vector((0,0.22,-0.24)); tp=[t0,t0+Vector((0.05,0.25,-0.10)),t0+Vector((0.22,0.42,0.12)),t0+Vector((0.30,0.38,0.42)),t0+Vector((0.18,0.30,0.55)),t0+Vector((0.10,0.34,0.44))]; cu=[]
+        for a_,b_,c_ in zip(tp,tp[1:],tp[2:]): cu+=bez((a_+b_)/2,b_,(b_+c_)/2,6)[:-1]
         bm_tube(bm,cu,lambda u:0.045-0.012*u,10)
-    fur=bm_obj(bm,"furm%d"%i,SK,emp); fur.data.materials.append(FUR)
-    # hairless zones (face, belly) get zero density
-    vg=fur.vertex_groups.new(name="d"); Hi=Hm.inverted(); Bi=Bm.inverted()
-    for v in fur.data.vertices:
-        h=Hi@v.co; b=Bi@v.co
-        face=((h.x/0.23)**2+((h.z+0.03)/0.21)**2<1 and h.y<-0.12); belly=((b.x/0.21)**2+((b.z+0.03)/0.27)**2<1 and b.y<-0.12)
-        vg.add([v.index],0.0 if (face or belly) else 1.0,'REPLACE')
-    md=fur.modifiers.new("fur",'PARTICLE_SYSTEM'); ps=md.particle_system; st=ps.settings; st.type='HAIR'; st.count=int(5200*FURK); st.hair_length=0.085; st.hair_step=3
-    st.child_type='INTERPOLATED'; st.rendered_child_count=int(7*FURK2); st.child_percent=2; st.roughness_1=0.012; st.roughness_endpoint=0.03; st.roughness_2=0.0; st.clump_factor=0.25+0.7*wet
-    st.root_radius=0.9; st.tip_radius=0.15; st.radius_scale=0.019; st.material=2; st.use_hair_bspline=True; st.render_step=3
-    st.use_even_distribution=False; st.brownian_factor=0.004; ps.vertex_group_density="d"; st.normal_factor=0.02; st.factor_random=0.01
+    fur_part(bm,"body",emp,Bm,SK,FUR,sd+1,2300,wet,lambda x,y,z:(((x/0.21)**2+((z+0.03)/0.27)**2<1)&(y<-0.12)))
+    bm=bmesh.new(); bm_sphere(bm,(0,0,0),(0.30,0.27,0.265),32,20)
+    for sx in (-1,1): bm_sphere(bm,(sx*0.31,0.02,0.06),(0.13,0.05,0.13),20,12)
+    fur_part(bm,"head",emp,Hm,SK,FUR,sd+2,1700,wet,lambda x,y,z:(((x/0.23)**2+((z+0.03)/0.21)**2<1)&(y<-0.12)))
+    hands=[];feet=[]
+    for k in (0,1):
+        sx=(-1,1)[k]; S_=Bm@Vector((sx*0.25,0,0.20)); E,Hn=ik2(S_,Vector(P[('hl','hr')[k]]),0.31,0.31,Vector((sx*0.7,0.5,-0.6)))
+        for n_,(p,q,L_) in enumerate(((S_,E,0.31),(E,Hn,0.31))):
+            bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,L_/2)),Vector((0,0,L_))],0.078); fur_part(bm,"arm",emp,seg_M(p,q),SK,FUR,sd+3+k*2+n_,260,wet)
+        hands.append(Hn)
+        S_=Bm@Vector((sx*0.15,0,-0.27)); E,Fn=ik2(S_,Vector(P[('fl','fr')[k]]),0.19,0.19,Vector((sx*0.35,-1.0,0.3)))
+        for n_,(p,q,L_) in enumerate(((S_,E,0.19),(E,Fn,0.19))):
+            bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,L_/2)),Vector((0,0,L_))],0.085); fur_part(bm,"leg",emp,seg_M(p,q),SK,FUR,sd+7+k*2+n_,200,wet)
+        feet.append(Fn)
     # felt parts
     ell("face",(0,-0.215,-0.03),(0.205,0.075,0.185),FE,emp,Hm); ell("muz",(0,-0.275,-0.105),(0.165,0.10,0.105),FE,emp,Hm)
     for sx in (-1,1):
@@ -462,6 +485,8 @@ aim(light('AREA',Wp((-6.0,-7.5,6.5)),1100,(1.0,0.84,0.62),7.0),Wp((0.0,-0.2,1.6)
 aim(light('AREA',Wp((6.5,-3.0,3.0)),1500,(0.5,0.75,1.0),6.0),Wp((0.2,0.0,1.5)))           # cool rim from the open right side
 if COOL>0: aim(light('AREA',Wp((3.5,-5.0,4.5)),9000*COOL,(0.45,0.72,1.0),6.0),Wp((0,-0.3,1.2)))
 cam(C[0],C[1],lens=C[2],fstop=float(os.environ.get("FST","8")) if C[2]<40 else 4.0)
+if os.environ.get("NOADAPT"): S.cycles.use_adaptive_sampling=False
+if os.environ.get("NODEN"): S.cycles.use_denoising=False
 S.view_settings.exposure=float(os.environ.get("EXP","-0.35"))+EXPO; S.render.use_motion_blur=False
 if os.environ.get("NORENDER"): print("BUILD OK",len(bpy.data.objects))
 else:
