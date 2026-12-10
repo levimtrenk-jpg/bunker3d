@@ -9,7 +9,7 @@ for _n in ("simple","wood_mat","smooth","post"):
 _s=open(os.path.join(here,'..','sew','sfilm.py')).read()
 for _n in ("rope_mat","cyl"):
     exec(re.search(r"^def %s\(.*?(?=^\S)"%_n,_s,re.S|re.M).group(0))
-T=CT
+T=CT; TC=0.5
 exec(open(os.path.join(here,"..","common","stage.py")).read())
 K=3.2; SLAB=0.3; OFF=Vector((0.0,5.0,SLAB*K+0.02))
 def Wp(p): return Vector(p)*K+OFF
@@ -120,8 +120,8 @@ def monkey(i,loc,yaw=0.0,pose=None,s=1.0,mood=0.0,wet=0.0):
         face=((h.x/0.23)**2+((h.z+0.03)/0.21)**2<1 and h.y<-0.12); belly=((b.x/0.21)**2+((b.z+0.03)/0.27)**2<1 and b.y<-0.12)
         vg.add([v.index],0.0 if (face or belly) else 1.0,'REPLACE')
     md=fur.modifiers.new("fur",'PARTICLE_SYSTEM'); ps=md.particle_system; st=ps.settings; st.type='HAIR'; st.count=int(5200*FURK); st.hair_length=0.085; st.hair_step=3
-    st.child_type='INTERPOLATED'; st.rendered_child_count=int(10*FURK2); st.child_percent=2; st.roughness_1=0.02; st.roughness_endpoint=0.035; st.roughness_2=0.03; st.clump_factor=0.25+0.7*wet
-    st.root_radius=0.9; st.tip_radius=0.15; st.radius_scale=0.012; st.material=2; st.use_hair_bspline=True; st.render_step=3
+    st.child_type='INTERPOLATED'; st.rendered_child_count=int(7*FURK2); st.child_percent=2; st.roughness_1=0.012; st.roughness_endpoint=0.03; st.roughness_2=0.0; st.clump_factor=0.25+0.7*wet
+    st.root_radius=0.9; st.tip_radius=0.15; st.radius_scale=0.019; st.material=2; st.use_hair_bspline=True; st.render_step=3
     st.use_even_distribution=False; st.brownian_factor=0.004; ps.vertex_group_density="d"; st.normal_factor=0.02; st.factor_random=0.01
     # felt parts
     ell("face",(0,-0.215,-0.03),(0.205,0.075,0.185),FE,emp,Hm); ell("muz",(0,-0.275,-0.105),(0.165,0.10,0.105),FE,emp,Hm)
@@ -268,13 +268,13 @@ def bananas(c=(0,-0.05,4.55),sway=0.0,g=1.35):
             a=2*math.pi*k/n+ph; d=Vector((math.cos(a),math.sin(a)*0.85,0)); r=rr_*g*(1+0.08*math.sin(k*2.3))
             p0=c+Vector((0,0,0.22*g))+d*0.025; p1=c+d*r*1.25+Vector((0,0,(0.10+zz)*g)); p2=c+d*r*1.05+Vector((0,0,(-0.50+zz*2-0.05*math.cos(k*1.7))*g))
             pts=bez(p0,p1,p2,16)
-            tubeo("ban",pts,lambda u:(0.026+0.074*min(1,u*3.5)*(1-0.6*max(0,u-0.75)/0.25))*g,BAN,None,5,2)
+            tubeo("ban",pts,lambda u:(0.026+0.074*min(1,u*3.5)*(1-0.6*max(0,u-0.75)/0.25))*g,BAN,None,5,1)
             ell("btip",pts[-1]+(pts[-1]-pts[-2]).normalized()*0.015,(0.02*g,0.02*g,0.02*g),NOSE,None,None,8,6)
     return c
 def lamp(x=1.2):
     cyl((x,0.35,5.72),(x,0.35,5.2),0.012,IRON,8)
     lathe("shade",[(0.04,0.22),(0.07,0.2),(0.34,0.0),(0.36,0.0),(0.09,0.23),(0.04,0.25)],IRON,loc=(x,0.35,4.95)); ell("bulb",(x,0.35,4.97),(0.075,0.075,0.10),BULB)
-    if SCN in (3,11,12): return (x,0.35,4.9)
+    if SCN in (3,11,12,16,24,25,23): return (x,0.35,4.9)
     bm=bmesh.new(); bmesh.ops.create_cone(bm,segments=40,radius1=2.3,radius2=0.12,depth=4.8,cap_ends=True,matrix=Matrix.Translation((x-0.25,0.1,2.45))); o=bm_obj(bm,"shaft",WATERM)
     m,nt,b_=NM("shaftm"); nt.nodes.remove(b_); tc=N(nt,"ShaderNodeTexCoord"); sx=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["Object"],sx.inputs[0])
     hz=N(nt,"ShaderNodeMapRange"); hz.inputs["From Min"].default_value=0.0; hz.inputs["From Max"].default_value=4.9; hz.inputs["To Min"].default_value=0.0; hz.inputs["To Max"].default_value=1.0; L(nt,sx.outputs["Z"],hz.inputs["Value"])
@@ -326,7 +326,9 @@ def floor_gang(ids,look=42,mood=0.0,wet=0.0,skip=()):
     slots=[((-1.25,-0.55),50,'stand'),((-0.55,-1.5),20,'sit'),((-1.8,0.6),64,'stand'),((0.9,-1.35),-26,'stand'),((1.3,0.0),-60,'sit')]
     for n,i in enumerate(ids):
         if n in skip: continue
-        (x,y),yw,kind=slots[n]; p=dict(SIT) if kind=='sit' else dict(bz=0.62,hl=(-0.42,-0.05,0.40),hr=(0.40,-0.05,0.40)); p.update(hp=look+3*n,hy=(-10,-4,-16,6,16)[n]); p.update(EXTRA.get(n,{}))
+        (x,y),yw,kind=slots[n]; p=dict(SIT) if kind=='sit' else dict(bz=0.62,hl=(-0.42,-0.05,0.40),hr=(0.40,-0.05,0.40)); p.update(hp=look+3*n+3*math.sin(T*6.283*2+n*1.7),hy=(-10,-4,-16,6,16)[n]+4*math.sin(T*6.283+n)); p.update(EXTRA.get(n,{}))
+        for hk in ('hl','hr'):
+            if p[hk][2]>0.9: p[hk]=(p[hk][0]+0.05*math.sin(T*12+n),p[hk][1],p[hk][2]+0.06*math.sin(T*9+n))
         monkey(i,(x,y,0.03),math.radians(yw),p,1.0,mood,wet)
     return slots
 def pull_scene(victim,gang,u):
@@ -341,24 +343,25 @@ def pull_scene(victim,gang,u):
         monkey(i,l2,ya,p,1.0,1.0)
 def scene():
     global C,COOL,EXPO
-    COOL=0.0; wheel=0.4; EXPO={3:-0.9,11:-0.9,2:-0.2}.get(SCN,0.0)
+    COOL=0.0; wheel=0.4; EXPO={3:-0.9,11:-0.9,2:-0.2,16:-0.9,24:-0.9,25:-0.9}.get(SCN,0.0)
     if SCN==3: wheel=0.4+2.2*T
+    if SCN==25: wheel=2.6-2.2*T
     x0,x1,y0,y1,Hh=room(); rungs=ladder(); bc=bananas(sway=0.05*math.sin(T*6.283)); lp=lamp(); nz,d,wc=hose_rig(y1,wheel)
     OLD=[0,1,4,2,3]
     if SCN==1:   # the setup: bananas above the ladder, the hose aimed at five hungry monkeys
         EXTRA[0]=dict(hr=(0.30,-0.30,1.22)); EXTRA[3]=dict(hl=(-0.30,-0.30,1.25)); EXTRA[4]=dict(hl=(-0.28,-0.3,0.6))
         floor_gang(OLD)
-        C=((0.9-0.7*T,-9.3+0.6*T,2.9),(0.0,0.2,2.72),35)
+        C=((0.9-0.7*TC,-9.3+0.6*TC,2.9),(0.0,0.2,2.72),35)
     elif SCN==2: # one monkey starts to climb
         k=2.0+1.6*T; (fy,fz),(hy_,hz)=RUNG(k),RUNG(k+2.3); loc=(0.0,fy-0.26,fz-0.12); yw=math.pi
         monkey(2,loc,yw,dict(bz=0.62,lean=8,hp=38,hy=62,hl=tl(loc,yw,(0.22,hy_-0.02,hz+0.1*math.sin(T*9))),hr=tl(loc,yw,(-0.22,hy_-0.1,hz-0.45)),fl=tl(loc,yw,(0.17,fy-0.03,fz+0.05)),fr=tl(loc,yw,(-0.17,fy-0.12,fz-0.42))),1.0)
         EXTRA[0]=dict(hr=(0.30,-0.30,1.22)); floor_gang(OLD,36,skip=(3,))
-        C=((4.3-0.4*T,-3.2,2.3+0.5*T),(0.0,-0.3,2.75+0.5*T),32)
+        C=((4.3-0.4*TC,-3.2,2.3+0.5*TC),(0.0,-0.3,2.75+0.5*TC),32)
     elif SCN==3: # the gloved hand opens the red valve
         floor_gang(OLD,30)
         a_=wheel+0.9; rim=wc+Vector((0.3*math.cos(a_),-0.06,0.3*math.sin(a_)))
         hand(rim+Vector((0.55,-0.75,0.1)),rim+Vector((0,0.05,0)),1.35,1.0,0.5)
-        C=((0.2+0.3*T,-2.6,3.6),(1.8,1.6,3.1),42)
+        C=((0.2+0.3*TC,-2.6,3.6),(1.8,1.6,3.1),42)
     elif SCN==4: # he does not spray the climber: he floods the whole room
         COOL=1.0; amt=sm(T/0.35)
         water_jet(nz,d,3.6,max(0.25,amt)); wet_floor(x0,x1,y0,y1,amt); mist(x0,x1,y0,y1,Hh,0.018)
@@ -366,47 +369,81 @@ def scene():
         monkey(2,loc,yw,dict(bz=0.60,lean=-12,hp=-10,hy=70,hl=tl(loc,yw,(0.24,RUNG(5.6)[0],RUNG(5.6)[1])),hr=(0.30,-0.25,1.05),fl=tl(loc,yw,(0.17,fy,fz+0.05)),fr=tl(loc,yw,(-0.17,RUNG(2.5)[0],RUNG(2.5)[1]))),1.0,0.8,1.0)
         for n,(i,(x,y),yw_) in enumerate(((0,(-1.25,-0.55),50),(1,(-0.55,-1.5),20),(4,(-1.8,0.6),64),(3,(1.3,0.0),-60))):
             p=dict(COW); p['hp']=-28+6*n; monkey(i,(x+0.03*math.sin(T*40+n),y,0.03),math.radians(yw_),p,1.0,0.9,1.0); drops_on((x,y,0.03),50,n)
-        C=((-1.9+0.5*T,-8.6,2.3),(0.1,0.0,2.3),35)
+        C=((-1.9+0.5*TC,-8.6,2.3),(0.1,0.0,2.3),35)
     elif SCN==5: # every time a monkey touches the ladder, everyone gets soaked
         COOL=0.8; wet_floor(x0,x1,y0,y1,1.0); mist(x0,x1,y0,y1,Hh,0.008)
         for n,(i,(x,y),yw_) in enumerate(((0,(-1.0,-1.05),28),(1,(-0.3,-1.35),4),(4,(-1.45,-0.35),50),(3,(0.45,-1.1),-22),(2,(1.05,-0.6),-48))):
             p=dict(COW); p.update(hp=-6+5*n,hl=(-0.2,-0.3,0.42),hr=(0.2,-0.3,0.42),lean=10); monkey(i,(x+0.025*math.sin(T*50+n*2),y,0.03),math.radians(yw_),p,1.0,0.8,1.0); drops_on((x,y,0.03),60,n+7)
-        C=((0.5-0.6*T,-5.0,1.25),(-0.25,-0.9,0.72),45)
+        C=((0.5-0.6*TC,-5.0,1.25),(-0.25,-0.9,0.72),45)
     elif SCN==6: # days later: nobody touches the valve. the other four drag the climber down themselves
         pull_scene(2,[0,1,4,3],0.25+0.6*T)
-        C=((-3.6+0.6*T,-5.6,2.3),(0.0,-0.9,1.25),36)
+        C=((-3.6+0.6*TC,-5.6,2.3),(0.0,-0.9,1.25),36)
     elif SCN==7: # the water is shut. one monkey out, a newcomer in
         floor_gang(OLD,20,skip=(3,))
         z=3.4-2.2*sm(T/0.8); loc=(0.9,-1.35,z); monkey(5,loc,math.radians(-26),dict(bz=0.62,hp=10,hy=0,hl=(-0.36,-0.05,0.30),hr=(0.36,-0.05,0.30),fl=(-0.16,-0.08,-0.05),fr=(0.16,-0.08,-0.05)),1.0)
         hand((0.9,-1.15,z+2.3),(0.9,-1.25,z+1.3),1.5,1.15,1.57)
         z2=1.2+3.0*sm(T/0.8); loc2=(2.2,0.6,z2); monkey(2,loc2,math.radians(-70),dict(bz=0.62,hp=-10,hl=(-0.36,-0.05,0.30),hr=(0.36,-0.05,0.30),fl=(-0.16,-0.08,-0.05),fr=(0.16,-0.08,-0.05)),1.0,0.6)
         hand((2.2,0.8,z2+2.3),(2.2,0.7,z2+1.3),1.5,1.15,1.57)
-        C=((0.4,-8.4+0.5*T,3.1),(0.5,0.0,2.6),35)
+        C=((0.4,-8.4+0.5*TC,3.1),(0.5,0.0,2.6),35)
     elif SCN==8: # the newcomer sees bananas and runs: they pull him down before his feet leave the floor
         pull_scene(5,[0,1,4,3],0.1+0.7*T)
-        C=((3.6-0.6*T,-5.6,1.7),(0.0,-0.9,1.3),36)
+        C=((3.6-0.6*TC,-5.6,1.7),(0.0,-0.9,1.3),36)
     elif SCN==9: # one by one all are replaced: nobody left has ever felt a drop
         floor_gang([5,6,7,8,9],14)
-        C=((0.3,-6.6+0.5*T,5.6),(0.0,-0.4,1.2),32)
+        C=((0.3,-6.6+0.5*TC,5.6),(0.0,-0.4,1.2),32)
     elif SCN==10: # still, a newcomer who only looks at the bananas gets it from the whole room
         loc=(0.1,-1.75,0.03); monkey(9,loc,math.pi,dict(bz=0.62,hp=40,hy=0,hl=(-0.40,-0.05,0.38),hr=(0.30,-0.3,1.15)),1.0)
         for n,(i,(x,y),yw_) in enumerate(((5,(-1.05,-0.75),-30),(6,(-0.38,-0.4),-8),(7,(0.4,-0.4),10),(8,(1.05,-0.8),34))):
             monkey(i,(x,y,0.03),math.radians(yw_),dict(bz=0.62,lean=-6,hp=-4,hl=(-0.22,-0.32,0.62),hr=(0.22,-0.32,0.62)),1.0,1.0)
-        C=((-3.9+0.4*T,-4.3,1.3),(0.0,-0.9,1.75),32)
+        C=((-3.9+0.4*TC,-4.3,1.3),(0.0,-0.9,1.75),32)
     elif SCN==11: # look at the hose on the wall: the water was shut off long ago
         cobweb(wc+Vector((0.0,-0.02,0.3)),wc+Vector((-0.55,0.3,-0.2)),wc+Vector((-0.75,0.3,0.45)),7); cobweb(wc+Vector((0.28,-0.02,-0.1)),wc+Vector((0.25,0.4,-0.9)),wc+Vector((0.0,0.4,-0.6)),5)
         tg=box("ctag",(wc.x+0.12,wc.y-0.08,wc.z-0.52),(0.3,0.012,0.18),PAPER,0.01,rot=(0,0.12,0)); cyl((wc.x+0.05,wc.y-0.06,wc.z-0.3),(wc.x+0.1,wc.y-0.08,wc.z-0.44),0.006,ROPE,6)
-        pull_scene(9,[5,6,7,8],0.6)
-        C=((0.75+0.3*T,-0.9,3.0),(1.85,1.55,3.05),50)
+        pull_scene(9,[5,6,7,8],0.35+0.4*T)
+        C=((0.75+0.3*TC,-0.9,3.0),(1.85,1.55,3.05),50)
+    elif SCN==15: # insert: a hand lands on the rung
+        k=2.0+0.9*sm(T); (fy,fz),(hy_,hz)=RUNG(k),RUNG(k+2.3); loc=(0.0,fy-0.26,fz-0.12); yw=math.pi
+        monkey(2,loc,yw,dict(bz=0.62,lean=8,hp=38,hy=62,hl=tl(loc,yw,(0.22,hy_-0.02,hz)),hr=tl(loc,yw,(-0.22,hy_-0.1,hz-0.45)),fl=tl(loc,yw,(0.17,fy-0.03,fz+0.05)),fr=tl(loc,yw,(-0.17,fy-0.12,fz-0.42))),1.0)
+        floor_gang(OLD,36,skip=(3,)); C=((2.3,-2.6,2.9),(0.0,-0.25,2.75),50)
+    elif SCN==16: # days later: the valve is not touched any more
+        floor_gang(OLD,14,0.5); C=((0.75,-0.9,3.0),(1.85,1.55,3.05),50)
+    elif SCN==17: # the five, from above, watching the ladder and each other
+        floor_gang(OLD,12,0.7); C=((0.3,-6.35,5.6),(0.0,-0.4,1.2),32)
+    elif SCN==18: # the drag, close
+        pull_scene(2,[0,1,4,3],0.15+0.8*T); C=((2.4,-4.6,1.25),(0.0,-1.0,1.25),42)
+    elif SCN==19: # the newcomer spots the bananas and runs
+        floor_gang(OLD,20,0.4,skip=(3,)); u=sm(T); x=1.9-1.7*u; y=-2.0+1.0*u; loc=(x,y,0.03+0.12*abs(math.sin(u*9))); yw=math.radians(118)
+        monkey(5,loc,yw,dict(bz=0.60,lean=20,hp=34,hy=-20,hl=(-0.25,-0.45,0.95+0.1*math.sin(u*18)),hr=(0.25,-0.45,0.85-0.1*math.sin(u*18)),fl=(-0.17,-0.25+0.2*math.sin(u*18),0.1),fr=(0.17,-0.05-0.2*math.sin(u*18),0.1)),1.0)
+        C=((-3.2,-5.4,1.7),(0.3,-1.0,1.2),38)
+    elif SCN==20: # one by one: another old one out, another new one in
+        z=3.4-2.2*sm(T/0.8); floor_gang([0,6,4,5,3],22,skip=(1,)); loc=(-0.55,-1.5,z)
+        monkey(6,loc,math.radians(20),dict(bz=0.62,hp=10,hl=(-0.36,-0.05,0.30),hr=(0.36,-0.05,0.30),fl=(-0.16,-0.08,-0.05),fr=(0.16,-0.08,-0.05)),1.0); hand((-0.55,-1.3,z+2.3),(-0.55,-1.4,z+1.3),1.5,1.15,1.57)
+        C=((-1.3,-8.2,3.3),(-0.3,0.0,2.5),35)
+    elif SCN==21: # the new gang does the same
+        pull_scene(9,[5,6,7,8],0.1+0.8*T); C=((-3.6,-5.6,2.3),(0.0,-0.9,1.25),36)
+    elif SCN==22: # guards: four in a row before the ladder
+        for n,(i,x) in enumerate(((5,-1.2),(6,-0.42),(7,0.42),(8,1.2))):
+            monkey(i,(x,-1.1-0.12*abs(n-1.5),0.03),math.radians((-14,-5,5,14)[n]),dict(bz=0.62,lean=-5,hp=-2+2*math.sin(T*6.283+n),hl=(-0.14,-0.33,0.62),hr=(0.14,-0.33,0.55)),1.0,1.0)
+        C=((0.5,-6.4,1.15),(0.0,-0.5,1.7),38)
+    elif SCN==23: # seen from the top of the ladder: they pull you down
+        pull_scene(9,[5,6,7,8],0.15+0.5*T); C=((0.0,-0.75,4.7),(0.0,-1.45,0.3),30)
+    elif SCN==24: # the wheel, very close: shut long ago
+        cobweb(wc+Vector((0.0,-0.02,0.3)),wc+Vector((-0.55,0.3,-0.2)),wc+Vector((-0.75,0.3,0.45)),7); cobweb(wc+Vector((0.28,-0.02,-0.1)),wc+Vector((0.25,0.4,-0.9)),wc+Vector((0.0,0.4,-0.6)),5)
+        box("ctag",(wc.x+0.12,wc.y-0.08,wc.z-0.52+0.01*math.sin(T*6.283)),(0.3,0.012,0.18),PAPER,0.01,rot=(0,0.12+0.06*math.sin(T*6.283),0)); cyl((wc.x+0.05,wc.y-0.06,wc.z-0.3),(wc.x+0.1,wc.y-0.08,wc.z-0.44),0.006,ROPE,6)
+        floor_gang([5,6,7,8,9],10); C=((1.25,0.05,3.12),(1.95,1.65,3.2),55)
+    elif SCN==25: # the hand shuts the valve
+        floor_gang(OLD,24,0.5)
+        a_=wheel+0.9; rim=wc+Vector((0.3*math.cos(a_),-0.06,0.3*math.sin(a_))); hand(rim+Vector((0.55,-0.75,0.1)),rim+Vector((0,0.05,0)),1.35,1.0,0.5)
+        C=((0.35,-2.6,3.6),(1.8,1.6,3.1),42)
     elif SCN==12: # insert: the bananas, low angle, hands reaching
         EXTRA[0]=dict(hr=(0.30,-0.30,1.22)); EXTRA[3]=dict(hl=(-0.30,-0.30,1.25)); floor_gang(OLD)
-        C=((1.3-0.5*T,-3.4,2.2),(0.0,-0.1,4.25),40)
+        C=((1.3-0.5*TC,-3.4,2.2),(0.0,-0.1,4.25),40)
     elif SCN==13: # insert: along the brass nozzle toward the five monkeys
         EXTRA[0]=dict(hr=(0.30,-0.30,1.22)); floor_gang(OLD,20,skip=(3,))
-        p=nz-d*(1.3-0.25*T)+Vector((0.55,-0.45,0.4)); C=((p.x,p.y,p.z),(-0.7,-0.6,0.75),42)
+        p=nz-d*(1.3-0.25*TC)+Vector((0.55,-0.45,0.4)); C=((p.x,p.y,p.z),(-0.7,-0.6,0.75),42)
     elif SCN==14: # insert: five hungry faces looking up
         EXTRA[0]=dict(hr=(0.30,-0.30,1.22)); EXTRA[3]=dict(hl=(-0.30,-0.30,1.25)); floor_gang(OLD,40)
-        C=((0.9-1.2*T,-4.6,0.75),(-0.15,-0.9,0.95),45)
+        C=((0.3,-7.4,1.35),(-0.05,-0.9,1.2),45)
 C=None; scene()
 root=bpy.data.objects.new("rig",None); bpy.context.collection.objects.link(root)
 for o in list(bpy.data.objects):

@@ -1,0 +1,42 @@
+name: monkey-full
+on: { workflow_dispatch: {} }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { g: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          for i in 1 2 3 4 5; do sudo apt-get update -qq && break || sleep 20; done
+          for i in 1 2 3 4 5; do sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0 fonts-dejavu-core && break || sleep 20; done
+          for i in 1 2 3; do pip install bpy==5.3.0 pillow && break || sleep 20; done
+      - working-directory: monkey
+        run: |
+          mkdir -p out
+          for k in 0 1 2 3 4 5 6 7 8 9; do
+            f=$(( ${{ matrix.g }} * 10 + k ))
+            read sc t <<< $(python3 mshot.py $f)
+            JPG=1 SCN=$sc CT=$t RES=60 SMP=30 OUT="$PWD/out/f$(printf %04d $f).png" python3 mfilm.py 2>&1 | tail -1
+          done
+          ls out
+      - uses: actions/upload-artifact@v4
+        with: { name: 'fr-${{ matrix.g }}', path: 'monkey/out/*.jpg', retention-days: 3, if-no-files-found: error }
+  video:
+    needs: render
+    permissions: { contents: write }
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: fr, pattern: 'fr-*', merge-multiple: true }
+      - run: |
+          set -e
+          sudo apt-get install -y -qq ffmpeg
+          ls fr | wc -l
+          mkdir out && ffmpeg -v error -framerate 15 -i fr/f%04d.jpg -vf "scale=1080:1920:flags=lanczos,minterpolate=fps=30:mi_mode=blend" -c:v libx264 -crf 19 -maxrate 12M -bufsize 24M -pix_fmt yuv420p out/clean.mp4 && cd out
+          git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
+          git init -q -b monkey-full && git add . && git commit -qm sample
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" monkey-full
