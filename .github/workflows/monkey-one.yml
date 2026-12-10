@@ -1,0 +1,24 @@
+name: monkey-one
+on:
+  workflow_dispatch:
+    inputs:
+      scn: { description: 'scene id', required: true }
+      branch: { description: 'target branch', required: true }
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          for i in 1 2 3 4 5; do sudo apt-get update -qq && break || sleep 20; done
+          for i in 1 2 3 4 5; do sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0 fonts-dejavu-core && break || sleep 20; done
+          pip install bpy==5.3.0 pillow
+      - working-directory: monkey
+        run: |
+          mkdir -p out && JPG=1 SCN=${{ inputs.scn }} CT=0.5 RES=100 SMP=110 OUT="$PWD/out/s${{ inputs.scn }}.png" python3 mfilm.py 2>&1 | tail -3
+          cd out && git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
+          git init -q -b ${{ inputs.branch }} && git add . && git commit -qm still
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ inputs.branch }}

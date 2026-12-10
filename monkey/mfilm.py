@@ -88,7 +88,7 @@ FURC=[(0.13,0.05,0.018),(0.17,0.07,0.026),(0.10,0.038,0.015),(0.15,0.06,0.022),(
 FELTC=[(0.55,0.36,0.20),(0.60,0.40,0.23),(0.50,0.32,0.18),(0.57,0.38,0.21),(0.52,0.35,0.20),(0.80,0.62,0.36),(0.62,0.60,0.58),(0.80,0.66,0.50),(0.45,0.36,0.30),(0.70,0.48,0.30)]
 _fm={}
 import numpy as np
-def fur_part(bm,name,emp,M,SK,FUR,seed,count,wet,bald=None):
+def fur_part(bm,name,emp,M,SK,FUR,seed,count,wet,bald=None,hl=0.078,rk=1.0,comb=None,leanv=0.30,droopk=1.0,normk=1.0):
     """one RIGID furry piece. The fur is explicit hair curves grown by my own seeded numpy code (Blender's particle hair came out
     different on every run, so fur boiled between frames). Same seed + same mesh = the same hairs in every frame and on every machine."""
     bmesh.ops.triangulate(bm,faces=bm.faces[:]); bm.verts.ensure_lookup_table(); bm.normal_update()
@@ -100,12 +100,13 @@ def fur_part(bm,name,emp,M,SK,FUR,seed,count,wet,bald=None):
     P0=A[f]*w[:,None]+B[f]*u[:,None]+C_[f]*v[:,None]; Nn=Nv[Tr[f,0]]*w[:,None]+Nv[Tr[f,1]]*u[:,None]+Nv[Tr[f,2]]*v[:,None]; Nn/=np.linalg.norm(Nn,axis=1)[:,None]+1e-9
     if bald is not None:
         keep=~bald(P0[:,0],P0[:,1],P0[:,2]); P0=P0[keep]; Nn=Nn[keep]; n=len(P0)
-    L_=0.078*rng.uniform(0.75,1.2,n); lean=rng.normal(0,0.30,(n,3)); lean-=Nn*(lean*Nn).sum(1)[:,None]            # random lean across the surface
-    cl=rng.normal(0,0.22+0.6*wet,(n,3)); droop=np.array([0,0,-0.35-0.9*wet])
+    L_=hl*rng.uniform(0.75,1.2,n); lean=rng.normal(0,leanv,(n,3)); lean-=Nn*(lean*Nn).sum(1)[:,None]            # random lean across the surface
+    cl=rng.normal(0,0.22+0.6*wet,(n,3)); droop=np.array([0,0,-0.35-0.9*wet])*droopk
+    if comb is not None: lean=lean+np.array(comb)[None,:]
     pts=np.zeros((n,4,3))
     for k,t in enumerate((0.0,0.34,0.68,1.0)):
-        pts[:,k]=P0+(Nn*t+lean*t*t*0.55+(cl*0.25+droop*0.3)*t*t*t)*L_[:,None]
-    rad=np.tile(np.array([0.0085,0.0075,0.005,0.0015]),n)
+        pts[:,k]=P0+(Nn*t*normk+lean*t*t*0.55+(cl*0.25+droop*0.3)*t*t*t)*L_[:,None]
+    rad=np.tile(np.array([0.0085,0.0075,0.005,0.0015])*rk,n)
     hc=bpy.data.hair_curves.new(name+"h"); hc.add_curves([4]*n); hc.attributes["position"].data.foreach_set("vector",pts.reshape(-1))
     ra=hc.attributes.get("radius") or hc.attributes.new("radius",'FLOAT','POINT'); ra.data.foreach_set("value",rad)
     ho=bpy.data.objects.new(name+"h",hc); bpy.context.collection.objects.link(ho); hc.materials.append(FUR); ho.parent=emp; ho.matrix_local=M
@@ -218,6 +219,63 @@ def cobweb(a,b,c,n=7):
         pts=[a+((b+(c-b)*(k/n))-a)*j+Vector((0,0,-0.02*math.sin(k*1.9))) for k in range(n+1)]
         for p,q in zip(pts,pts[1:]): tubeo("web",[p,(p+q)/2+(a-(p+q)/2)*0.06,q],0.003,WEB,None,5)
 JETM=simple("jetm",(0.85,0.95,1.0),0.12,0.0,trans=0.7,ior=1.33,emit=(0.55,0.8,1.0),es=0.6); DROPM=simple("dropm",(0.9,0.97,1.0),0.03,0.0,trans=0.95,ior=1.33,emit=(0.6,0.85,1.0),es=0.22)
+def cloth_m(name,c1,c2,scale=95.0):
+    m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord"); sx=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["Object"],sx.inputs[0])
+    u=math_(nt,'MULTIPLY',sx.outputs["X"],vb=scale); v=math_(nt,'MULTIPLY',sx.outputs["Z"],vb=scale)
+    su=math_(nt,'ABSOLUTE',math_(nt,'SINE',math_(nt,'MULTIPLY',u,vb=math.pi))); sv=math_(nt,'ABSOLUTE',math_(nt,'SINE',math_(nt,'MULTIPLY',v,vb=math.pi)))
+    fz=N(nt,"ShaderNodeTexNoise",Scale=420.0,Detail=5.0); L(nt,tc.outputs["Object"],fz.inputs["Vector"]); wr=N(nt,"ShaderNodeTexNoise",Scale=4.0,Detail=6.0); L(nt,tc.outputs["Object"],wr.inputs["Vector"])
+    hh=math_(nt,'ADD',math_(nt,'MULTIPLY',math_(nt,'MULTIPLY',su,sv),vb=0.7),math_(nt,'ADD',math_(nt,'MULTIPLY',fz.outputs["Fac"],vb=0.3),math_(nt,'MULTIPLY',wr.outputs["Fac"],vb=0.4)))
+    cr=ramp(nt,[(0.2,c1),(0.9,c2)]); L(nt,hh,cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"])
+    bm=N(nt,"ShaderNodeBump",Strength=0.8,Distance=0.006); L(nt,hh,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"]); b.inputs["Roughness"].default_value=0.9; return m
+_dm={}
+def doll(loc,yaw=0.0,pose=None,s=1.5,mood=0.0):
+    """the channel scientist as a FELT-AND-FABRIC DOLL: felt skin with fuzz, black yarn hair, wire glasses, white cotton coat with buttons, navy trousers.
+    Same rigid-part skeleton and seeded hair grower as the plush monkey."""
+    P=dict(bz=0.90,hl=(-0.42,-0.06,0.62),hr=(0.42,-0.06,0.62),fl=(-0.15,-0.03,0.06),fr=(0.15,-0.03,0.06),hp=0,hy=0,lean=0); P.update(pose or {})
+    if not _dm:
+        _dm.update(SKIN=felt("dskin",(0.30,0.155,0.075)),FUZZ=fur_mat("dfuzz",(0.30,0.16,0.08)),YARN=fur_mat("dyarn",(0.012,0.010,0.010)),COATM=cloth_m("dcoat",(0.36,0.36,0.34),(0.66,0.66,0.62)),
+                   PANT=cloth_m("dpant",(0.008,0.015,0.06),(0.03,0.05,0.16)),SHOE=felt("dshoe",(0.07,0.035,0.02)),SHIRT=cloth_m("dshirt",(0.02,0.10,0.12),(0.05,0.26,0.28)),THREAD=simple("dthr",(0.015,0.012,0.012),0.7,0.4,500),WHITEF=felt("dwf",(0.75,0.74,0.70)))
+    D=_dm; emp=bpy.data.objects.new("doll",None); bpy.context.collection.objects.link(emp); emp.location=loc; emp.rotation_euler=(0,0,yaw); emp.scale=(s,s,s)
+    bz=P['bz']; Bm=Matrix.Translation((0,0,bz))@Matrix.Rotation(math.radians(P['lean']),4,'X')
+    neck=Bm@Vector((0,0,0.30)); Hm=Matrix.Translation(neck)@Matrix.Rotation(math.radians(P['hy']),4,'Z')@Matrix.Rotation(math.radians(-P['hp']),4,'X')@Matrix.Translation((0,-0.01,0.25))
+    # torso in a coat: chest + flared skirt, shirt and collar showing at the neck
+    bm=bmesh.new(); bm_sphere(bm,(0,0,0.02),(0.235,0.17,0.30),32,18); bm_tube(bm,[Vector((0,0,0.0)),Vector((0,0,-0.15)),Vector((0,0,-0.30))],lambda u:0.215+0.035*u,28); o=bm_obj(bm,"coat",D['COATM'],emp); o.matrix_local=Bm
+    ell("shirt",(0,-0.10,0.22),(0.10,0.09,0.11),D['SHIRT'],emp,Bm)
+    for sx in (-1,1):
+        bm=bmesh.new(); bm_sphere(bm,(sx*0.085,-0.155,0.215),(0.085,0.02,0.11),12,8,Bm@Matrix.Rotation(sx*-0.5,4,'Y')) ; bm_obj(bm,"lapel",D['COATM'],emp)
+    tubeo("seam",[Bm@Vector((0.0,-0.172+0.02*abs(z)*0,z)) for z in (0.12,-0.1,-0.30)],0.006,D['THREAD'],emp,6)
+    for z in (0.06,-0.08,-0.22): 
+        o=lathe("btn",[(0.0,0.0),(0.026,0.0),(0.03,0.008),(0.026,0.016),(0.0,0.012)],NOSE,loc=(0,0,0)); o.parent=emp; o.matrix_local=Bm@Matrix.Translation((0.035,-0.178-0.012*(z<0),z))@Matrix.Rotation(math.pi/2,4,'X')
+    pk=box("pocket",(0,0,0),(0.11,0.012,0.10),D['COATM'],0.004); pk.parent=emp; pk.matrix_local=Bm@Matrix.Translation((-0.115,-0.165,0.07))
+    pen=cyl((0,0,0),(0,0,0.11),0.011,REDP,10); pen.parent=emp; pen.matrix_local=Bm@Matrix.Translation((-0.13,-0.172,0.08))
+    # head: felt skin + fuzz, ears, yarn hair combed back with a side parting
+    bm=bmesh.new(); bm_sphere(bm,(0,0,0),(0.27,0.25,0.27),36,22)
+    for sx in (-1,1): bm_sphere(bm,(sx*0.265,0.02,-0.02),(0.045,0.03,0.07),14,10)
+    bm_sphere(bm,(0,-0.245,-0.03),(0.04,0.04,0.035),12,8)
+    hd=fur_part(bm,"dhead",emp,Hm,D['SKIN'],D['FUZZ'],901,110,0,None,0.010,0.45,None,0.5,0.2)
+    bm=bmesh.new(); bm_sphere(bm,(0,0.01,0.015),(0.275,0.258,0.272),36,22)
+    def nohair(x,y,z): return (z<0.03+0.10*np.clip(y,0,1)*0+ (y<-0.02)*(0.16-0.25*np.abs(x)))|(z<-0.02)
+    cap=fur_part(bm,"dhair",emp,Hm,D['THREAD'],D['YARN'],902,430,0,nohair,0.17,2.3,(0.5,1.5,-0.1),0.16,2.6,0.28)
+    for sx in (-1,1):
+        ell("eyew",(sx*0.098,-0.226,0.035),(0.058,0.02,0.058),D['WHITEF'],emp,Hm,18,10); ell("eye",(sx*0.098,-0.243,0.032),(0.03,0.018,0.033),EYE,emp,Hm,16,10); ell("glint",(sx*0.098-0.01,-0.262,0.045),(0.007,0.004,0.007),BULB,emp,Hm,8,6)
+        a_=Vector((sx*0.045,-0.238,0.118-0.025*mood)); b_=Vector((sx*0.155,-0.205,0.125+0.02*mood)); tubeo("brow",[Hm@p for p in bez(a_,(a_+b_)/2+Vector((0,-0.012,0.012)),b_,8)],0.011,D['THREAD'],emp,8)
+        o=bpy.data.objects.new("rim",None)
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.075,minor_radius=0.007,major_segments=40,minor_segments=8); g=bpy.context.object; put(smooth(g),STEEL); g.parent=emp; g.matrix_local=Hm@Matrix.Translation((sx*0.098,-0.262,0.035))@Matrix.Rotation(math.pi/2,4,'X')
+        tubeo("temple",[Hm@Vector((sx*0.172,-0.25,0.04)),Hm@Vector((sx*0.255,-0.1,0.05)),Hm@Vector((sx*0.275,0.02,0.03))],0.006,STEEL,emp,6)
+    tubeo("bridge",[Hm@Vector((-0.026,-0.268,0.045)),Hm@Vector((0,-0.275,0.055)),Hm@Vector((0.026,-0.268,0.045))],0.006,STEEL,emp,6)
+    sm_=0.03*(1-2*mood); ml=Vector((-0.075,-0.228,-0.115+sm_*0.6)); mr=Vector((0.075,-0.228,-0.115+sm_*0.6)); mc=Vector((0,-0.252,-0.13-sm_)); tubeo("mouth",[Hm@p for p in bez(ml,mc,mr,12)],0.007,D['THREAD'],emp,8)
+    # limbs: rigid sleeves and trouser legs on the same two-bone IK
+    for k in (0,1):
+        sx=(-1,1)[k]; S_=Bm@Vector((sx*0.25,0,0.20)); E,Hn=ik2(S_,Vector(P[('hl','hr')[k]]),0.30,0.30,Vector((sx*0.7,0.5,-0.6)))
+        for (p,q,L_) in ((S_,E,0.30),(E,Hn,0.30)):
+            bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,L_/2)),Vector((0,0,L_))],lambda u:0.072+0.008*u); o=bm_obj(bm,"sleeve",D['COATM'],emp); o.matrix_local=seg_M(p,q)
+        cu=lathe("cuff",[(0.07,0.0),(0.086,0.0),(0.086,0.05),(0.07,0.05)],D['COATM'],loc=(0,0,0)); cu.parent=emp; cu.matrix_local=seg_M(E,Hn)@Matrix.Translation((0,0,0.26))
+        ell("hand",Hn+(Hn-E).normalized()*0.05,(0.075,0.07,0.075),D['SKIN'],emp); ell("thumb",Hn+(Hn-E).normalized()*0.05+Vector((-sx*0.05,-0.05,0.02)),(0.03,0.03,0.04),D['SKIN'],emp,None,10,8)
+        S_=Bm@Vector((sx*0.11,0,-0.30)); E,Fn=ik2(S_,Vector(P[('fl','fr')[k]])+Vector((0,0,0.06)),0.27,0.27,Vector((sx*0.2,-1.0,0.2)))
+        for (p,q,L_) in ((S_,E,0.27),(E,Fn,0.27)):
+            bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,L_/2)),Vector((0,0,L_))],0.085); o=bm_obj(bm,"leg",D['PANT'],emp); o.matrix_local=seg_M(p,q)
+        ell("shoe",Fn+Vector((0,-0.06,-0.035)),(0.10,0.16,0.065),D['SHOE'],emp); tubeo("lace",[Fn+Vector((-0.05,-0.1,0.02)),Fn+Vector((0,-0.11,0.035)),Fn+Vector((0.05,-0.1,0.02))],0.006,D['WHITEF'],emp,6)
+    return emp
 FURK=float(os.environ.get("FURK","1")); FURK2=float(os.environ.get("FURK2","1"))
 # ---------------- props ----------------
 def room(W_=4.8,D=4.4,Hh=6.0):
@@ -458,6 +516,13 @@ def scene():
         floor_gang(OLD,24,0.5)
         a_=wheel+0.9; rim=wc+Vector((0.3*math.cos(a_),-0.06,0.3*math.sin(a_))); hand(rim+Vector((0.55,-0.75,0.1)),rim+Vector((0,0.05,0)),1.35,1.0,0.5)
         C=((0.35,-2.6,3.6),(1.8,1.6,3.1),42)
+    elif SCN==30: # test: the scientist doll in front of the room
+        floor_gang(OLD,20)
+        dl=(-0.4,-3.6,-SLAB); dy=math.radians(18); ds=1.55; hl_=(-0.30,-0.30,0.78)
+        doll(dl,dy,dict(hp=6,hy=-10,hr=(0.30,-0.34,1.05),hl=hl_),ds)
+        hw=Vector(dl)+Matrix.Rotation(dy,3,'Z')@(Vector(hl_)*ds)
+        cb=box('cb',(0,0,0),(0.40,0.02,0.54),WOOD,0.01); cb.location=hw+Vector((-0.02,-0.12,0.16)); cb.rotation_euler=(math.radians(-14),0,dy+0.25); pp=box('cbp',(0,0,0),(0.33,0.006,0.44),PAPER,0); pp.location=cb.location+Vector((0.004,-0.013,0)); pp.rotation_euler=cb.rotation_euler
+        C=((1.0,-9.2,1.5),(-0.35,-3.6,1.15),50)
     elif SCN==12: # insert: the bananas, low angle, hands reaching
         EXTRA[0]=dict(hr=(0.30,-0.30,1.22)); EXTRA[3]=dict(hl=(-0.30,-0.30,1.25)); floor_gang(OLD)
         C=((1.3-0.5*TC,-3.4,2.2),(0.0,-0.1,4.25),40)
