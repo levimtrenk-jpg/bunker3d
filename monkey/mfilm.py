@@ -44,11 +44,11 @@ def banana_mat():
     n=N(nt,"ShaderNodeTexNoise",Scale=6.0,Detail=6.0); L(nt,tc.outputs["Object"],n.inputs["Vector"])
     sp=N(nt,"ShaderNodeTexVoronoi",Scale=70.0); L(nt,tc.outputs["Object"],sp.inputs["Vector"])
     spk=N(nt,"ShaderNodeMapRange"); spk.inputs["From Min"].default_value=0.0; spk.inputs["From Max"].default_value=0.10; spk.inputs["To Min"].default_value=1.0; spk.inputs["To Max"].default_value=0.0; spk.clamp=True; L(nt,sp.outputs["Distance"],spk.inputs["Value"])
-    cr=ramp(nt,[(0.2,(0.78,0.42,0.0)),(0.5,(1.0,0.60,0.0)),(0.8,(1.0,0.72,0.02))]); L(nt,n.outputs["Fac"],cr.inputs["Fac"])
+    cr=ramp(nt,[(0.2,(0.80,0.36,0.0)),(0.5,(1.0,0.50,0.0)),(0.8,(1.0,0.62,0.0))]); L(nt,n.outputs["Fac"],cr.inputs["Fac"])
     mx=N(nt,"ShaderNodeMix",data_type='RGBA'); L(nt,math_(nt,'MULTIPLY',spk.outputs["Result"],vb=0.55),mx.inputs[0]); L(nt,cr.outputs["Color"],mx.inputs[6]); mx.inputs[7].default_value=(0.30,0.14,0.02,1); L(nt,mx.outputs[2],b.inputs["Base Color"])
     bm=N(nt,"ShaderNodeBump",Strength=0.25,Distance=0.01); L(nt,n.outputs["Fac"],bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
     b.inputs["Roughness"].default_value=0.38; b.inputs["Coat Weight"].default_value=0.25; b.inputs["Subsurface Weight"].default_value=0.04; b.inputs["Subsurface Radius"].default_value=(0.05,0.04,0.01); return m
-BAN=banana_mat(); GLOVE=simple("glove",(0.01,0.10,0.42),0.35,0.25,90.0,coat=0.3); COAT=simple("coat",(0.62,0.62,0.60),0.9,0.8,260.0); WEB=simple("web",(0.8,0.8,0.8),0.6,0.0,emit=(0.6,0.6,0.6),es=0.25); CHALK=simple("chalk",(0.7,0.68,0.62),0.9,0.5,300); STEM=simple("stem",(0.10,0.13,0.02),0.6,0.6,120)
+BAN=banana_mat(); GLOVE=simple("glove",(0.004,0.035,0.17),0.5,0.5,160.0,coat=0.1); COAT=simple("coat",(0.62,0.62,0.60),0.9,0.8,260.0); WEB=simple("web",(0.8,0.8,0.8),0.6,0.0,emit=(0.6,0.6,0.6),es=0.25); CHALK=simple("chalk",(0.7,0.68,0.62),0.9,0.5,300); STEM=simple("stem",(0.10,0.13,0.02),0.6,0.6,120)
 def felt(name,col): return simple(name,col,0.95,0.9,420.0)
 def fur_mat(name,col):
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; nt.nodes.remove(nt.nodes["Principled BSDF"])
@@ -122,7 +122,7 @@ def monkey(i,loc,yaw=0.0,pose=None,s=1.0,mood=0.0,wet=0.0):
     md=fur.modifiers.new("fur",'PARTICLE_SYSTEM'); ps=md.particle_system; st=ps.settings; st.type='HAIR'; st.count=int(5200*FURK); st.hair_length=0.085; st.hair_step=3
     st.child_type='INTERPOLATED'; st.rendered_child_count=int(10*FURK2); st.child_percent=2; st.roughness_1=0.02; st.roughness_endpoint=0.035; st.roughness_2=0.03; st.clump_factor=0.25+0.7*wet
     st.root_radius=0.9; st.tip_radius=0.15; st.radius_scale=0.012; st.material=2; st.use_hair_bspline=True; st.render_step=3
-    st.brownian_factor=0.004; ps.vertex_group_density="d"; st.normal_factor=0.02; st.factor_random=0.01
+    st.use_even_distribution=False; st.brownian_factor=0.004; ps.vertex_group_density="d"; st.normal_factor=0.02; st.factor_random=0.01
     # felt parts
     ell("face",(0,-0.215,-0.03),(0.205,0.075,0.185),FE,emp,Hm); ell("muz",(0,-0.275,-0.105),(0.165,0.10,0.105),FE,emp,Hm)
     for sx in (-1,1):
@@ -147,10 +147,10 @@ def tl(loc,yaw,world,s=1.0):
     v=(Vector(world)-Vector(loc))/s; c,sn=math.cos(-yaw),math.sin(-yaw); return (v.x*c-v.y*sn,v.x*sn+v.y*c,v.z)
 def hand(wrist,toward,s=1.0,curl=1.0,roll=0.0):
     """the scientist: only a blue-gloved hand and a white coat sleeve ever enter the frame. +Z of the hand points at 'toward'"""
-    bm=bmesh.new(); bm_sphere(bm,(0,0,0.02),(0.17,0.075,0.20),24,14)
+    bm=bmesh.new(); bm_sphere(bm,(0,0,0.02),(0.18,0.085,0.21),24,14)
     for k,x in enumerate((-0.12,-0.04,0.04,0.12)):
         l=0.9+0.1*(1.5-abs(k-1.5)); c=curl
-        bm_tube(bm,[Vector(p) for p in bez((x,0,0.16),(x,-0.03*c,0.16+0.2*l),(x,-0.13*c,0.16+0.30*l),6)[:-1]+bez((x,-0.13*c,0.16+0.30*l),(x,-0.24*c,0.16+0.30*l),(x,-0.26*c,0.16+0.16*l),6)],0.038,10)
+        bm_tube(bm,[Vector(p) for p in bez((x,0,0.16),(x,-0.03*c,0.16+0.2*l),(x,-0.13*c,0.16+0.30*l),6)[:-1]+bez((x,-0.13*c,0.16+0.30*l),(x,-0.24*c,0.16+0.30*l),(x,-0.26*c,0.16+0.16*l),6)],lambda u:0.046-0.012*u,10)
     bm_tube(bm,[Vector(p) for p in bez((0.15,0,-0.02),(0.27,-0.05,0.10),(0.22,-0.2*curl,0.2),8)],0.045,10)
     o=bm_obj(bm,"hand",GLOVE,None,1)
     bm=bmesh.new(); bm_tube(bm,[Vector((0,0,-0.1)),Vector((0,0.02,-1.5)),Vector((0,0.1,-6.0))],lambda u:0.19+0.05*u,20); sl=bm_obj(bm,"sleeve",COAT,o)
@@ -162,15 +162,15 @@ def water_jet(nz,d,Lj=3.4,amt=1.0):
     rr=random.Random(11); side=d.cross(Vector((0,0,1))).normalized(); up=side.cross(d).normalized(); Lj*=amt
     core=[nz+d*(Lj*u)+Vector((0,0,-0.5*u*u*amt)) for u in [i/14 for i in range(15)]]
     tubeo("jet",core,lambda u:0.035+0.30*u**1.3,JETM,None,14)
-    bm=bmesh.new()
-    for k in range(int(900*amt)):
-        u=rr.random()**0.7; c=nz+d*(Lj*u)+Vector((0,0,-0.5*u*u)); sp=0.05+0.55*u; r=rr.uniform(0.012,0.045)
-        p=c+side*rr.gauss(0,sp*0.6)+up*rr.gauss(0,sp*0.6); bm_sphere(bm,p,(r,r,r*rr.uniform(1,2.2)),6,4)
+    bm=bmesh.new(); Rq=d.to_track_quat('Z','Y').to_matrix().to_4x4()
+    for k in range(int(2600*amt)):
+        u=rr.random()**0.7; c=nz+d*(Lj*u)+Vector((0,0,-0.5*u*u)); sp=0.04+0.5*u; r=rr.uniform(0.005,0.016)
+        p=c+side*rr.gauss(0,sp*0.55)+up*rr.gauss(0,sp*0.55); bm_sphere(bm,(0,0,0),(r,r,r*rr.uniform(4,9)),5,3,Matrix.Translation(p)@Rq)
     hit=core[-1]
-    for k in range(int(500*amt)):
-        a=rr.uniform(0,6.283); el=rr.uniform(-0.3,1.4); r_=rr.uniform(0.2,1.9)*amt; r=rr.uniform(0.012,0.04)
-        p=hit+Vector((math.cos(a)*math.cos(el)*r_,math.sin(a)*math.cos(el)*r_*0.9,math.sin(el)*r_*0.8)); 
-        if p.z>0.05: bm_sphere(bm,p,(r,r,r),6,4)
+    for k in range(int(1400*amt)):
+        a=rr.uniform(0,6.283); el=rr.uniform(-0.2,1.4); r_=rr.uniform(0.2,2.0)*amt; r=rr.uniform(0.005,0.018)
+        dv=Vector((math.cos(a)*math.cos(el),math.sin(a)*math.cos(el)*0.9,math.sin(el)*0.8)); p=hit+dv*r_
+        if p.z>0.05: bm_sphere(bm,(0,0,0),(r,r,r*rr.uniform(2,5)),5,3,Matrix.Translation(p)@dv.to_track_quat('Z','Y').to_matrix().to_4x4())
     bm_obj(bm,"drops",DROPM)
 def wet_floor(x0,x1,y0,y1,a=1.0):
     box("film",(0,0,0.045),(x1-x0-0.05,y1-y0-0.05,0.02),WATERM,0.005)
@@ -179,10 +179,11 @@ def wet_floor(x0,x1,y0,y1,a=1.0):
 def drops_on(emp_loc,n=40,seed=1,s=1.0):
     rr=random.Random(seed); bm=bmesh.new()
     for k in range(n):
-        a=rr.uniform(0,6.283); z=rr.uniform(0.2,1.2)*s; r_=rr.uniform(0.27,0.36)*s; r=rr.uniform(0.012,0.03)
+        a=rr.uniform(0,6.283); z=rr.uniform(0.2,1.2)*s; r_=rr.uniform(0.27,0.36)*s; r=rr.uniform(0.007,0.016)
         bm_sphere(bm,Vector(emp_loc)+Vector((math.cos(a)*r_,math.sin(a)*r_,z)),(r,r,r*1.6),6,4)
     bm_obj(bm,"mdrops",DROPM)
 def mist(x0,x1,y0,y1,Hh,dens=0.02,col=(0.7,0.85,1.0)):
+    return
     o=box("mist",(0,0,Hh*0.42),(x1-x0-0.1,y1-y0-0.1,Hh*0.8),WATERM,0); m=bpy.data.materials.new("mistm"); m.use_nodes=True; nt=m.node_tree; nt.nodes.remove(nt.nodes["Principled BSDF"])
     v=nt.nodes.new("ShaderNodeVolumeScatter"); v.inputs["Density"].default_value=dens; v.inputs["Color"].default_value=(*col,1); v.inputs["Anisotropy"].default_value=0.3
     nt.links.new(v.outputs[0],nt.nodes["Material Output"].inputs["Volume"]); o.data.materials.clear(); o.data.materials.append(m)
@@ -193,7 +194,7 @@ def cobweb(a,b,c,n=7):
     for j in (0.35,0.6,0.85):
         pts=[a+((b+(c-b)*(k/n))-a)*j+Vector((0,0,-0.02*math.sin(k*1.9))) for k in range(n+1)]
         for p,q in zip(pts,pts[1:]): tubeo("web",[p,(p+q)/2+(a-(p+q)/2)*0.06,q],0.003,WEB,None,5)
-JETM=simple("jetm",(0.85,0.95,1.0),0.08,0.0,trans=0.85,ior=1.33,emit=(0.55,0.8,1.0),es=0.9); DROPM=simple("dropm",(0.9,0.97,1.0),0.03,0.0,trans=0.9,ior=1.33,emit=(0.6,0.85,1.0),es=0.5)
+JETM=simple("jetm",(0.85,0.95,1.0),0.12,0.0,trans=0.7,ior=1.33,emit=(0.55,0.8,1.0),es=0.6); DROPM=simple("dropm",(0.9,0.97,1.0),0.03,0.0,trans=0.95,ior=1.33,emit=(0.6,0.85,1.0),es=0.22)
 FURK=float(os.environ.get("FURK","1")); FURK2=float(os.environ.get("FURK2","1"))
 # ---------------- props ----------------
 def room(W_=4.8,D=4.4,Hh=6.0):
@@ -262,21 +263,26 @@ def bananas(c=(0,-0.05,4.55),sway=0.0,g=1.35):
     tubeo("rope",[top,(top+c)/2+Vector((sway*0.3,0,0)),c+Vector((0,0,0.42*g))],0.022,ROPE,None,10)
     tubeo("knot",[c+Vector((-0.03,0,0.42*g)),c+Vector((0,0.03,0.46*g)),c+Vector((0.03,0,0.42*g))],0.03,ROPE,None,8)
     tubeo("stem",[c+Vector((0,0,0.45*g)),c+Vector((0.01,0,0.32*g)),c+Vector((0,0,0.20*g))],lambda u:(0.05-0.012*u)*g,STEM,None,10)
-    for tier,(n,rr_,zz,ph) in enumerate(((7,0.36,0.0,0.2),(5,0.22,-0.06,0.75))):
+    for tier,(n,rr_,zz,ph) in enumerate(((6,0.33,0.0,0.2),(3,0.17,-0.05,0.75))):
         for k in range(n):
             a=2*math.pi*k/n+ph; d=Vector((math.cos(a),math.sin(a)*0.85,0)); r=rr_*g*(1+0.08*math.sin(k*2.3))
             p0=c+Vector((0,0,0.22*g))+d*0.025; p1=c+d*r*1.25+Vector((0,0,(0.10+zz)*g)); p2=c+d*r*1.05+Vector((0,0,(-0.50+zz*2-0.05*math.cos(k*1.7))*g))
             pts=bez(p0,p1,p2,16)
-            tubeo("ban",pts,lambda u:(0.022+0.05*min(1,u*4)*(1-0.55*max(0,u-0.72)/0.28))*g,BAN,None,5,2)
+            tubeo("ban",pts,lambda u:(0.026+0.074*min(1,u*3.5)*(1-0.6*max(0,u-0.75)/0.25))*g,BAN,None,5,2)
             ell("btip",pts[-1]+(pts[-1]-pts[-2]).normalized()*0.015,(0.02*g,0.02*g,0.02*g),NOSE,None,None,8,6)
     return c
 def lamp(x=1.2):
     cyl((x,0.35,5.72),(x,0.35,5.2),0.012,IRON,8)
     lathe("shade",[(0.04,0.22),(0.07,0.2),(0.34,0.0),(0.36,0.0),(0.09,0.23),(0.04,0.25)],IRON,loc=(x,0.35,4.95)); ell("bulb",(x,0.35,4.97),(0.075,0.075,0.10),BULB)
-    if SCN in (3,11): return (x,0.35,4.9)
+    if SCN in (3,11,12): return (x,0.35,4.9)
     bm=bmesh.new(); bmesh.ops.create_cone(bm,segments=40,radius1=2.3,radius2=0.12,depth=4.8,cap_ends=True,matrix=Matrix.Translation((x-0.25,0.1,2.45))); o=bm_obj(bm,"shaft",WATERM)
-    m=bpy.data.materials.new("shaftm"); m.use_nodes=True; nt=m.node_tree; nt.nodes.remove(nt.nodes["Principled BSDF"]); v=nt.nodes.new("ShaderNodeVolumeScatter"); v.inputs["Density"].default_value=float(os.environ.get("SHAFT","0.012")); v.inputs["Color"].default_value=(1,0.85,0.6,1); v.inputs["Anisotropy"].default_value=0.4
-    nt.links.new(v.outputs[0],nt.nodes["Material Output"].inputs["Volume"]); o.data.materials.clear(); o.data.materials.append(m)
+    m,nt,b_=NM("shaftm"); nt.nodes.remove(b_); tc=N(nt,"ShaderNodeTexCoord"); sx=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["Object"],sx.inputs[0])
+    hz=N(nt,"ShaderNodeMapRange"); hz.inputs["From Min"].default_value=0.0; hz.inputs["From Max"].default_value=4.9; hz.inputs["To Min"].default_value=0.0; hz.inputs["To Max"].default_value=1.0; L(nt,sx.outputs["Z"],hz.inputs["Value"])
+    lw=N(nt,"ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value=0.35
+    f=math_(nt,'MULTIPLY',math_(nt,'POWER',hz.outputs["Result"],vb=1.6),math_(nt,'SUBTRACT',va=1.0,b=lw.outputs["Facing"]))
+    em=N(nt,"ShaderNodeEmission"); em.inputs["Color"].default_value=(1.0,0.78,0.45,1); em.inputs["Strength"].default_value=float(os.environ.get("SHAFT","0.5"))
+    tr=N(nt,"ShaderNodeBsdfTransparent"); mx=N(nt,"ShaderNodeMixShader"); L(nt,math_(nt,'MULTIPLY',f,vb=0.16),mx.inputs[0]); L(nt,tr.outputs[0],mx.inputs[1]); L(nt,em.outputs[0],mx.inputs[2])
+    L(nt,mx.outputs[0],nt.nodes["Material Output"].inputs["Surface"]); o.data.materials.clear(); o.data.materials.append(m); o.visible_shadow=False
     return (x,0.35,4.9)
 def hose_rig(y1,wheel=0.4):
     """red valve wheel on a standpipe, hose reel on the wall, canvas hose across the floor to a brass nozzle on a tripod aimed at the ladder"""
@@ -324,13 +330,15 @@ def floor_gang(ids,look=42,mood=0.0,wet=0.0,skip=()):
         monkey(i,(x,y,0.03),math.radians(yw),p,1.0,mood,wet)
     return slots
 def pull_scene(victim,gang,u):
-    """four drag the climber off the first rungs. u=0 he reaches for the rung, u=1 he is flat on his back"""
-    vy=-0.95-0.5*u; vz=0.03+0.25*(1-u)*math.sin(u*3.14); vloc=(0.0,vy,vz); vyaw=math.pi
-    monkey(victim,vloc,vyaw,dict(bz=0.62,lean=-30*u-8,hp=30,hy=20,hl=tl(vloc,vyaw,(-0.3,-0.45-0.35*u,1.75-0.3*u)),hr=tl(vloc,vyaw,(0.3,-0.4-0.35*u,1.95-0.3*u)),fl=(-0.2,-0.12-0.2*u,0.08+0.25*u),fr=(0.2,-0.3,0.08)),1.0,0.2)
-    body=Vector((0,vy,vz+0.7))
-    for n,(i,(x,y),yw) in enumerate(zip(gang,((-0.75,-1.05-0.4*u),(0.75,-1.15-0.4*u),(-0.5,-2.0-0.3*u),(0.55,-2.05-0.3*u)),(72,-72,12,-14))):
-        loc=(x,y,0.03); ya=math.radians(yw); t1=body+Vector((-0.22 if x<0 else 0.22,0.05,0.15-0.3*(n>1))); t2=body+Vector((-0.2 if x<0 else 0.2,0.1,-0.25))
-        monkey(i,loc,ya,dict(bz=0.60,lean=-14,hp=8,hy=0,hl=tl(loc,ya,t1),hr=tl(loc,ya,t2)),1.0,1.0)
+    """the climber is two rungs up; two grab his legs and haul him off, two more close in. u=0 just grabbed, u=1 dragged to the floor"""
+    k=2.6-2.1*sm(u); (fy,fz)=RUNG(k); loc=(0.0,fy-0.28-0.5*u,max(0.03,fz-0.12)); yw=math.pi; hk=k+2.2-1.2*u
+    monkey(victim,loc,yw,dict(brow=-0.8,bz=0.62,lean=-8-34*u,hp=18,hy=75,hl=tl(loc,yw,(0.24,RUNG(hk)[0],RUNG(hk)[1])),hr=tl(loc,yw,(-0.24,RUNG(hk)[0]-0.05,RUNG(hk)[1]-0.1)),fl=(-0.2,-0.15,0.05),fr=(0.2,-0.05,0.12)),1.0,0.9)
+    foot=Vector(loc)+Vector((0,0,0.1))
+    for n,(i,(x,y),ywd) in enumerate(zip(gang,((-0.95,-1.25-0.45*u),(0.95,-1.3-0.45*u),(-1.75,-0.35),(1.7,-0.2)),(62,-62,74,-70))):
+        l2=(x,y,0.03); ya=math.radians(ywd)
+        if n<2: p=dict(bz=0.60,lean=-16,hp=18,hl=tl(l2,ya,foot+Vector((-0.12 if x<0 else 0.12,-0.05,0.05))),hr=tl(l2,ya,foot+Vector((-0.16 if x<0 else 0.16,-0.1,0.3))))
+        else: p=dict(bz=0.62,hp=22,hl=(-0.34,-0.2,1.15+0.08*math.sin(u*20+n)),hr=(0.34,-0.2,1.2+0.08*math.cos(u*20+n)))
+        monkey(i,l2,ya,p,1.0,1.0)
 def scene():
     global C,COOL,EXPO
     COOL=0.0; wheel=0.4; EXPO={3:-0.9,11:-0.9,2:-0.2}.get(SCN,0.0)
@@ -343,14 +351,14 @@ def scene():
         C=((0.9-0.7*T,-9.3+0.6*T,2.9),(0.0,0.2,2.72),35)
     elif SCN==2: # one monkey starts to climb
         k=2.0+1.6*T; (fy,fz),(hy_,hz)=RUNG(k),RUNG(k+2.3); loc=(0.0,fy-0.26,fz-0.12); yw=math.pi
-        monkey(2,loc,yw,dict(bz=0.62,lean=8,hp=34,hy=42,hl=tl(loc,yw,(0.22,hy_-0.02,hz+0.1*math.sin(T*9))),hr=tl(loc,yw,(-0.22,hy_-0.1,hz-0.45)),fl=tl(loc,yw,(0.17,fy-0.03,fz+0.05)),fr=tl(loc,yw,(-0.17,fy-0.12,fz-0.42))),1.0)
+        monkey(2,loc,yw,dict(bz=0.62,lean=8,hp=38,hy=62,hl=tl(loc,yw,(0.22,hy_-0.02,hz+0.1*math.sin(T*9))),hr=tl(loc,yw,(-0.22,hy_-0.1,hz-0.45)),fl=tl(loc,yw,(0.17,fy-0.03,fz+0.05)),fr=tl(loc,yw,(-0.17,fy-0.12,fz-0.42))),1.0)
         EXTRA[0]=dict(hr=(0.30,-0.30,1.22)); floor_gang(OLD,36,skip=(3,))
-        C=((3.3-0.5*T,-5.2,2.2+0.5*T),(0.0,-0.35,2.25+0.5*T),38)
+        C=((4.3-0.4*T,-3.2,2.3+0.5*T),(0.0,-0.3,2.75+0.5*T),32)
     elif SCN==3: # the gloved hand opens the red valve
         floor_gang(OLD,30)
         a_=wheel+0.9; rim=wc+Vector((0.3*math.cos(a_),-0.06,0.3*math.sin(a_)))
         hand(rim+Vector((0.55,-0.75,0.1)),rim+Vector((0,0.05,0)),1.35,1.0,0.5)
-        C=((0.55+0.25*T,-1.6,3.55),(1.95,1.6,3.15),42)
+        C=((0.2+0.3*T,-2.6,3.6),(1.8,1.6,3.1),42)
     elif SCN==4: # he does not spray the climber: he floods the whole room
         COOL=1.0; amt=sm(T/0.35)
         water_jet(nz,d,3.6,max(0.25,amt)); wet_floor(x0,x1,y0,y1,amt); mist(x0,x1,y0,y1,Hh,0.018)
@@ -366,7 +374,7 @@ def scene():
         C=((0.5-0.6*T,-5.0,1.25),(-0.25,-0.9,0.72),45)
     elif SCN==6: # days later: nobody touches the valve. the other four drag the climber down themselves
         pull_scene(2,[0,1,4,3],0.25+0.6*T)
-        C=((-2.6+0.6*T,-6.8,2.7),(0.0,-1.25,0.85),40)
+        C=((-3.6+0.6*T,-5.6,2.3),(0.0,-0.9,1.25),36)
     elif SCN==7: # the water is shut. one monkey out, a newcomer in
         floor_gang(OLD,20,skip=(3,))
         z=3.4-2.2*sm(T/0.8); loc=(0.9,-1.35,z); monkey(5,loc,math.radians(-26),dict(bz=0.62,hp=10,hy=0,hl=(-0.36,-0.05,0.30),hr=(0.36,-0.05,0.30),fl=(-0.16,-0.08,-0.05),fr=(0.16,-0.08,-0.05)),1.0)
@@ -376,7 +384,7 @@ def scene():
         C=((0.4,-8.4+0.5*T,3.1),(0.5,0.0,2.6),35)
     elif SCN==8: # the newcomer sees bananas and runs: they pull him down before his feet leave the floor
         pull_scene(5,[0,1,4,3],0.1+0.7*T)
-        C=((2.4-0.5*T,-6.6,3.0),(0.0,-1.3,0.85),40)
+        C=((3.6-0.6*T,-5.6,1.7),(0.0,-0.9,1.3),36)
     elif SCN==9: # one by one all are replaced: nobody left has ever felt a drop
         floor_gang([5,6,7,8,9],14)
         C=((0.3,-6.6+0.5*T,5.6),(0.0,-0.4,1.2),32)
@@ -384,12 +392,21 @@ def scene():
         loc=(0.1,-1.75,0.03); monkey(9,loc,math.pi,dict(bz=0.62,hp=40,hy=0,hl=(-0.40,-0.05,0.38),hr=(0.30,-0.3,1.15)),1.0)
         for n,(i,(x,y),yw_) in enumerate(((5,(-1.05,-0.75),-30),(6,(-0.38,-0.4),-8),(7,(0.4,-0.4),10),(8,(1.05,-0.8),34))):
             monkey(i,(x,y,0.03),math.radians(yw_),dict(bz=0.62,lean=-6,hp=-4,hl=(-0.22,-0.32,0.62),hr=(0.22,-0.32,0.62)),1.0,1.0)
-        C=((0.9-0.4*T,-5.6,1.15),(0.0,-0.3,2.3),30)
+        C=((-3.9+0.4*T,-4.3,1.3),(0.0,-0.9,1.75),32)
     elif SCN==11: # look at the hose on the wall: the water was shut off long ago
         cobweb(wc+Vector((0.0,-0.02,0.3)),wc+Vector((-0.55,0.3,-0.2)),wc+Vector((-0.75,0.3,0.45)),7); cobweb(wc+Vector((0.28,-0.02,-0.1)),wc+Vector((0.25,0.4,-0.9)),wc+Vector((0.0,0.4,-0.6)),5)
         tg=box("ctag",(wc.x+0.12,wc.y-0.08,wc.z-0.52),(0.3,0.012,0.18),PAPER,0.01,rot=(0,0.12,0)); cyl((wc.x+0.05,wc.y-0.06,wc.z-0.3),(wc.x+0.1,wc.y-0.08,wc.z-0.44),0.006,ROPE,6)
         pull_scene(9,[5,6,7,8],0.6)
         C=((0.75+0.3*T,-0.9,3.0),(1.85,1.55,3.05),50)
+    elif SCN==12: # insert: the bananas, low angle, hands reaching
+        EXTRA[0]=dict(hr=(0.30,-0.30,1.22)); EXTRA[3]=dict(hl=(-0.30,-0.30,1.25)); floor_gang(OLD)
+        C=((1.3-0.5*T,-3.4,2.2),(0.0,-0.1,4.25),40)
+    elif SCN==13: # insert: along the brass nozzle toward the five monkeys
+        EXTRA[0]=dict(hr=(0.30,-0.30,1.22)); floor_gang(OLD,20,skip=(3,))
+        p=nz-d*(1.3-0.25*T)+Vector((0.55,-0.45,0.4)); C=((p.x,p.y,p.z),(-0.7,-0.6,0.75),42)
+    elif SCN==14: # insert: five hungry faces looking up
+        EXTRA[0]=dict(hr=(0.30,-0.30,1.22)); EXTRA[3]=dict(hl=(-0.30,-0.30,1.25)); floor_gang(OLD,40)
+        C=((0.9-1.2*T,-4.6,0.75),(-0.15,-0.9,0.95),45)
 C=None; scene()
 root=bpy.data.objects.new("rig",None); bpy.context.collection.objects.link(root)
 for o in list(bpy.data.objects):
@@ -402,7 +419,7 @@ for o in bpy.data.objects:
 # practical lamp: warm pool on the ladder and the monkeys
 d_=bpy.data.lights.new("lamp",'SPOT'); d_.energy=24000*float(os.environ.get("LAMP","1")); d_.spot_size=math.radians(110); d_.spot_blend=0.6; d_.color=(1.0,0.72,0.38); d_.shadow_soft_size=0.5
 lo=bpy.data.objects.new("lamp",d_); bpy.context.collection.objects.link(lo); lo.location=Wp((1.2,0.35,4.86)); aim(lo,Wp((0.7,-0.2,0)))
-d2=bpy.data.lights.new('bsp','SPOT'); d2.energy=12000; d2.spot_size=math.radians(22); d2.spot_blend=0.5; d2.color=(1.0,0.8,0.4); d2.shadow_soft_size=0.3
+d2=bpy.data.lights.new('bsp','SPOT'); d2.energy=4500; d2.spot_size=math.radians(22); d2.spot_blend=0.5; d2.color=(1.0,0.8,0.4); d2.shadow_soft_size=0.3
 l2=bpy.data.objects.new('bsp',d2); bpy.context.collection.objects.link(l2); l2.location=Wp((0.3,-3.2,7.2)); aim(l2,Wp((0,-0.05,4.4)))
 aim(light('AREA',Wp((-6.0,-7.5,6.5)),1100,(1.0,0.84,0.62),7.0),Wp((0.0,-0.2,1.6)))      # warm key from front-left
 aim(light('AREA',Wp((6.5,-3.0,3.0)),1500,(0.5,0.75,1.0),6.0),Wp((0.2,0.0,1.5)))           # cool rim from the open right side
