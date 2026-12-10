@@ -233,58 +233,71 @@ _dm={}
 def doll(loc,yaw=0.0,pose=None,s=1.5,mood=0.0):
     """the channel scientist as a FELT-AND-FABRIC DOLL: felt skin with a soft fuzz halo, black yarn hair with a side parting, wire glasses,
     white cotton coat with lapels, placket and buttons over a teal shirt, navy trousers, felt shoes. Same rigid skeleton + seeded hair grower as the monkeys."""
-    P=dict(bz=1.00,hl=(-0.42,-0.06,0.70),hr=(0.42,-0.06,0.70),fl=(-0.14,-0.03,0.06),fr=(0.14,-0.03,0.06),hp=0,hy=0,lean=0); P.update(pose or {})
+    P=dict(bz=1.06,hl=(-0.42,-0.06,0.76),hr=(0.42,-0.06,0.76),fl=(-0.14,-0.03,0.06),fr=(0.14,-0.03,0.06),hp=0,hy=0,lean=0); P.update(pose or {})
     if not _dm:
         sk=(0.27,0.135,0.065)
         _dm.update(SKIN=felt("dskin",sk),FUZZ=fur_mat("dfuzz",tuple(c*0.95 for c in sk)),YARN=fur_mat("dyarn",(0.004,0.0035,0.004)),SCALP=felt("dscalp",(0.012,0.010,0.010)),COATM=cloth_m("dcoat",(0.47,0.47,0.44),(0.66,0.66,0.62),170.0),
-                   PANT=cloth_m("dpant",(0.008,0.015,0.06),(0.03,0.05,0.16),150.0),SHOE=felt("dshoe",(0.07,0.035,0.02)),SOLE=felt("dsole",(0.015,0.012,0.01)),SHIRT=cloth_m("dshirt",(0.02,0.11,0.13),(0.04,0.24,0.26),200.0),
-                   THREAD=simple("dthr",(0.015,0.012,0.012),0.7,0.4,500),STITCH=simple("dst",(0.30,0.30,0.28),0.8,0.4,500),WHITEF=felt("dwf",(0.75,0.74,0.70)),BLUSH=felt("dblush",(0.42,0.13,0.08)),LIP=felt("dlip",(0.33,0.10,0.07)))
+                   PANT=cloth_m("dpant",(0.006,0.010,0.035),(0.022,0.034,0.10),170.0),SHOE=felt("dshoe",(0.07,0.035,0.02)),SOLE=felt("dsole",(0.015,0.012,0.01)),SHIRT=cloth_m("dshirt",(0.20,0.33,0.46),(0.36,0.52,0.66),230.0),
+                   THREAD=simple("dthr",(0.015,0.012,0.012),0.7,0.4,500),STITCH=simple("dst",(0.30,0.30,0.28),0.8,0.4,500),WHITEF=felt("dwf",(0.75,0.74,0.70)),EARIN=felt("dearin",(0.20,0.09,0.045)),LIP=felt("dlip",(0.33,0.10,0.07)))
     D=_dm; emp=bpy.data.objects.new("doll",None); bpy.context.collection.objects.link(emp); emp.location=loc; emp.rotation_euler=(0,0,yaw); emp.scale=(s,s,s)
     bz=P['bz']; Bm=Matrix.Translation((0,0,bz))@Matrix.Rotation(math.radians(P['lean']),4,'X')
     neck=Bm@Vector((0,0,0.31)); Hm=Matrix.Translation(neck)@Matrix.Rotation(math.radians(P['hy']),4,'Z')@Matrix.Rotation(math.radians(-P['hp']),4,'X')@Matrix.Translation((0,-0.01,0.25))
     def part(o,M): o.parent=emp; o.matrix_local=M; return o
-    # ---- torso: coat with shoulders, flared skirt, lapels, placket, buttons, pocket with pens, shirt + tie in the V ----
-    bm=bmesh.new(); bm_sphere(bm,(0,0,0.03),(0.225,0.165,0.29),32,18); bm_sphere(bm,(0,0,0.20),(0.26,0.14,0.11),24,12)
-    bm_tube(bm,[Vector((0,0,0.0)),Vector((0,0,-0.16)),Vector((0,0,-0.33))],lambda u:0.205+0.045*u,28); part(bm_obj(bm,"coat",D['COATM'],emp),Bm)
-    part(lathe("hem",[(0.243,0.0),(0.256,0.0),(0.256,0.022),(0.243,0.022)],D['COATM'],loc=(0,0,0)),Bm@Matrix.Translation((0,0,-0.345)))
-    ell("neck",(0,0,0.30),(0.085,0.08,0.07),D['SKIN'],emp,Bm); ell("shirt",(0,-0.095,0.215),(0.095,0.08,0.10),D['SHIRT'],emp,Bm)
-    tubeo("tie",[Bm@Vector((0,-0.172,0.25)),Bm@Vector((0,-0.186,0.17)),Bm@Vector((0,-0.184,0.09))],lambda u:0.018+0.022*math.sin(u*2.6),REDD,emp,8)
+    # ---- torso: a button shirt TUCKED into trousers: chest + shoulders, waist, belt with buckle and loops, trouser hips with fly, pockets ----
+    SH=D['SHIRT']; PT=D['PANT']
+    bm=bmesh.new(); bm_sphere(bm,(0,0,0.06),(0.222,0.160,0.265),32,18); bm_sphere(bm,(0,0,0.20),(0.255,0.135,0.105),24,12); bm_tube(bm,[Vector((0,0,0.02)),Vector((0,0,-0.08)),Vector((0,0,-0.17))],lambda u:0.19-0.012*u,28); part(bm_obj(bm,"shirt",SH,emp),Bm@Matrix.Diagonal((1,0.80,1,1)))
+    bm=bmesh.new(); bm_tube(bm,[Vector((0,0,-0.16)),Vector((0,0,-0.24)),Vector((0,0,-0.33))],lambda u:0.185+0.012*math.sin(u*3.1),28); bm_sphere(bm,(0,0,-0.33),(0.19,0.19,0.10),28,12); part(bm_obj(bm,"hips",PT,emp),Bm@Matrix.Diagonal((1,0.80,1,1)))
+    part(lathe("belt",[(0.186,0.0),(0.197,0.0),(0.197,0.042),(0.186,0.042)],D['SHOE'],loc=(0,0,0)),Bm@Matrix.Diagonal((1,0.80,1,1))@Matrix.Translation((0,0,-0.185)))
+    part(box("buckle",(0,0,0),(0.06,0.012,0.05),BRASS,0.006),Bm@Matrix.Translation((0,-0.158,-0.164)))
+    for x_ in (-0.12,0.12): part(box("loop",(0,0,0),(0.018,0.01,0.056),PT,0.003),Bm@Matrix.Translation((x_,-0.148,-0.164)))
+    tubeo("fly",[Bm@Vector((0.012,-0.152,-0.21)),Bm@Vector((0.016,-0.156,-0.27)),Bm@Vector((0.0,-0.148,-0.335))],0.0035,D['STITCH'],emp,6)
+    for sx in (-1,1): tubeo("ppocket",[Bm@Vector((sx*0.10,-0.138,-0.205)),Bm@Vector((sx*0.155,-0.118,-0.235)),Bm@Vector((sx*0.176,-0.075,-0.29))],0.0035,D['STITCH'],emp,6)
+    ell("neck",(0,0,0.30),(0.085,0.08,0.07),D['SKIN'],emp,Bm)
     for sx in (-1,1):
-        bm=bmesh.new(); bm_sphere(bm,(0,0,0),(0.05,0.013,0.15),14,10); part(bm_obj(bm,"lapel",D['COATM'],emp),Bm@Matrix.Translation((sx*0.082,-0.166,0.16))@Matrix.Rotation(sx*0.42,4,'Y')@Matrix.Rotation(-0.12,4,'X'))
-        bm=bmesh.new(); bm_sphere(bm,(0,0,0),(0.075,0.03,0.035),14,8); part(bm_obj(bm,"collar",D['SHIRT'],emp),Bm@Matrix.Translation((sx*0.07,-0.105,0.295))@Matrix.Rotation(sx*-0.5,4,'Y'))
-    for x_ in (-0.012,0.03): tubeo("placket",[Bm@Vector((x_,-0.178-0.03*(z<-0.1),z)) for z in (0.02,-0.15,-0.33)],0.004,D['STITCH'],emp,6)
-    for z in (-0.02,-0.13,-0.24): part(lathe("btn",[(0.0,0.0),(0.024,0.0),(0.028,0.008),(0.024,0.016),(0.0,0.011)],NOSE,loc=(0,0,0)),Bm@Matrix.Translation((0.075,-0.172-0.045*(-z/0.33),z))@Matrix.Rotation(math.pi/2,4,'X'))
-    part(box("pocket",(0,0,0),(0.105,0.012,0.095),D['COATM'],0.004),Bm@Matrix.Translation((-0.115,-0.162,0.085))); tubeo("pks",[Bm@Vector((-0.165,-0.17,0.132)),Bm@Vector((-0.115,-0.173,0.134)),Bm@Vector((-0.065,-0.17,0.132))],0.004,D['STITCH'],emp,6)
-    for x_,m_ in ((-0.135,REDP),(-0.105,simple("penb",(0.02,0.06,0.3),0.3,0.2,90))): part(cyl((0,0,0),(0,0,0.10),0.010,m_,10),Bm@Matrix.Translation((x_,-0.172,0.095)))
+        bm=bmesh.new(); bm_sphere(bm,(0,0,0),(0.07,0.014,0.036),14,8); part(bm_obj(bm,"collar",SH,emp),Bm@Matrix.Translation((sx*0.062,-0.112,0.268))@Matrix.Rotation(sx*-0.62,4,'Y')@Matrix.Rotation(0.35,4,'X'))
+    tubeo("placket",[Bm@Vector((0.0,-0.118,0.24)),Bm@Vector((0.0,-0.136,0.05)),Bm@Vector((0.0,-0.150,-0.14))],0.0035,D['STITCH'],emp,6)
+    for z in (0.20,0.11,0.02,-0.07): part(lathe("btn",[(0.0,0.0),(0.012,0.0),(0.014,0.004),(0.012,0.008),(0.0,0.006)],D['WHITEF'],loc=(0,0,0)),Bm@Matrix.Translation((0.0,-0.119-0.0165*((0.24-z)/0.19)**0.9-0.004,z))@Matrix.Rotation(math.pi/2,4,'X'))
+    part(box("pocket",(0,0,0),(0.085,0.008,0.08),SH,0.003),Bm@Matrix.Translation((-0.118,-0.132,0.105))@Matrix.Rotation(0.25,4,'Z')); tubeo("pks",[Bm@Vector((-0.16,-0.127,0.146)),Bm@Vector((-0.118,-0.139,0.148)),Bm@Vector((-0.078,-0.143,0.146))],0.003,D['STITCH'],emp,6)
+    for x_,m_ in ((-0.132,REDP),(-0.108,simple("penb",(0.02,0.06,0.3),0.3,0.2,90))): part(cyl((0,0,0),(0,0,0.085),0.008,m_,10),Bm@Matrix.Translation((x_,-0.14,0.105)))
+    for sx in (-1,1): tubeo("shseam",[Bm@Vector((sx*0.20,-0.07,0.285)),Bm@Vector((sx*0.245,-0.02,0.25)),Bm@Vector((sx*0.262,0.03,0.19))],0.003,D['STITCH'],emp,6)
     # ---- head: felt skin + fine fuzz halo, ears, nose, cheeks; hair cap only where hair grows ----
     bm=bmesh.new(); bm_sphere(bm,(0,0,0),(0.25,0.235,0.255),36,22); bm_sphere(bm,(0,-0.232,-0.035),(0.038,0.04,0.034),12,8)
-    fur_part(bm,"dhead",emp,Hm,D['SKIN'],D['FUZZ'],901,1500,0,None,0.0045,0.2,None,0.6,0.1)
+    part(bm_obj(bm,"dhead",D['SKIN'],emp),Hm)
     for sx in (-1,1):
-        ell("ear",(sx*0.248,0.01,-0.02),(0.035,0.045,0.07),D['SKIN'],emp,Hm,14,10); ell("earin",(sx*0.262,-0.012,-0.02),(0.018,0.02,0.04),D['BLUSH'],emp,Hm,10,8)
-        ell("cheek",(sx*0.135,-0.192,-0.065),(0.045,0.018,0.035),D['BLUSH'],emp,Hm,12,8)
-    def nohair(x,y,z): return z < (-0.50*y+0.035+0.05*np.exp(-((x+0.07)/0.05)**2))
-    bm=bmesh.new(); bm_sphere(bm,(0,0.008,0.012),(0.258,0.245,0.262),44,28)
-    bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.z < (-0.50*v.co.y+0.02)],context='VERTS')
-    fur_part(bm,"dhair",emp,Hm,D['SCALP'],D['YARN'],902,900,0,nohair,0.15,2.4,lambda p:np.stack([np.sign(p[:,0]+0.07)*0.9,np.full(len(p),0.9),np.full(len(p),-0.3)],1),0.12,2.4,0.22)
+        ell("ear",(sx*0.248,0.01,-0.02),(0.035,0.045,0.07),D['SKIN'],emp,Hm,14,10); ell("earin",(sx*0.262,-0.012,-0.02),(0.016,0.018,0.038),D['EARIN'],emp,Hm,10,8)
+    # hair: a scalp cap that ends well above the hairline (so no dark patch shows), then three layers of yarn: under-layer, top layer combed from a side parting, short fringe
+    hairline=lambda x,y,z: z < (-0.50*y+0.045)
+    bm=bmesh.new(); bm_sphere(bm,(0,0.008,0.012),(0.256,0.243,0.26),44,28)
+    bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.z < (-0.50*v.co.y+0.085)],context='VERTS')
+    part(bm_obj(bm,"dscalp",D['SCALP'],emp),Hm)
+    def grow(seed,count,hl,rk,comb,leanv,droopk,normk,mask=hairline):
+        bm=bmesh.new(); bm_sphere(bm,(0,0.008,0.012),(0.256,0.243,0.26),44,28); o=fur_part(bm,"dh%d"%seed,emp,Hm,D['SCALP'],D['YARN'],seed,count,0,mask,hl,rk,comb,leanv,droopk,normk); o.hide_render=True
+    part_x=-0.075
+    side=lambda p: np.stack([np.sign(p[:,0]-part_x)*(0.55+0.5*np.clip(np.abs(p[:,0]-part_x)/0.2,0,1)),np.full(len(p),0.55),np.full(len(p),-0.35)],1)
+    grow(902,1500,0.105,1.25,side,0.07,2.2,0.16)
+    grow(903,900,0.145,1.45,side,0.06,2.6,0.12,lambda x,y,z:(z<(-0.50*y+0.11)))
+    grow(904,260,0.075,1.2,lambda p:np.stack([np.sign(p[:,0]-part_x)*0.9,np.full(len(p),-0.7),np.full(len(p),-0.5)],1),0.06,1.5,0.2,lambda x,y,z:~((y<-0.10)&(z>(-0.50*y+0.045))&(z<(-0.50*y+0.12))))
     for sx in (-1,1):
         ell("eyew",(sx*0.092,-0.212,0.03),(0.054,0.02,0.054),D['WHITEF'],emp,Hm,18,10); ell("eye",(sx*0.092,-0.228,0.027),(0.029,0.018,0.032),EYE,emp,Hm,16,10); ell("glint",(sx*0.092-0.01,-0.247,0.04),(0.007,0.004,0.007),BULB,emp,Hm,8,6)
         a_=Vector((sx*0.04,-0.224,0.108-0.025*mood)); b_=Vector((sx*0.148,-0.19,0.116+0.02*mood)); tubeo("brow",[Hm@p for p in bez(a_,(a_+b_)/2+Vector((0,-0.012,0.014)),b_,8)],0.013,D['THREAD'],emp,8)
         bpy.ops.mesh.primitive_torus_add(major_radius=0.072,minor_radius=0.0065,major_segments=40,minor_segments=8); g=bpy.context.object; put(smooth(g),STEEL); part(g,Hm@Matrix.Translation((sx*0.092,-0.247,0.03))@Matrix.Rotation(math.pi/2,4,'X'))
         tubeo("temple",[Hm@Vector((sx*0.163,-0.236,0.035)),Hm@Vector((sx*0.24,-0.1,0.045)),Hm@Vector((sx*0.255,0.02,0.03))],0.0055,STEEL,emp,6)
     tubeo("bridge",[Hm@Vector((-0.022,-0.252,0.04)),Hm@Vector((0,-0.26,0.05)),Hm@Vector((0.022,-0.252,0.04))],0.0055,STEEL,emp,6)
-    sm_=0.028*(1-2*mood); ml=Vector((-0.07,-0.213,-0.112+sm_*0.6)); mr=Vector((0.07,-0.213,-0.112+sm_*0.6)); mc=Vector((0,-0.238,-0.128-sm_)); tubeo("mouth",[Hm@p for p in bez(ml,mc,mr,12)],0.0075,D['LIP'],emp,8)
+    sm_=0.018*(1-2*mood); ml=Vector((-0.085,-0.203,-0.108+sm_*0.9)); mr=Vector((0.085,-0.203,-0.108+sm_*0.9)); mc=Vector((0,-0.238,-0.118-sm_*0.9)); tubeo("mouth",[Hm@p for p in bez(ml,mc,mr,16)],lambda u:0.0045+0.0035*math.sin(u*math.pi),D['THREAD'],emp,8)
+    for sx in (-1,1): tubeo("dimple",[Hm@Vector((sx*0.088,-0.198,-0.088+sm_*0.9)),Hm@Vector((sx*0.094,-0.196,-0.10+sm_*0.9)),Hm@Vector((sx*0.09,-0.199,-0.113+sm_*0.9))],0.003,D['THREAD'],emp,5)
     # ---- limbs: rigid sleeves / trouser legs on two-bone IK; mitten hands with a thumb and stitched fingers; shoes with soles ----
     for k in (0,1):
         sx=(-1,1)[k]; S_=Bm@Vector((sx*0.255,0,0.19)); E,Hn=ik2(S_,Vector(P[('hl','hr')[k]]),0.30,0.30,Vector((sx*0.7,0.5,-0.6)))
         for (p,q,L_) in ((S_,E,0.30),(E,Hn,0.30)):
-            bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,L_/2)),Vector((0,0,L_))],lambda u:0.074+0.006*u); part(bm_obj(bm,"sleeve",D['COATM'],emp),seg_M(p,q))
-        part(lathe("cuff",[(0.074,0.0),(0.09,0.0),(0.09,0.045),(0.074,0.045)],D['COATM'],loc=(0,0,0)),seg_M(E,Hn)@Matrix.Translation((0,0,0.265)))
+            bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,L_/2)),Vector((0,0,L_))],lambda u:0.074+0.006*u); part(bm_obj(bm,"sleeve",D['SHIRT'],emp),seg_M(p,q))
+        part(lathe("cuff",[(0.074,0.0),(0.088,0.0),(0.088,0.04),(0.074,0.04)],D['SHIRT'],loc=(0,0,0)),seg_M(E,Hn)@Matrix.Translation((0,0,0.268)))
+        if k==0: part(lathe("watch",[(0.07,0.0),(0.092,0.0),(0.092,0.03),(0.07,0.03)],D['SHOE'],loc=(0,0,0)),seg_M(E,Hn)@Matrix.Translation((0,0,0.225))); part(lathe("wface",[(0.0,0.0),(0.03,0.0),(0.034,0.006),(0.03,0.012),(0.0,0.012)],STEEL,loc=(0,0,0)),seg_M(E,Hn)@Matrix.Translation((0,-0.09,0.24))@Matrix.Rotation(math.pi/2,4,'X'))
         Mh=seg_M(E,Hn)@Matrix.Translation((0,0,0.30))
         bm=bmesh.new(); bm_sphere(bm,(0,0,0.065),(0.07,0.045,0.085),18,12); bm_tube(bm,[Vector((-sx*0.055,-0.01,0.02)),Vector((-sx*0.095,-0.02,0.06)),Vector((-sx*0.10,-0.03,0.11))],0.026,8); part(bm_obj(bm,"hand",D['SKIN'],emp),Mh)
         for fx in (-0.028,0.0,0.028): tubeo("fing",[Mh@Vector((fx,-0.043,0.075)),Mh@Vector((fx,-0.04,0.115)),Mh@Vector((fx,-0.022,0.146))],0.0035,D['THREAD'],emp,5)
-        S_=Bm@Vector((sx*0.10,0,-0.30)); E,Fn=ik2(S_,Vector(P[('fl','fr')[k]])+Vector((0,0,0.07)),0.32,0.32,Vector((sx*0.15,-1.0,0.2)))
+        S_=Bm@Vector((sx*0.098,0,-0.36)); E,Fn=ik2(S_,Vector(P[('fl','fr')[k]])+Vector((0,0,0.07)),0.32,0.32,Vector((sx*0.15,-1.0,0.2)))
         for (p,q,L_) in ((S_,E,0.32),(E,Fn,0.32)):
-            bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,L_/2)),Vector((0,0,L_))],0.082); part(bm_obj(bm,"leg",D['PANT'],emp),seg_M(p,q))
+            bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,L_/2)),Vector((0,0,L_))],0.084); part(bm_obj(bm,"leg",D['PANT'],emp),seg_M(p,q))
         part(lathe("pcuff",[(0.082,0.0),(0.095,0.0),(0.095,0.04),(0.082,0.04)],D['PANT'],loc=(0,0,0)),seg_M(E,Fn)@Matrix.Translation((0,0,0.27)))
         ell("shoe",Fn+Vector((0,-0.06,-0.03)),(0.095,0.16,0.062),D['SHOE'],emp); ell("sole",Fn+Vector((0,-0.06,-0.065)),(0.10,0.165,0.022),D['SOLE'],emp)
         tubeo("lace",[Fn+Vector((-0.05,-0.1,0.022)),Fn+Vector((0,-0.11,0.038)),Fn+Vector((0.05,-0.1,0.022))],0.006,D['WHITEF'],emp,6)
