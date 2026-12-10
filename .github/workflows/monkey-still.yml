@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { s: [1] }
+      matrix: { s: [1,2,3,4,5,6,7,8,9,10,11] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,9 +31,9 @@ jobs:
           pip install -q pillow
           python3 - <<'PY'
           from PIL import Image
-          ids=[1]
-          im=Image.new('RGB',(540*len(ids),960))
-          for i,s in enumerate(ids): im.paste(Image.open(f'st/s{s}.png').convert('RGB').resize((540,960)),(540*i,0))
+          ids=[1,2,3,4,5,6,7,8,9,10,11]
+          im=Image.new('RGB',(360*6,640*2))
+          for i,s in enumerate(ids): im.paste(Image.open(f'st/s{s}.png').convert('RGB').resize((360,640)),(360*(i%6),640*(i//6)))
           im.save('st/sheet.jpg',quality=90)
           PY
           cd st && git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
