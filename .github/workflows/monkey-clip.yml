@@ -1,0 +1,46 @@
+name: monkey-clip
+on:
+  workflow_dispatch:
+    inputs:
+      scn: { description: 'scene', required: true }
+      branch: { description: 'branch', required: true }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { g: [0,1,2,3,4,5] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          for i in 1 2 3 4 5; do sudo apt-get update -qq && break || sleep 20; done
+          for i in 1 2 3 4 5; do sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0 fonts-dejavu-core && break || sleep 20; done
+          for i in 1 2 3; do pip install bpy==5.3.0 pillow && break || sleep 20; done
+      - working-directory: monkey
+        run: |
+          mkdir -p out
+          for k in 0 1 2 3 4 5 6 7 8 9; do
+            f=$(( ${{ matrix.g }} * 10 + k ))
+            sc=${{ inputs.scn }}; t=$(python3 -c "print(round($f/59,4))")
+            JPG=1 SCN=$sc CT=$t RES=50 SMP=28 OUT="$PWD/out/f$(printf %04d $f).png" python3 mfilm.py 2>&1 | tail -1
+          done
+          ls out
+      - uses: actions/upload-artifact@v4
+        with: { name: 'fr-${{ matrix.g }}', path: 'monkey/out/*.jpg', retention-days: 3, if-no-files-found: error }
+  video:
+    needs: render
+    permissions: { contents: write }
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: fr, pattern: 'fr-*', merge-multiple: true }
+      - run: |
+          set -e
+          sudo apt-get install -y -qq ffmpeg
+          ls fr | wc -l
+          mkdir out && ffmpeg -v error -framerate 15 -i fr/f%04d.jpg -vf "atadenoise=0a=0.06:0b=0.12:1a=0.06:1b=0.12:2a=0.06:2b=0.12:s=7,scale=1080:1920:flags=lanczos,minterpolate=fps=30:mi_mode=blend" -c:v libx264 -crf 19 -maxrate 12M -bufsize 24M -pix_fmt yuv420p out/clean.mp4 && cd out
+          git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
+          git init -q -b ${{ inputs.branch }} && git add . && git commit -qm sample
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ inputs.branch }}

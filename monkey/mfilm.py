@@ -588,6 +588,15 @@ def scene():
         cl=box('cbc',(0,0,0),(0.11,0.02,0.03),STEEL,0.004); cl.parent=e; cl.matrix_local=Mc@Matrix.Translation((0,-0.014,0.175))
         for kk in range(6): ln=box('cbl',(0,0,0),(0.19-0.03*(kk%3),0.002,0.011),INK,0); ln.parent=e; ln.matrix_local=Mc@Matrix.Translation((0.0,-0.015,0.11-0.045*kk))
         C=((1.0,-9.6,1.75),(-0.35,-3.6,1.35),50)
+    elif SCN==33: # motion test: the doll walks in, stops, turns to the camera and waves
+        floor_gang(OLD,20); u=T; w=min(1.0,u/0.62); ph=w*2*math.pi*3.5; stop=sm((u-0.62)/0.12); k=1-stop
+        x=-2.3+2.2*sm(w) if w<1 else -0.1; dl=(x,-3.7,-SLAB); dy=math.radians(78-50*stop); ds=1.5
+        fl=(-0.14,-0.20*math.sin(ph)*k-0.03,0.06+0.10*max(0,math.cos(ph))*k); fr=(0.14,0.20*math.sin(ph)*k-0.03,0.06+0.10*max(0,-math.cos(ph))*k)
+        hl=(-0.36,0.20*math.sin(ph)*k-0.06,0.64+0.04*abs(math.sin(ph))*k); wv=sm((u-0.72)/0.1)
+        hr=(0.36+0.08*wv,-0.20*math.sin(ph)*k-0.06-0.2*wv,0.64+0.04*abs(math.sin(ph))*k+0.86*wv+0.05*wv*math.sin(u*70)); 
+        if wv>0: hr=(hr[0]+0.10*wv*math.sin(u*46),hr[1],hr[2])
+        doll(dl,dy,dict(bz=1.06-0.025*abs(math.sin(ph))*k,lean=5*k,hp=4,hy=-20*stop+6*math.sin(ph)*k,fl=fl,fr=fr,hl=hl,hr=hr,grip=(0.4,0.15+0.3*(1-wv))),ds,-0.3*wv)
+        C=((0.5,-10.2,1.7),(-0.5,-3.7,1.35),40)
     elif SCN==31: # doll close-up
         floor_gang(OLD,20); dl=(-0.4,-3.6,-SLAB); dy=math.radians(18)
         doll(dl,dy,dict(hp=4,hy=-14,hr=(0.36,-0.36,1.28),hl=(-0.40,-0.1,0.78)),1.5)
