@@ -60,7 +60,7 @@ def section_mat(name,dent=False,steam=0.0):
     rs=N(nt,"ShaderNodeTexNoise",Scale=3.0,Detail=6.0); L(nt,cx.outputs[0],rs.inputs["Vector"])
     d=math_(nt,'ADD',s.outputs["Red"],math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',n.outputs["Fac"],vb=0.5),vb=0.012))
     if dent: cr=ramp(nt,[(0.0,(0.40,0.18,0.01)),(0.014,(0.48,0.24,0.02)),(0.019,(0.70,0.56,0.26)),(0.026,(0.62,0.42,0.09)),(0.35,(0.74,0.56,0.18))])
-    else:    cr=ramp(nt,[(0.0,(0.26,0.06,0.004)),(0.015,(0.34,0.09,0.008)),(0.020,(0.52,0.32,0.09)),(0.027,(0.44,0.19,0.025)),(0.30,(0.46,0.20,0.025)),(0.85,(0.60,0.32,0.06))])
+    else:    cr=ramp(nt,[(0.0,(0.26,0.06,0.004)),(0.015,(0.34,0.09,0.008)),(0.020,(0.47,0.26,0.06)),(0.027,(0.44,0.19,0.025)),(0.30,(0.46,0.20,0.025)),(0.85,(0.60,0.32,0.06))])
     L(nt,d,cr.inputs["Fac"])
     # streak tint on the glassy part
     st=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); L(nt,math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',rs.outputs["Fac"],vb=0.35),vb=0.5),st.inputs[0]); L(nt,cr.outputs["Color"],st.inputs[6]); st.inputs[7].default_value=(0.78,0.66,0.55,1)
@@ -130,10 +130,11 @@ def steel_ring_mat(name,tint=True):
 def flame_mat(name):
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; nt.nodes.remove(nt.nodes["Principled BSDF"])
     tc=N(nt,"ShaderNodeTexCoord"); sp=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["Generated"],sp.inputs[0])
-    cr=ramp(nt,[(0.0,(0.10,0.42,1.0)),(0.30,(0.05,0.22,1.0)),(0.75,(0.03,0.10,0.85)),(1.0,(0.02,0.04,0.5))]); L(nt,sp.outputs["Z"],cr.inputs["Fac"])
-    em=N(nt,"ShaderNodeEmission"); L(nt,cr.outputs["Color"],em.inputs["Color"]); em.inputs["Strength"].default_value=2.4
+    cr=ramp(nt,[(0.0,(0.08,0.30,1.0)),(0.30,(0.03,0.14,1.0)),(0.75,(0.02,0.07,0.85)),(1.0,(0.02,0.03,0.5))]); L(nt,sp.outputs["Z"],cr.inputs["Fac"])
+    em=N(nt,"ShaderNodeEmission"); L(nt,cr.outputs["Color"],em.inputs["Color"]); em.inputs["Strength"].default_value=3.2
     tr=N(nt,"ShaderNodeBsdfTransparent"); mx=N(nt,"ShaderNodeMixShader"); lw=N(nt,"ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value=0.5
-    L(nt,math_(nt,'MAXIMUM',math_(nt,'POWER',sp.outputs["Z"],vb=0.9),math_(nt,'POWER',lw.outputs["Facing"],vb=0.7)),mx.inputs[0])   # soft edges, fading tip
+    tf=math_(nt,'MAXIMUM',math_(nt,'POWER',sp.outputs["Z"],vb=0.9),math_(nt,'POWER',lw.outputs["Facing"],vb=0.6))
+    L(nt,math_(nt,'ADD',math_(nt,'MULTIPLY',tf,vb=0.62),vb=0.38),mx.inputs[0])   # see-through body, soft edges, fading tip
     L(nt,em.outputs[0],mx.inputs[1]); L(nt,tr.outputs[0],mx.inputs[2])
     L(nt,mx.outputs[0],nt.nodes["Material Output"].inputs["Surface"]); return m
 
@@ -575,7 +576,7 @@ B=BASE.get(SC,SC); PUSH=0.10; ORB=3.0
 def wob(a,f=7.0): return math.sin(T*f+a)
 if B==1:   # HOOK: the popcorn kernel bursts and flies, the ordinary one just darkens
     common(); u=sm(T)
-    kernel((PX-0.02,PY-0.60,ZB+KS*1.4*0.5),(0,0,math.radians(35)),KS*1.4,dent=True,seed=3,burn=True)
+    kernel((PX+0.30,PY-0.62,ZB+KS*1.4*0.5),(0,0,math.radians(35)),KS*1.4,dent=True,seed=3,burn=True)
     fl=flake((PX+0.25,PY-0.05,ZB+0.45+0.55*u),0.30+0.08*u,seed=4,rot=(0.3+0.9*T,0.5+1.4*T,0.2))
     for k,(dx,dy,dz,s_) in enumerate(((0.55,-0.25,0.15,0.05),(-0.25,0.3,0.25,0.045),(0.4,0.35,-0.2,0.04),(-0.15,-0.4,-0.05,0.05),(0.2,0.5,0.35,0.035))):
         f_=0.35+0.9*T; shard((PX+0.25+dx*f_,PY-0.05+dy*f_,ZB+0.45+0.55*u+dz*f_),s_,20+k,(dx,dy,dz+0.3))
@@ -605,7 +606,7 @@ elif B in (3,4): # the kernel cut open: water inside the hard shell. 4 = heated:
     Q=Vector((-4.0,-2.6,0))
     k,h=specimen(Q); bpy.context.view_layer.update(); M=k.matrix_world
     rr=random.Random(4); dp_=M@Vector((0.012,0.24,0.0)); pul=1+0.12*math.sin(T*9)
-    sphere(dp_,0.030*pul,simple('drop',(0.90,0.96,1.0),0.02,0.0,coat=1.0,trans=1.0,ior=1.33),(0.45,1,1))
+    sphere(dp_,0.030*pul,simple('drop',(0.90,0.96,1.0),0.02,0.0,coat=1.0,trans=1.0,ior=1.33),(0.45,1,1),seg=64)
     for i in range(30):
         y=rr.uniform(-0.6,0.85); z=rr.uniform(-0.4,0.4); p=kshape(0.0,y,z/0.66)
         if abs(z)>abs(p.z)*0.8 or abs(y)>0.9: continue
@@ -665,8 +666,8 @@ elif B==8: # a tiny high-speed camera on the table films it: first the tear, the
     jet=T if SC==18 else 0.5+0.5*T
     for i in range(5):
         if SC==18: wisp(kp+Vector((0.03,0.06,0.16)),(math.cos(i*1.3)*0.25,math.sin(i*1.3)*0.25,1.0),0.25+0.75*jet,0.010+0.004*i,seed=i,curl=0.35,a=0.5)
-        else: wisp(kp+Vector((0,0,0.2)),(math.cos(i*1.3)*0.6,math.sin(i*1.3)*0.6,1.0),0.3+0.7*jet,0.03+0.01*i,seed=i,curl=0.5,a=0.55)
-    if SC!=18: puff(tuple(kp+Vector((0,0,0.3+0.35*jet))),0.10+0.22*jet,9,4,a=0.38)
+        else: wisp(kp+Vector((0,0,0.2)),(math.cos(i*1.3)*0.5,math.sin(i*1.3)*0.5,1.0),0.3+0.7*jet,0.014+0.004*i,seed=i,curl=0.55,a=0.42)
+    if SC!=18: puff(tuple(kp+Vector((0,0,0.3+0.35*jet))),0.08+0.16*jet,9,4,a=0.22)
     hs_camera((PX-1.25,PY-5.6,3.35),math.radians(-16),math.radians(-15))
     C=((PX-0.6,PY-10.5,4.6),(PX-0.5,PY-2.5,2.4),40)
     if SC==16: C=(tuple(HSM@Vector((0.08,-3.2,0.20))),tuple(HSM@Vector((0.0,-0.81,0.02))),50); PUSH=0.08; STEAM2D.clear()
