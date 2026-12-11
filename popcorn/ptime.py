@@ -29,7 +29,7 @@ SH=[(0.0,1,0.5,1.0),(1.75,2,0,1),(3.85,10,0,1),(5.9,11,0,1),(9.45,3,0,1),(12.65,
     (52.6,9,0,0.5),(55.2,20,0,1),(57.6,19,0,1),(60.35,1,0.0,0.5)]
 shots=[]
 for k,(r,s,t0,t1) in enumerate(SH):
-    if r=='F': st=F0; 
+    if r=='F': st=F0-PAD
     else: st=0.0 if k==0 else fin(r)
     shots.append([st,s,t0,t1])
 for k in range(len(shots)):

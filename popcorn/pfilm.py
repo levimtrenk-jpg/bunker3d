@@ -58,8 +58,11 @@ def section_mat(name,dent=False,steam=0.0):
     L(nt,d,cr.inputs["Fac"])
     fl=N(nt,"ShaderNodeMix",data_type='RGBA'); L(nt,s.outputs["Green"],fl.inputs[0]); L(nt,cr.outputs["Color"],fl.inputs[6])
     fc=ramp(nt,[(0.0,(0.36,0.30,0.20)),(0.22,(0.66,0.62,0.52))]); L(nt,vo.outputs["Distance"],fc.inputs["Fac"]); L(nt,fc.outputs["Color"],fl.inputs[7])
-    ge=N(nt,"ShaderNodeMix",data_type='RGBA'); L(nt,s.outputs["Blue"],ge.inputs[0]); L(nt,fl.outputs[2],ge.inputs[6]); ge.inputs[7].default_value=(0.62,0.46,0.18,1)
-    L(nt,ge.outputs[2],b.inputs["Base Color"])
+    gk=ramp(nt,[(0.0,(0,0,0)),(0.36,(0,0,0)),(0.46,(1,1,1))]); L(nt,s.outputs["Blue"],gk.inputs["Fac"])
+    ge=N(nt,"ShaderNodeMix",data_type='RGBA'); L(nt,gk.outputs["Color"],ge.inputs[0]); L(nt,fl.outputs[2],ge.inputs[6]); ge.inputs[7].default_value=(0.70,0.55,0.24,1)
+    rk=ramp(nt,[(0.0,(0,0,0)),(0.30,(0,0,0)),(0.38,(1,1,1)),(0.45,(0,0,0))]); L(nt,s.outputs["Blue"],rk.inputs["Fac"])
+    rim=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); L(nt,math_(nt,'MULTIPLY',rk.outputs["Color"],vb=0.55),rim.inputs[0]); L(nt,ge.outputs[2],rim.inputs[6]); rim.inputs[7].default_value=(0.45,0.25,0.08,1)
+    L(nt,rim.outputs[2],b.inputs["Base Color"])
     # glassy (horny) endosperm is translucent and glossy, floury core is matte
     rr=N(nt,"ShaderNodeMapRange"); rr.inputs["To Min"].default_value=0.18; rr.inputs["To Max"].default_value=0.85; L(nt,s.outputs["Green"],rr.inputs["Value"]); L(nt,rr.outputs["Result"],b.inputs["Roughness"])
     b.inputs["Subsurface Weight"].default_value=0.12; b.inputs["Subsurface Radius"].default_value=(1.0,0.6,0.2); b.inputs["Subsurface Scale"].default_value=0.01
@@ -74,8 +77,8 @@ def foam_mat(name,toast=0.0):
     v2=N(nt,"ShaderNodeTexVoronoi",Scale=160.0); L(nt,tc.outputs["Object"],v2.inputs["Vector"])
     n=N(nt,"ShaderNodeTexNoise",Scale=8.0,Detail=6.0); L(nt,tc.outputs["Object"],n.inputs["Vector"])
     cr=ramp(nt,[(0.35,(0.66,0.56,0.36)),(0.55,(0.80,0.74,0.58)),(0.75,(0.86,0.82,0.70))]); L(nt,n.outputs["Fac"],cr.inputs["Fac"])
-    ao=N(nt,"ShaderNodeAmbientOcclusion"); ao.inputs["Distance"].default_value=0.05; L(nt,cr.outputs["Color"],ao.inputs["Color"])
-    aoc=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); L(nt,math_(nt,'SUBTRACT',va=1.0,b=ao.outputs["AO"]),aoc.inputs[0]); L(nt,cr.outputs["Color"],aoc.inputs[6]); aoc.inputs[7].default_value=(0.62,0.42,0.12,1)
+    ao=N(nt,"ShaderNodeAmbientOcclusion"); ao.inputs["Distance"].default_value=0.08; L(nt,cr.outputs["Color"],ao.inputs["Color"])
+    aoc=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); L(nt,math_(nt,'SUBTRACT',va=1.0,b=ao.outputs["AO"]),aoc.inputs[0]); L(nt,cr.outputs["Color"],aoc.inputs[6]); aoc.inputs[7].default_value=(0.45,0.28,0.08,1)
     tt=N(nt,"ShaderNodeMix",data_type='RGBA'); tt.inputs[0].default_value=toast; L(nt,aoc.outputs[2],tt.inputs[6]); tt.inputs[7].default_value=(0.75,0.52,0.24,1)
     L(nt,tt.outputs[2],b.inputs["Base Color"])
     h=math_(nt,'ADD',vo.outputs["Distance"],math_(nt,'MULTIPLY',v2.outputs["Distance"],vb=0.5))
@@ -109,9 +112,9 @@ def steel_ring_mat(name,tint=True):
 def flame_mat(name):
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; nt.nodes.remove(nt.nodes["Principled BSDF"])
     tc=N(nt,"ShaderNodeTexCoord"); sp=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["Generated"],sp.inputs[0])
-    cr=ramp(nt,[(0.0,(0.25,0.55,1.0)),(0.55,(0.05,0.18,1.0)),(1.0,(0.02,0.04,0.5))]); L(nt,sp.outputs["Z"],cr.inputs["Fac"])
-    em=N(nt,"ShaderNodeEmission"); L(nt,cr.outputs["Color"],em.inputs["Color"]); em.inputs["Strength"].default_value=28.0
-    tr=N(nt,"ShaderNodeBsdfTransparent"); mx=N(nt,"ShaderNodeMixShader"); L(nt,math_(nt,'POWER',sp.outputs["Z"],vb=1.6),mx.inputs[0]); L(nt,em.outputs[0],mx.inputs[1]); L(nt,tr.outputs[0],mx.inputs[2])
+    cr=ramp(nt,[(0.0,(0.10,0.42,1.0)),(0.30,(0.05,0.22,1.0)),(0.75,(0.03,0.10,0.85)),(1.0,(0.02,0.04,0.5))]); L(nt,sp.outputs["Z"],cr.inputs["Fac"])
+    em=N(nt,"ShaderNodeEmission"); L(nt,cr.outputs["Color"],em.inputs["Color"]); em.inputs["Strength"].default_value=2.0
+    tr=N(nt,"ShaderNodeBsdfTransparent"); mx=N(nt,"ShaderNodeMixShader"); L(nt,math_(nt,'POWER',sp.outputs["Z"],vb=0.9),mx.inputs[0]); L(nt,em.outputs[0],mx.inputs[1]); L(nt,tr.outputs[0],mx.inputs[2])
     L(nt,mx.outputs[0],nt.nodes["Material Output"].inputs["Surface"]); return m
 
 HULL=hull_mat("hull"); HULLB=hull_mat("hullb",burn=0.55); DENT=hull_mat("dent",dent=True); DENTB=hull_mat("dentb",dent=True,burn=0.45)
@@ -121,7 +124,7 @@ PANM=steel_ring_mat("pan"); PANO=steel_ring_mat("pano",False)
 FLAME=flame_mat("flame")
 WOODH=wood_mat("handle",(0.05,0.02,0.01),(0.20,0.09,0.04),(0.36,0.17,0.07))
 BLACK=simple("black",(0.012,0.012,0.014),0.35,0.15,80,coat=0.5); IRON=simple("iron",(0.06,0.06,0.065),0.4,0.3,150,metal=0.9)
-STEEL=simple("steel",(0.62,0.63,0.66),0.22,0.1,300,metal=1.0); BRASS=simple("brass",(0.80,0.52,0.16),0.24,0.2,260,metal=1.0)
+STEEL=simple("steel",(0.62,0.63,0.66),0.22,0.1,300,metal=1.0); BRASS=simple("brass",(0.80,0.52,0.16),0.20,0.025,1400,metal=1.0)
 REDP=simple("redp",(0.55,0.03,0.02),0.28,0.2,60,coat=0.7); RUBB=simple("rubber",(0.03,0.03,0.035),0.65,0.4,120)
 GLASS=simple("glass",(0.95,0.97,1.0),0.02,0.0,trans=1.0,ior=1.45); WATER=simple("water",(0.75,0.9,1.0),0.02,0.0,trans=1.0,ior=1.33,emit=(0.25,0.55,0.9),es=0.6)
 OIL=simple("oil",(0.35,0.24,0.04),0.05,0.0,trans=0.8,ior=1.47,coat=1.0)
@@ -185,7 +188,7 @@ def kernel(loc,rot=(0,0,0),s=KS,dent=False,seed=0,burn=False,cut=False,hole=None
         hc,hr=Vector(hole[0]).normalized(),hole[1]; dead=[]
         for f in bm.faces:
             c=f.calc_center_median().normalized()
-            jag=hr*(1+0.35*noise.noise(c*7.0+Vector((seed,0,0))))
+            jag=hr*(1+0.42*noise.noise(c*6.0+Vector((seed,0,0)))+0.22*noise.noise(c*19.0+Vector((0,seed,3))))
             if (c-hc).length<jag: dead.append(f)
         bmesh.ops.delete(bm,geom=dead,context='FACES')
     if cut:
@@ -265,18 +268,18 @@ def flake(loc,r=0.33,seed=1,rot=(0,0,0),open_=1.0,hullbits=True,toast=False,leg=
         a=2*math.pi*k/nw+rr.uniform(-0.3,0.3); e=rr.uniform(-0.35,0.8); d=rr.uniform(0.42,0.6)*open_
         dirv=Vector((math.cos(a)*math.cos(e),math.sin(a)*math.cos(e),math.sin(e)))
         q=dirv.to_track_quat('Z','Y').to_matrix().to_4x4()
-        for j in range(3):   # each wing: three overlapping flattened petals that fold over each other
-            off=dirv*d*(0.75+0.25*j)+Vector((rr.uniform(-1,1),rr.uniform(-1,1),rr.uniform(-1,1)))*0.08
-            sz=rr.uniform(0.42,0.6)*(1-0.15*j)
-            mt=Matrix.Translation(off)@q@Matrix.Rotation(rr.uniform(-0.5,0.5),4,'X')@Matrix.Diagonal((sz,sz*rr.uniform(0.8,1.05),sz*0.38,1))
+        for j in range(4):   # each wing: four thin petals that fold over each other, leaving deep creases
+            off=dirv*d*(0.70+0.22*j)+Vector((rr.uniform(-1,1),rr.uniform(-1,1),rr.uniform(-1,1)))*0.10
+            sz=rr.uniform(0.40,0.58)*(1-0.13*j)
+            mt=Matrix.Translation(off)@q@Matrix.Rotation(rr.uniform(-0.7,0.7),4,'X')@Matrix.Rotation(rr.uniform(-0.4,0.4),4,'Y')@Matrix.Diagonal((sz,sz*rr.uniform(0.75,1.05),sz*0.27,1))
             bmesh.ops.create_uvsphere(bm,u_segments=20,v_segments=12,radius=1.0,matrix=mt)
     if leg:   # starch leg pushed down onto the pan
         for k in range(6):
             t=k/5; bmesh.ops.create_uvsphere(bm,u_segments=16,v_segments=10,radius=1.0,matrix=Matrix.Translation(Vector((0.05*t,0,-0.4-leg*0.9*t)))@Matrix.Diagonal((0.32+0.18*t,0.32+0.12*t,0.3,1)))
     o=mesh_obj(bm,"flake",[FOAMT if toast else FOAM],sub=0)
-    rm=o.modifiers.new("r","REMESH"); rm.mode='VOXEL'; rm.voxel_size=0.026; rm.adaptivity=0.0
+    rm=o.modifiers.new("r","REMESH"); rm.mode='VOXEL'; rm.voxel_size=0.019; rm.adaptivity=0.0
     tx=bpy.data.textures.new("fl%d"%seed,'CLOUDS'); tx.noise_scale=0.38; tx.noise_depth=2
-    dp=o.modifiers.new("d","DISPLACE"); dp.texture=tx; dp.strength=0.06; dp.mid_level=0.5; dp.texture_coords='LOCAL'
+    dp=o.modifiers.new("d","DISPLACE"); dp.texture=tx; dp.strength=0.085; dp.mid_level=0.5; dp.texture_coords='LOCAL'
     tx2=bpy.data.textures.new("fl2%d"%seed,'VORONOI'); tx2.noise_scale=0.08
     dp2=o.modifiers.new("d2","DISPLACE"); dp2.texture=tx2; dp2.strength=-0.012; dp2.texture_coords='LOCAL'
     tx3=bpy.data.textures.new("fl3%d"%seed,'CLOUDS'); tx3.noise_scale=0.07; tx3.noise_depth=2
@@ -347,7 +350,7 @@ def paint_steam():
         return np.asarray(Image.fromarray((g*255).astype(np.uint8)).resize((W_,H),Image.BICUBIC).filter(ImageFilter.GaussianBlur(H*blur))).astype(np.float32)/255.0
     nz=0.6*onoise(40,0.012,3)+0.4*onoise(14,0.006,4); nz=np.clip((nz-0.25)*1.6,0,1)
     acc=np.asarray(Image.fromarray(np.clip(acc*80,0,255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(H*0.004))).astype(np.float32)/80.0
-    al=np.clip(acc*(0.15+0.95*nz)*float(os.environ.get('STA','0.7')),0,0.62)
+    al=np.clip(acc*(0.45+0.65*nz)*float(os.environ.get('STA','0.7')),0,0.62)
     al=(1-np.exp(-al*2.2))/(1-math.exp(-2.2*0.62))*0.62; al=al[...,None]
     col=np.array([238,234,226],np.float32)
     im=im*(1-al)+col*al
@@ -360,7 +363,11 @@ def burner():
     cyl((PX,PY,1.25),1.15,0.12,STEEL,bw=0.03)
     for k in range(28):
         a=2*math.pi*k/28; x,y=PX+0.95*math.cos(a),PY+0.95*math.sin(a)
-        bpy.ops.mesh.primitive_cone_add(location=(x+0.05*math.cos(a),y+0.05*math.sin(a),1.48),radius1=0.07,radius2=0.0,depth=0.42,vertices=12,rotation=(math.radians(20)*math.sin(a)*-1,math.radians(20)*math.cos(a),0)); f=bpy.context.object; put(f,FLAME)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0,segments=16,ring_count=12); f=bpy.context.object
+        for v in f.data.vertices:
+            z=v.co.z; k=(1+z)**0.6 if z<0 else (1-z)**1.35; v.co.x*=k; v.co.y*=k
+        for p in f.data.polygons: p.use_smooth=True
+        f.scale=(0.05,0.05,0.23); f.location=(x+0.05*math.cos(a),y+0.05*math.sin(a),1.50); f.rotation_euler=(math.radians(18)*math.sin(a)*-1,math.radians(18)*math.cos(a),0); put(f,FLAME)
         cyl((x,y,1.32),0.03,0.04,BLACK,v=8)
     for k in range(3):
         a=2*math.pi*k/3+0.3; c,s_=math.cos(a),math.sin(a)
@@ -408,10 +415,10 @@ def dial(loc,yaw,r,maxv,val,unit,ticks,ncol=(0.75,0.02,0.02),stem=1.2,tilt=0.0,n
         for li in poly.loop_indices:
             co=fo.data.vertices[fo.data.loops[li].vertex_index].co; uv[li].uv=(0.5+co.x/(2*r),0.5+co.y/(2*r))
     put(fo,m); fo.matrix_world=M
-    for (rad,dep,z,mm) in ((r*1.12,0.22,-0.06,BRASS),(r*1.05,0.06,0.07,BRASS)):
+    for (rad,dep,z,mm) in ((r*1.07,r*0.22,0.0,BRASS),(r*1.02,r*0.09,0.05,BRASS)):
         bpy.ops.mesh.primitive_torus_add(major_radius=rad,minor_radius=dep/2,major_segments=72,minor_segments=12); tor=bpy.context.object; put(tor,mm); tor.matrix_world=M@Matrix.Translation((0,0,z))
         for p in tor.data.polygons: p.use_smooth=True
-    bpy.ops.mesh.primitive_cylinder_add(vertices=64,radius=r*1.1,depth=0.18); bk=bpy.context.object; put(bk,BRASS); bk.matrix_world=M@Matrix.Translation((0,0,-0.1)); bevel(bk,0.03,3)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64,radius=r*1.06,depth=r*0.40); bk=bpy.context.object; put(bk,BRASS); bk.matrix_world=M@Matrix.Translation((0,0,-r*0.22)); bevel(bk,r*0.08,4)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r*1.02,segments=48,ring_count=24); gl=bpy.context.object; gl.scale=(1,1,0.16); put(gl,GLASS); gl.matrix_world=M@Matrix.Translation((0,0,0.02))@Matrix.Diagonal((1,1,0.16,1))
     for p in gl.data.polygons: p.use_smooth=True
     ang=a0+(a1-a0)*(val/maxv)-math.pi/2
@@ -436,19 +443,30 @@ def ruler(loc,yaw,length_cm=4):
     bk=box("rb",(0,0,0),(L_*1.01,L_*0.127,0.03),STEEL,0.01); bk.parent=p; bk.location=(0,0,-0.02); bk.scale=(1/L_,1/(L_*0.125),1)
     return p
 def hs_camera(loc,yaw,pitch):
+    global HSM
     """tiny high-speed camera on a tripod; back screen says 2,900 fps"""
-    M=Matrix.Translation(Vector(loc))@Matrix.Rotation(yaw,4,'Z')@Matrix.Rotation(pitch,4,'X')
+    M=Matrix.Translation(Vector(loc))@Matrix.Rotation(yaw,4,'Z')@Matrix.Rotation(pitch,4,'X'); HSM=M
     def add(o,l):
         o.matrix_world=M@Matrix.Translation(l)@o.matrix_world
-    b_=box("cbody",(0,0,0),(1.0,1.6,0.95),simple("cb",(0.018,0.018,0.02),0.4,0.3,140,coat=0.3),0.08); add(b_,(0,0,0))
+    b_=box("cbody",(0,0,0),(1.0,1.6,0.95),simple("cb",(0.018,0.018,0.02),0.38,0.04,900,coat=0.3),0.08); add(b_,(0,0,0))
     bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=0.34,depth=0.9,rotation=(math.pi/2,0,0)); ln=bpy.context.object; put(ln,BLACK); bevel(ln,0.03,2); add(ln,(0,1.2,0.05))
     for k in range(5):
         bpy.ops.mesh.primitive_torus_add(major_radius=0.355,minor_radius=0.025,rotation=(math.pi/2,0,0)); rg=bpy.context.object; put(rg,RUBB); add(rg,(0,0.9+0.12*k,0.05))
     bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=0.27,depth=0.02,rotation=(math.pi/2,0,0)); gl=bpy.context.object; put(gl,simple("lensg",(0.02,0.04,0.08),0.02,0.0,coat=1.0)); add(gl,(0,1.66,0.05))
     sphere((0,0,0),0.05,simple("rec",(1,0.05,0.02),0.3,0.0,emit=(1,0.05,0.02),es=12)).matrix_world=M@Matrix.Translation((0.32,0.6,0.5))
-    im=Image.new("RGB",(640,400),(6,10,16)); d=ImageDraw.Draw(im)
-    d.ellipse((250,150,390,290),fill=(200,120,30)); d.ellipse((300,110,420,220),fill=(235,228,210))
-    d.text((24,18),"2,900 fps",font=font(56),fill=(250,250,250)); d.ellipse((560,26,600,66),fill=(230,20,10)); d.text((24,330),"REC",font=font(46),fill=(230,40,30))
+    im=Image.new("RGB",(640,400),(8,12,18)); d=ImageDraw.Draw(im)
+    d.text((22,14),"2,900 fps",font=font(50),fill=(245,245,245)); d.ellipse((574,24,606,56),fill=(230,20,10)); d.text((470,20),"REC",font=font(36),fill=(230,40,30))
+    for k in range(4):     # replay strip: whole kernel, hull tears, foam bursts, flake
+        x0=22+k*152; d.rounded_rectangle((x0,92,x0+140,292),12,fill=(26,30,38)); cx,cy=x0+70,215
+        if k<3: d.ellipse((cx-32,cy-40,cx+32,cy+28),fill=(214,128,32)); d.polygon([(cx-24,cy+12),(cx+24,cy+12),(cx,cy+48)],fill=(214,128,32))
+        if k==1: d.line((cx-10,cy-34,cx,cy-14,cx-6,cy-2),fill=(250,240,220),width=5)
+        if k==2:
+            for (ox,oy,rr_) in ((0,-46,30),(-24,-34,20),(24,-36,22)): d.ellipse((cx+ox-rr_,cy+oy-rr_,cx+ox+rr_,cy+oy+rr_),fill=(240,232,214))
+        if k==3:
+            for (ox,oy,rr_) in ((0,-10,36),(-30,4,26),(30,0,28),(-8,-40,26),(18,30,22),(-22,30,20)): d.ellipse((cx+ox-rr_,cy+oy-rr_,cx+ox+rr_,cy+oy+rr_),fill=(240,232,214))
+            d.polygon([(cx-8,cy+40),(cx+16,cy+30),(cx+10,cy+56)],fill=(200,110,30))
+        d.text((x0+14,300),"%d ms"%(k*5),font=font(34),fill=(190,200,210))
+    d.rectangle((22,360,618,368),fill=(60,66,76)); d.rectangle((22,360,22+int(596*0.62),368),fill=(230,40,30))
     path=os.path.join(TMP,"lcd.png"); im.save(path)
     m,nt,b=NM("lcd"); t=img_tex(nt,path); em=N(nt,"ShaderNodeEmission"); L(nt,t.outputs["Color"],em.inputs["Color"]); em.inputs["Strength"].default_value=3.0
     L(nt,em.outputs[0],nt.nodes["Material Output"].inputs["Surface"])
@@ -463,7 +481,9 @@ def cob_case(c):
     box("base",(x,y,0.3),(5.0,3.4,0.6),wood_mat("cbase",(0.04,0.015,0.008),(0.16,0.06,0.025),(0.28,0.12,0.05)),0.08)
     box("vel",(x,y,0.65),(4.6,3.0,0.1),VELVET,0.04)
     gm=simple("caseg",(0.96,0.98,1.0),0.01,0.0,trans=1.0,ior=1.45)
-    for (cx,cy,sx,sy) in ((x,y-1.48,4.6,0.04),(x,y+1.48,4.6,0.04),(x-2.28,y,0.04,3.0),(x+2.28,y,0.04,3.0)): box("gw",(cx,cy,2.2),(sx,sy,3.0),gm)
+    for (cx,cy,sx,sy) in ((x,y-1.48,4.6,0.04),(x,y+1.48,4.6,0.04),(x-2.28,y,0.04,3.0),(x+2.28,y,0.04,3.0)):
+        if SCN==20 and cy<y: continue
+        box("gw",(cx,cy,2.2),(sx,sy,3.0),gm)
     box("gt",(x,y,3.72),(4.6,3.0,0.04),gm)
     for (cx,cy) in ((x-2.28,y-1.48),(x+2.28,y-1.48),(x-2.28,y+1.48),(x+2.28,y+1.48)): box("ed",(cx,cy,2.2),(0.07,0.07,3.06),BRASS,0.02)
     for (cx,cy,sx,sy) in ((x,y-1.48,4.6,0.07),(x,y+1.48,4.6,0.07),(x-2.28,y,0.07,3.0),(x+2.28,y,0.07,3.0)): box("et",(cx,cy,3.72),(sx,sy,0.07),BRASS,0.02)
@@ -515,9 +535,11 @@ elif B==2: # the flake falls and lands; wide: the whole tiny stove on the giant 
     common()
     kernel((PX-0.55,PY+0.25,ZB+KS*1.15*0.5),(0,0,math.radians(30)),KS*1.15,dent=True,seed=3,burn=True)
     fall=max(0.0,1-T*1.8); bounce=0.06*abs(math.sin(min(1,max(0,T*1.8-1))*math.pi*2.5))*max(0,1-T)
-    flake((PX+0.3,PY-0.1,ZB+0.30+0.7*fall*fall+bounce),0.34,seed=4,rot=(0.2+0.6*fall,0.3,1.1))
+    flake((PX+0.3,PY-0.1,ZB+0.30+0.7*fall*fall+bounce),0.34,seed=4,rot=(0.2+0.6*fall,0.3,1.1),hullbits=(SC!=11))
     for k in range(3): kernel((PX+1.2+0.5*k,PY+0.9-0.4*k,ZB+KS*0.6),(0,0,k*1.3),KS,seed=10+k)
-    puff((PX+0.3,PY-0.1,ZB+0.55),0.3,6,2,a=0.35)
+    if SC==11:
+        for i in range(3): wisp(Vector((PX+0.25+0.08*i,PY-0.05,ZB+0.55)),(0.15*(i-1),0.0,1.0),0.5+0.3*T,0.012,seed=40+i,curl=0.45,a=0.4)
+    else: puff((PX+0.3,PY-0.1,ZB+0.55),0.3,6,2,a=0.35)
     C=((PX+5.5-2.0*T,PY-13.0+2.0*T,8.2),(PX+0.5,PY+0.3,1.6),38); PUSH=0.0
     if SC==11: C=((PX+1.1,PY-2.6,ZB+0.85),(PX+0.3,PY-0.1,ZB+0.30),55); PUSH=0.08
     if SC==13:   # under the pan: blue flames heat it
@@ -529,10 +551,10 @@ elif B==10: # before: one popcorn kernel and one ordinary kernel side by side in
     for k in range(3): kernel((PX+1.0+0.45*k,PY+0.9-0.4*k,ZB+KS*0.6),(0,0,k*1.3),KS,seed=10+k)
     C=((PX+0.55,PY-1.85,ZB+0.55),(PX,PY,ZB+0.12),62)
 elif B in (3,4): # the kernel cut open: water inside the hard shell. 4 = heated: steam spins inside, gauge climbs to 10
-    common(); Q=Vector((-4.0,-2.6,0))
+    Q=Vector((-4.0,-2.6,0))
     k,h=specimen(Q); bpy.context.view_layer.update(); M=k.matrix_world
     rr=random.Random(4); dp_=M@Vector((0.012,0.24,0.0)); pul=1+0.12*math.sin(T*9)
-    sphere(dp_,0.042*pul,simple('drop',(0.6,0.85,1.0),0.02,0.0,trans=1.0,ior=1.33,emit=(0.2,0.5,1.0),es=1.6),(0.45,1,1))
+    sphere(dp_,0.042*pul,simple('drop',(0.62,0.85,1.0),0.03,0.0,coat=1.0,trans=1.0,ior=1.33,emit=(0.25,0.55,1.0),es=0.45),(0.45,1,1))
     for i in range(30):
         y=rr.uniform(-0.6,0.85); z=rr.uniform(-0.4,0.4); p=kshape(0.0,y,z/0.66)
         if abs(z)>abs(p.z)*0.8 or abs(y)>0.9: continue
@@ -541,25 +563,24 @@ elif B in (3,4): # the kernel cut open: water inside the hard shell. 4 = heated:
         for i in range(6):
             a=i*1.05+T*5
             for j in range(40):
-                t=j/39; STEAM2D.append((M@Vector((0.02,0.20+0.42*math.sin(a+t*6)*t,0.17*math.cos(a+t*6)*t)),0.006+0.006*t,0.35))
+                t=j/39; STEAM2D.append((M@Vector((0.02,0.20+0.42*math.sin(a+t*6)*t,0.17*math.cos(a+t*6)*t)),0.005+0.005*t,0.08))
         dial((Q.x-0.75,Q.y+1.4,0.40),math.radians(-25),0.20,12,max(0.2,10*sm(T*1.2)),"bar",6,name="gauge")
-        C=((Q.x+0.10,Q.y-1.35,0.36),(Q.x-0.18,Q.y,0.33),50)
+        C=((Q.x+0.32,Q.y-1.45,0.37),(Q.x-0.10,Q.y+0.1,0.33),46)
         if SC==21: C=((Q.x-0.18,Q.y+0.25,0.48),(Q.x-0.75,Q.y+1.4,0.40),62); PUSH=0.06
     else:
         C=((Q.x+0.04,Q.y-0.95,0.30),(Q.x,Q.y,h),70)
         if SC==12: C=((Q.x+0.16,Q.y-0.42,h+0.10),(Q.x+0.05,Q.y,h+0.08),80); PUSH=0.06
         if SC==19: C=((Q.x+0.03,Q.y-0.40,dp_.z+0.01),(dp_.x,dp_.y,dp_.z),85); PUSH=0.14
 elif B==5: # ordinary corn, cut: the hull leaks, steam slips out through hairline cracks
-    common(); Q=Vector((-4.0,-2.6,0))
+    Q=Vector((-4.0,-2.6,0))
     specimen(Q+Vector((0.5,0,0)),seed=7,s_=KS)
     k,h=specimen(Q,dent=True,seed=8,s_=KS*1.15); bpy.context.view_layer.update(); M=k.matrix_world
     crk=simple("crack",(0.05,0.02,0.005),0.8,0.0); rr=random.Random(2)
     for i in range(7):
         a=rr.uniform(-0.2,3.3); p=kshape(0.0,math.cos(a),math.sin(a),dent=True,seed=8)
         q=M@Vector((0.002,p.y*0.985,p.z*0.985)); d=(M.to_3x3()@Vector((0,p.y,p.z))).normalized()
-        tube([tuple(q),tuple(q+d*0.02)],0.0022,crk,2)
-        wisp(q+d*0.01,d+Vector((0,-0.3,1.4)),rr.uniform(0.12,0.22)+0.18*T,0.0028,seed=i,curl=0.35)
-    C=((Q.x+0.25,Q.y-2.3,0.42),(Q.x+0.25,Q.y,h-0.02),58)
+        wisp(q+d*0.004,d+Vector((0,-0.3,1.4)),rr.uniform(0.14,0.24)+0.18*T,0.0035,seed=i,curl=0.35,a=0.6)
+    C=((Q.x+0.20,Q.y-1.95,0.44),(Q.x+0.18,Q.y,h+0.02),38)
 elif B==6: # 180 degrees: the hull tears and white foam bursts out, turning the kernel inside out
     common(); kp=Vector((PX+0.35,PY-0.15,ZB+KS*0.6))
     g=T if SC in (14,17) else 0.35*T
@@ -568,7 +589,8 @@ elif B==6: # 180 degrees: the hull tears and white foam bursts out, turning the 
     if SC==14: flake(tuple(kp+Vector((0.02,0.0,0.06+0.10*g))),0.14+0.20*g,seed=6,open_=0.4+0.5*g,hullbits=False)
     elif SC==17: flake(tuple(kp+Vector((0.02,0.0,0.05))),0.06+0.08*g,seed=6,open_=0.3,hullbits=False)
     else: flake(tuple(kp+Vector((0.02,0.0,0.10))),0.16+0.06*T,seed=6,open_=0.5,hullbits=False)
-    if SC!=17: puff(tuple(kp+Vector((0,0,0.25))),0.14,6,3,a=0.35)
+    if SC!=17:
+        for i in range(3): wisp(kp+Vector((0.03*(i-1),0.02,0.22)),(0.18*(i-1),0.05,1.0),0.45+0.25*T,0.012,seed=50+i,curl=0.45,a=0.42)
     for k in range(3): kernel((PX-0.6+0.5*k,PY+0.8-0.3*k,ZB+KS*0.6),(0,0,k*1.1+0.5),KS,seed=20+k)
     th=Vector((PX-0.95,PY+2.9,ZB+0.30))
     dial(tuple(th),math.radians(24),0.34,250,150+30*sm(T*1.25) if SC==6 else 180,"°C",5,stem=0,tilt=math.radians(-8),name="therm")
@@ -593,10 +615,10 @@ elif B==8: # a tiny high-speed camera on the table films it: first the tear, the
     for i in range(5):
         if SC==18: wisp(kp+Vector((0.03,0.06,0.16)),(math.cos(i*1.3)*0.25,math.sin(i*1.3)*0.25,1.0),0.25+0.75*jet,0.010+0.004*i,seed=i,curl=0.35,a=0.5)
         else: wisp(kp+Vector((0,0,0.2)),(math.cos(i*1.3)*0.6,math.sin(i*1.3)*0.6,1.0),0.3+0.7*jet,0.03+0.01*i,seed=i,curl=0.5,a=0.55)
-    if SC!=18: puff(tuple(kp+Vector((0,0,0.3+0.35*jet))),0.12+0.32*jet,9,4,a=0.5)
-    hs_camera((PX+0.15,PY-6.2,3.4),math.radians(1),math.radians(-16))
-    C=((PX+0.9,PY-10.6,4.3),(PX-0.3,PY-2.2,2.7),40)
-    if SC==16: C=((PX+1.55,PY-8.3,3.85),(PX+0.15,PY-6.3,3.45),45); PUSH=0.08
+    if SC!=18: puff(tuple(kp+Vector((0,0,0.3+0.35*jet))),0.10+0.22*jet,9,4,a=0.38)
+    hs_camera((PX-1.25,PY-5.6,3.35),math.radians(-16),math.radians(-15))
+    C=((PX-0.6,PY-10.5,4.6),(PX-0.5,PY-2.5,2.4),40)
+    if SC==16: C=(tuple(HSM@Vector((0.08,-3.2,0.20))),tuple(HSM@Vector((0.0,-0.81,0.02))),50); PUSH=0.08; STEAM2D.clear()
     if SC==18: C=((PX+1.0,PY-2.0,ZB+1.0),(PX+0.35,PY-0.15,ZB+0.55),45)
 elif B==9: # new place: an ancient cob in a museum case on the same table
     common(); cob_case((-17.0,-1.0))
@@ -615,7 +637,7 @@ for o in bpy.data.objects:
 aim(light('AREA',(PX-9.0,PY-10.0,9.0),2600,(1.0,0.82,0.6),6.0),(PX,PY,ZB))           # warm key, front-left
 aim(light('AREA',(PX+9.0,PY+6.0,6.0),1400,(0.55,0.75,1.0),5.0),(PX,PY,ZB))           # cool rim, back-right
 if B in (3,4,5): aim(light('AREA',(-5.6,-4.4,1.4),70,(1.0,0.84,0.62),1.2),(-4.0,-2.6,0.3))
-if B==9: aim(light('SPOT',(-17.0,-3.0,7.5),900,(1.0,0.85,0.6)),(-17.0,-1.0,1.1))
+if B==9: aim(light('SPOT',(-17.0,-3.0,7.5),900,(1.0,0.85,0.6)),(-17.0,-1.0,1.9))
 camera(Vector(C[0]),Vector(C[1]),lens=C[2],fstop=float(os.environ.get("FST","5.6")))
 S.camera.data.clip_start=0.005
 S.view_settings.exposure=float(os.environ.get("EXP","-0.4"))-(0.7 if B in (3,4,5) else 0.0)
