@@ -59,11 +59,17 @@ def section_mat(name,dent=False,steam=0.0):
     L(nt,math_(nt,'MULTIPLY',an.outputs[0],vb=14.0),cx.inputs[1])
     rs=N(nt,"ShaderNodeTexNoise",Scale=3.0,Detail=6.0); L(nt,cx.outputs[0],rs.inputs["Vector"])
     d=math_(nt,'ADD',s.outputs["Red"],math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',n.outputs["Fac"],vb=0.5),vb=0.012))
-    if dent: cr=ramp(nt,[(0.0,(0.40,0.18,0.01)),(0.014,(0.48,0.24,0.02)),(0.019,(0.70,0.56,0.26)),(0.026,(0.62,0.42,0.09)),(0.35,(0.74,0.56,0.18))])
-    else:    cr=ramp(nt,[(0.0,(0.26,0.06,0.004)),(0.015,(0.34,0.09,0.008)),(0.020,(0.47,0.26,0.06)),(0.027,(0.44,0.19,0.025)),(0.30,(0.46,0.20,0.025)),(0.85,(0.60,0.32,0.06))])
+    # v2b: the hull must read as a distinct hard shell (the narration says so), so the pericarp band is ~4.5% deep, darker and glossier
+    if dent: cr=ramp(nt,[(0.0,(0.26,0.11,0.008)),(0.006,(0.38,0.17,0.02)),(0.040,(0.44,0.21,0.03)),(0.046,(0.32,0.14,0.016)),(0.051,(0.70,0.56,0.26)),(0.060,(0.62,0.42,0.09)),(0.35,(0.74,0.56,0.18))])
+    else:    cr=ramp(nt,[(0.0,(0.13,0.035,0.004)),(0.006,(0.22,0.065,0.009)),(0.040,(0.29,0.095,0.014)),(0.046,(0.20,0.060,0.008)),(0.051,(0.50,0.30,0.08)),(0.058,(0.47,0.24,0.04)),(0.066,(0.44,0.19,0.025)),(0.30,(0.46,0.20,0.025)),(0.85,(0.60,0.32,0.06))])
     L(nt,d,cr.inputs["Fac"])
+    hk=ramp(nt,[(0.0,(1,1,1)),(0.041,(1,1,1)),(0.048,(0,0,0))]); L(nt,d,hk.inputs["Fac"])   # hull mask
+    # hull fibres run along the shell (tangential), not across it
+    cx2=N(nt,"ShaderNodeCombineXYZ"); L(nt,math_(nt,'MULTIPLY',s.outputs["Red"],vb=260.0),cx2.inputs[0]); L(nt,math_(nt,'MULTIPLY',an.outputs[0],vb=2.5),cx2.inputs[1])
+    hf=N(nt,"ShaderNodeTexNoise",Scale=2.0,Detail=6.0); L(nt,cx2.outputs[0],hf.inputs["Vector"])
+    hcm=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); L(nt,math_(nt,'MULTIPLY',hk.outputs["Color"],math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',hf.outputs["Fac"],vb=0.30),vb=0.9)),hcm.inputs[0]); L(nt,cr.outputs["Color"],hcm.inputs[6]); hcm.inputs[7].default_value=(0.62,0.45,0.35,1); cr=hcm
     # streak tint on the glassy part
-    st=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); L(nt,math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',rs.outputs["Fac"],vb=0.35),vb=0.5),st.inputs[0]); L(nt,cr.outputs["Color"],st.inputs[6]); st.inputs[7].default_value=(0.78,0.66,0.55,1)
+    st=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); L(nt,math_(nt,'MULTIPLY',math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',rs.outputs["Fac"],vb=0.32),vb=0.65),math_(nt,'SUBTRACT',va=1.0,b=hk.outputs["Color"])),st.inputs[0]); L(nt,cr.outputs[2] if hasattr(cr,'blend_type') else cr.outputs["Color"],st.inputs[6]); st.inputs[7].default_value=(0.74,0.60,0.48,1)
     # floury core: chalky white, irregular edge
     fm=math_(nt,'MULTIPLY',s.outputs["Green"],math_(nt,'ADD',math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',nb.outputs["Fac"],vb=0.5),vb=1.2),va=1.0))
     fk=ramp(nt,[(0.0,(0,0,0)),(0.06,(0,0,0)),(0.35,(0.45,0.45,0.45)),(0.70,(0.90,0.90,0.90))]); L(nt,fm,fk.inputs["Fac"])
@@ -81,10 +87,12 @@ def section_mat(name,dent=False,steam=0.0):
     L(nt,em_.outputs[2],b.inputs["Base Color"])
     # glassy horny endosperm: glossy and translucent; floury core and germ: matte
     mat_=math_(nt,'MAXIMUM',fk.outputs["Color"],gk.outputs["Color"])
-    rr=N(nt,"ShaderNodeMapRange"); rr.inputs["To Min"].default_value=0.16; rr.inputs["To Max"].default_value=0.80; L(nt,mat_,rr.inputs["Value"]); L(nt,rr.outputs["Result"],b.inputs["Roughness"])
+    rr=N(nt,"ShaderNodeMapRange"); rr.inputs["To Min"].default_value=0.16; rr.inputs["To Max"].default_value=0.80; L(nt,mat_,rr.inputs["Value"])
+    ro=math_(nt,'SUBTRACT',rr.outputs["Result"],math_(nt,'MULTIPLY',hk.outputs["Color"],vb=0.06)); L(nt,ro,b.inputs["Roughness"])   # the hull is a touch glossier
     ss=N(nt,"ShaderNodeMapRange"); ss.inputs["To Min"].default_value=0.12; ss.inputs["To Max"].default_value=0.02; L(nt,mat_,ss.inputs["Value"]); L(nt,ss.outputs["Result"],b.inputs["Subsurface Weight"])
     b.inputs["Subsurface Radius"].default_value=(1.0,0.7,0.25); b.inputs["Subsurface Scale"].default_value=0.012
     bh=math_(nt,'ADD',math_(nt,'MULTIPLY',math_(nt,'MULTIPLY',vo.outputs["Distance"],mat_),vb=1.0),math_(nt,'ADD',math_(nt,'MULTIPLY',gr.outputs["Distance"],vb=0.15),math_(nt,'MULTIPLY',rs.outputs["Fac"],vb=0.08)))
+    bh=math_(nt,'ADD',bh,math_(nt,'MULTIPLY',hk.outputs["Color"],math_(nt,'ADD',math_(nt,'MULTIPLY',hf.outputs["Fac"],vb=0.10),vb=0.06)))   # hull sits a hair proud, fibrous
     bm=N(nt,"ShaderNodeBump",Strength=0.35,Distance=0.002); L(nt,bh,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
     b.inputs["Coat Weight"].default_value=0.2; b.inputs["Coat Roughness"].default_value=0.1
     return m
