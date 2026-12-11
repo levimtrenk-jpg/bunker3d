@@ -1,0 +1,51 @@
+name: popcorn-still
+on:
+  workflow_dispatch:
+    inputs:
+      scenes: { default: '[1,2,3,4,5,6,7,8,9]' }
+      res: { default: '100' }
+      smp: { default: '96' }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { s: '${{ fromJSON(inputs.scenes) }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          for i in 1 2 3 4 5; do sudo apt-get update -qq && sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0 fonts-dejavu-core && break; sleep 15; done
+          for i in 1 2 3; do pip install -q bpy==5.3.0 pillow numpy && break; sleep 10; done
+      - working-directory: popcorn
+        run: |
+          mkdir -p out
+          SCN=${{ matrix.s }} CT=0.5 RES=${{ inputs.res }} SMP=${{ inputs.smp }} OUT="$PWD/out/s${{ matrix.s }}.png" python3 pfilm.py 2>&1 | tail -3
+      - uses: actions/upload-artifact@v4
+        with: { name: 'pst-${{ matrix.s }}', path: 'popcorn/out/*.png', retention-days: 3 }
+  sheet:
+    needs: render
+    if: always()
+    permissions: { contents: write }
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: st, pattern: 'pst-*', merge-multiple: true }
+      - run: |
+          pip install -q pillow
+          python3 - <<'PY'
+          import glob,re
+          from PIL import Image
+          fs=sorted(glob.glob('st/s*.png'),key=lambda f:int(re.findall(r'\d+',f)[-1]))
+          n=len(fs); cols=min(5,n); rows=(n+cols-1)//cols
+          im=Image.new('RGB',(360*cols,640*rows))
+          for i,f in enumerate(fs):
+              a=Image.open(f).convert('RGB'); a.resize((360,640)).save(f[:-4]+'_s.jpg')
+              im.paste(a.resize((360,640)),(360*(i%cols),640*(i//cols)))
+              a.save(f[:-4]+'.jpg',quality=92)
+          im.save('st/sheet.jpg',quality=92)
+          PY
+          cd st && rm -f *.png && git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
+          git init -q -b popcorn-stills && git add . && git commit -qm stills
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" popcorn-stills
