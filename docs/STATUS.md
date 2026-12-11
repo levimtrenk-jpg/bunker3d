@@ -24,3 +24,22 @@ Updated: 2026-12-11 (chat "monkey"). Each chat updates only its own section and 
 
 ## Other videos (from other chats — status not known in this chat)
 - Popcorn ("why only popcorn pops"): script chosen 11.12.2026. Bread mould, maglev: see their own chats.
+
+## Popcorn ("why only popcorn pops") — LINE A (this account only), stills round 1 sent 11.12.2026
+- Code popcorn/pfilm.py (scenes 1-9), workflow popcorn-still (inputs scenes/res/smp) -> branch popcorn-stills; partial results via collect-stills (pattern pst-*) -> popcorn-stills-a.
+- Narration: 2 takes popcorn/voice1.mp3, voice2.mp3 (84.3 s / 86.0 s, 9.8 s of pauses). Too long for the <=60 s rule -> asked Levi: shorten text (proposed ~110 words) or keep.
+- Waiting on Levi: stills verdict + narration length decision.
+
+## Line timing log (minutes) — fill per video
+| Video | Script | Stills build | Stills render | Narration | Sample | Full render | Approval wait |
+|---|---|---|---|---|---|---|---|
+| Popcorn (A) | done earlier | ~55 (all objects new) | 5-20 per scene, 9 in parallel | 1 | - | - | - |
+
+## Process rules (Levi, 11.12.2026, both lines)
+- Two lines: A renders only on levimtrenk-jpg/bunker3d, B only on jss123www-sys/film2. Each line always has one video in the ladder; while a full render runs, start the next idea/script.
+- Scripts in batches: line A takes ideas 1,3,5,7.. of the ranked list, line B 2,4,6..; a batch doc of full scripts goes to Levi for approval at once.
+- Narration right after a script is approved, in parallel with stills. ONE take only from the final text (~800-1,000 credits per video max); fix a word by spelling for the voice (like "תאקבו"), regenerate only the broken sentence; reuse the standard follow line audio (common/follow_line.mp3).
+- Script length: EILAI reads ~2.0 words/s (popcorn: ~170 words -> 84 s). For <=60 s write <=110 words.
+- Object library in lib/README.md: reuse and always upgrade.
+- After each stage: review and fix myself, then send to Levi; he approves or gives fixes.
+- Accounts: bunker3d is PUBLIC -> free unlimited Actions minutes, 20 jobs at once. ElevenLabs creator plan 121,424 credits/month (~118k left on 11.12).
