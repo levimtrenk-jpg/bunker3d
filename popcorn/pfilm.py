@@ -113,8 +113,10 @@ def flame_mat(name):
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; nt.nodes.remove(nt.nodes["Principled BSDF"])
     tc=N(nt,"ShaderNodeTexCoord"); sp=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["Generated"],sp.inputs[0])
     cr=ramp(nt,[(0.0,(0.10,0.42,1.0)),(0.30,(0.05,0.22,1.0)),(0.75,(0.03,0.10,0.85)),(1.0,(0.02,0.04,0.5))]); L(nt,sp.outputs["Z"],cr.inputs["Fac"])
-    em=N(nt,"ShaderNodeEmission"); L(nt,cr.outputs["Color"],em.inputs["Color"]); em.inputs["Strength"].default_value=2.0
-    tr=N(nt,"ShaderNodeBsdfTransparent"); mx=N(nt,"ShaderNodeMixShader"); L(nt,math_(nt,'POWER',sp.outputs["Z"],vb=0.9),mx.inputs[0]); L(nt,em.outputs[0],mx.inputs[1]); L(nt,tr.outputs[0],mx.inputs[2])
+    em=N(nt,"ShaderNodeEmission"); L(nt,cr.outputs["Color"],em.inputs["Color"]); em.inputs["Strength"].default_value=2.4
+    tr=N(nt,"ShaderNodeBsdfTransparent"); mx=N(nt,"ShaderNodeMixShader"); lw=N(nt,"ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value=0.5
+    L(nt,math_(nt,'MAXIMUM',math_(nt,'POWER',sp.outputs["Z"],vb=0.9),math_(nt,'POWER',lw.outputs["Facing"],vb=0.7)),mx.inputs[0])   # soft edges, fading tip
+    L(nt,em.outputs[0],mx.inputs[1]); L(nt,tr.outputs[0],mx.inputs[2])
     L(nt,mx.outputs[0],nt.nodes["Material Output"].inputs["Surface"]); return m
 
 HULL=hull_mat("hull"); HULLB=hull_mat("hullb",burn=0.55); DENT=hull_mat("dent",dent=True); DENTB=hull_mat("dentb",dent=True,burn=0.45)
@@ -188,9 +190,19 @@ def kernel(loc,rot=(0,0,0),s=KS,dent=False,seed=0,burn=False,cut=False,hole=None
         hc,hr=Vector(hole[0]).normalized(),hole[1]; dead=[]
         for f in bm.faces:
             c=f.calc_center_median().normalized()
-            jag=hr*(1+0.42*noise.noise(c*6.0+Vector((seed,0,0)))+0.22*noise.noise(c*19.0+Vector((0,seed,3))))
+            jag=hr*(1+0.40*noise.noise(c*6.0+Vector((seed,0,0)))+(0.08 if hr<1.0 else 0.0)*noise.noise(c*19.0+Vector((0,seed,3))))
             if (c-hc).length<jag: dead.append(f)
-        bmesh.ops.delete(bm,geom=dead,context='FACES')
+        # keep only the one torn opening (flood from the face nearest the centre), no pin-holes around it
+        ds=set(dead); st_=min(dead,key=lambda f:(f.calc_center_median().normalized()-hc).length) if dead else None; keep=set()
+        stack=[st_] if st_ else []
+        while stack:
+            f=stack.pop()
+            if f in keep: continue
+            keep.add(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g in ds and g not in keep: stack.append(g)
+        bmesh.ops.delete(bm,geom=list(keep),context='FACES')
     if cut:
         dead=[v for v in bm.verts if v.co.x>0.0]; bmesh.ops.delete(bm,geom=dead,context='VERTS')
         for v in bm.verts:
@@ -363,7 +375,7 @@ def burner():
     cyl((PX,PY,1.25),1.15,0.12,STEEL,bw=0.03)
     for k in range(28):
         a=2*math.pi*k/28; x,y=PX+0.95*math.cos(a),PY+0.95*math.sin(a)
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0,segments=16,ring_count=12); f=bpy.context.object
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0,segments=32,ring_count=24); f=bpy.context.object
         for v in f.data.vertices:
             z=v.co.z; k=(1+z)**0.6 if z<0 else (1-z)**1.35; v.co.x*=k; v.co.y*=k
         for p in f.data.polygons: p.use_smooth=True
@@ -468,7 +480,7 @@ def hs_camera(loc,yaw,pitch):
         d.text((x0+14,300),"%d ms"%(k*5),font=font(34),fill=(190,200,210))
     d.rectangle((22,360,618,368),fill=(60,66,76)); d.rectangle((22,360,22+int(596*0.62),368),fill=(230,40,30))
     path=os.path.join(TMP,"lcd.png"); im.save(path)
-    m,nt,b=NM("lcd"); t=img_tex(nt,path); em=N(nt,"ShaderNodeEmission"); L(nt,t.outputs["Color"],em.inputs["Color"]); em.inputs["Strength"].default_value=3.0
+    m,nt,b=NM("lcd"); t=img_tex(nt,path); em=N(nt,"ShaderNodeEmission"); L(nt,t.outputs["Color"],em.inputs["Color"]); em.inputs["Strength"].default_value=2.4
     L(nt,em.outputs[0],nt.nodes["Material Output"].inputs["Surface"])
     bpy.ops.mesh.primitive_plane_add(size=1); sc=bpy.context.object; sc.scale=(0.8,0.5,1); put(sc,m); sc.matrix_world=M@Matrix.Translation((0,-0.81,0.05))@Matrix.Rotation(math.radians(90),4,'X')@Matrix.Rotation(math.pi,4,'Y')@Matrix.Diagonal((-0.8,0.5,1,1))
     box("sbz",(0,0,0),(0.9,0.04,0.6),BLACK,0.02).matrix_world=M@Matrix.Translation((0,-0.79,0.05))
@@ -524,7 +536,7 @@ B=BASE.get(SC,SC); PUSH=0.10; ORB=3.0
 def wob(a,f=7.0): return math.sin(T*f+a)
 if B==1:   # HOOK: the popcorn kernel bursts and flies, the ordinary one just darkens
     common(); u=sm(T)
-    kernel((PX-0.35,PY-0.35,ZB+KS*1.15*0.5),(0,0,math.radians(30)),KS*1.15,dent=True,seed=3,burn=True)
+    kernel((PX-0.08,PY-0.32,ZB+KS*1.15*0.5),(0,0,math.radians(30)),KS*1.15,dent=True,seed=3,burn=True)
     fl=flake((PX+0.25,PY-0.05,ZB+0.45+0.55*u),0.30+0.08*u,seed=4,rot=(0.3+0.9*T,0.5+1.4*T,0.2))
     for k,(dx,dy,dz,s_) in enumerate(((0.55,-0.25,0.15,0.05),(-0.25,0.3,0.25,0.045),(0.4,0.35,-0.2,0.04),(-0.15,-0.4,-0.05,0.05),(0.2,0.5,0.35,0.035))):
         f_=0.35+0.9*T; shard((PX+0.25+dx*f_,PY-0.05+dy*f_,ZB+0.45+0.55*u+dz*f_),s_,20+k,(dx,dy,dz+0.3))
@@ -549,7 +561,7 @@ elif B==10: # before: one popcorn kernel and one ordinary kernel side by side in
     kernel((PX-0.22,PY+0.02,ZB+KS*1.15*0.5),(0,0,math.radians(25)),KS*1.15,dent=True,seed=3)
     kernel((PX+0.22,PY-0.02,ZB+KS*0.6+0.004*wob(0,40)),(0,0,math.radians(-15)),KS,seed=4)
     for k in range(3): kernel((PX+1.0+0.45*k,PY+0.9-0.4*k,ZB+KS*0.6),(0,0,k*1.3),KS,seed=10+k)
-    C=((PX+0.55,PY-1.85,ZB+0.55),(PX,PY,ZB+0.12),62)
+    C=((PX+0.55,PY-1.85,ZB+0.55),(PX,PY,ZB+0.12),52)
 elif B in (3,4): # the kernel cut open: water inside the hard shell. 4 = heated: steam spins inside, gauge climbs to 10
     Q=Vector((-4.0,-2.6,0))
     k,h=specimen(Q); bpy.context.view_layer.update(); M=k.matrix_world
@@ -580,7 +592,7 @@ elif B==5: # ordinary corn, cut: the hull leaks, steam slips out through hairlin
         a=rr.uniform(-0.2,3.3); p=kshape(0.0,math.cos(a),math.sin(a),dent=True,seed=8)
         q=M@Vector((0.002,p.y*0.985,p.z*0.985)); d=(M.to_3x3()@Vector((0,p.y,p.z))).normalized()
         wisp(q+d*0.004,d+Vector((0,-0.3,1.4)),rr.uniform(0.14,0.24)+0.18*T,0.0035,seed=i,curl=0.35,a=0.6)
-    C=((Q.x+0.20,Q.y-1.95,0.44),(Q.x+0.18,Q.y,h+0.02),38)
+    C=((Q.x+0.20,Q.y-1.95,0.42),(Q.x+0.20,Q.y,h+0.0),44)
 elif B==6: # 180 degrees: the hull tears and white foam bursts out, turning the kernel inside out
     common(); kp=Vector((PX+0.35,PY-0.15,ZB+KS*0.6))
     g=T if SC in (14,17) else 0.35*T
@@ -622,7 +634,7 @@ elif B==8: # a tiny high-speed camera on the table films it: first the tear, the
     if SC==18: C=((PX+1.0,PY-2.0,ZB+1.0),(PX+0.35,PY-0.15,ZB+0.55),45)
 elif B==9: # new place: an ancient cob in a museum case on the same table
     common(); cob_case((-17.0,-1.0))
-    C=((-17.0+0.7-0.6*T,-1.0-5.6,2.05),(-17.0,-1.0,1.55),44); PUSH=0.0
+    C=((-17.0+0.25-0.5*T,-1.0-6.1,2.0),(-17.0,-1.0,1.45),44); PUSH=0.0
     if SC==20: C=((-17.0+0.40,-1.0-2.3,2.45),(-17.0,-1.0,2.25),58); PUSH=0.08
 else:
     raise SystemExit("no scene %d"%SC)
@@ -640,6 +652,7 @@ if B in (3,4,5): aim(light('AREA',(-5.6,-4.4,1.4),70,(1.0,0.84,0.62),1.2),(-4.0,
 if B==9: aim(light('SPOT',(-17.0,-3.0,7.5),900,(1.0,0.85,0.6)),(-17.0,-1.0,1.9))
 camera(Vector(C[0]),Vector(C[1]),lens=C[2],fstop=float(os.environ.get("FST","5.6")))
 S.camera.data.clip_start=0.005
+S.cycles.transparent_max_bounces=48
 S.view_settings.exposure=float(os.environ.get("EXP","-0.4"))-(0.7 if B in (3,4,5) else 0.0)
 for o in bpy.data.objects:
     if o.type=='LIGHT' and o.name.startswith('pool'): o.visible_glossy=False

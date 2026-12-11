@@ -54,8 +54,13 @@ for j,(src,at,g) in enumerate(ev):
     if src.startswith('a') and not os.path.exists(src): inp+=['-f','lavfi','-i',src]
     else: inp+=['-i',src]
     ms=int(at*1000); fc+=f'[{j+1}:a]aformat=channel_layouts=mono,aresample=44100,volume={g},adelay={ms}|{ms}[e{j}];'; labs+=f'[e{j}]'
-fc+=f'{labs}amix=inputs={len(ev)+1}:duration=first:normalize=0,loudnorm=I=-15:TP=-2.0:LRA=11,alimiter=limit=0.79:level=false,atrim=0:{DUR:.3f}[au]'
-subprocess.check_call(['ffmpeg','-y','-v','error']+inp+['-filter_complex',fc,'-map','[au]','-ar','48000',f'{TMP}/mix.wav'])
+fc+=f'{labs}amix=inputs={len(ev)+1}:duration=first:normalize=0,atrim=0:{DUR:.3f}[au]'
+subprocess.check_call(['ffmpeg','-y','-v','error']+inp+['-filter_complex',fc,'-map','[au]','-ar','48000',f'{TMP}/raw.wav'])
+# two-pass loudness: -15 LUFS integrated, true peak under -1.5 dBTP
+o=subprocess.run(['ffmpeg','-hide_banner','-i',f'{TMP}/raw.wav','-af','loudnorm=I=-15:TP=-2.0:LRA=11:print_format=json','-f','null','-'],capture_output=True,text=True).stderr
+J=json.loads(o[o.rindex('{'):o.rindex('}')+1])
+lf=f"loudnorm=I=-15:TP=-2.0:LRA=11:measured_I={J['input_i']}:measured_TP={J['input_tp']}:measured_LRA={J['input_lra']}:measured_thresh={J['input_thresh']}:offset={J['target_offset']}:linear=true"
+subprocess.check_call(['ffmpeg','-y','-v','error','-i',f'{TMP}/raw.wav','-af',lf+',alimiter=limit=0.80:level=false','-ar','48000',f'{TMP}/mix.wav'])
 # ---------------- captions ----------------
 YEL=(255,217,61,255); WH=(255,255,255,255)
 KEY=('גרעיני','תירס','קפוץ','לקפוץ','הפופ','מים','טיפת','קליפה','קשה','ואטומה','סיר','לחץ','לאדים','10','דולפת','בורחים','180°','נכנעת','קצף','החוצה','קופץ','רגל','שבועטת','מהירה','הצליל','נקרעה','השבר','האדים','6,700','לברוח','מתעמל')
@@ -114,7 +119,7 @@ def overlay(fr,t,raw):
         return base
     if 0.12<=t<1.70:
         a=ease((t-0.12)/0.2)*(1-ease((t-1.5)/0.2))
-        paste(fr,H1,540,330,back((t-0.12)/0.3),a); paste(fr,H2,540,450,back((t-0.32)/0.3),a)
+        paste(fr,H1,540,235,back((t-0.12)/0.3),a); paste(fr,H2,540,350,back((t-0.32)/0.3),a)
     if 1.8<=t<3.5:
         a=ease((t-1.8)/0.25)*(1-ease((t-3.25)/0.25)); paste(fr,TAG,540,300-40*(1-ease((t-1.8)/0.3)),1.0,a)
     for a,b,w in caps:
