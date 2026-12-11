@@ -49,7 +49,10 @@ def section_mat(name,dent=False,steam=0.0):
     m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord"); s=attr(nt,"s")
     n=N(nt,"ShaderNodeTexNoise",Scale=40.0,Detail=8.0); L(nt,tc.outputs["Object"],n.inputs["Vector"])
     vo=N(nt,"ShaderNodeTexVoronoi",Scale=90.0); L(nt,tc.outputs["Object"],vo.inputs["Vector"])
-    d=math_(nt,'ADD',s.outputs["Red"],math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',n.outputs["Fac"],vb=0.5),vb=0.03))
+    gr=N(nt,"ShaderNodeTexVoronoi",Scale=260.0); L(nt,tc.outputs["Object"],gr.inputs["Vector"])
+    mps=N(nt,"ShaderNodeMapping"); mps.inputs["Scale"].default_value=(1.0,5.0,1.0); L(nt,tc.outputs["Object"],mps.inputs["Vector"])
+    sk=N(nt,"ShaderNodeTexNoise",Scale=14.0,Detail=6.0); L(nt,mps.outputs[0],sk.inputs["Vector"])
+    d=math_(nt,'ADD',s.outputs["Red"],math_(nt,'ADD',math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',n.outputs["Fac"],vb=0.5),vb=0.03),math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',sk.outputs["Fac"],vb=0.5),vb=0.035)))
     if dent: cr=ramp(nt,[(0.0,(0.55,0.25,0.01)),(0.012,(0.62,0.32,0.02)),(0.02,(0.35,0.16,0.02)),(0.03,(0.70,0.48,0.10)),(0.35,(0.78,0.60,0.22))])
     else:    cr=ramp(nt,[(0.0,(0.16,0.025,0.002)),(0.03,(0.26,0.05,0.004)),(0.045,(0.06,0.02,0.006)),(0.06,(0.40,0.18,0.012)),(0.40,(0.55,0.30,0.03)),(0.8,(0.62,0.40,0.07))])
     L(nt,d,cr.inputs["Fac"])
@@ -60,7 +63,7 @@ def section_mat(name,dent=False,steam=0.0):
     # glassy (horny) endosperm is translucent and glossy, floury core is matte
     rr=N(nt,"ShaderNodeMapRange"); rr.inputs["To Min"].default_value=0.18; rr.inputs["To Max"].default_value=0.85; L(nt,s.outputs["Green"],rr.inputs["Value"]); L(nt,rr.outputs["Result"],b.inputs["Roughness"])
     b.inputs["Subsurface Weight"].default_value=0.12; b.inputs["Subsurface Radius"].default_value=(1.0,0.6,0.2); b.inputs["Subsurface Scale"].default_value=0.01
-    bh=math_(nt,'ADD',math_(nt,'MULTIPLY',vo.outputs["Distance"],s.outputs["Green"]),math_(nt,'MULTIPLY',n.outputs["Fac"],vb=0.3))
+    bh=math_(nt,'ADD',math_(nt,'ADD',math_(nt,'MULTIPLY',vo.outputs["Distance"],s.outputs["Green"]),math_(nt,'MULTIPLY',n.outputs["Fac"],vb=0.3)),math_(nt,'MULTIPLY',gr.outputs["Distance"],vb=0.25))
     bm=N(nt,"ShaderNodeBump",Strength=0.5,Distance=0.003); L(nt,bh,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
     b.inputs["Coat Weight"].default_value=0.35; b.inputs["Coat Roughness"].default_value=0.2
     return m
@@ -256,27 +259,28 @@ def section_cap(par,dent,seed,squash):
 def flake(loc,r=0.33,seed=1,rot=(0,0,0),open_=1.0,hullbits=True,toast=False,leg=None,cup=True):
     """popped kernel: a lumpy starch foam 'butterfly' grown from many blobs, remeshed into one surface"""
     rr=random.Random(seed); bm=bmesh.new()
-    lobes=[(0,0,0,0.95)]
+    bmesh.ops.create_uvsphere(bm,u_segments=24,v_segments=14,radius=1.0,matrix=Matrix.Diagonal((0.62,0.55,0.5,1)))
     nw=int(4+3*open_)
     for k in range(nw):
-        a=2*math.pi*k/nw+rr.uniform(-0.35,0.35); e=rr.uniform(-0.45,0.75); d=rr.uniform(0.50,0.70)*open_
-        lobes.append((math.cos(a)*math.cos(e)*d,math.sin(a)*math.cos(e)*d,math.sin(e)*d*0.85,rr.uniform(0.55,0.72)))
-    for (x,y,z,s) in lobes:
-        for k in range(2):
-            j=Vector((rr.uniform(-1,1),rr.uniform(-1,1),rr.uniform(-1,1)))*0.12*s
-            mt=Matrix.Translation(Vector((x,y,z))+j)@Matrix.Rotation(rr.uniform(0,3),4,Vector((rr.uniform(-1,1),rr.uniform(-1,1),1)).normalized())@Matrix.Diagonal((s*rr.uniform(0.75,0.95),s*rr.uniform(0.6,0.85),s*rr.uniform(0.5,0.7),1))
-            bmesh.ops.create_uvsphere(bm,u_segments=24,v_segments=14,radius=1.0,matrix=mt)
+        a=2*math.pi*k/nw+rr.uniform(-0.3,0.3); e=rr.uniform(-0.35,0.8); d=rr.uniform(0.42,0.6)*open_
+        dirv=Vector((math.cos(a)*math.cos(e),math.sin(a)*math.cos(e),math.sin(e)))
+        q=dirv.to_track_quat('Z','Y').to_matrix().to_4x4()
+        for j in range(3):   # each wing: three overlapping flattened petals that fold over each other
+            off=dirv*d*(0.75+0.25*j)+Vector((rr.uniform(-1,1),rr.uniform(-1,1),rr.uniform(-1,1)))*0.08
+            sz=rr.uniform(0.42,0.6)*(1-0.15*j)
+            mt=Matrix.Translation(off)@q@Matrix.Rotation(rr.uniform(-0.5,0.5),4,'X')@Matrix.Diagonal((sz,sz*rr.uniform(0.8,1.05),sz*0.38,1))
+            bmesh.ops.create_uvsphere(bm,u_segments=20,v_segments=12,radius=1.0,matrix=mt)
     if leg:   # starch leg pushed down onto the pan
         for k in range(6):
             t=k/5; bmesh.ops.create_uvsphere(bm,u_segments=16,v_segments=10,radius=1.0,matrix=Matrix.Translation(Vector((0.05*t,0,-0.4-leg*0.9*t)))@Matrix.Diagonal((0.32+0.18*t,0.32+0.12*t,0.3,1)))
     o=mesh_obj(bm,"flake",[FOAMT if toast else FOAM],sub=0)
-    rm=o.modifiers.new("r","REMESH"); rm.mode='VOXEL'; rm.voxel_size=0.032; rm.adaptivity=0.0
+    rm=o.modifiers.new("r","REMESH"); rm.mode='VOXEL'; rm.voxel_size=0.026; rm.adaptivity=0.0
     tx=bpy.data.textures.new("fl%d"%seed,'CLOUDS'); tx.noise_scale=0.38; tx.noise_depth=2
-    dp=o.modifiers.new("d","DISPLACE"); dp.texture=tx; dp.strength=0.09; dp.mid_level=0.5; dp.texture_coords='LOCAL'
+    dp=o.modifiers.new("d","DISPLACE"); dp.texture=tx; dp.strength=0.06; dp.mid_level=0.5; dp.texture_coords='LOCAL'
     tx2=bpy.data.textures.new("fl2%d"%seed,'VORONOI'); tx2.noise_scale=0.08
     dp2=o.modifiers.new("d2","DISPLACE"); dp2.texture=tx2; dp2.strength=-0.012; dp2.texture_coords='LOCAL'
     tx3=bpy.data.textures.new("fl3%d"%seed,'CLOUDS'); tx3.noise_scale=0.07; tx3.noise_depth=2
-    dp3=o.modifiers.new("d3","DISPLACE"); dp3.texture=tx3; dp3.strength=0.018; dp3.texture_coords='LOCAL'
+    dp3=o.modifiers.new("d3","DISPLACE"); dp3.texture=tx3; dp3.strength=0.014; dp3.texture_coords='LOCAL'
     sb=o.modifiers.new("s","SUBSURF"); sb.levels=1; sb.render_levels=1
     o.data.polygons.foreach_set("use_smooth",[True]*len(o.data.polygons))
     o.location=loc; o.rotation_euler=rot; o.scale=(r,r,r)
@@ -284,10 +288,10 @@ def flake(loc,r=0.33,seed=1,rot=(0,0,0),open_=1.0,hullbits=True,toast=False,leg=
         bpy.context.view_layer.update()
         cu=kernel((0,0,0),(0,0,0),KS,seed=seed+40,hole=((0,0.5,1),1.15),burn=False); cu.parent=o; cu.location=(0,0,-0.55); cu.rotation_euler=(math.radians(-60),0,0); cu.scale=(0.62,0.62,0.62)
     if hullbits:
-        for k in range(rr.randint(2,4)):
-            a=rr.uniform(0,2*math.pi); e=rr.uniform(-0.6,0.3)
+        for k in range(rr.randint(4,6)):
+            a=rr.uniform(0,2*math.pi); e=rr.uniform(-0.8,0.2)
             c=Vector((math.cos(a)*math.cos(e),math.sin(a)*math.cos(e),math.sin(e)))*0.62
-            shard(Vector(loc)+Matrix.Rotation(0,3,'Z')@(c*r),0.13*r/0.33,rr.randint(0,99),c)
+            shard(Vector(loc)+c*r*0.92,0.11*r/0.33,rr.randint(0,99),c)
     return o
 def shard(loc,s,seed,nrm,vel=None):
     """curled piece of amber hull"""
@@ -337,10 +341,14 @@ def paint_steam():
         if x1<=x0 or y1<=y0: continue
         yy,xx=np.mgrid[y0:y1,x0:x1]; d2=((xx-cx)**2+(yy-cy)**2)/(rp*rp)
         acc[y0:y1,x0:x1]+=a*np.exp(-d2*1.6)
-    # break the blobs into wispy vapour with blurred noise
-    n=rng.random((H//6+1,W_//6+1)).astype(np.float32); ni=Image.fromarray((n*255).astype(np.uint8)).resize((W_,H),Image.BICUBIC).filter(ImageFilter.GaussianBlur(H/300))
-    nz=np.asarray(ni).astype(np.float32)/255.0
-    al=np.clip(acc*(0.25+0.9*nz)*float(os.environ.get('STA','0.7')),0,0.85)[...,None]
+    # break the blobs into wispy vapour: two octaves of smooth noise (no fine grain), soft cap on opacity
+    def onoise(div,blur,seed):
+        g=np.random.default_rng(seed).random((max(2,H//div),max(2,W_//div))).astype(np.float32)
+        return np.asarray(Image.fromarray((g*255).astype(np.uint8)).resize((W_,H),Image.BICUBIC).filter(ImageFilter.GaussianBlur(H*blur))).astype(np.float32)/255.0
+    nz=0.6*onoise(40,0.012,3)+0.4*onoise(14,0.006,4); nz=np.clip((nz-0.25)*1.6,0,1)
+    acc=np.asarray(Image.fromarray(np.clip(acc*80,0,255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(H*0.004))).astype(np.float32)/80.0
+    al=np.clip(acc*(0.15+0.95*nz)*float(os.environ.get('STA','0.7')),0,0.62)
+    al=(1-np.exp(-al*2.2))/(1-math.exp(-2.2*0.62))*0.62; al=al[...,None]
     col=np.array([238,234,226],np.float32)
     im=im*(1-al)+col*al
     Image.fromarray(np.clip(im,0,255).astype(np.uint8)).save(OUT)
@@ -380,7 +388,7 @@ def dial(loc,yaw,r,maxv,val,unit,ticks,ncol=(0.75,0.02,0.02),stem=1.2,tilt=0.0,n
         v=i/(ticks*5); a=a0+(a1-a0)*v; big=i%5==0; r0=c*0.80; r1=c*(0.66 if big else 0.73)
         d.line((c+r0*math.cos(a),c-r0*math.sin(a),c+r1*math.cos(a),c-r1*math.sin(a)),fill=(20,16,12),width=9 if big else 4)
         if big:
-            txt=str(int(round(maxv*v))); f=font(64); tw=d.textlength(txt,font=f); rr_=c*0.53
+            txt=str(int(round(maxv*v))); f=font(64); tw=d.textlength(txt,font=f); rr_=c*0.47
             d.text((c+rr_*math.cos(a)-tw/2,c-rr_*math.sin(a)-36),txt,font=f,fill=(20,16,12))
     # red zone near the value
     va=a0+(a1-a0)*(val/maxv)
@@ -459,21 +467,30 @@ def cob_case(c):
     box("gt",(x,y,3.72),(4.6,3.0,0.04),gm)
     for (cx,cy) in ((x-2.28,y-1.48),(x+2.28,y-1.48),(x-2.28,y+1.48),(x+2.28,y+1.48)): box("ed",(cx,cy,2.2),(0.07,0.07,3.06),BRASS,0.02)
     for (cx,cy,sx,sy) in ((x,y-1.48,4.6,0.07),(x,y+1.48,4.6,0.07),(x-2.28,y,0.07,3.0),(x+2.28,y,0.07,3.0)): box("et",(cx,cy,3.72),(sx,sy,0.07),BRASS,0.02)
-    # small ancient cob: tapered core with dark kernels in rows, lying on two brass cradles
-    for dx in (-0.9,0.9): box("cr",(x+dx,y,0.78),(0.12,0.6,0.16),BRASS,0.03)
-    L_=2.4; ax=Vector((1,0,0)); base=Vector((x-L_/2,y,1.12))
-    lathe("cob",[(0.0,-0.02),(0.20,0.0),(0.26,0.3),(0.27,0.9),(0.24,1.6),(0.17,2.2),(0.05,2.42),(0.0,2.44)],COBM,(x-L_/2,y,1.12)).rotation_euler=(0,math.radians(90),0)
-    kc=[simple("ak%d"%i,c_,0.55,0.5,300,coat=0.3) for i,c_ in enumerate(((0.30,0.08,0.04),(0.18,0.05,0.06),(0.42,0.20,0.06),(0.12,0.04,0.03)))]
-    rr=random.Random(9)
-    for i in range(24):
-        u=0.04+0.92*i/23; rad=0.27-0.15*max(0,u-0.6)/0.4+0.04
-        for k in range(14):
-            a=2*math.pi*k/14+(i%2)*0.22; nrm=Vector((0,math.cos(a),math.sin(a))); p=Vector((x-L_/2+u*L_,y,1.12))+nrm*rad
-            if p.z<1.0: continue
-            o=sphere(p,0.075,kc[rr.randrange(4)],(0.8,0.95,0.6),12); o.rotation_euler=nrm.to_track_quat('Z','X').to_euler()
+    # small ancient cob standing on a brass pin stand (vertical fits the 9:16 frame), kernels in rows around it
+    cyl((x,y,0.74),0.42,0.06,BRASS,bw=0.015); cyl((x,y,0.85),0.035,0.22,BRASS)
+    L_=2.3; Z0=0.95
+    lathe("cob",[(0.0,-0.02),(0.20,0.0),(0.25,0.3),(0.26,0.9),(0.23,1.5),(0.16,2.08),(0.05,2.28),(0.0,2.30)],COBM,(x,y,Z0))
+    kc=[simple("ak%d"%i,c_,0.38,0.6,320,coat=0.45) for i,c_ in enumerate(((0.34,0.13,0.035),(0.27,0.09,0.03),(0.40,0.20,0.06),(0.22,0.07,0.03),(0.36,0.16,0.05)))]
+    rr=random.Random(9); NA=16
+    for i in range(25):
+        u=0.03+0.94*i/24; rad=0.26-0.17*max(0,u-0.6)/0.4
+        n_=NA if u<0.85 else 12
+        for k in range(n_):
+            a_=2*math.pi*k/n_+(i%2)*math.pi/n_; nrm=Vector((math.cos(a_),math.sin(a_),0))
+            if nrm.y>0.45: continue
+            p=Vector((x,y,Z0+u*L_))+nrm*(rad+0.035)
+            w=2*math.pi*rad/n_*0.5
+            j=rr.uniform(0.86,1.04)
+            o=box("ck",(0,0,0),(0.088*j*(1-0.25*max(0,u-0.75)/0.25),w*1.95*rr.uniform(0.88,1.02),0.062*rr.uniform(0.85,1.1)),kc[rr.randrange(5)],0.028)
+            o.location=p-nrm*rr.uniform(-0.002,0.008)+Vector((0,0,rr.uniform(-0.006,0.006))); o.rotation_euler=nrm.to_track_quat('Z','X').to_euler()
+            o.rotation_euler.rotate_axis('Z',rr.uniform(-0.12,0.12)); o.rotation_euler.rotate_axis('X',rr.uniform(-0.12,0.12))
     # brass plaque
     im=Image.new("RGB",(900,260),(150,108,40)); d=ImageDraw.Draw(im); d.rectangle((10,10,890,250),outline=(70,45,15),width=8)
-    d.text((60,40),"PERU",font=font(80),fill=(40,24,8)); d.text((60,140),"~6,700 YEARS",font=font(80),fill=(40,24,8))
+    for yy,txt in ((30,"פרו"),(135,"6,700 שנה")):   # Hebrew drawn right-to-left by hand (PIL has no bidi here)
+        from PIL import features as _ft   # with raqm PIL lays out Hebrew right-to-left itself; without it, reverse by hand
+        vis=txt if _ft.check('raqm') else " ".join(w if w[0].isdigit() else w[::-1] for w in txt.split(" ")[::-1]); f_=font(92)
+        tw=d.textlength(vis,font=f_); d.text(((900-tw)/2,yy),vis,font=f_,fill=(40,24,8))
     path=os.path.join(TMP,"plaq.png"); im.save(path)
     m,nt,b=NM("plaqf"); t=img_tex(nt,path); L(nt,t.outputs["Color"],b.inputs["Base Color"]); b.inputs["Metallic"].default_value=0.9; b.inputs["Roughness"].default_value=0.3
     bpy.ops.mesh.primitive_plane_add(size=1); p=bpy.context.object; p.scale=(1.8,0.52,1); put(p,m); p.location=(x,y-1.74,0.32); p.rotation_euler=(math.radians(80),0,0)
@@ -482,41 +499,57 @@ def cob_case(c):
 def common(pan_=True):
     burner(); pan()
 SC=SCN; C=None
-if SC==1:   # HOOK: the popcorn kernel bursts and flies, the ordinary one just darkens
-    common(); u=T
+BASE={10:10,11:2,12:3,13:2,14:6,15:7,16:8,17:6,18:8,19:3,20:9,21:4}
+B=BASE.get(SC,SC); PUSH=0.10; ORB=3.0
+def wob(a,f=7.0): return math.sin(T*f+a)
+if B==1:   # HOOK: the popcorn kernel bursts and flies, the ordinary one just darkens
+    common(); u=sm(T)
     kernel((PX-0.35,PY-0.35,ZB+KS*1.15*0.5),(0,0,math.radians(30)),KS*1.15,dent=True,seed=3,burn=True)
-    fl=flake((PX+0.25,PY-0.05,ZB+0.75+0.25*u),0.34,seed=4,rot=(0.3,0.5+0.6*u,0.2))
-    for k,(dx,dy,dz,s_) in enumerate(((0.55,-0.25,0.15,0.05),(-0.25,0.3,0.25,0.045),(0.4,0.35,-0.2,0.04),(-0.15,-0.4,-0.05,0.05))):
-        shard((PX+0.25+dx,PY-0.05+dy,ZB+0.75+dz),s_,20+k,(dx,dy,dz+0.3))
-    puff((PX+0.2,PY,ZB+0.45),0.22,8,1)
+    fl=flake((PX+0.25,PY-0.05,ZB+0.45+0.55*u),0.30+0.08*u,seed=4,rot=(0.3+0.9*T,0.5+1.4*T,0.2))
+    for k,(dx,dy,dz,s_) in enumerate(((0.55,-0.25,0.15,0.05),(-0.25,0.3,0.25,0.045),(0.4,0.35,-0.2,0.04),(-0.15,-0.4,-0.05,0.05),(0.2,0.5,0.35,0.035))):
+        f_=0.35+0.9*T; shard((PX+0.25+dx*f_,PY-0.05+dy*f_,ZB+0.45+0.55*u+dz*f_),s_,20+k,(dx,dy,dz+0.3))
+    puff((PX+0.2,PY,ZB+0.35+0.2*u),0.12+0.16*T,8,1,a=0.5*(1-0.5*T))
     for k in range(3): kernel((PX+1.2+0.5*k,PY+0.9-0.4*k,ZB+KS*0.6),(0,0,k*1.3),KS,seed=10+k)
-    C=((PX+1.6,PY-4.2,ZB+1.25),(PX+0.0,PY+0.05,ZB+0.50),52)
-elif SC==2: # the flake lands; wider, the whole tiny stove on the giant table
+    C=((PX+1.05,PY-2.75,ZB+0.95+0.3*u),(PX+0.05,PY+0.0,ZB+0.40+0.42*u),50)
+elif B==2: # the flake falls and lands; wide: the whole tiny stove on the giant table
     common()
     kernel((PX-0.55,PY+0.25,ZB+KS*1.15*0.5),(0,0,math.radians(30)),KS*1.15,dent=True,seed=3,burn=True)
-    flake((PX+0.3,PY-0.1,ZB+0.30),0.34,seed=4,rot=(0.2,0.3,1.1))
+    fall=max(0.0,1-T*1.8); bounce=0.06*abs(math.sin(min(1,max(0,T*1.8-1))*math.pi*2.5))*max(0,1-T)
+    flake((PX+0.3,PY-0.1,ZB+0.30+0.7*fall*fall+bounce),0.34,seed=4,rot=(0.2+0.6*fall,0.3,1.1))
     for k in range(3): kernel((PX+1.2+0.5*k,PY+0.9-0.4*k,ZB+KS*0.6),(0,0,k*1.3),KS,seed=10+k)
-    puff((PX+0.3,PY-0.1,ZB+0.55),0.3,6,2,STEAMW)
-    C=((PX+5.5-2.0*T,PY-13.0+2.0*T,8.2),(PX+0.5,PY+0.3,1.6),38)
-elif SC in (3,4): # the kernel cut open: water inside the hard shell. 4 = heated: steam spins inside, gauge reads 10
+    puff((PX+0.3,PY-0.1,ZB+0.55),0.3,6,2,a=0.35)
+    C=((PX+5.5-2.0*T,PY-13.0+2.0*T,8.2),(PX+0.5,PY+0.3,1.6),38); PUSH=0.0
+    if SC==11: C=((PX+1.1,PY-2.6,ZB+0.85),(PX+0.3,PY-0.1,ZB+0.30),55); PUSH=0.08
+    if SC==13:   # under the pan: blue flames heat it
+        C=((PX+2.5,PY-3.5,1.45-0.1*T),(PX,PY,1.42),38); PUSH=0.05; STEAM2D.clear()
+elif B==10: # before: one popcorn kernel and one ordinary kernel side by side in the hot pan
+    common()
+    kernel((PX-0.22,PY+0.02,ZB+KS*1.15*0.5),(0,0,math.radians(25)),KS*1.15,dent=True,seed=3)
+    kernel((PX+0.22,PY-0.02,ZB+KS*0.6+0.004*wob(0,40)),(0,0,math.radians(-15)),KS,seed=4)
+    for k in range(3): kernel((PX+1.0+0.45*k,PY+0.9-0.4*k,ZB+KS*0.6),(0,0,k*1.3),KS,seed=10+k)
+    C=((PX+0.55,PY-1.85,ZB+0.55),(PX,PY,ZB+0.12),62)
+elif B in (3,4): # the kernel cut open: water inside the hard shell. 4 = heated: steam spins inside, gauge climbs to 10
     common(); Q=Vector((-4.0,-2.6,0))
     k,h=specimen(Q); bpy.context.view_layer.update(); M=k.matrix_world
-    rr=random.Random(4)
-    sphere(M@Vector((0.012,0.24,0.0)),0.042,simple('drop',(0.6,0.85,1.0),0.02,0.0,trans=1.0,ior=1.33,emit=(0.2,0.5,1.0),es=1.6),(0.45,1,1))
+    rr=random.Random(4); dp_=M@Vector((0.012,0.24,0.0)); pul=1+0.12*math.sin(T*9)
+    sphere(dp_,0.042*pul,simple('drop',(0.6,0.85,1.0),0.02,0.0,trans=1.0,ior=1.33,emit=(0.2,0.5,1.0),es=1.6),(0.45,1,1))
     for i in range(30):
         y=rr.uniform(-0.6,0.85); z=rr.uniform(-0.4,0.4); p=kshape(0.0,y,z/0.66)
         if abs(z)>abs(p.z)*0.8 or abs(y)>0.9: continue
         sphere(M@Vector((0.010,y*0.92,z)),rr.uniform(0.004,0.009),WATER,(0.5,1,1))
-    if SC==4:
+    if B==4:
         for i in range(6):
-            a=i*1.05
+            a=i*1.05+T*5
             for j in range(40):
                 t=j/39; STEAM2D.append((M@Vector((0.02,0.20+0.42*math.sin(a+t*6)*t,0.17*math.cos(a+t*6)*t)),0.006+0.006*t,0.35))
-        dial((Q.x-0.75,Q.y+1.4,0.40),math.radians(-25),0.20,12,10,"bar",6,name="gauge")
+        dial((Q.x-0.75,Q.y+1.4,0.40),math.radians(-25),0.20,12,max(0.2,10*sm(T*1.2)),"bar",6,name="gauge")
         C=((Q.x+0.10,Q.y-1.35,0.36),(Q.x-0.18,Q.y,0.33),50)
+        if SC==21: C=((Q.x-0.18,Q.y+0.25,0.48),(Q.x-0.75,Q.y+1.4,0.40),62); PUSH=0.06
     else:
         C=((Q.x+0.04,Q.y-0.95,0.30),(Q.x,Q.y,h),70)
-elif SC==5: # ordinary corn, cut: the hull leaks, steam slips out through hairline cracks
+        if SC==12: C=((Q.x+0.16,Q.y-0.42,h+0.10),(Q.x+0.05,Q.y,h+0.08),80); PUSH=0.06
+        if SC==19: C=((Q.x+0.03,Q.y-0.40,dp_.z+0.01),(dp_.x,dp_.y,dp_.z),85); PUSH=0.14
+elif B==5: # ordinary corn, cut: the hull leaks, steam slips out through hairline cracks
     common(); Q=Vector((-4.0,-2.6,0))
     specimen(Q+Vector((0.5,0,0)),seed=7,s_=KS)
     k,h=specimen(Q,dent=True,seed=8,s_=KS*1.15); bpy.context.view_layer.update(); M=k.matrix_world
@@ -525,40 +558,54 @@ elif SC==5: # ordinary corn, cut: the hull leaks, steam slips out through hairli
         a=rr.uniform(-0.2,3.3); p=kshape(0.0,math.cos(a),math.sin(a),dent=True,seed=8)
         q=M@Vector((0.002,p.y*0.985,p.z*0.985)); d=(M.to_3x3()@Vector((0,p.y,p.z))).normalized()
         tube([tuple(q),tuple(q+d*0.02)],0.0022,crk,2)
-        wisp(q,d+Vector((0,-0.3,1.4)),rr.uniform(0.18,0.32),0.0028,seed=i,curl=0.35)
+        wisp(q+d*0.01,d+Vector((0,-0.3,1.4)),rr.uniform(0.12,0.22)+0.18*T,0.0028,seed=i,curl=0.35)
     C=((Q.x+0.25,Q.y-2.3,0.42),(Q.x+0.25,Q.y,h-0.02),58)
-elif SC==6: # 180 degrees: the hull tears and white foam bursts out, turning the kernel inside out
-    common()
-    kp=Vector((PX+0.35,PY-0.15,ZB+KS*0.6))
-    kernel(tuple(kp),(0,0,math.radians(-20)),KS,seed=12,hole=((0.15,0.9,0.4),0.55))
-    f=flake(tuple(kp+Vector((0.02,0.0,0.12))),0.20+0.06*T,seed=6,open_=0.5,hullbits=False)
-    puff(tuple(kp+Vector((0,0,0.25))),0.14,6,3,STEAMW)
+elif B==6: # 180 degrees: the hull tears and white foam bursts out, turning the kernel inside out
+    common(); kp=Vector((PX+0.35,PY-0.15,ZB+KS*0.6))
+    g=T if SC in (14,17) else 0.35*T
+    hr=0.20+0.45*g if SC!=14 else 0.45+0.25*g
+    kernel(tuple(kp),(0,0,math.radians(-20)),KS,seed=12,hole=((0.15,0.9,0.4),hr))
+    if SC==14: flake(tuple(kp+Vector((0.02,0.0,0.06+0.10*g))),0.14+0.20*g,seed=6,open_=0.4+0.5*g,hullbits=False)
+    elif SC==17: flake(tuple(kp+Vector((0.02,0.0,0.05))),0.06+0.08*g,seed=6,open_=0.3,hullbits=False)
+    else: flake(tuple(kp+Vector((0.02,0.0,0.10))),0.16+0.06*T,seed=6,open_=0.5,hullbits=False)
+    if SC!=17: puff(tuple(kp+Vector((0,0,0.25))),0.14,6,3,a=0.35)
     for k in range(3): kernel((PX-0.6+0.5*k,PY+0.8-0.3*k,ZB+KS*0.6),(0,0,k*1.1+0.5),KS,seed=20+k)
-    # dial thermometer clipped on the rim, probe in the oil
-    th=Vector((PX-0.95,PY+2.9,ZB+0.50))
-    dial(tuple(th),math.radians(24),0.34,250,180,"°C",5,stem=0,tilt=math.radians(-8),name="therm")
+    th=Vector((PX-0.95,PY+2.9,ZB+0.30))
+    dial(tuple(th),math.radians(24),0.34,250,150+30*sm(T*1.25) if SC==6 else 180,"°C",5,stem=0,tilt=math.radians(-8),name="therm")
     tube([tuple(th+Vector((0.0,0.0,-0.44))),(th.x,th.y,ZB+0.0)],0.035,STEEL)
-    C=((PX+1.35,PY-2.35,ZB+1.10),(kp.x-0.05,kp.y+0.05,kp.z+0.12),62)
-elif SC==7: # pan-level side view: the starch leg presses on the pan and kicks the kernel up; ruler shows 1 cm
-    common(); kp=Vector((PX+0.2,PY+0.2,ZB+0.18+0.2*T))
-    f=flake(tuple(kp),0.16,seed=8,open_=0.35,hullbits=False,leg=0.7*(1-T),cup=False)
-    kernel(tuple(kp+Vector((0.0,0.0,0.06))),(math.radians(60),math.radians(25),0.3),KS*0.95,seed=13,hole=((0,-0.3,-1),0.9))
+    C=((PX+1.35,PY-2.35,ZB+1.15),(kp.x-0.12,kp.y+0.05,kp.z+0.24),58)
+    if SC==14: C=((PX+0.95,PY-1.25,ZB+0.62),(kp.x,kp.y,kp.z+0.12),70)
+    if SC==17: C=((PX+0.62,PY-0.75,ZB+0.40),(kp.x+0.02,kp.y+0.08,kp.z+0.07),85); PUSH=0.05
+elif B==7: # pan-level side view: the starch leg presses on the pan and kicks the kernel up; ruler shows 1 cm
+    common(); lift=sm(T) if SC==7 else 0.15*T
+    kp=Vector((PX+0.2,PY+0.2,ZB+0.18+0.26*lift))
+    f=flake(tuple(kp),0.16,seed=8,open_=0.35,hullbits=False,leg=0.7*(1-lift),cup=False,rot=(0,math.radians(200)*lift,0))
+    kernel(tuple(kp+Vector((0.0,0.0,0.06))),(math.radians(60),math.radians(25)+math.radians(200)*lift,0.3),KS*0.95,seed=13,hole=((0,-0.3,-1),0.9))
     ruler((PX+0.75,PY+0.75,ZB+0.92*0.75),math.radians(-15),3)
-    for k in range(4): kernel((PX-0.8+0.6*k,PY+1.2,ZB+KS*0.6),(0,0,k*1.3),KS,seed=30+k)
+    for k,dx in enumerate((-1.1,-0.55,0.95,1.5)): kernel((PX+dx,PY+1.3,ZB+KS*0.6),(0,0,k*1.3),KS,seed=30+k)
     C=((PX-0.30,PY-1.75,ZB+0.22),(PX+0.2,PY+0.4,ZB+0.34),50)
-elif SC==8: # a tiny high-speed camera on the table films it: first the tear, then the steam jet = the pop
+    if SC==15: C=((PX-0.05,PY-0.95,ZB+0.10),(PX+0.2,PY+0.2,ZB+0.16),70); PUSH=0.06
+elif B==8: # a tiny high-speed camera on the table films it: first the tear, then the steam jet = the pop
     common(); kp=Vector((PX+0.35,PY-0.15,ZB+KS*0.6))
     kernel(tuple(kp),(0,0,math.radians(-20)),KS,seed=12,hole=((0.15,0.9,0.4),0.55))
     flake(tuple(kp+Vector((0.02,0.0,0.12))),0.22,seed=6,open_=0.5,hullbits=False)
-    for i in range(5): wisp(kp+Vector((0,0,0.2)),(math.cos(i*1.3)*0.6,math.sin(i*1.3)*0.6,1.0),0.9,0.03+0.01*i,seed=i,m=STEAM,curl=0.5)
-    puff(tuple(kp+Vector((0,0,0.6))),0.42,9,4)
-    hs_camera((PX-0.55,PY-6.0,3.4),math.radians(-5),math.radians(-16))
-    C=((PX+0.4,PY-10.2,4.5),(PX-0.2,PY-1.0,2.5),40)
-elif SC==9: # new place: an ancient cob in a museum case on the same table
+    jet=T if SC==18 else 0.5+0.5*T
+    for i in range(5):
+        if SC==18: wisp(kp+Vector((0.03,0.06,0.16)),(math.cos(i*1.3)*0.25,math.sin(i*1.3)*0.25,1.0),0.25+0.75*jet,0.010+0.004*i,seed=i,curl=0.35,a=0.5)
+        else: wisp(kp+Vector((0,0,0.2)),(math.cos(i*1.3)*0.6,math.sin(i*1.3)*0.6,1.0),0.3+0.7*jet,0.03+0.01*i,seed=i,curl=0.5,a=0.55)
+    if SC!=18: puff(tuple(kp+Vector((0,0,0.3+0.35*jet))),0.12+0.32*jet,9,4,a=0.5)
+    hs_camera((PX+0.15,PY-6.2,3.4),math.radians(1),math.radians(-16))
+    C=((PX+0.9,PY-10.6,4.3),(PX-0.3,PY-2.2,2.7),40)
+    if SC==16: C=((PX+1.55,PY-8.3,3.85),(PX+0.15,PY-6.3,3.45),45); PUSH=0.08
+    if SC==18: C=((PX+1.0,PY-2.0,ZB+1.0),(PX+0.35,PY-0.15,ZB+0.55),45)
+elif B==9: # new place: an ancient cob in a museum case on the same table
     common(); cob_case((-17.0,-1.0))
-    C=((-17.0+1.6-1.2*T,-1.0-6.4,2.9),(-17.0,-0.8,1.2),50)
+    C=((-17.0+0.7-0.6*T,-1.0-5.6,2.05),(-17.0,-1.0,1.55),44); PUSH=0.0
+    if SC==20: C=((-17.0+0.40,-1.0-2.3,2.45),(-17.0,-1.0,2.25),58); PUSH=0.08
 else:
     raise SystemExit("no scene %d"%SC)
+# slow push-in + slight orbit in every shot (camera always moves)
+_p=Vector(C[0]); _t=Vector(C[1]); _v=(_p-_t)*(1-PUSH*T); _v.rotate(Matrix.Rotation(math.radians(ORB*(T-0.5)),3,'Z')); C=(tuple(_t+_v),C[1],C[2])
 
 # ---------------- stage, light, camera ----------------
 _l0=set(o for o in bpy.data.objects if o.type=='LIGHT')
@@ -567,11 +614,11 @@ for o in bpy.data.objects:
     if o.type=='LIGHT' and o not in _l0: o.data.energy*=float(os.environ.get('STG','0.45'))
 aim(light('AREA',(PX-9.0,PY-10.0,9.0),2600,(1.0,0.82,0.6),6.0),(PX,PY,ZB))           # warm key, front-left
 aim(light('AREA',(PX+9.0,PY+6.0,6.0),1400,(0.55,0.75,1.0),5.0),(PX,PY,ZB))           # cool rim, back-right
-if SC in (3,4,5): aim(light('AREA',(-5.6,-4.4,1.4),70,(1.0,0.84,0.62),1.2),(-4.0,-2.6,0.3))
-if SC==9: aim(light('SPOT',(-17.0,-3.0,7.5),900,(1.0,0.85,0.6)),(-17.0,-1.0,1.1))
+if B in (3,4,5): aim(light('AREA',(-5.6,-4.4,1.4),70,(1.0,0.84,0.62),1.2),(-4.0,-2.6,0.3))
+if B==9: aim(light('SPOT',(-17.0,-3.0,7.5),900,(1.0,0.85,0.6)),(-17.0,-1.0,1.1))
 camera(Vector(C[0]),Vector(C[1]),lens=C[2],fstop=float(os.environ.get("FST","5.6")))
 S.camera.data.clip_start=0.005
-S.view_settings.exposure=float(os.environ.get("EXP","-0.4"))-(0.7 if SC in (3,4,5) else 0.0)
+S.view_settings.exposure=float(os.environ.get("EXP","-0.4"))-(0.7 if B in (3,4,5) else 0.0)
 for o in bpy.data.objects:
     if o.type=='LIGHT' and o.name.startswith('pool'): o.visible_glossy=False
 if os.environ.get("NORENDER"): print("BUILD OK",len(bpy.data.objects))
