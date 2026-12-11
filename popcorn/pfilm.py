@@ -12,7 +12,7 @@ exec(open(os.path.join(here,"..","common","stage.py")).read())
 from PIL import Image, ImageDraw, ImageFont
 FP="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 def font(s): return ImageFont.truetype(FP,s)
-TMP=os.environ.get("TMPD","/tmp")
+TMP=os.environ.get("TMPD","/tmp"); os.makedirs(TMP,exist_ok=True)
 R=random.Random(5)
 PX,PY=2.0,2.0              # burner + pan centre on the table
 ZP=1.55                    # pan base height

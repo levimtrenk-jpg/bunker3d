@@ -7,13 +7,17 @@ on:
       res: { default: '60' }
       smp: { default: '32' }
       branch: { default: 'popcorn-full' }
+      gl: { default: '' }        # optional JSON list of shards, overrides g0..g1 for rendering
+      prev_run: { default: '' }  # optional run id whose frames are reused for shards not rendered here
 jobs:
   plan:
     runs-on: ubuntu-latest
     outputs: { m: '${{ steps.p.outputs.m }}' }
     steps:
       - id: p
-        run: python3 -c "print('m=['+','.join(str(i) for i in range(${{ inputs.g0 }},${{ inputs.g1 }}+1))+']')" >> $GITHUB_OUTPUT
+        run: |
+          if [ -n '${{ inputs.gl }}' ]; then echo 'm=${{ inputs.gl }}' >> $GITHUB_OUTPUT
+          else python3 -c "print('m=['+','.join(str(i) for i in range(${{ inputs.g0 }},${{ inputs.g1 }}+1))+']')" >> $GITHUB_OUTPUT; fi
   render:
     needs: plan
     runs-on: ubuntu-latest
@@ -38,8 +42,9 @@ jobs:
             if [ "$r" = "end" ]; then break; fi
             if [ "$r" = "none" ]; then echo "$f none" >> out/skip.txt; continue; fi
             read sc t <<< "$r"
-            s0=$(date +%s)
+            s0=$(date +%s); mkdir -p /tmp/tx$f
             JPG=1 SCN=$sc CT=$t RES=${{ inputs.res }} SMP=${{ inputs.smp }} TMPD=/tmp/tx$f OUT="$PWD/out/f$(printf %04d $f).png" python3 pfilm.py 2>&1 | tail -1
+            test -f out/f$(printf %04d $f).jpg || { echo "frame $f failed"; exit 1; }
             echo "$f S$sc $(( $(date +%s) - s0 ))s" >> out/times.txt
           done
           mv out/times.txt out/times_${{ matrix.g }}.txt 2>/dev/null || true
@@ -49,9 +54,12 @@ jobs:
   video:
     needs: render
     if: always()
-    permissions: { contents: write }
+    permissions: { contents: write, actions: read }
     runs-on: ubuntu-latest
     steps:
+      - if: ${{ inputs.prev_run != '' }}
+        uses: actions/download-artifact@v4
+        with: { path: fr, pattern: 'pf-*', merge-multiple: true, run-id: '${{ inputs.prev_run }}', github-token: '${{ github.token }}' }
       - uses: actions/download-artifact@v4
         with: { path: fr, pattern: 'pf-*', merge-multiple: true }
       - run: |
