@@ -290,8 +290,8 @@ def doll(loc,yaw=0.0,pose=None,s=1.5,mood=0.0):
     # trousers: waistband under the belt, smooth seat, small rounded crotch (no bulb)
     HA,HB,hz0,hz1=mkprof([(-0.366,.150,.074),(-0.345,.184,.100),(-0.31,.190,.132),(-0.25,.189,.148),(-0.165,.183,.147)])
     bm=bmesh.new(); loft(bm,HA,HB,hz0,hz1,22,56)
-    for sx in (-1,1): bm_sphere(bm,(sx*0.098,0,-0.355),(0.0985,0.0985,0.0985),32,20); bm_sphere(bm,(sx*0.088,0.082,-0.295),(0.098,0.085,0.105),28,18)
-    part(fuse(bm_obj(bm,"hips",PT,emp,0),0.005,16),Bm)
+    for sx in (-1,1): bm_sphere(bm,(sx*0.098,0,-0.355),(0.0985,0.0985,0.0985),32,20); bm_sphere(bm,(sx*0.090,0.066,-0.292),(0.096,0.08,0.11),28,18)
+    part(fuse(bm_obj(bm,"hips",PT,emp,0),0.005,26),Bm)
     part(lathe("belt",[(0.184,0.0),(0.194,0.004),(0.194,0.038),(0.184,0.042)],D['SHOE'],loc=(0,0,0)),SM@Matrix.Translation((0,0,-0.186)))
     part(box("buckle",(0,0,0),(0.052,0.010,0.044),BRASS,0.006),Bm@Matrix.Translation((0,-SQ*0.194-0.004,-0.165))); part(box("buckin",(0,0,0),(0.03,0.012,0.022),D['SHOE'],0.003),Bm@Matrix.Translation((0,-SQ*0.194-0.005,-0.165)))
     for x_ in (-0.11,0.11): part(box("loop",(0,0,0),(0.016,0.008,0.05),PT,0.003),Bm@Matrix.Translation((x_,-SQ*math.sqrt(0.194**2-x_*x_)-0.003,-0.165))@Matrix.Rotation(math.atan2(x_,0.16),4,'Z'))
@@ -318,13 +318,18 @@ def doll(loc,yaw=0.0,pose=None,s=1.5,mood=0.0):
         part(cyl((0,0,0.0),(0,0,0.062),0.0065,m_,10),Mp@Matrix.Translation((x_,-0.006,0.012))); part(box("pclip",(0,0,0),(0.004,0.003,0.034),STEEL,0.001),Mp@Matrix.Translation((x_,-0.0125,0.048)))
         ell("pcap",(x_,-0.006,0.076),(0.0065,0.0065,0.006),m_,emp,Mp,8,6)
     # ---- head: felt skin + fine fuzz halo, ears, nose, cheeks; hair cap only where hair grows ----
-    bm=bmesh.new(); bm_sphere(bm,(0,0,0),(0.25,0.235,0.255),40,26)
-    for v in bm.verts:
-        if v.co.z<0: t_=(-v.co.z/0.255)**1.6; v.co.x*=1-0.17*t_; v.co.y*=1-0.07*t_
-    bm_sphere(bm,(0,-0.232,-0.035),(0.038,0.04,0.034),16,10)
-    bm_sphere(bm,(0,-0.148,-0.180),(0.066,0.054,0.046),20,14)
-    for sx in (-1,1):
-        bm_sphere(bm,(sx*0.112,-0.148,-0.078),(0.055,0.05,0.052),20,14); bm_sphere(bm,(sx*0.248,0.01,-0.02),(0.035,0.045,0.07),16,12)
+    BUMP=[((0,-0.178,-0.172),0.017,0.055),((-0.118,-0.168,-0.072),0.010,0.052),((0.118,-0.168,-0.072),0.010,0.052)]
+    def hdef(co,off=0.0):
+        """head shape as one smooth function: ellipsoid -> narrower jaw -> soft chin and cheeks (no separate balls)"""
+        q=Vector(co)
+        if q.z<0: t_=(-q.z/0.255)**1.6; q.x*=1-0.17*t_; q.y*=1-0.07*t_
+        d=sum(a_*math.exp(-(q-Vector(c_)).length_squared/(2*s_*s_)) for c_,a_,s_ in BUMP)
+        return q+q.normalized()*(d+off)
+    HF=lambda x,z,off=0.0: hdef((x,-0.235*math.sqrt(max(1-(x/0.25)**2-(z/0.255)**2,1e-6)),z),off)
+    bm=bmesh.new(); bm_sphere(bm,(0,0,0),(0.25,0.235,0.255),56,36)
+    for v in bm.verts: v.co=hdef(v.co)
+    bm_sphere(bm,(0,-0.222,-0.032),(0.027,0.036,0.038),16,10)
+    for sx in (-1,1): bm_sphere(bm,(sx*0.246,0.01,-0.02),(0.033,0.045,0.068),16,12)
     part(fuse(bm_obj(bm,"dhead",D['SKIN'],emp,0),0.005,16),Hm)
     for sx in (-1,1): ell("earin",(sx*0.262,-0.012,-0.02),(0.016,0.018,0.038),D['EARIN'],emp,Hm,10,8)
     # hair: a scalp cap that ends well above the hairline (so no dark patch shows), then three layers of yarn: under-layer, top layer combed from a side parting, short fringe
@@ -341,13 +346,13 @@ def doll(loc,yaw=0.0,pose=None,s=1.5,mood=0.0):
     grow(904,420,0.07,0.95,lambda p:np.stack([np.sign(p[:,0]-part_x)*0.9,np.full(len(p),-0.7),np.full(len(p),-0.5)],1),0.06,1.5,0.2,lambda x,y,z:~((y<-0.10)&(z>(-0.50*y+0.045))&(z<(-0.50*y+0.12))))
     for sx in (-1,1):
         ell("eyew",(sx*0.092,-0.212,0.03),(0.054,0.02,0.054),D['WHITEF'],emp,Hm,18,10); ell("eye",(sx*0.092,-0.228,0.027),(0.029,0.018,0.032),EYE,emp,Hm,16,10); ell("glint",(sx*0.092-0.01,-0.247,0.04),(0.007,0.004,0.007),BULB,emp,Hm,8,6)
-        a_=Vector((sx*0.04,-0.224,0.112-0.025*mood)); b_=Vector((sx*0.148,-0.19,0.118+0.02*mood)); tubeo("brow",[Hm@p for p in bez(a_,(a_+b_)/2+Vector((0,-0.012,0.014)),b_,8)],lambda u:0.006+0.005*math.sin(u*math.pi),D['THREAD'],emp,8)
+        a_=Vector((sx*0.04,-0.224,0.112-0.025*mood)); b_=Vector((sx*0.148,-0.19,0.118+0.02*mood)); tubeo("brow",[Hm@HF(p.x,p.z,0.003) for p in bez(a_,(a_+b_)/2+Vector((0,0,0.014)),b_,10)],lambda u:0.006+0.005*math.sin(u*math.pi),D['THREAD'],emp,8)
         bm=bmesh.new(); bm_sphere(bm,(0,0,0),(0.058,0.024,0.058),18,12); bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.z<0.060],context='VERTS'); part(bm_obj(bm,"lid",D['SKIN'],emp),Hm@Matrix.Translation((sx*0.092,-0.213,0.03)))
         bpy.ops.mesh.primitive_torus_add(major_radius=0.072,minor_radius=0.0065,major_segments=40,minor_segments=8); g=bpy.context.object; put(smooth(g),STEEL); part(g,Hm@Matrix.Translation((sx*0.092,-0.247,0.03))@Matrix.Rotation(math.pi/2,4,'X'))
         tubeo("temple",[Hm@Vector((sx*0.163,-0.236,0.035)),Hm@Vector((sx*0.24,-0.1,0.045)),Hm@Vector((sx*0.255,0.02,0.03))],0.0055,STEEL,emp,6)
     tubeo("bridge",[Hm@Vector((-0.022,-0.252,0.04)),Hm@Vector((0,-0.26,0.05)),Hm@Vector((0.022,-0.252,0.04))],0.0055,STEEL,emp,6)
-    sm_=0.018*(1-2*mood); ml=Vector((-0.085,-0.203,-0.108+sm_*0.9)); mr=Vector((0.085,-0.203,-0.108+sm_*0.9)); mc=Vector((0,-0.238,-0.118-sm_*0.9)); tubeo("mouth",[Hm@p for p in bez(ml,mc,mr,16)],lambda u:0.0045+0.0035*math.sin(u*math.pi),D['THREAD'],emp,8)
-    for sx in (-1,1): tubeo("dimple",[Hm@Vector((sx*0.088,-0.198,-0.088+sm_*0.9)),Hm@Vector((sx*0.094,-0.196,-0.10+sm_*0.9)),Hm@Vector((sx*0.09,-0.199,-0.113+sm_*0.9))],0.003,D['THREAD'],emp,5)
+    sm_=0.018*(1-2*mood); ml=Vector((-0.085,-0.203,-0.108+sm_*0.9)); mr=Vector((0.085,-0.203,-0.108+sm_*0.9)); mc=Vector((0,-0.238,-0.118-sm_*0.9)); tubeo("mouth",[Hm@HF(p.x,p.z,0.0015) for p in bez(ml,mc,mr,20)],lambda u:0.0045+0.0035*math.sin(u*math.pi),D['THREAD'],emp,8)
+    for sx in (-1,1): tubeo("dimple",[Hm@HF(sx*0.088,-0.088+sm_*0.9,0.0005),Hm@HF(sx*0.094,-0.10+sm_*0.9,0.0005),Hm@HF(sx*0.09,-0.113+sm_*0.9,0.0005)],0.003,D['THREAD'],emp,5)
     # ---- limbs: rigid sleeves / trouser legs on two-bone IK. Joint balls have the limb's own radius so bends stay seamless (no rings, no pads);
     # sleeves taper to a buttoned cuff; felt hands: rounded palm, four short fingers side by side, thumb ----
     HM=[]; grip=P.get('grip',(0.5,0.5)); SA,SB,_a,_b=mkprof([(0.0,.050,.048),(0.04,.062,.054),(0.11,.072,.052),(0.19,.084,.043),(0.25,.080,.036),(0.29,.062,.031)])
