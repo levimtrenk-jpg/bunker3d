@@ -45,30 +45,48 @@ def hull_mat(name,dent=False,burn=0.0):
     b.inputs["Subsurface Weight"].default_value=0.25 if dent else 0.45; b.inputs["Subsurface Radius"].default_value=(0.9,0.45,0.12); b.inputs["Subsurface Scale"].default_value=0.03
     return m
 def section_mat(name,dent=False,steam=0.0):
-    """longitudinal cut face. vertex colour 's': R=depth from the hull (0 edge..1 core), G=floury core, B=germ"""
+    """longitudinal cut face like a macro photo of a sliced kernel. vertex colour 's': R=depth from the hull (0 edge..1 core), G=floury core, B=germ
+    thin dark pericarp, pale aleurone line, glassy golden horny endosperm with radial cell streaks, small chalky floury core, cream germ with a scutellum rim"""
     m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord"); s=attr(nt,"s")
     n=N(nt,"ShaderNodeTexNoise",Scale=40.0,Detail=8.0); L(nt,tc.outputs["Object"],n.inputs["Vector"])
-    vo=N(nt,"ShaderNodeTexVoronoi",Scale=90.0); L(nt,tc.outputs["Object"],vo.inputs["Vector"])
-    gr=N(nt,"ShaderNodeTexVoronoi",Scale=260.0); L(nt,tc.outputs["Object"],gr.inputs["Vector"])
-    mps=N(nt,"ShaderNodeMapping"); mps.inputs["Scale"].default_value=(1.0,5.0,1.0); L(nt,tc.outputs["Object"],mps.inputs["Vector"])
-    sk=N(nt,"ShaderNodeTexNoise",Scale=14.0,Detail=6.0); L(nt,mps.outputs[0],sk.inputs["Vector"])
-    d=math_(nt,'ADD',s.outputs["Red"],math_(nt,'ADD',math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',n.outputs["Fac"],vb=0.5),vb=0.03),math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',sk.outputs["Fac"],vb=0.5),vb=0.035)))
-    if dent: cr=ramp(nt,[(0.0,(0.55,0.25,0.01)),(0.012,(0.62,0.32,0.02)),(0.02,(0.35,0.16,0.02)),(0.03,(0.70,0.48,0.10)),(0.35,(0.78,0.60,0.22))])
-    else:    cr=ramp(nt,[(0.0,(0.16,0.025,0.002)),(0.03,(0.26,0.05,0.004)),(0.045,(0.06,0.02,0.006)),(0.06,(0.40,0.18,0.012)),(0.40,(0.55,0.30,0.03)),(0.8,(0.62,0.40,0.07))])
+    nb=N(nt,"ShaderNodeTexNoise",Scale=9.0,Detail=4.0); L(nt,tc.outputs["Object"],nb.inputs["Vector"])
+    vo=N(nt,"ShaderNodeTexVoronoi",Scale=140.0); L(nt,tc.outputs["Object"],vo.inputs["Vector"])
+    gr=N(nt,"ShaderNodeTexVoronoi",Scale=420.0); L(nt,tc.outputs["Object"],gr.inputs["Vector"])
+    # radial streaks: noise stretched along the depth direction (cells of the horny endosperm radiate from the core)
+    cx=N(nt,"ShaderNodeCombineXYZ"); L(nt,math_(nt,'MULTIPLY',s.outputs["Red"],vb=1.5),cx.inputs[0])
+    sp=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["Object"],sp.inputs[0])
+    an=N(nt,"ShaderNodeMath"); an.operation='ARCTAN2'; L(nt,sp.outputs["Z"],an.inputs[0]); L(nt,math_(nt,'SUBTRACT',sp.outputs["Y"],vb=0.15),an.inputs[1])
+    L(nt,math_(nt,'MULTIPLY',an.outputs[0],vb=14.0),cx.inputs[1])
+    rs=N(nt,"ShaderNodeTexNoise",Scale=3.0,Detail=6.0); L(nt,cx.outputs[0],rs.inputs["Vector"])
+    d=math_(nt,'ADD',s.outputs["Red"],math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',n.outputs["Fac"],vb=0.5),vb=0.012))
+    if dent: cr=ramp(nt,[(0.0,(0.40,0.18,0.01)),(0.014,(0.48,0.24,0.02)),(0.019,(0.70,0.56,0.26)),(0.026,(0.62,0.42,0.09)),(0.35,(0.74,0.56,0.18))])
+    else:    cr=ramp(nt,[(0.0,(0.26,0.06,0.004)),(0.015,(0.34,0.09,0.008)),(0.020,(0.52,0.32,0.09)),(0.027,(0.44,0.19,0.025)),(0.30,(0.46,0.20,0.025)),(0.85,(0.60,0.32,0.06))])
     L(nt,d,cr.inputs["Fac"])
-    fl=N(nt,"ShaderNodeMix",data_type='RGBA'); L(nt,s.outputs["Green"],fl.inputs[0]); L(nt,cr.outputs["Color"],fl.inputs[6])
-    fc=ramp(nt,[(0.0,(0.36,0.30,0.20)),(0.22,(0.66,0.62,0.52))]); L(nt,vo.outputs["Distance"],fc.inputs["Fac"]); L(nt,fc.outputs["Color"],fl.inputs[7])
-    gk=ramp(nt,[(0.0,(0,0,0)),(0.36,(0,0,0)),(0.46,(1,1,1))]); L(nt,s.outputs["Blue"],gk.inputs["Fac"])
-    ge=N(nt,"ShaderNodeMix",data_type='RGBA'); L(nt,gk.outputs["Color"],ge.inputs[0]); L(nt,fl.outputs[2],ge.inputs[6]); ge.inputs[7].default_value=(0.70,0.55,0.24,1)
-    rk=ramp(nt,[(0.0,(0,0,0)),(0.30,(0,0,0)),(0.38,(1,1,1)),(0.45,(0,0,0))]); L(nt,s.outputs["Blue"],rk.inputs["Fac"])
-    rim=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); L(nt,math_(nt,'MULTIPLY',rk.outputs["Color"],vb=0.55),rim.inputs[0]); L(nt,ge.outputs[2],rim.inputs[6]); rim.inputs[7].default_value=(0.45,0.25,0.08,1)
-    L(nt,rim.outputs[2],b.inputs["Base Color"])
-    # glassy (horny) endosperm is translucent and glossy, floury core is matte
-    rr=N(nt,"ShaderNodeMapRange"); rr.inputs["To Min"].default_value=0.18; rr.inputs["To Max"].default_value=0.85; L(nt,s.outputs["Green"],rr.inputs["Value"]); L(nt,rr.outputs["Result"],b.inputs["Roughness"])
-    b.inputs["Subsurface Weight"].default_value=0.12; b.inputs["Subsurface Radius"].default_value=(1.0,0.6,0.2); b.inputs["Subsurface Scale"].default_value=0.01
-    bh=math_(nt,'ADD',math_(nt,'ADD',math_(nt,'MULTIPLY',vo.outputs["Distance"],s.outputs["Green"]),math_(nt,'MULTIPLY',n.outputs["Fac"],vb=0.3)),math_(nt,'MULTIPLY',gr.outputs["Distance"],vb=0.25))
-    bm=N(nt,"ShaderNodeBump",Strength=0.5,Distance=0.003); L(nt,bh,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
-    b.inputs["Coat Weight"].default_value=0.35; b.inputs["Coat Roughness"].default_value=0.2
+    # streak tint on the glassy part
+    st=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); L(nt,math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',rs.outputs["Fac"],vb=0.35),vb=0.5),st.inputs[0]); L(nt,cr.outputs["Color"],st.inputs[6]); st.inputs[7].default_value=(0.78,0.66,0.55,1)
+    # floury core: chalky white, irregular edge
+    fm=math_(nt,'MULTIPLY',s.outputs["Green"],math_(nt,'ADD',math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',nb.outputs["Fac"],vb=0.5),vb=1.2),va=1.0))
+    fk=ramp(nt,[(0.0,(0,0,0)),(0.06,(0,0,0)),(0.35,(0.45,0.45,0.45)),(0.70,(0.90,0.90,0.90))]); L(nt,fm,fk.inputs["Fac"])
+    fc=ramp(nt,[(0.0,(0.70,0.64,0.50)),(0.25,(0.90,0.87,0.78))]); L(nt,vo.outputs["Distance"],fc.inputs["Fac"])
+    fl=N(nt,"ShaderNodeMix",data_type='RGBA'); L(nt,fk.outputs["Color"],fl.inputs[0]); L(nt,st.outputs[2],fl.inputs[6]); L(nt,fc.outputs["Color"],fl.inputs[7])
+    gk=ramp(nt,[(0.0,(0,0,0)),(0.10,(0,0,0)),(0.65,(0.88,0.88,0.88))]); L(nt,s.outputs["Blue"],gk.inputs["Fac"])
+    ge=N(nt,"ShaderNodeMix",data_type='RGBA'); L(nt,gk.outputs["Color"],ge.inputs[0]); L(nt,fl.outputs[2],ge.inputs[6]); ge.inputs[7].default_value=(0.76,0.58,0.27,1)
+    gt=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); L(nt,math_(nt,'MULTIPLY',gk.outputs["Color"],math_(nt,'MULTIPLY',n.outputs["Fac"],vb=0.5)),gt.inputs[0]); L(nt,ge.outputs[2],gt.inputs[6]); gt.inputs[7].default_value=(0.80,0.68,0.50,1); ge=gt
+    rk=ramp(nt,[(0.0,(0,0,0)),(0.08,(0,0,0)),(0.20,(1,1,1)),(0.34,(0,0,0))]); L(nt,s.outputs["Blue"],rk.inputs["Fac"])
+    rim=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); L(nt,math_(nt,'MULTIPLY',rk.outputs["Color"],vb=0.35),rim.inputs[0]); L(nt,ge.outputs[2],rim.inputs[6]); rim.inputs[7].default_value=(0.50,0.30,0.10,1)
+    # embryo axis inside the germ: a slender darker shape
+    ex=math_(nt,'ADD',math_(nt,'POWER',math_(nt,'DIVIDE',math_(nt,'ADD',sp.outputs["Y"],vb=0.47),vb=0.24),vb=2.0),math_(nt,'POWER',math_(nt,'DIVIDE',math_(nt,'SUBTRACT',sp.outputs["Z"],vb=0.30),vb=0.055),vb=2.0))
+    ek=ramp(nt,[(0.0,(0.55,0.55,0.55)),(0.8,(0.35,0.35,0.35)),(1.0,(0,0,0))]); L(nt,ex,ek.inputs["Fac"])
+    em_=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); L(nt,math_(nt,'MULTIPLY',ek.outputs["Color"],gk.outputs["Color"]),em_.inputs[0]); L(nt,rim.outputs[2],em_.inputs[6]); em_.inputs[7].default_value=(0.70,0.50,0.22,1)
+    L(nt,em_.outputs[2],b.inputs["Base Color"])
+    # glassy horny endosperm: glossy and translucent; floury core and germ: matte
+    mat_=math_(nt,'MAXIMUM',fk.outputs["Color"],gk.outputs["Color"])
+    rr=N(nt,"ShaderNodeMapRange"); rr.inputs["To Min"].default_value=0.16; rr.inputs["To Max"].default_value=0.80; L(nt,mat_,rr.inputs["Value"]); L(nt,rr.outputs["Result"],b.inputs["Roughness"])
+    ss=N(nt,"ShaderNodeMapRange"); ss.inputs["To Min"].default_value=0.12; ss.inputs["To Max"].default_value=0.02; L(nt,mat_,ss.inputs["Value"]); L(nt,ss.outputs["Result"],b.inputs["Subsurface Weight"])
+    b.inputs["Subsurface Radius"].default_value=(1.0,0.7,0.25); b.inputs["Subsurface Scale"].default_value=0.012
+    bh=math_(nt,'ADD',math_(nt,'MULTIPLY',math_(nt,'MULTIPLY',vo.outputs["Distance"],mat_),vb=1.0),math_(nt,'ADD',math_(nt,'MULTIPLY',gr.outputs["Distance"],vb=0.15),math_(nt,'MULTIPLY',rs.outputs["Fac"],vb=0.08)))
+    bm=N(nt,"ShaderNodeBump",Strength=0.35,Distance=0.002); L(nt,bh,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    b.inputs["Coat Weight"].default_value=0.2; b.inputs["Coat Roughness"].default_value=0.1
     return m
 def foam_mat(name,toast=0.0):
     """expanded starch: creamy white, bubbly cells, darker crevices"""
@@ -131,7 +149,7 @@ REDP=simple("redp",(0.55,0.03,0.02),0.28,0.2,60,coat=0.7); RUBB=simple("rubber",
 GLASS=simple("glass",(0.95,0.97,1.0),0.02,0.0,trans=1.0,ior=1.45); WATER=simple("water",(0.75,0.9,1.0),0.02,0.0,trans=1.0,ior=1.33,emit=(0.25,0.55,0.9),es=0.6)
 OIL=simple("oil",(0.35,0.24,0.04),0.05,0.0,trans=0.8,ior=1.47,coat=1.0)
 VELVET=simple("velvet",(0.16,0.01,0.03),0.95,0.6,300); PLAQ=simple("plaq",(0.6,0.42,0.12),0.3,0.1,metal=1.0)
-COBM=simple("cob",(0.36,0.20,0.09),0.8,0.8,260)
+COBM=simple("cob",(0.30,0.18,0.09),0.85,0.9,300)
 
 # ============================ geometry helpers ============================
 def mesh_obj(bm,name,mats,sub=1,smooth_=True):
@@ -261,10 +279,10 @@ def section_cap(par,dent,seed,squash):
             for l,k in zip(f.loops,q):
                 d,y_,z_=D[k]; dd=min(1.0,d/(maxd*0.9))
                 if dent: fl=max(0.0,min(1.0,(1.0-((y_-0.05)/0.75)**2-((z_*1.6)/0.42)**2)*3.0))
-                else: fl=max(0.0,min(1.0,(1.0-((y_-0.34)/0.30)**2-((z_+0.02)/0.15)**2)*3.0))
+                else: fl=max(0.0,min(1.0,(1.0-((y_-0.30)/0.36)**2-((z_+0.02)/0.19)**2)*1.5))
                 ge=0.0
-                if z_>0.0: ge=max(0.0,min(1.0,(1.0-((y_+0.45)/0.38)**2-((z_-0.30*squash)/0.20)**2)*3.0))
-                if dd<0.07: fl=0.0; ge=0.0
+                if z_>-0.05: ge=max(0.0,min(1.0,(1.0-((y_+0.45)/0.40)**2-((z_-0.28*squash)/0.24)**2)*1.4))
+                if dd<0.035: fl=0.0; ge=0.0
                 l[col]=(dd,fl,ge,1.0)
     bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-5)
     o=mesh_obj(bm,"cap",[SECD if dent else SEC],sub=0); o.parent=par; o.scale=(1,1.025,1.025)
@@ -503,20 +521,41 @@ def cob_case(c):
     cyl((x,y,0.74),0.42,0.06,BRASS,bw=0.015); cyl((x,y,0.85),0.035,0.22,BRASS)
     L_=2.3; Z0=0.95
     lathe("cob",[(0.0,-0.02),(0.20,0.0),(0.25,0.3),(0.26,0.9),(0.23,1.5),(0.16,2.08),(0.05,2.28),(0.0,2.30)],COBM,(x,y,Z0))
-    kc=[simple("ak%d"%i,c_,0.38,0.6,320,coat=0.45) for i,c_ in enumerate(((0.34,0.13,0.035),(0.27,0.09,0.03),(0.40,0.20,0.06),(0.22,0.07,0.03),(0.36,0.16,0.05)))]
-    rr=random.Random(9); NA=16
-    for i in range(25):
-        u=0.03+0.94*i/24; rad=0.26-0.17*max(0,u-0.6)/0.4
-        n_=NA if u<0.85 else 12
+    # real kernel shapes (kernel profile, crown outward), 4 mesh variants shared by linked copies; per-object material
+    def akmat(i,c_):
+        m,nt,b_=NM("ak%d"%i); tc=N(nt,"ShaderNodeTexCoord"); n=N(nt,"ShaderNodeTexNoise",Scale=7.0,Detail=6.0); L(nt,tc.outputs["Object"],n.inputs["Vector"])
+        cr=ramp(nt,[(0.3,tuple(v*0.70 for v in c_)),(0.55,c_),(0.75,tuple(min(1,v*1.25) for v in c_))]); L(nt,n.outputs["Fac"],cr.inputs["Fac"])
+        sp=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["Object"],sp.inputs[0])
+        cw=ramp(nt,[(0.0,(0.30,0.30,0.30)),(0.55,(1,1,1))]); L(nt,math_(nt,'ADD',sp.outputs["Y"],vb=0.4),cw.inputs["Fac"])      # darker deep in the row gaps
+        mx=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); mx.inputs[0].default_value=1.0; L(nt,cr.outputs["Color"],mx.inputs[6]); L(nt,cw.outputs["Color"],mx.inputs[7])
+        L(nt,mx.outputs[2],b_.inputs["Base Color"]); b_.inputs["Roughness"].default_value=0.48; b_.inputs["Coat Weight"].default_value=0.25; b_.inputs["Coat Roughness"].default_value=0.3
+        b_.inputs["Subsurface Weight"].default_value=0.15; b_.inputs["Subsurface Radius"].default_value=(0.9,0.4,0.1); b_.inputs["Subsurface Scale"].default_value=0.01
+        v2=N(nt,"ShaderNodeTexVoronoi",Scale=60.0); L(nt,tc.outputs["Object"],v2.inputs["Vector"])
+        bm_=N(nt,"ShaderNodeBump",Strength=0.25,Distance=0.002); L(nt,math_(nt,'ADD',n.outputs["Fac"],math_(nt,'MULTIPLY',v2.outputs["Distance"],vb=0.4)),bm_.inputs["Height"]); L(nt,bm_.outputs["Normal"],b_.inputs["Normal"]); return m
+    kc=[akmat(i,c_) for i,c_ in enumerate(((0.34,0.12,0.03),(0.24,0.07,0.03),(0.42,0.22,0.06),(0.17,0.05,0.04),(0.38,0.17,0.05),(0.46,0.30,0.10)))]
+    KM=[]
+    for vi in range(4):
+        bmk=bmesh.new(); bmesh.ops.create_uvsphere(bmk,u_segments=20,v_segments=14,radius=1.0)
+        for v in bmk.verts:
+            c_=v.co.copy(); c_.y=max(-1.0,min(1.0,c_.y)); p=kshape(*c_,seed=70+vi); p.y=p.y*0.75 if p.y>0 else p.y; v.co=p
+        for f in bmk.faces: f.smooth=True
+        me=bpy.data.meshes.new("akm%d"%vi); bmk.to_mesh(me); bmk.free(); me.materials.append(kc[0]); KM.append(me)
+    rr=random.Random(9); NA=14
+    for i in range(24):
+        u=0.035+0.93*i/23; rad=0.25-0.16*max(0,u-0.6)/0.4
+        n_=NA if u<0.85 else 10
         for k in range(n_):
-            a_=2*math.pi*k/n_+(i%2)*math.pi/n_; nrm=Vector((math.cos(a_),math.sin(a_),0))
-            if nrm.y>0.45: continue
-            p=Vector((x,y,Z0+u*L_))+nrm*(rad+0.035)
-            w=2*math.pi*rad/n_*0.5
-            j=rr.uniform(0.86,1.04)
-            o=box("ck",(0,0,0),(0.088*j*(1-0.25*max(0,u-0.75)/0.25),w*1.95*rr.uniform(0.88,1.02),0.062*rr.uniform(0.85,1.1)),kc[rr.randrange(5)],0.028)
-            o.location=p-nrm*rr.uniform(-0.002,0.008)+Vector((0,0,rr.uniform(-0.006,0.006))); o.rotation_euler=nrm.to_track_quat('Z','X').to_euler()
-            o.rotation_euler.rotate_axis('Z',rr.uniform(-0.12,0.12)); o.rotation_euler.rotate_axis('X',rr.uniform(-0.12,0.12))
+            a_=2*math.pi*k/n_+rr.uniform(-0.04,0.04); nrm=Vector((math.cos(a_),math.sin(a_),0))
+            if nrm.y>0.5: continue
+            w=2*math.pi*rad/n_*0.5; hz=0.044*(1-0.3*max(0,u-0.75)/0.25)
+            o=bpy.data.objects.new("ck",KM[rr.randrange(4)]); bpy.context.collection.objects.link(o)
+            o.material_slots[0].link='OBJECT'; o.material_slots[0].material=kc[rr.randrange(len(kc))]
+            tg=Vector((0,0,1)).cross(nrm)
+            R=Matrix((tuple(Vector((0,0,1))),tuple(nrm),tuple(tg))).transposed().to_4x4()     # local x->cob axis, y->outward, z->tangent
+            j=rr.uniform(0.85,1.05)
+            S_=Matrix.Diagonal((hz*1.10/0.62*j,0.066*rr.uniform(0.9,1.08),w*1.12/0.58*rr.uniform(0.95,1.03),1))
+            T_=Matrix.Translation(Vector((x,y,Z0+u*L_+rr.uniform(-0.003,0.003)))+nrm*(rad-0.006))
+            o.matrix_world=T_@R@Matrix.Rotation(rr.uniform(-0.15,0.15),4,'Y')@S_
     # brass plaque
     im=Image.new("RGB",(900,260),(150,108,40)); d=ImageDraw.Draw(im); d.rectangle((10,10,890,250),outline=(70,45,15),width=8)
     for yy,txt in ((30,"פרו"),(135,"6,700 שנה")):   # Hebrew drawn right-to-left by hand (PIL has no bidi here)
@@ -536,13 +575,13 @@ B=BASE.get(SC,SC); PUSH=0.10; ORB=3.0
 def wob(a,f=7.0): return math.sin(T*f+a)
 if B==1:   # HOOK: the popcorn kernel bursts and flies, the ordinary one just darkens
     common(); u=sm(T)
-    kernel((PX-0.08,PY-0.32,ZB+KS*1.15*0.5),(0,0,math.radians(30)),KS*1.15,dent=True,seed=3,burn=True)
+    kernel((PX-0.02,PY-0.60,ZB+KS*1.4*0.5),(0,0,math.radians(35)),KS*1.4,dent=True,seed=3,burn=True)
     fl=flake((PX+0.25,PY-0.05,ZB+0.45+0.55*u),0.30+0.08*u,seed=4,rot=(0.3+0.9*T,0.5+1.4*T,0.2))
     for k,(dx,dy,dz,s_) in enumerate(((0.55,-0.25,0.15,0.05),(-0.25,0.3,0.25,0.045),(0.4,0.35,-0.2,0.04),(-0.15,-0.4,-0.05,0.05),(0.2,0.5,0.35,0.035))):
         f_=0.35+0.9*T; shard((PX+0.25+dx*f_,PY-0.05+dy*f_,ZB+0.45+0.55*u+dz*f_),s_,20+k,(dx,dy,dz+0.3))
     puff((PX+0.2,PY,ZB+0.35+0.2*u),0.12+0.16*T,8,1,a=0.5*(1-0.5*T))
     for k in range(3): kernel((PX+1.2+0.5*k,PY+0.9-0.4*k,ZB+KS*0.6),(0,0,k*1.3),KS,seed=10+k)
-    C=((PX+1.05,PY-2.75,ZB+0.95+0.3*u),(PX+0.05,PY+0.0,ZB+0.40+0.42*u),50)
+    C=((PX+1.05,PY-2.75,ZB+0.95+0.15*u),(PX+0.05,PY+0.0,ZB+0.40+0.24*u),48)
 elif B==2: # the flake falls and lands; wide: the whole tiny stove on the giant table
     common()
     kernel((PX-0.55,PY+0.25,ZB+KS*1.15*0.5),(0,0,math.radians(30)),KS*1.15,dent=True,seed=3,burn=True)
@@ -566,7 +605,7 @@ elif B in (3,4): # the kernel cut open: water inside the hard shell. 4 = heated:
     Q=Vector((-4.0,-2.6,0))
     k,h=specimen(Q); bpy.context.view_layer.update(); M=k.matrix_world
     rr=random.Random(4); dp_=M@Vector((0.012,0.24,0.0)); pul=1+0.12*math.sin(T*9)
-    sphere(dp_,0.042*pul,simple('drop',(0.62,0.85,1.0),0.03,0.0,coat=1.0,trans=1.0,ior=1.33,emit=(0.25,0.55,1.0),es=0.45),(0.45,1,1))
+    sphere(dp_,0.030*pul,simple('drop',(0.90,0.96,1.0),0.02,0.0,coat=1.0,trans=1.0,ior=1.33),(0.45,1,1))
     for i in range(30):
         y=rr.uniform(-0.6,0.85); z=rr.uniform(-0.4,0.4); p=kshape(0.0,y,z/0.66)
         if abs(z)>abs(p.z)*0.8 or abs(y)>0.9: continue
