@@ -4,13 +4,14 @@ on:
     inputs:
       run_id: { description: 'run to collect from', required: true }
       branch: { description: 'target branch', required: true }
+      pattern: { description: 'artifact pattern', default: 'st-*' }
 jobs:
   c:
     runs-on: ubuntu-latest
     permissions: { contents: write, actions: read }
     steps:
       - uses: actions/download-artifact@v4
-        with: { path: st, pattern: 'st-*', merge-multiple: true, run-id: '${{ inputs.run_id }}', github-token: '${{ github.token }}' }
+        with: { path: st, pattern: '${{ inputs.pattern }}', merge-multiple: true, run-id: '${{ inputs.run_id }}', github-token: '${{ github.token }}' }
       - run: |
           pip install -q pillow
           python3 - <<'PY'
