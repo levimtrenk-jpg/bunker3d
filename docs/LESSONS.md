@@ -38,3 +38,14 @@ Append-only log. The full rules live in the `levi-video` skill; this file record
 - Do not say a cause is found before a still proves it.
 - Estimates were missed several times (stills 40 min vs 15, sample 45 vs 20): give the measured numbers, and report the delay as soon as it is clear.
 - A message that arrives during a render may refer to the previous version.
+
+## Popcorn (line A, 11.12.2026, built alone during Shabbat)
+- A green render job is not proof: the first full render passed with 484 of 840 frames missing, because TMPD pointed at a folder that did not exist and every scene with a PIL texture (gauge, thermometer, ruler, screen, plaque) crashed. Now: the script creates its texture folder, the workflow fails a job when a frame file is missing, and the sample must include one shard of every scene type.
+- Local NORENDER checks used an existing /tmp folder and hid the bug. Test builds with a fresh, missing TMPD.
+- A shader comment written on the same line as the next statements silently deleted the links (flames rendered black). Never put a comment before more code on one line.
+- Many overlapping transparent flames need cycles.transparent_max_bounces raised (48), or they turn black.
+- 2D painted steam reads as dirty grey fog when it is a big puff over a dark background; thin rising wisps read as steam.
+- Torn holes from noise thresholds leave pin-holes around the opening: keep only the connected region that starts at the hole centre.
+- Scene sets: drop props that are not in the shot (the pan handle hung into the top of the specimen shots).
+- Captions: per-shot height when the subject sits in the caption strip (popcorn S5 -> y 640).
+- Loudness: a single loudnorm pass lands ~2 LU low; use two passes (measure, then linear) and a limiter at 0.80.

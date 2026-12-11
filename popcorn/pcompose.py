@@ -92,6 +92,11 @@ def paste(fr,l,cx,cy,sc=1.0,al=1.0):
 def ease(x): x=max(0,min(1,x)); return 1-(1-x)**3
 def back(x): x=max(0,min(1,x)); c=1.4; return 1+(c+1)*(x-1)**3+c*(x-1)**2
 CAPY=1235
+CAPY_SHOT={5:640,3:1540,4:540,21:1480,6:1520,7:1520,15:1520,11:1520,16:1460,18:430,14:1520}   # shots whose subject sits where the caption strip is: caption goes to the empty part of the frame
+def capy(t):
+    for st,s,t0,t1,en in E['shots']:
+        if st<=t<en: return CAPY_SHOT.get(s,CAPY)
+    return CAPY
 # follow card v3 (approved) from common/follow_card.py, without its render-on-import tail
 src=open(os.path.join(R,'common','follow_card.py')).read(); src=src[:src.index('\nN=105')]
 os.makedirs(f'{TMP}/bg',exist_ok=True); Image.new('RGB',(8,8)).save(f'{TMP}/bg/b0001.jpg'); cwd=os.getcwd(); os.chdir(TMP)
@@ -129,7 +134,7 @@ def overlay(fr,t,raw):
             if w=='6,700':
                 v=6700*ease((t-a)/max(0.3,b-a-0.15)); txt='{:,}'.format(int(round(v/100.0))*100)
             l=word_layer(txt); k=(t-a)/0.10; sc=0.90+0.10*ease(k)
-            paste(fr,l,540,CAPY,sc,min(1,0.4+0.6*ease(k))); break
+            paste(fr,l,540,capy(t),sc,min(1,0.4+0.6*ease(k))); break
     return fr
 pr=subprocess.Popen(['ffmpeg','-v','error','-i',SRC,'-t',f'{DUR:.3f}','-vf','fps=30,scale=1080:1920','-f','rawvideo','-pix_fmt','rgb24','-'],stdout=subprocess.PIPE)
 pw=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s','1080x1920','-r','30','-i','-','-i',f'{TMP}/mix.wav',

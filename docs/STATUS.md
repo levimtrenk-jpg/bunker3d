@@ -33,7 +33,7 @@ Updated: 2026-12-11 (chat "monkey"). Each chat updates only its own section and 
 ## Line timing log (minutes) — fill per video
 | Video | Script | Stills build | Stills render | Narration | Sample | Full render | Approval wait |
 |---|---|---|---|---|---|---|---|
-| Popcorn (A) | done earlier | ~55 (all objects new) | 5-20 per scene, 9 in parallel | 1 | - | - | - |
+| Popcorn (A) | done earlier | ~55 + ~90 (21 animated shots, 3 self-review rounds) | r1 5-20, r2/r3 ~4 each (21 in parallel) | 1 (short take, 334 credits) | 25 render + 1 compose | 44 + 66 re-render (484 frames lost, see LESSONS) + 1 compose | none (self-approved, Shabbat trial) |
 
 ## Process rules (Levi, 11.12.2026, both lines)
 - Two lines: A renders only on levimtrenk-jpg/bunker3d, B only on jss123www-sys/film2. Each line always has one video in the ladder; while a full render runs, start the next idea/script.
@@ -43,3 +43,9 @@ Updated: 2026-12-11 (chat "monkey"). Each chat updates only its own section and 
 - Object library in lib/README.md: reuse and always upgrade.
 - After each stage: review and fix myself, then send to Levi; he approves or gives fixes.
 - Accounts: bunker3d is PUBLIC -> free unlimited Actions minutes, 20 jobs at once. ElevenLabs creator plan 121,424 credits/month (~118k left on 11.12).
+
+## Popcorn — DELIVERED 11.12.2026 (self-approved trial during Shabbat, nothing uploaded)
+- Final: /mnt/project-files/popcorn/popcorn_final.mp4 — 59.7 s, 1080x1920, 30 fps, -16.3 LUFS, peak -1.9 dBTP. Rendered at 60 % (648x1152) and upscaled.
+- Code: popcorn/pfilm.py (21 shot ids), ptime.py -> edit.json, pshot.py, pcompose.py (captions per-shot height), workflow popcorn-film (gl + prev_run for re-renders). Frames: runs 48814526598 + 48823279733, branch popcorn-full2.
+- Texts for platforms + pinned comment: /mnt/project-files/popcorn/publish_texts.md
+- Waiting on Levi: verdict on the video; whether lines may self-approve from now on.
