@@ -49,3 +49,10 @@ Updated: 2026-12-11 (chat "monkey"). Each chat updates only its own section and 
 - Code: popcorn/pfilm.py (21 shot ids), ptime.py -> edit.json, pshot.py, pcompose.py (captions per-shot height), workflow popcorn-film (gl + prev_run for re-renders). Frames: runs 48814526598 + 48823279733, branch popcorn-full2.
 - Texts for platforms + pinned comment: /mnt/project-files/popcorn/publish_texts.md
 - Waiting on Levi: verdict on the video; whether lines may self-approve from now on.
+
+## Popcorn v2 — DELIVERED 11.12.2026 23:00 UTC (coordinator asked for v2 during Shabbat; v1 kept untouched)
+- File: /mnt/project-files/popcorn/פופקורן v2.mp4 — 59.7 s, 1080x1920, 30 fps, rendered at FULL resolution (res 100, 32 samples), -16.3 LUFS, -1.9 dBTP. Same voice/captions/edit as v1.
+- Changes vs v1: full-res render; macro-real cut face (thick visible hull with tangential fibres, aleurone line, glassy endosperm with radial cells, chalky core, germ with embryo axis, clear water bead); real kernel shapes and 6 colours packed in rows on the 6,700-year cob; bigger ordinary kernel in the hook kept in frame; see-through blue flames; wispier steam.
+- Frames: run 48844199842 (f1457ad, branch popcorn-v2) + re-render of 27 cut-face shards run 48881128478 (a25098e, branch popcorn-v2b). Full render ~3 h 20 m on 20 runners + 1 h re-render.
+- Comparison image: /mnt/project-files/popcorn/פופקורן - השוואה v1 מול v2.jpg
+- Recommendation in report: v2. Remaining weak points: water bead reads less blue than v1, cob kernels still slightly bead-like at the closest shot.

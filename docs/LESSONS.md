@@ -49,3 +49,6 @@ Append-only log. The full rules live in the `levi-video` skill; this file record
 - Scene sets: drop props that are not in the shot (the pan handle hung into the top of the specimen shots).
 - Captions: per-shot height when the subject sits in the caption strip (popcorn S5 -> y 640).
 - Loudness: a single loudnorm pass lands ~2 LU low; use two passes (measure, then linear) and a limiter at 0.80.
+
+- Popcorn v2 (11.12.2026): "more realistic" can break the story. The macro-real pericarp (1.5% of depth, true to life) vanished on screen exactly where the narration says "hard, sealed hull". Rule: when a shot illustrates a spoken word, that part must be the most readable thing in frame, even if it is exaggerated vs reality. Check each shot against the line spoken over it.
+- Re-render only what changed: popcorn-film with gl (shard list) + prev_run reused 63 of 90 shards; 27 shards took ~1 h instead of 3 h 20 m.
