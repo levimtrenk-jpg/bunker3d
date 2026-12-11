@@ -268,13 +268,13 @@ def cloth_m(name,c1,c2,scale=95.0):
     bm=N(nt,"ShaderNodeBump",Strength=0.7,Distance=0.004); L(nt,hh,bm.inputs["Height"]); L(nt,bw.outputs["Normal"],bm.inputs["Normal"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"]); b.inputs["Roughness"].default_value=0.9
     if "Sheen Weight" in b.inputs: b.inputs["Sheen Weight"].default_value=0.15
     return m
-def denim_m(name,scale=210.0):
+def denim_m(name,scale=105.0):
     """indigo denim: diagonal twill ribs, white weft specks, soft worn fading"""
     m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord"); sx=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["Object"],sx.inputs[0])
-    d=math_(nt,'ADD',math_(nt,'ADD',sx.outputs["X"],sx.outputs["Y"]),math_(nt,'MULTIPLY',sx.outputs["Z"],vb=0.62))
+    d=math_(nt,'ADD',math_(nt,'MULTIPLY',math_(nt,'ARCTAN2',sx.outputs["Y"],sx.outputs["X"]),vb=72.0/(scale*2*math.pi)),math_(nt,'MULTIPLY',sx.outputs["Z"],vb=0.62))
     tw=math_(nt,'ABSOLUTE',math_(nt,'SINE',math_(nt,'MULTIPLY',d,vb=scale*math.pi)))
     fz=N(nt,"ShaderNodeTexNoise",Scale=700.0,Detail=4.0); L(nt,tc.outputs["Object"],fz.inputs["Vector"]); wr=N(nt,"ShaderNodeTexNoise",Scale=5.0,Detail=5.0); L(nt,tc.outputs["Object"],wr.inputs["Vector"])
-    hh=math_(nt,'ADD',math_(nt,'MULTIPLY',tw,vb=0.34),math_(nt,'ADD',math_(nt,'MULTIPLY',fz.outputs["Fac"],vb=0.50),math_(nt,'MULTIPLY',wr.outputs["Fac"],vb=0.06)))
+    hh=math_(nt,'ADD',math_(nt,'MULTIPLY',tw,vb=0.24),math_(nt,'ADD',math_(nt,'MULTIPLY',fz.outputs["Fac"],vb=0.50),math_(nt,'MULTIPLY',wr.outputs["Fac"],vb=0.06)))
     cr=ramp(nt,[(0.25,(0.010,0.026,0.085)),(0.62,(0.035,0.08,0.21)),(0.86,(0.13,0.21,0.40))]); L(nt,hh,cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"])
     bm=N(nt,"ShaderNodeBump",Strength=0.8,Distance=0.004); L(nt,hh,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"]); b.inputs["Roughness"].default_value=0.92
     if "Sheen Weight" in b.inputs: b.inputs["Sheen Weight"].default_value=0.1
@@ -293,7 +293,7 @@ _dm={}
 def doll(loc,yaw=0.0,pose=None,s=1.5,mood=0.0):
     """the channel scientist as a FELT-AND-FABRIC DOLL: felt skin with a soft fuzz halo, black yarn hair with a side parting, wire glasses,
     white cotton coat with lapels, placket and buttons over a teal shirt, navy trousers, felt shoes. Same rigid skeleton + seeded hair grower as the monkeys."""
-    P=dict(bz=1.10,hl=(-0.40,-0.06,0.76),hr=(0.40,-0.06,0.76),fl=(-0.14,-0.03,0.06),fr=(0.14,-0.03,0.06),hp=0,hy=0,lean=0); P.update(pose or {})
+    P=dict(bz=1.123,hl=(-0.40,-0.06,0.76),hr=(0.40,-0.06,0.76),fl=(-0.14,-0.03,0.06),fr=(0.14,-0.03,0.06),hp=0,hy=0,lean=0); P.update(pose or {})
     if not _dm:
         sk=(0.27,0.135,0.065)
         _dm.update(SKIN=felt2("dskin",sk),FUZZ=fur_mat("dfuzz",tuple(c*0.95 for c in sk)),YARN=fur_mat("dyarn",(0.0015,0.0013,0.0015)),SCALP=felt("dscalp",(0.012,0.010,0.010)),COATM=cloth_m("dcoat",(0.47,0.47,0.44),(0.66,0.66,0.62),170.0),
@@ -313,6 +313,13 @@ def doll(loc,yaw=0.0,pose=None,s=1.5,mood=0.0):
     for sx in (-1,1): bm_sphere(bm,(sx*0.207,0,0.140),(0.0685,0.0685,0.0685),32,20); bm_sphere(bm,(sx*0.145,0.0,0.170),(0.084,0.068,0.044),24,16)
     part(fuse(bm_obj(bm,"shirt",SH,emp,0),0.005,22),Bm)
     bpy.ops.mesh.primitive_torus_add(major_radius=0.177,minor_radius=0.013,major_segments=56,minor_segments=10); g=bpy.context.object; put(smooth(g),SH); part(g,SM@Matrix.Translation((0,0,-0.137)))
+    bm=bmesh.new(); NC=40; top=[]; bot=[]
+    for i in range(NC+1):
+        t_=-1+2*i/NC; a_=math.radians(168)*t_; e_=abs(t_)**5
+        rt_=0.0815; rb_=rt_+0.026+0.016*e_
+        top.append(bm.verts.new((rt_*math.sin(a_),rt_*0.94*math.cos(a_)+0.002,0.2905))); bot.append(bm.verts.new((rb_*math.sin(a_)*(1+0.10*e_),rb_*0.94*math.cos(a_)+0.002-0.012*e_,0.262-0.034*e_)))
+    for i in range(NC): bm.faces.new((top[i],top[i+1],bot[i+1],bot[i]))
+    co=bm_obj(bm,"collar",SH,emp,1); sd_=co.modifiers.new("so","SOLIDIFY"); sd_.thickness=0.005; sd_.offset=1.0; part(co,Bm)
     # trousers: waistband under the belt, smooth seat, small rounded crotch (no bulb)
     HA,HB,hz0,hz1=mkprof([(-0.366,.150,.074),(-0.345,.184,.100),(-0.31,.190,.132),(-0.25,.189,.148),(-0.165,.183,.147)])
     bm=bmesh.new(); loft(bm,HA,HB,hz0,hz1,22,56)
@@ -326,21 +333,19 @@ def doll(loc,yaw=0.0,pose=None,s=1.5,mood=0.0):
     for dx in (0.0,0.006): tubeo("fly",[Bm@hipf(0.022+dx,-0.205),Bm@hipf(0.024+dx,-0.262),Bm@hipf(0.016+dx*0.5,-0.292),Bm@hipf(0.002,-0.305)],0.0014,D['PSTITCH'],emp,6)
     tubeo("flyc",[Bm@hipf(0.0,-0.205),Bm@hipf(0.0,-0.26),Bm@hipf(0.0,-0.33)],0.0012,D['PSTITCH'],emp,5)
     for sx in (-1,1):
-        for dz in (0.0,0.007): tubeo("ppocket",[Bm@hipf(sx*0.060,-0.207-dz),Bm@hipf(sx*0.082,-0.238-dz),Bm@hipf(sx*0.125,-0.262-dz),Bm@hipf(sx*0.172,-0.268-dz)],0.0014,D['PSTITCH'],emp,8)
-        ell("rivet",Bm@hipf(sx*0.062,-0.210),(0.005,0.005,0.005),COPR,emp,None,8,6); ell("rivet",Bm@hipf(sx*0.168,-0.266),(0.005,0.005,0.005),COPR,emp,None,8,6)
+        for dz in (0.0,0.007): tubeo("ppocket",[Bm@hipf(sx*0.050,-0.207-dz),Bm@hipf(sx*0.070,-0.250-dz),Bm@hipf(sx*0.120,-0.284-dz),Bm@hipf(sx*0.176,-0.292-dz)],0.0014,D['PSTITCH'],emp,8)
+        ell("rivet",Bm@hipf(sx*0.052,-0.211),(0.005,0.005,0.005),COPR,emp,None,8,6); ell("rivet",Bm@hipf(sx*0.172,-0.292),(0.005,0.005,0.005),COPR,emp,None,8,6)
         # back patch pocket: pentagon outline (double stitch) + arcuate curve
         PK=[(0.036,-0.215),(0.128,-0.215),(0.124,-0.285),(0.082,-0.305),(0.040,-0.285),(0.036,-0.215)]
         for k_ in (0.0,0.006): tubeo("bpocket",[Bm@hipb(sx*(0.082+(x_-0.082)*(1-k_/0.046)),-0.258+(z_+0.258)*(1-k_/0.046),0.004) for x_,z_ in PK],0.0014,D['PSTITCH'],emp,3)
         tubeo("arc",[Bm@hipb(sx*x_,z_,0.004) for x_,z_ in ((0.042,-0.240),(0.062,-0.252),(0.082,-0.243),(0.102,-0.252),(0.122,-0.240))],0.0012,D['PSTITCH'],emp,6)
         tubeo("yoke",[Bm@hipb(sx*0.0,-0.205,0.003),Bm@hipb(sx*0.09,-0.196,0.003),Bm@hipb(sx*0.172,-0.185,0.003)],0.0013,D['PSTITCH'],emp,6)
     ell("rivet",Bm@hipf(0.0,-0.186,0.006),(0.0085,0.004,0.0085),COPR,emp,None,10,6)
-    tubeo("coin",[Bm@hipf(0.098,-0.214),Bm@hipf(0.100,-0.243),Bm@hipf(0.148,-0.250)],0.0012,D['PSTITCH'],emp,5)
+    tubeo("coin",[Bm@hipf(0.100,-0.216),Bm@hipf(0.102,-0.262),Bm@hipf(0.158,-0.272)],0.0012,D['PSTITCH'],emp,5)
     part(box("patch",(0,0,0),(0.05,0.004,0.034),D['SHOE'],0.003),Bm@Matrix.Translation(hipb(0.10,-0.168,0.012))@Matrix.Rotation(-0.5,4,'Z'))
     ell("neck",(0,0,0.295),(0.068,0.064,0.075),D['SKIN'],emp,Bm)
     # collar: a low stand around the neck + two thin pointed wings
     part(lathe("cstand",[(0.070,0.0),(0.080,0.0),(0.078,0.03),(0.070,0.03)],SH,loc=(0,0,0)),Bm@Matrix.Diagonal((1,0.94,1,1))@Matrix.Translation((0,0.002,0.258)))
-    for sx in (-1,1):
-        bm=bmesh.new(); bm_sphere(bm,(0,0,0),(0.070,0.006,0.038),4,3); part(bm_obj(bm,"collar",SH,emp),Bm@Matrix.Translation((sx*0.052,-0.084,0.244))@Matrix.Rotation(sx*-0.55,4,'Y')@Matrix.Rotation(0.62,4,'X'))
     # placket + buttons, flush on the surface
     zs=[0.215,0.14,0.06,-0.02,-0.10]
     for x_ in (-0.014,0.014): tubeo("placket",[Bm@front(x_,z,0.001) for z in (0.225,0.15,0.07,-0.01,-0.09,-0.135)],0.0014,D['SSTITCH'],emp,5)
@@ -381,7 +386,7 @@ def doll(loc,yaw=0.0,pose=None,s=1.5,mood=0.0):
     side=lambda p: np.stack([np.sign(p[:,0]-part_x)*(0.55+0.5*np.clip(np.abs(p[:,0]-part_x)/0.2,0,1)),np.full(len(p),0.55),np.full(len(p),-0.35)],1)
     grow(902,2600,0.10,0.95,side,0.05,2.0,0.14)
     grow(903,1700,0.135,1.05,side,0.045,2.3,0.09,lambda x,y,z:(z<(-0.50*y+0.11)))
-    grow(904,420,0.07,0.95,lambda p:np.stack([np.sign(p[:,0]-part_x)*0.9,np.full(len(p),-0.7),np.full(len(p),-0.5)],1),0.06,1.5,0.2,lambda x,y,z:~((y<-0.10)&(z>(-0.50*y+0.045))&(z<(-0.50*y+0.12))))
+    grow(904,520,0.048,0.5,lambda p:np.stack([np.sign(p[:,0]-part_x)*0.9,np.full(len(p),-0.7),np.full(len(p),-0.5)],1),0.06,1.5,0.2,lambda x,y,z:~((y<-0.10)&(z>(-0.50*y+0.045))&(z<(-0.50*y+0.12))))
     for sx in (-1,1):
         ell("eyew",(sx*0.092,-0.212,0.03),(0.054,0.02,0.054),D['WHITEF'],emp,Hm,18,10); ell("eye",(sx*0.092,-0.228,0.027),(0.029,0.018,0.032),EYE,emp,Hm,16,10); ell("glint",(sx*0.092-0.01,-0.247,0.04),(0.007,0.004,0.007),BULB,emp,Hm,8,6)
         a_=Vector((sx*0.04,-0.224,0.112-0.025*mood)); b_=Vector((sx*0.148,-0.19,0.118+0.02*mood)); tubeo("brow",[Hm@HF(p.x,p.z,0.003) for p in bez(a_,(a_+b_)/2+Vector((0,0,0.014)),b_,10)],lambda u:0.006+0.005*math.sin(u*math.pi),D['THREAD'],emp,8)
