@@ -281,11 +281,11 @@ def doll(loc,yaw=0.0,pose=None,s=1.5,mood=0.0):
     # ---- torso: ONE smooth shirt body from a radius profile (waist -> belly -> chest -> shoulders -> neck) with the shoulder caps in the same mesh;
     # every detail (buttons, pocket, badge, stitches) is placed ON the surface with front(), so nothing floats or pokes out ----
     SH=D['SHIRT']; PT=D['PANT']; SQ=0.80; SM=Bm@Matrix.Diagonal((1,SQ,1,1))
-    TA,TB,tz0,tz1=mkprof([(-0.19,.176,.141),(-0.12,.181,.146),(-0.03,.188,.152),(0.07,.200,.152),(0.14,.206,.140),(0.19,.204,.116),(0.225,.180,.096),(0.25,.13,.08),(0.268,.076,.066)])
+    TA,TB,tz0,tz1=mkprof([(-0.19,.176,.141),(-0.12,.181,.146),(-0.03,.188,.152),(0.07,.200,.152),(0.14,.206,.140),(0.19,.196,.116),(0.225,.160,.096),(0.25,.13,.08),(0.268,.076,.066)])
     def front(x,z,off=0.0): return Vector((x,-TB(z)*math.sqrt(max(1-(x/TA(z))**2,1e-6))-off,z))
     bm=bmesh.new(); loft(bm,TA,TB,tz0,tz1,34,56)
-    for sx in (-1,1): bm_sphere(bm,(sx*0.216,0,0.158),(0.0765,0.0765,0.0765),32,20); bm_sphere(bm,(sx*0.165,0.0,0.180),(0.072,0.07,0.052),24,16)
-    part(fuse(bm_obj(bm,"shirt",SH,emp,0),0.005,14),Bm)
+    for sx in (-1,1): bm_sphere(bm,(sx*0.214,0,0.134),(0.0765,0.0765,0.0765),32,20); bm_sphere(bm,(sx*0.150,0.0,0.168),(0.088,0.072,0.05),24,16)
+    part(fuse(bm_obj(bm,"shirt",SH,emp,0),0.005,22),Bm)
     bpy.ops.mesh.primitive_torus_add(major_radius=0.177,minor_radius=0.013,major_segments=56,minor_segments=10); g=bpy.context.object; put(smooth(g),SH); part(g,SM@Matrix.Translation((0,0,-0.137)))
     # trousers: waistband under the belt, smooth seat, small rounded crotch (no bulb)
     HA,HB,hz0,hz1=mkprof([(-0.366,.150,.074),(-0.345,.184,.100),(-0.31,.190,.132),(-0.25,.189,.148),(-0.165,.183,.147)])
@@ -352,7 +352,7 @@ def doll(loc,yaw=0.0,pose=None,s=1.5,mood=0.0):
     # sleeves taper to a buttoned cuff; felt hands: rounded palm, four short fingers side by side, thumb ----
     HM=[]; grip=P.get('grip',(0.5,0.5)); SA,SB,_a,_b=mkprof([(0.0,.050,.048),(0.04,.062,.054),(0.11,.072,.052),(0.19,.084,.043),(0.25,.080,.036),(0.29,.062,.031)])
     for k in (0,1):
-        sx=(-1,1)[k]; S_=Bm@Vector((sx*0.216,0,0.158)); E,Hn=ik2(S_,Vector(P[('hl','hr')[k]]),0.30,0.30,Vector((sx*0.7,0.5,-0.6)))
+        sx=(-1,1)[k]; S_=Bm@Vector((sx*0.214,0,0.134)); E,Hn=ik2(S_,Vector(P[('hl','hr')[k]]),0.30,0.30,Vector((sx*0.7,0.5,-0.6)))
         bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,0.15)),Vector((0,0,0.30))],lambda u:0.060+0.014*(1-u)**1.6,28,0.985); part(bm_obj(bm,"sleeve",SH,emp),seg_M(S_,E))
         bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,0.15)),Vector((0,0,0.285))],lambda u:0.049+0.011*(1-u)**1.3,28,0.985); part(bm_obj(bm,"sleeve",SH,emp),seg_M(E,Hn))
         ell("elbow",E,(0.0602,0.0602,0.0602),SH,emp,None,32,20)
