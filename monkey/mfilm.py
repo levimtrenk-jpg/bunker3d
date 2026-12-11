@@ -414,13 +414,13 @@ def doll(loc,yaw=0.0,pose=None,s=1.5,mood=0.0):
             l=0.062*(1-0.16*abs(j-1.4)); sp=(fx*0.25)*(1-c)
             bm_tube(bm,bez(Vector((fx,0,0.10)),Vector((fx+sp*0.5,-0.014*c,0.10+l*0.6)),Vector((fx+sp,-0.055*c*1.3,0.10+l*(1-0.5*c))),6),lambda u:0.0158-0.002*u,10)
         bm_tube(bm,bez(Vector((-sx*0.052,-0.006,0.035)),Vector((-sx*0.088,-0.016-0.02*c,0.07)),Vector((-sx*0.084,-0.032-0.03*c,0.108)),6),lambda u:0.0185-0.003*u,10)
-        part(bm_obj(bm,"hand",D['SKIN'],emp,1),Mh)
+        part(fuse(bm_obj(bm,"hand",D['SKIN'],emp,0),0.0032,5),Mh)
         S_=Bm@Vector((sx*0.098,0,-0.355)); E,Fn=ik2(S_,Vector(P[('fl','fr')[k]])+Vector((0,0,0.075)),0.32,0.32,Vector((sx*0.12,-1.0,0.15)))
         bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,0.16)),Vector((0,0,0.32))],lambda u:0.096-0.016*u,28,0.985); part(bm_obj(bm,"leg",PT,emp),seg_L(S_,E))
-        bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,0.16)),Vector((0,0,0.30))],lambda u:0.080-0.010*u,26,0.985); part(bm_obj(bm,"leg",PT,emp),seg_L(E,Fn))
+        bm=bmesh.new(); bm_tube(bm,[Vector((0,0,0)),Vector((0,0,0.16)),Vector((0,0,0.32))],lambda u:0.080-0.010*u,26,0.985); part(bm_obj(bm,"leg",PT,emp),seg_L(E,Fn))
         ell("knee",E,(0.0802,0.0802,0.0802),PT,emp,None,32,20)
-        for (p,q,L_,r0,r1) in ((S_,E,0.32,0.096,0.080),(E,Fn,0.30,0.080,0.070)): [tubeo("seam",[seg_L(p,q)@Vector((e_*((r0+(r1-r0)*z/L_)+0.0006),o_,z)) for z in (0.03,L_/2,L_-0.02)],0.0013,D['PSTITCH'],emp,5) for e_ in (-1,1) for o_ in ((0.0,0.007) if e_==-sx else (0.0,))]
-        part(lathe("pcuff",[(0.066,0.0),(0.0745,0.003),(0.0745,0.034),(0.066,0.037)],PT,loc=(0,0,0)),seg_L(E,Fn)@Matrix.Translation((0,0,0.268))); tubeo("hemst",[seg_L(E,Fn)@Vector((0.0752*math.cos(t_),0.0752*math.sin(t_),0.276)) for t_ in [2*math.pi*i/20 for i in range(21)]],0.0013,D['PSTITCH'],emp,3)
+        for (p,q,L_,r0,r1) in ((S_,E,0.32,0.096,0.080),(E,Fn,0.32,0.080,0.070)): [tubeo("seam",[seg_L(p,q)@Vector((e_*((r0+(r1-r0)*z/L_)+0.0006),o_,z)) for z in (0.03,L_/2,L_-0.02)],0.0013,D['PSTITCH'],emp,5) for e_ in (-1,1) for o_ in ((0.0,0.007) if e_==-sx else (0.0,))]
+        part(lathe("pcuff",[(0.066,0.0),(0.0745,0.003),(0.0745,0.034),(0.066,0.037)],PT,loc=(0,0,0)),seg_L(E,Fn)@Matrix.Translation((0,0,0.286))); tubeo("hemst",[seg_L(E,Fn)@Vector((0.0752*math.cos(t_),0.0752*math.sin(t_),0.294)) for t_ in [2*math.pi*i/20 for i in range(21)]],0.0013,D['PSTITCH'],emp,3)
         Mft=Matrix.Translation(Fn)@Matrix.Rotation(math.radians(P.get(('tl','tr')[k],0)),4,'X')
         ell("sock",Vector((0,-0.005,0.012)),(0.066,0.07,0.055),D['WHITEF'],emp,Mft)
         Msh=Mft@Matrix.Translation((0,0.092,-0.027))@Matrix.Rotation(math.pi/2,4,'X'); ZB=-0.026; EX=2.25
