@@ -52,16 +52,18 @@ def fuel_mat(name,ph=0.0):
     n=N(nt,"ShaderNodeTexNoise",Scale=6.0,Detail=4.0); L(nt,mp.outputs[0],n.inputs["Vector"])
     b.inputs["Base Color"].default_value=(1.0,0.80,0.42,1); b.inputs["Transmission Weight"].default_value=1.0; b.inputs["IOR"].default_value=1.40; b.inputs["Roughness"].default_value=0.02
     bm=N(nt,"ShaderNodeBump",Strength=0.015,Distance=0.004); L(nt,n.outputs["Fac"],bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
-    va=N(nt,"ShaderNodeVolumeAbsorption"); va.inputs["Color"].default_value=(0.98,0.70,0.30,1); va.inputs["Density"].default_value=1.6
+    va=N(nt,"ShaderNodeVolumeAbsorption"); va.inputs["Color"].default_value=(1.0,0.66,0.22,1); va.inputs["Density"].default_value=6.0
     L(nt,va.outputs[0],nt.nodes["Material Output"].inputs["Volume"])
     return m
 ALU=cast_alu("alu"); ALUC=cut_face("aluc"); STEEL=brushed("steel"); STEELC=cut_face("steelc",(0.30,0.03,0.01)); RUB=rubber("rub")
 HOSE=rubber("hose",(0.02,0.02,0.022)); GREEN=rubber("grip",(0.04,0.20,0.08))
 FUEL=fuel_mat("fuel",T*0.6)
 JET=fuel_mat("jet",T*3.0); JET.node_tree.nodes["Volume Absorption"].inputs["Density"].default_value=16.0; _jb=JET.node_tree.nodes["Principled BSDF"]; _jb.inputs["Base Color"].default_value=(1.0,0.80,0.45,1); JET.node_tree.nodes["Volume Absorption"].inputs["Density"].default_value=10.0; JET.node_tree.nodes["Volume Absorption"].inputs["Color"].default_value=(1.0,0.62,0.18,1)
-ACRYL=simple("acryl",(0.97,0.99,1.0),0.01,0.0,trans=1.0,ior=1.30,coat=0.0)
+TANKM=rubber("tankm",(0.03,0.032,0.035))
+ACRYL=simple("acryl",(0.97,0.99,1.0),0.07,0.0,trans=1.0,ior=1.30,coat=0.0)
 STRK=simple("strk",(1.0,0.78,0.35),0.1,0.0,emit=(1.0,0.70,0.25),es=2.2)
 DROP=simple("drop",(1.0,0.72,0.28),0.03,0.0,trans=0.85,ior=1.40,coat=1.0,emit=(1.0,0.62,0.18),es=0.35)
+BUBG=simple("bubg",(1.0,1.0,1.0),0.0,0.0,trans=1.0,ior=0.75,coat=0.0)
 BUB=simple("bub",(0.95,0.97,1.0),0.04,0.0,trans=0.6,ior=1.1,coat=1.0,emit=(0.85,0.92,1.0),es=0.55)
 MEMB=rubber("memb",(0.05,0.09,0.16)); MEMBC=rubber("membc",(0.06,0.12,0.22))
 PULSE=simple("pulse",(0.2,0.8,1.0),0.2,0.0,emit=(0.25,0.85,1.0),es=6.0)
@@ -336,10 +338,11 @@ def pulse(pts,s,length=0.10):
 TX0,TX1,TY,TZ0,TZ1=-2.6,0.4,0.70,0.22,1.30
 NECK0=Vector((0.05,0,TZ1-0.05)); NDIR=Vector((-math.sin(math.radians(20)),0,math.cos(math.radians(20)))); NLEN=1.55; NRI,NRO=0.20,0.214
 MOUTH=NECK0+NDIR*NLEN
+DEP=0.95                 # how deep the spout sits in the neck
 def tank(level,cut_neck=False):
     objs=[]
     bpy.ops.mesh.primitive_cube_add(location=((TX0+TX1)/2,0,(TZ0+TZ1)/2)); t=bpy.context.object; t.scale=((TX1-TX0)/2,TY,(TZ1-TZ0)/2)
-    bpy.ops.object.transform_apply(scale=True); bevel(t,0.12,4); s=t.modifiers.new("so","SOLIDIFY"); s.thickness=0.035; t.data.materials.append(ACRYL); objs.append(t)
+    bpy.ops.object.transform_apply(scale=True); bevel(t,0.22,5); t.data.materials.append(TANKM); objs.append(t)   # real car tanks are black HDPE; only the neck is clear here
     for sx in (TX0+0.3,TX1-0.3):
         for sy in (-TY+0.2,TY-0.2): objs.append(sph((sx,sy,TZ0-0.05),0.09,RUB,(1,1,0.6)))
     # neck: clear tube, metal mouth ring with rubber seal
@@ -361,8 +364,6 @@ def tank(level,cut_neck=False):
         edges=[e for e in bm.edges if e.is_boundary]
         if edges: bmesh.ops.holes_fill(bm,edges=edges,sides=0)
         bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
-        if cut_neck:
-            cutbm(bm,cut_neck,0,"liq")
         for f in bm.faces: f.material_index=0
         bm.to_mesh(lq.data); bm.free(); lq.data.materials.clear(); lq.data.materials.append(FUEL)
         for p in lq.data.polygons: p.use_smooth=False
@@ -411,7 +412,7 @@ def stream(tip,tdir,level,on=1.0,ph=0.0,splash=True):
     return out
 
 # ============================ SCENES ============================
-SC=SCN; B={12:7,13:9,14:11}.get(SCN,SCN); C=None; PUSH=0.10; ORB=3.0; EXPO=0.0
+SC=SCN; B={12:7,13:9,14:7}.get(SCN,SCN); C=None; PUSH=0.10; ORB=3.0; EXPO=0.0
 # cut-model shots: the nozzle hangs on a display stand, spout pointing down, so its length fills the tall frame
 DISP=Matrix.Translation((0.3,0,3.45))@Matrix.Rotation(math.radians(52),4,'Y')
 def meshes(): return [o for o in bpy.data.objects if o.type in ('MESH','CURVE')]
@@ -427,24 +428,25 @@ def stand():
 if B in (1,10):   # HOOK + loop end: fuel climbs the clear neck; it covers the hole; click, the lever drops, the flow stops
     if B==1: u=T; lv_=1.0 if T<0.86 else 0.0
     else: u=0.75+0.25*T; lv_=1.0 if T<0.70 else 0.0
-    tipz=(MOUTH-NDIR*0.45).z
-    level=1.55+(tipz+0.06-1.55)*sm(u/0.86)
-    tank(level)
-    parts,Mx=nozzle_in_neck(0.45,False,open_=lv_,memb=0.0 if lv_ else 1.0,latch=1.0 if lv_ else 0.0,lever=lv_)
+    tipz=(MOUTH-NDIR*DEP).z
+    level=1.30+(tipz+0.06-1.30)*sm(u/0.86)
+    tank(level,True)
+    parts,Mx=nozzle_in_neck(DEP,False,open_=lv_,memb=0.0 if lv_ else 1.0,latch=1.0 if lv_ else 0.0,lever=lv_)
     hose(Mx)
     tip,td=along(SPOUT,1.0); tipW=Mx@tip; tdW=(Mx.to_3x3()@td).normalized()
     stream(tipW,tdW,level,1.0 if lv_ else 0.0,T)
     if not lv_:
         for k in range(3): sph(tipW+Vector((0,0,-0.06-0.10*k*(T%0.3)/0.3)),0.016,DROP)
-    tgt=Vector((-1.45,0,3.25))
-    C=((tgt.x-3.6,-4.9,tgt.z+0.7),(tgt.x,0,tgt.z),36); PUSH=0.12
+    tgt=MOUTH-NDIR*0.75+Vector((-0.35,0,0.25))
+    C=((tgt.x-1.4,-3.3,tgt.z+0.45),(tgt.x,0,tgt.z),36); PUSH=0.12
     aim(light('AREA',(MOUTH.x+0.8,1.6,MOUTH.z-0.5),120,(1.0,0.72,0.40),1.2),(MOUTH.x+0.1,0,MOUTH.z-0.6))
 elif B in (6,7):   # 6: the fuel climbs toward the spout tip; 7: the surface swallows the hole, the air stops going in
-    tipz=(MOUTH-NDIR*0.45).z
-    parts,Mx=nozzle_in_neck(0.45,False)
+    tipz=(MOUTH-NDIR*DEP).z
+    parts,Mx=nozzle_in_neck(DEP,False)
     _,hpL,ndL=sense_path(); hpW=Mx@(hpL+ndL*SRO); ndW=(Mx.to_3x3()@ndL).normalized()
     if B==6: level=1.45+(hpW.z-0.12-1.45)*sm(T); air=1.0
     else:     level=hpW.z-0.10+0.22*sm(T/0.6); air=max(0.0,min(1.0,(hpW.z-level)/0.03))
+    if SC==14: level=hpW.z+0.16+0.01*T; air=0.0
     tank(level,"back")
     tip,td=along(SPOUT,1.0); tipW=Mx@tip; tdW=(Mx.to_3x3()@td).normalized()
     if level<tipW.z-0.02: stream(tipW,tdW,level,1.0,T)
@@ -453,6 +455,9 @@ elif B in (6,7):   # 6: the fuel climbs toward the spout tip; 7: the surface swa
     if B==6: tg=hpW+Vector((0,0,-0.30)); C=(tuple(tg+Vector((-0.45,2.5,0.25))),tuple(tg),45); PUSH=0.12
     else:     tg=hpW+Vector((0,0,-0.04)); C=(tuple(tg+Vector((-0.20,1.25,0.10))),tuple(tg),50); PUSH=0.16
     if SC==12: tg=hpW; C=(tuple(tg+Vector((-0.08,0.62,0.04))),tuple(tg),55); PUSH=0.18
+    if SC==14:
+        wb=0.004*math.sin(T*40); sph(hpW+ndW*(0.022+wb)+Vector((0,0,0.004*math.cos(T*31))),0.016+0.002*math.sin(T*27),BUBG,(1.0,0.85+0.1*math.sin(T*35),1.0))
+        tg=hpW; C=(tuple(tg+Vector((0.10,0.55,0.08))),tuple(tg),60); PUSH=0.15
     aim(light('AREA',tuple(tg+Vector((0.3,1.2,1.0))),40,(1.0,0.95,0.88),1.5),tg)
 elif B in (2,3,4,5,8,9,11):
     if B==2:     # macro on the spout tip: fuel pours out, air gets sucked into the tiny hole
@@ -478,7 +483,7 @@ elif B in (2,3,4,5,8,9,11):
         flow_streaks(T*0.9,60,1.0,3)
         Cl=((VX+0.05,-1.30,CHZ-0.10),(VX,0,CHZ-0.04),55)
     elif B==9:   # the latch lets go, the lever drops, the spring slams the valve shut, the flow stops
-        rel=sm((T-0.10)/0.10); cl=sm((T-0.22)/0.12)
+        rel=sm((T-0.10)/0.15); cl=sm((T-0.55)/0.15)
         parts=nozzle(True,open_=1.0-cl,memb=1.0,latch=0.0 if rel>0.5 else 1.0,lever=1.0-rel)
         st,pts=sense_tube(True)
         flow_streaks(T*0.9,70,1.0,3,open_=1.0-cl)
