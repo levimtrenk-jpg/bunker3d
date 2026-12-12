@@ -2,7 +2,7 @@
 # Pauses longer than 0.30 s are cut to 0.22 s, follow card (3.55 s) inserted after "...דרך החור."
 import json, os
 D=os.path.dirname(os.path.abspath(__file__))
-W=[[w["s"],w["e"],w["w"]] for w in json.load(open(os.path.join(D,'words.json')))]
+W=[[w["s"],w["e"],w["w"]] for w in json.load(open(os.path.join(D,os.environ.get('FW','words.json'))))]
 TEMPO=1.0; FPS=15; FOLLOW=3.55; PAD=0.12; HEAD=0.10; TAIL=0.45
 cuts=[]
 for i in range(1,len(W)):
@@ -24,6 +24,13 @@ F0=HEAD+cutt(RF)/TEMPO+PAD
 VEND=fin(W[-1][1])+TAIL
 SH=[(0.0,1,0,1),(5.36,2,0,1),(9.28,3,0,1),(12.2,4,0,1),(16.14,5,0,1),('F',None,0,0),(18.76,6,0,1),
     (21.08,7,0,0.55),(24.1,12,0.55,1),(25.78,8,0,1),(28.66,9,0,0.45),(30.44,13,0.45,1),(33.56,11,0,1),(35.7,14,0,1),(37.8,10,0,1)]
+# map the raw shot times (set on words.json) onto another take by word index
+if os.environ.get('FW','words.json')!='words.json':
+    W0=[[w["s"],w["e"],w["w"]] for w in json.load(open(os.path.join(D,'words.json')))]
+    def remap(r):
+        i=min(range(len(W0)),key=lambda k:abs(W0[k][0]-r) if W0[k][0]>=r-0.05 else 99)
+        return W[i][0]+(r-W0[i][0])
+    SH=[(remap(r) if r!='F' and r>0 else r,s,t0,t1) for r,s,t0,t1 in SH]
 shots=[]
 for k,(r,s,t0,t1) in enumerate(SH):
     st=F0-PAD if r=='F' else (0.0 if k==0 else fin(r))
@@ -45,4 +52,4 @@ if __name__=='__main__':
     for st,s,t0,t1,en in shots: print('%6.2f %6.2f %4.2fs  S%s T %.2f->%.2f'%(st,en,en-st,s,t0,t1))
     rf=[f for f in range(NFR) if frame(f)[0] is not None]; print('render frames',len(rf))
     json.dump({'tempo':TEMPO,'cuts':cuts,'head':HEAD,'follow_raw':RF,'follow_at':F0,'pad':PAD,'end':VEND,'fps':FPS,'nfr':NFR,
-               'shots':shots,'words':[[fin(a),fin(b),w] for a,b,w in W]},open(os.path.join(D,'edit.json'),'w'),ensure_ascii=False,indent=0)
+               'shots':shots,'words':[[fin(a),fin(b),w] for a,b,w in W]},open(os.path.join(D,os.environ.get('FE','edit.json')),'w'),ensure_ascii=False,indent=0)
