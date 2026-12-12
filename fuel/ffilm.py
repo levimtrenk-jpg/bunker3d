@@ -55,7 +55,7 @@ def fuel_mat(name,ph=0.0):
     va=N(nt,"ShaderNodeVolumeAbsorption"); va.inputs["Color"].default_value=(1.0,0.66,0.22,1); va.inputs["Density"].default_value=6.0
     L(nt,va.outputs[0],nt.nodes["Material Output"].inputs["Volume"])
     return m
-ALU=cast_alu("alu"); ALUC=cut_face("aluc"); STEEL=brushed("steel"); STEELC=cut_face("steelc",(0.30,0.03,0.01)); RUB=rubber("rub")
+ALU=cast_alu("alu"); ALUC=cut_face("aluc",(0.20,0.15,0.13)); STEEL=brushed("steel"); STEELC=cut_face("steelc",(0.16,0.13,0.12)); RUB=rubber("rub")
 HOSE=rubber("hose",(0.02,0.02,0.022)); GREEN=rubber("grip",(0.04,0.20,0.08))
 FUEL=fuel_mat("fuel",T*0.6)
 JET=fuel_mat("jet",T*3.0); JET.node_tree.nodes["Volume Absorption"].inputs["Density"].default_value=16.0; _jb=JET.node_tree.nodes["Principled BSDF"]; _jb.inputs["Base Color"].default_value=(1.0,0.80,0.45,1); JET.node_tree.nodes["Volume Absorption"].inputs["Density"].default_value=10.0; JET.node_tree.nodes["Volume Absorption"].inputs["Color"].default_value=(1.0,0.62,0.18,1)
@@ -72,7 +72,7 @@ SPR=brushed("spr",(0.62,0.64,0.68),0.22)
 BALL=simple("ball",(0.85,0.86,0.9),0.08,0.0,metal=1.0,coat=0.5)
 BRASS=simple("brass",(0.85,0.62,0.25),0.22,0.05,metal=1.0)
 RED=simple("redm",(0.65,0.04,0.03),0.3,0.1,coat=0.6)
-CHROME=brushed("chrome",(0.93,0.93,0.95),0.05)
+CHROME=brushed("chrome",(0.93,0.93,0.95),0.05); SATIN=brushed("satin",(0.80,0.80,0.82),0.32)
 def plastic(name,col=(0.0065,0.0068,0.0078),rough=0.42):
     """moulded hand-insulator plastic: satin, fine stipple, faint mottling"""
     m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord")
@@ -89,7 +89,7 @@ def car_paint(name,col=(0.010,0.045,0.20)):
     v=N(nt,"ShaderNodeTexVoronoi",Scale=900.0); L(nt,tc.outputs["Object"],v.inputs["Vector"])
     cr=ramp(nt,[(0.0,col),(1.0,tuple(min(1,c*2.2+0.03) for c in col))]); L(nt,v.outputs["Color"],cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"])
     b.inputs["Metallic"].default_value=0.75; b.inputs["Roughness"].default_value=0.32
-    b.inputs["Coat Weight"].default_value=0.7; b.inputs["Coat Roughness"].default_value=0.07
+    b.inputs["Coat Weight"].default_value=0.45; b.inputs["Coat Roughness"].default_value=0.12
     return m
 CARP=car_paint("carp")
 JET.node_tree.nodes["Volume Absorption"].inputs["Density"].default_value=1.4; JET.node_tree.nodes["Volume Absorption"].inputs["Color"].default_value=(1.0,0.78,0.40,1); JET.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value=(1.0,0.96,0.86,1)
@@ -271,8 +271,13 @@ def nozzle(cut=False,open_=1.0,memb=0.0,latch=1.0,lever=1.0,fill=True):
     # seat ring
     parts.append(revolve_x([(PX_+0.03,0.13),(PX_+0.07,0.13),(PX_+0.07,0.175),(PX_+0.03,0.175)],48,cut,"seat",(BRASS,STEELC)))
     # rubber grip on the upper rear body, hose swivel at the back
-    sw=revolve_x([(-1.62,0.0),(-1.62,0.15),(-1.55,0.17),(-1.40,0.17),(-1.32,0.15),(-1.32,0.0)],48,False,"swivel",(STEEL,)); parts.append(sw)
-    for k in range(5): parts.append(revolve_x([(-1.58+0.05*k,0.0),(-1.58+0.05*k,0.175),(-1.56+0.05*k,0.175),(-1.56+0.05*k,0.0)],48,False,"kn",(STEEL,)))
+    # hose swivel: smooth swivel body, a hex nut, a collar, then the crimped hose ferrule (no thread-like rings)
+    parts.append(revolve_x([(-1.42,0.0),(-1.42,0.150),(-1.34,0.150),(-1.31,0.135),(-1.31,0.0)],64,False,"swivel",(SATIN,)))
+    hx=revolve_x([(-1.54,0.0),(-1.54,0.205),(-1.42,0.205),(-1.42,0.0)],6,False,"hexnut",(STEEL,))
+    for f in hx.data.polygons: f.use_smooth=False
+    hb=hx.modifiers.new("b","BEVEL"); hb.width=0.012; hb.segments=2; hb.limit_method='ANGLE'; parts.append(hx)
+    parts.append(revolve_x([(-1.62,0.0),(-1.62,0.140),(-1.60,0.155),(-1.54,0.155),(-1.54,0.0)],64,False,"collar",(SATIN,)))
+    parts.append(revolve_x([(-1.98,0.0),(-1.98,0.150),(-1.95,0.172),(-1.80,0.172),(-1.78,0.164),(-1.76,0.172),(-1.65,0.172),(-1.62,0.150),(-1.62,0.0)],64,False,"ferrule",(SATIN,)))
     # spout: hollow steel tube; a ring where it meets the body
     spo=sweep(SPOUT,SRO,SRI,48,cut,"spout",(CHROME,STEELC)); parts.append(spo)
     parts.append(spout_spring(cut))
@@ -433,13 +438,27 @@ def car_panel(cut=True):
     c=MOUTH+n*0.06; objs=[]
     y0,y1=(-0.04,1.9) if cut is True else (-1.9,0.04)
     ulen=y1-y0; uc=(y0+y1)/2
-    bpy.ops.mesh.primitive_cube_add(location=(0,0,0)); pn=bpy.context.object; pn.scale=(1.05,ulen/2,0.035); bpy.ops.object.transform_apply(scale=True)
-    pn.matrix_world=Matrix.Translation(c+u*uc+v*0.15)@R
-    pn.data.materials.append(CARP)
+    # curved body skin with a styling crease, so it reads as part of a car and not a flat plate
+    NV,NU=56,40; V0,V1=-1.45,1.10; bm=bmesh.new(); grid=[]
+    def hgt(vv,uu):
+        uq=(uu-uc)/(ulen/2)
+        return -0.16*(vv/1.3)**2-0.10*uq*uq+0.035*math.exp(-((vv+0.80)/0.05)**2)+0.018*math.exp(-((vv-0.75)/0.06)**2)
+    for i in range(NV+1):
+        vv=V0+(V1-V0)*i/NV; row=[]
+        for j in range(NU+1):
+            uu=y0+ulen*j/NU; row.append(bm.verts.new((vv,uu,hgt(vv,uu))))
+        grid.append(row)
+    for i in range(NV):
+        for j in range(NU): bm.faces.new((grid[i][j],grid[i+1][j],grid[i+1][j+1],grid[i][j+1]))
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
+    pn=from_bm(bm,"carbody",[CARP])
+    if pn.data.polygons[0].normal.z<0:
+        for f in pn.data.polygons: f.flip()
+    so=pn.modifiers.new("s","SOLIDIFY"); so.thickness=0.04; so.offset=-1.0
+    bpy.context.view_layer.objects.active=pn; bpy.ops.object.modifier_apply(modifier="s")
+    pn.matrix_world=Matrix.Translation(c)@R
     bpy.ops.mesh.primitive_cylinder_add(location=(0,0,0),radius=0.40,depth=0.4,vertices=64); hc=bpy.context.object; hc.matrix_world=Matrix.Translation(c)@R; bdiff(pn,hc)
-    bv=pn.modifiers.new("b","BEVEL"); bv.width=0.02; bv.segments=3; bv.limit_method='ANGLE'
-    bpy.context.view_layer.objects.active=pn; bpy.ops.object.modifier_apply(modifier="b")
-    for p_ in pn.data.polygons: p_.use_smooth=False
+    for p_ in pn.data.polygons: p_.use_smooth=True
     objs.append(pn)
     cup=revolve_z([(0.40,0.04),(0.42,0.0),(0.38,-0.02),(0.33,-0.16),(NRO+0.06,-0.20),(NRO+0.02,-0.22),(NRO+0.02,-0.18),(0.31,-0.15),(0.36,-0.01),(0.38,0.04)],64,cut,"cup",(INS,INSC))
     cup.matrix_world=Matrix.Translation(c)@R; objs.append(cup)
@@ -465,13 +484,9 @@ def nozzle_in_neck(depth=0.45,cut=False,**kw):
     return parts,Mx
 
 def hose(Mx,n=22):
-    pts=[Mx@Vector((-1.62,0,0)),Mx@Vector((-2.2,0,0.05)),Mx@Vector((-2.9,0.6,0.6)),Mx@Vector((-3.3,2.0,2.4)),Mx@Vector((-3.0,4.0,6.0))]
+    pts=[Mx@Vector((-1.96,0,0)),Mx@Vector((-2.4,0,0.05)),Mx@Vector((-2.9,0.6,0.6)),Mx@Vector((-3.3,2.0,2.4)),Mx@Vector((-3.0,4.0,6.0))]
     pts=catmull(pts,8); o=sweep(pts,0.15,0,32,False,"hose",(HOSE,))
-    rings=[]
-    for k in range(1,n):
-        p,t=along(pts,k/n*0.55)
-        rings.append(sweep([p-t*0.02,p+t*0.02],0.158,0,32,False,"hr",(HOSE,)))
-    return [o]+rings
+    return [o]
 
 def stream(tip,tdir,level,on=1.0,ph=0.0,splash=True):
     """fuel leaving the tip and falling to the surface; when off it breaks into drops"""
@@ -511,12 +526,10 @@ def stand():
     sph((clamp.x,0.29,clamp.z),0.07,RUB,(1.0,0.5,1.3))
 def disp_hose():
     """the nozzle hangs from its hose, which runs up out of the frame (no stand)"""
-    a=DISP@Vector((-1.62,0,0)); d=(DISP.to_3x3()@Vector((-1,0,0))).normalized()
+    a=DISP@Vector((-1.96,0,0)); d=(DISP.to_3x3()@Vector((-1,0,0))).normalized()
     pts=catmull([a,a+d*0.5,a+d*1.0+Vector((0,0.1,0.6)),a+d*1.2+Vector((0,0.3,2.0)),a+d*1.0+Vector((0,0.5,5.0))],10)
     sweep(pts,0.15,0,32,False,"dhose",(HOSE,))
-    for k in range(6):   # stiff ribbed sleeve where the hose meets the swivel
-        p,t=along(pts,0.012+k*0.012); sweep([p-t*0.018,p+t*0.018],0.168,0,32,False,"dhr",(HOSE,))
-    sweep([a,a+d*0.10],0.175,0.0,40,False,"dfit",(STEEL,))
+
 if B in (1,10):   # HOOK + loop end: fuel climbs the clear neck; it covers the hole; click, the lever drops, the flow stops
     if B==1: u=T; lv_=1.0 if T<0.86 else 0.0
     else: u=0.75+0.25*T; lv_=1.0 if T<0.70 else 0.0
@@ -529,8 +542,8 @@ if B in (1,10):   # HOOK + loop end: fuel climbs the clear neck; it covers the h
     stream(tipW,tdW,level,1.0 if lv_ else 0.0,T)
     if not lv_:
         for k in range(3): sph(tipW+Vector((0,0,-0.06-0.10*k*(T%0.3)/0.3)),0.016,DROP)
-    tgt=MOUTH-NDIR*float(os.environ.get("HT","0.85"))+Vector((float(os.environ.get("HTX","-0.45")),0,float(os.environ.get("HTZ","0.0"))))
-    _d=Vector((float(os.environ.get("HX","-0.2")),-1.0,float(os.environ.get("HZ","0.2")))).normalized()*float(os.environ.get("HD","5.4"))
+    tgt=MOUTH-NDIR*float(os.environ.get("HT","0.3"))+Vector((float(os.environ.get("HTX","-1.15")),0,float(os.environ.get("HTZ","-0.1"))))
+    _d=Vector((float(os.environ.get("HX","-0.15")),-1.0,float(os.environ.get("HZ","0.42")))).normalized()*float(os.environ.get("HD","9.4"))
     C=(tuple(tgt+_d),tuple(tgt),36); PUSH=0.12
     aim(light('AREA',(MOUTH.x+0.8,1.6,MOUTH.z-0.5),120,(1.0,0.72,0.40),1.2),(MOUTH.x+0.1,0,MOUTH.z-0.6))
 elif B in (6,7):   # 6: the fuel climbs toward the spout tip; 7: the surface swallows the hole, the air stops going in
