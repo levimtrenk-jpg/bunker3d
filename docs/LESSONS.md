@@ -71,3 +71,7 @@ Append-only log. The full rules live in the `levi-video` skill; this file record
 - Channel voice is ALWAYS ElevenLabs "EILAI - FRIENDLY" (voice_id 5ZuCTWWvxNUUVgzchR0n) with model **eleven_v4**.
 - Fuel v1 was generated with eleven_v3 (copied from my own earlier run, never checked against a written rule) and sounded off. Re-voiced with v4.
 - Before EVERY narration call: confirm voice name + model_id = eleven_v4 in the call, and write both into the video's notes. Never copy settings from a previous run without checking this line.
+
+## Channel name (12.12.2026, Levi)
+- The channel is now **the.dan.studio** (exactly, lowercase with dots) on YouTube and Instagram; TikTok still shows the old name until Levi changes it.
+- Channel tag / follow card / end card show "the.dan.studio" (Latin font rubik-la.ttf; rubik-he.ttf has no Latin glyphs). Hashtag #thedanstudio replaces #מחוץ_לקופסה in every text set.

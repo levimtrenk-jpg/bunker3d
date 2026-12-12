@@ -1,3 +1,5 @@
+**Channel name: the.dan.studio** (since 12.12.2026; was "מחוץ לקופסה"). Narration: EILAI - FRIENDLY, model eleven_v4, always.
+
 # STATUS — videos in this repo (bunker3d)
 
 Updated: 2026-12-11 (chat "monkey"). Each chat updates only its own section and never deletes another chat's lines.

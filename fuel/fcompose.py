@@ -11,7 +11,7 @@ TMP='/tmp/fcomp'; os.makedirs(TMP,exist_ok=True)
 PD=os.path.join(R,'popcorn'); FHE=os.path.join(PD,'rubik-he.ttf'); FLA=os.path.join(PD,'rubik-la.ttf')
 def fnt(txt,s): return ImageFont.truetype(FLA if re.match(r'^[\d,.°]+$',txt) else FHE,s)
 # ---------------- audio ----------------
-VO=os.path.join(D,os.environ.get('VO','voice.mp3')); FOL=os.path.join(R,'common','follow3s.mp3')
+VO=os.path.join(D,os.environ.get('VO','voice.mp3')); FOL=os.path.join(R,'common',os.environ.get('FOLA','follow3s.mp3'))
 vd=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',VO]))
 kept=[]; s0=0.0
 for a,b in E['cuts']: kept.append((s0,a)); s0=b
@@ -22,7 +22,7 @@ for i,(a,b) in enumerate(A): fc+=f'[0:a]atrim={a:.4f}:{b:.4f},asetpts=PTS-STARTP
 for i,(a,b) in enumerate(B_): fc+=f'[0:a]atrim={a:.4f}:{b:.4f},asetpts=PTS-STARTPTS[b{i}];'; lb.append(f'[b{i}]')
 T=E['tempo']
 fc+=''.join(la)+f'concat=n={len(la)}:v=0:a=1,atempo={T}[A];'+''.join(lb)+f'concat=n={len(lb)}:v=0:a=1,atempo={T}[B];'
-fc+=f'[1:a]atrim=0:3.55,asetpts=PTS-STARTPTS[F];'
+fc+=f'[1:a]apad,atrim=0:3.55,asetpts=PTS-STARTPTS[F];'
 def sil(n,d): return f'anullsrc=r=44100:cl=mono,atrim=0:{d:.4f}[{n}];'
 fc+=sil('s0',E['head'])+sil('s1',E['pad'])+sil('s2',E['pad'])
 fc+='[A]aresample=44100,aformat=channel_layouts=mono[A2];[B]aresample=44100,aformat=channel_layouts=mono[B2];[F]aresample=44100,aformat=channel_layouts=mono[F2];'
@@ -101,11 +101,12 @@ os.makedirs(f'{TMP}/bg',exist_ok=True); Image.new('RGB',(8,8)).save(f'{TMP}/bg/b
 G={}; exec(src,G); os.chdir(cwd)
 # hook title + channel tag
 FT=ImageFont.truetype(FHE,96)
-def tl(t,col,s=96):
-    f=ImageFont.truetype(FHE,s); d0=ImageDraw.Draw(Image.new('RGBA',(8,8))); bb=d0.textbbox((0,0),t,font=f,stroke_width=10)
+def tl(t,col,s=96,ff=None):
+    f=ImageFont.truetype(ff or FHE,s); d0=ImageDraw.Draw(Image.new('RGBA',(8,8))); bb=d0.textbbox((0,0),t,font=f,stroke_width=10)
     im=Image.new('RGBA',(bb[2]-bb[0]+40,bb[3]-bb[1]+40),(0,0,0,0)); ImageDraw.Draw(im).text((20-bb[0],20-bb[1]),t,font=f,fill=col,stroke_width=10,stroke_fill=(12,12,12,255)); return im
 H1=tl('אין בו חיישן',WH); H2=tl('ובכל זאת הוא עוצר',YEL)
-TAGT=tl('מחוץ לקופסה',WH,58)
+CHANNEL=os.environ.get('CHANNEL','the.dan.studio')
+TAGT=tl(CHANNEL,WH,58,FLA if re.match(r'^[\x00-\x7f]+$',CHANNEL) else None)
 def tag():
     w_=TAGT.width+110; im=Image.new('RGBA',(w_,120),(0,0,0,0)); d=ImageDraw.Draw(im)
     d.rounded_rectangle((4,14,w_-4,106),46,fill=(10,70,52,225),outline=(255,255,255,200),width=4)
