@@ -529,8 +529,8 @@ if B in (1,10):   # HOOK + loop end: fuel climbs the clear neck; it covers the h
     stream(tipW,tdW,level,1.0 if lv_ else 0.0,T)
     if not lv_:
         for k in range(3): sph(tipW+Vector((0,0,-0.06-0.10*k*(T%0.3)/0.3)),0.016,DROP)
-    tgt=MOUTH-NDIR*float(os.environ.get("HT","0.3"))+Vector((float(os.environ.get("HTX","-0.85")),0,float(os.environ.get("HTZ","-0.1"))))
-    _d=Vector((float(os.environ.get("HX","-0.1")),-1.0,float(os.environ.get("HZ","0.25")))).normalized()*float(os.environ.get("HD","6.8"))
+    tgt=MOUTH-NDIR*float(os.environ.get("HT","0.85"))+Vector((float(os.environ.get("HTX","-0.45")),0,float(os.environ.get("HTZ","0.0"))))
+    _d=Vector((float(os.environ.get("HX","-0.2")),-1.0,float(os.environ.get("HZ","0.2")))).normalized()*float(os.environ.get("HD","5.4"))
     C=(tuple(tgt+_d),tuple(tgt),36); PUSH=0.12
     aim(light('AREA',(MOUTH.x+0.8,1.6,MOUTH.z-0.5),120,(1.0,0.72,0.40),1.2),(MOUTH.x+0.1,0,MOUTH.z-0.6))
 elif B in (6,7):   # 6: the fuel climbs toward the spout tip; 7: the surface swallows the hole, the air stops going in
