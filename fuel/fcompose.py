@@ -40,6 +40,7 @@ SH={s[1]:s for s in E['shots']}
 def shot_start(scn,k=0): return [s[0] for s in E['shots'] if s[1]==scn][k]
 def shot_at(scn,u): s=SH[scn]; return s[0]+(s[4]-s[0])*u
 ev=[(os.path.join(SX,'whoosh-short.mp3'),0.02,0.06),(FLOW,0.30,0.035),
+    (os.path.join(D,'fill_rise.wav'),shot_at(1,0.30),0.10),(os.path.join(D,'fill_rise_short.wav'),shot_start(10),0.08),
     (os.path.join(SX,'click.mp3'),shot_at(1,0.86),0.22),(os.path.join(SX,'impact-bass-1.mp3'),shot_at(1,0.86),0.05),
     (os.path.join(SX,'whoosh-short.mp3'),shot_start(2)-0.10,0.06),(GURGLE,shot_start(2)+0.2,0.03),
     (os.path.join(SX,'whoosh-cinematic.mp3'),shot_start(3)+0.05,0.05),
