@@ -95,3 +95,6 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - Alternate build videos ("build it, it fails, add a part, it becomes a device") with how-it-works videos.
 - Planned upload order (both lines): escalator (B) -> speaker build (A) -> 5-second rule (B) -> fridge build (A) -> overnight 100% charging (B) -> AC build (A) -> Israeli tap water (B) -> microwave cold middle (A).
 - Fingerprint sensor video cancelled by Levi (12.12).
+
+## Pace (Levi 13.12.2026)
+- One video at a time: start the next video's script only when the current video's FINAL render is running. Not several videos in parallel while the first is still at its start, unless Levi says so.
