@@ -4,14 +4,17 @@
 import json,subprocess,sys,os
 D=os.path.dirname(os.path.abspath(__file__))
 O=json.load(open(f"{D}/{os.environ.get('FE_OLD','edit.json')}")); N=json.load(open(f"{D}/{os.environ.get('FE_NEW','edit_v4.json')}"))
-NEW={int(x) for x in os.environ.get('NEWSHOTS','').split(',') if x}; FR=os.environ.get('FR','')
+NEW={int(x) for x in os.environ.get('NEWSHOTS','').split(',') if x}; FR=os.environ.get('FR',''); NC=os.environ.get('NEWCLEAN','')  # NEWCLEAN: the workflow's clean.mp4 on the NEW timeline
 SRC,OUT=sys.argv[1],sys.argv[2]
 assert len(O['shots'])==len(N['shots'])
 inp=['-i',SRC]; fc=''; labs=''; MI='minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1'
 for k,(o,n) in enumerate(zip(O['shots'],N['shots'])):
     assert o[1]==n[1]
     nd=n[4]-n[0]
-    if n[1] in NEW:
+    if n[1] in NEW and NC:
+        inp+=['-i',NC]; j=len(inp)//2-1
+        fc+=f'[{j}:v]trim={n[0]:.4f}:{n[4]:.4f},setpts=PTS-STARTPTS,fps=30,trim=0:{nd:.4f},setpts=PTS-STARTPTS[v{k}];'; print(k,n[1],'new clip')
+    elif n[1] in NEW:
         a=int(n[0]*15+0.5); b=int(n[4]*15+0.5)
         lst=f'/tmp/fretime_{k}.txt'
         with open(lst,'w') as f:

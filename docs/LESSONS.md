@@ -88,3 +88,10 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 8. Visual rules: realism, warm colours, correct proportions, nothing floating, camera moves in every shot, scene change every 5-10 s, no blown highlights.
 9. SFX always under the narration.
 10. Last step: ask "what will Levi say is wrong?" and fix that first.
+
+## Topic order (Levi 13.12.2026)
+- Topics can be anything (elevator, camera, everyday questions), not only devices.
+- Never two videos in a row on the same theme (two phone topics, two cooling/fridge topics, two food topics).
+- Alternate build videos ("build it, it fails, add a part, it becomes a device") with how-it-works videos.
+- Planned upload order (both lines): escalator (B) -> speaker build (A) -> 5-second rule (B) -> fridge build (A) -> overnight 100% charging (B) -> AC build (A) -> Israeli tap water (B) -> microwave cold middle (A).
+- Fingerprint sensor video cancelled by Levi (12.12).
