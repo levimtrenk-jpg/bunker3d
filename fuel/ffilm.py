@@ -86,13 +86,14 @@ def cutbm(bm,cut,mi=1,name=""):
     """remove y<0 and cap the opening with material index mi (inner parts sit a hair in front so their caps win over the body's)"""
     if not cut: return
     g=bm.verts[:]+bm.edges[:]+bm.faces[:]
-    r=bmesh.ops.bisect_plane(bm,geom=g,plane_co=(0,CUTY.get(name,-0.0015),0),plane_no=(0,1,0),clear_inner=True)
+    sg=-1.0 if cut=="back" else 1.0
+    r=bmesh.ops.bisect_plane(bm,geom=g,plane_co=(0,sg*CUTY.get(name,-0.0015),0),plane_no=(0,sg,0),clear_inner=True)
     edges=[e for e in bm.edges if e.is_boundary]
     if edges:
         res=bmesh.ops.holes_fill(bm,edges=edges,sides=0)
         for f in res["faces"]:
             f.material_index=mi; f.smooth=False
-            if f.normal.y>0: f.normal_flip()          # cap faces look toward the camera (-y)
+            if f.normal.y*sg>0: f.normal_flip()          # cap faces look toward the camera
         for f in res["faces"]: f.normal_update()
 def revolve_x(loop,seg=64,cut=False,name="rv",mats=(None,None)):
     """closed (x,r) loop revolved round the X axis -> watertight solid; cut removes y<0 (front half)"""
@@ -360,6 +361,8 @@ def tank(level,cut_neck=False):
         edges=[e for e in bm.edges if e.is_boundary]
         if edges: bmesh.ops.holes_fill(bm,edges=edges,sides=0)
         bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
+        if cut_neck:
+            cutbm(bm,cut_neck,0,"liq")
         for f in bm.faces: f.material_index=0
         bm.to_mesh(lq.data); bm.free(); lq.data.materials.clear(); lq.data.materials.append(FUEL)
         for p in lq.data.polygons: p.use_smooth=False
@@ -408,7 +411,7 @@ def stream(tip,tdir,level,on=1.0,ph=0.0,splash=True):
     return out
 
 # ============================ SCENES ============================
-SC=SCN; C=None; PUSH=0.10; ORB=3.0; EXPO=0.0
+SC=SCN; B={12:7,13:9,14:11}.get(SCN,SCN); C=None; PUSH=0.10; ORB=3.0; EXPO=0.0
 # cut-model shots: the nozzle hangs on a display stand, spout pointing down, so its length fills the tall frame
 DISP=Matrix.Translation((0.3,0,3.45))@Matrix.Rotation(math.radians(52),4,'Y')
 def meshes(): return [o for o in bpy.data.objects if o.type in ('MESH','CURVE')]
@@ -421,8 +424,8 @@ def stand():
     sweep([(clamp.x,YB,clamp.z),(clamp.x,0.30,clamp.z)],0.04,0,24,False,"arm",(BRASS,))     # arm reaching to the back of the body
     bpy.ops.mesh.primitive_cylinder_add(location=(clamp.x,YB,0.05),radius=0.55,depth=0.10,vertices=64); fb=bpy.context.object; bevel(fb,0.03,3); fb.data.materials.append(simple("foot",(0.20,0.11,0.05),0.45,0.3,300,coat=0.4))
     sph((clamp.x,0.29,clamp.z),0.07,RUB,(1.0,0.5,1.3))
-if SC in (1,10):   # HOOK + loop end: fuel climbs the clear neck; it covers the hole; click, the lever drops, the flow stops
-    if SC==1: u=T; lv_=1.0 if T<0.86 else 0.0
+if B in (1,10):   # HOOK + loop end: fuel climbs the clear neck; it covers the hole; click, the lever drops, the flow stops
+    if B==1: u=T; lv_=1.0 if T<0.86 else 0.0
     else: u=0.75+0.25*T; lv_=1.0 if T<0.70 else 0.0
     tipz=(MOUTH-NDIR*0.45).z
     level=1.55+(tipz+0.06-1.55)*sm(u/0.86)
@@ -433,26 +436,29 @@ if SC in (1,10):   # HOOK + loop end: fuel climbs the clear neck; it covers the 
     stream(tipW,tdW,level,1.0 if lv_ else 0.0,T)
     if not lv_:
         for k in range(3): sph(tipW+Vector((0,0,-0.06-0.10*k*(T%0.3)/0.3)),0.016,DROP)
-    tgt=Vector((-1.35,0,2.85))
-    C=((tgt.x-3.9,-5.3,tgt.z+0.8),(tgt.x,0,tgt.z),36); PUSH=0.12
-elif SC in (6,7):   # 6: the fuel climbs toward the spout tip; 7: the surface swallows the hole, the air stops going in
+    tgt=Vector((-1.45,0,3.25))
+    C=((tgt.x-3.6,-4.9,tgt.z+0.7),(tgt.x,0,tgt.z),36); PUSH=0.12
+    aim(light('AREA',(MOUTH.x+0.8,1.6,MOUTH.z-0.5),120,(1.0,0.72,0.40),1.2),(MOUTH.x+0.1,0,MOUTH.z-0.6))
+elif B in (6,7):   # 6: the fuel climbs toward the spout tip; 7: the surface swallows the hole, the air stops going in
     tipz=(MOUTH-NDIR*0.45).z
     parts,Mx=nozzle_in_neck(0.45,False)
     _,hpL,ndL=sense_path(); hpW=Mx@(hpL+ndL*SRO); ndW=(Mx.to_3x3()@ndL).normalized()
-    if SC==6: level=1.45+(hpW.z-0.12-1.45)*sm(T); air=1.0
+    if B==6: level=1.45+(hpW.z-0.12-1.45)*sm(T); air=1.0
     else:     level=hpW.z-0.10+0.22*sm(T/0.6); air=max(0.0,min(1.0,(hpW.z-level)/0.03))
-    tank(level,False)
+    tank(level,"back")
     tip,td=along(SPOUT,1.0); tipW=Mx@tip; tdW=(Mx.to_3x3()@td).normalized()
     if level<tipW.z-0.02: stream(tipW,tdW,level,1.0,T)
     air_specks(hpW,ndW,T,air)
     hose(Mx)
-    if SC==6: tg=hpW+Vector((0,0,-0.35)); C=(tuple(tg+Vector((-0.6,2.6,0.35))),tuple(tg),45); PUSH=0.12
-    else:     tg=hpW+Vector((0,0,-0.06)); C=(tuple(tg+Vector((-0.35,1.55,0.30))),tuple(tg),50); PUSH=0.16
-elif SC in (2,3,4,5,8,9,11):
-    if SC==2:     # macro on the spout tip: fuel pours out, air gets sucked into the tiny hole
+    if B==6: tg=hpW+Vector((0,0,-0.30)); C=(tuple(tg+Vector((-0.45,2.5,0.25))),tuple(tg),45); PUSH=0.12
+    else:     tg=hpW+Vector((0,0,-0.04)); C=(tuple(tg+Vector((-0.20,1.25,0.10))),tuple(tg),50); PUSH=0.16
+    if SC==12: tg=hpW; C=(tuple(tg+Vector((-0.08,0.62,0.04))),tuple(tg),55); PUSH=0.18
+    aim(light('AREA',tuple(tg+Vector((0.3,1.2,1.0))),40,(1.0,0.95,0.88),1.5),tg)
+elif B in (2,3,4,5,8,9,11):
+    if B==2:     # macro on the spout tip: fuel pours out, air gets sucked into the tiny hole
         parts=nozzle(False)
         Cl=None
-    elif SC==3:   # the nozzle splits open; a light pulse runs up the thin tube from the hole to the handle
+    elif B==3:   # the nozzle splits open; a light pulse runs up the thin tube from the hole to the handle
         sv=sm(T/0.35)
         parts=nozzle(True); st,pts=sense_tube(True)
         if sv<1.0:
@@ -460,23 +466,24 @@ elif SC in (2,3,4,5,8,9,11):
             for o in fr: o.location.y-=2.2*sv; o.location.x-=0.3*sv
         pulse(pts,(T-0.30)/0.65*1.1,0.16)
         Cl=((0.25,-5.4,0.45),(0.30,0,-0.10),42)
-    elif SC in (4,5):  # inside: fuel speeds up through the throat; suction pulls air bubbles up the tube and into the stream
+    elif B in (4,5):  # inside: fuel speeds up through the throat; suction pulls air bubbles up the tube and into the stream
         parts=nozzle(True); st,pts=sense_tube(True)
         flow_streaks(T*0.9,130,1.0,3)
         bubbles(pts,T*1.3,12,0.011)
-        if SC==4: Cl=((VX-0.10,-1.9,0.10),(VX-0.10,0,0.0),45)
+        if B==4: Cl=((VX-0.10,-1.9,0.10),(VX-0.10,0,0.0),45)
         else:    Cl=((1.15,-2.4,-0.05),(1.05,0,-0.18),45)
-    elif SC==8:   # the rubber membrane gets sucked down
+    elif B==8:   # the rubber membrane gets sucked down
         m_=sm((T-0.15)/0.6)
         parts=nozzle(True,memb=m_); st,pts=sense_tube(True)
         flow_streaks(T*0.9,60,1.0,3)
         Cl=((VX+0.05,-1.30,CHZ-0.10),(VX,0,CHZ-0.04),55)
-    elif SC==9:   # the latch lets go, the lever drops, the spring slams the valve shut, the flow stops
+    elif B==9:   # the latch lets go, the lever drops, the spring slams the valve shut, the flow stops
         rel=sm((T-0.10)/0.10); cl=sm((T-0.22)/0.12)
         parts=nozzle(True,open_=1.0-cl,memb=1.0,latch=0.0 if rel>0.5 else 1.0,lever=1.0-rel)
         st,pts=sense_tube(True)
         flow_streaks(T*0.9,70,1.0,3,open_=1.0-cl)
         Cl=((-0.42,-2.6,-0.15),(-0.40,0,-0.15),45)
+        if SC==13: Cl=((PX_-0.20,-1.15,0.02),(PX_-0.22,0,0.0),55)
     else:         # 11 wide: the whole cut nozzle on its stand, flow stopped, drops fall off the tip
         parts=nozzle(True,open_=0.0,memb=1.0,latch=0.0,lever=0.0); st,pts=sense_tube(True)
         Cl=None
@@ -487,15 +494,16 @@ elif SC in (2,3,4,5,8,9,11):
     bx=tipW.x+0.12; bk=sweep([(bx,0,0.02),(bx,0,0.62)],0.36,0.33,64,False,"beaker",(ACRYL,ACRYL)); 
     bpy.ops.mesh.primitive_cylinder_add(location=(bx,0,0.035),radius=0.36,depth=0.03,vertices=64); bb=bpy.context.object; bb.data.materials.append(ACRYL)
     bpy.ops.mesh.primitive_cylinder_add(location=(bx,0,0.05+0.11),radius=0.325,depth=0.22,vertices=64); bl=bpy.context.object; bl.data.materials.append(FUEL)
-    if SC==2:
+    if B==2:
         stream(tipW,tdW,0.27,1.0,T,splash=True)
         sp_,hp,nd=sense_path(); hpW=DISP@(hp+nd*SRO); ndW=(DISP.to_3x3()@nd).normalized()
         air_specks(hpW,ndW,T)
         C=(tuple(hpW+Vector((-0.30,0.78,0.10))),tuple(hpW+Vector((0.05,0,-0.10))),50); PUSH=0.18
-    elif SC==11:
+    elif B==11:
         for k in range(3):
             f=((T*1.7+k/3)%1.0); sph(tipW+tdW*0.03+Vector((0,0,-1.6*f*f)),0.018+0.006*(1-f),DROP,(1,1,1.3))
         C=((0.45,-7.8,2.2),(0.45,0,1.75),42); PUSH=0.08; ORB=8.0
+        if SC==14: C=(tuple(tipW+Vector((-0.25,-1.6,-0.35))),tuple(tipW+Vector((0.08,0,-0.55))),55); PUSH=0.12; ORB=3.0
     if Cl: C=to_world(Cl)
 else:
     raise SystemExit("no scene %d"%SC)
