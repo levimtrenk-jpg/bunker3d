@@ -52,7 +52,7 @@ def fuel_mat(name,ph=0.0):
     n=N(nt,"ShaderNodeTexNoise",Scale=6.0,Detail=4.0); L(nt,mp.outputs[0],n.inputs["Vector"])
     b.inputs["Base Color"].default_value=(1.0,0.80,0.42,1); b.inputs["Transmission Weight"].default_value=1.0; b.inputs["IOR"].default_value=1.40; b.inputs["Roughness"].default_value=0.02
     bm=N(nt,"ShaderNodeBump",Strength=0.015,Distance=0.004); L(nt,n.outputs["Fac"],bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
-    va=N(nt,"ShaderNodeVolumeAbsorption"); va.inputs["Color"].default_value=(1.0,0.66,0.22,1); va.inputs["Density"].default_value=6.0
+    va=N(nt,"ShaderNodeVolumeAbsorption"); va.inputs["Color"].default_value=(1.0,0.66,0.22,1); va.inputs["Density"].default_value=float(os.environ.get("FDEN","1.4"))
     L(nt,va.outputs[0],nt.nodes["Material Output"].inputs["Volume"])
     return m
 ALU=cast_alu("alu"); ALUC=cut_face("aluc",(0.20,0.15,0.13)); STEEL=brushed("steel"); STEELC=cut_face("steelc",(0.16,0.13,0.12)); RUB=rubber("rub")
@@ -395,31 +395,109 @@ def pulse(pts,s,length=0.10):
     seg=[along(pts,a+(b-a)*i/8)[0] for i in range(9)]
     return [sweep(seg,0.011,0,12,False,"pulse",(PULSE,))]
 
-# ============================ the tank model (clear acrylic) ============================
-TX0,TX1,TY,TZ0,TZ1=-2.6,0.4,0.70,0.22,1.30
-NECK0=Vector((0.05,0,TZ1-0.05)); NDIR=Vector((-math.sin(math.radians(40)),0,math.cos(math.radians(40)))); NLEN=2.6; NRI,NRO=0.20,0.214
-MOUTH=NECK0+NDIR*NLEN
-DEP=0.95                 # how deep the spout sits in the neck
+# ============================ the car, its filler pipe and tank (x-ray) ============================
+# real proportions to the nozzle (1 unit ~ 8 cm): filler door ~84 cm up, rear wheel ~58 cm across, tank under the floor.
+# The car side is the plane x~0 (outside at x<0, the nozzle hangs outside); +y is toward the rear of the car.
+XR=1.0                                   # 0 = painted car, 1 = x-ray (see-through shell with glowing edges)
+def xray_mat(name,base_fn,tint=(0.55,0.85,1.0),rim=0.9,keep=0.0):
+    """wrap a material: mix(original, ghost) by XR. ghost = clear body whose edges glow (fresnel), like an x-ray"""
+    m=base_fn(name); nt=m.node_tree; out=nt.nodes["Material Output"]; b=nt.nodes["Principled BSDF"]
+    tr=N(nt,"ShaderNodeBsdfTransparent"); em=N(nt,"ShaderNodeEmission"); em.inputs["Color"].default_value=(*tint,1); em.inputs["Strength"].default_value=rim
+    lw=N(nt,"ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value=0.5
+    pw=math_(nt,'POWER',lw.outputs["Facing"],vb=float(os.environ.get("XPOW","5.0")))
+    gm=N(nt,"ShaderNodeMixShader"); L(nt,pw,gm.inputs[0]); L(nt,tr.outputs[0],gm.inputs[1]); L(nt,em.outputs[0],gm.inputs[2])
+    if keep>0:
+        g2=N(nt,"ShaderNodeMixShader"); g2.inputs[0].default_value=keep; L(nt,gm.outputs[0],g2.inputs[1]); L(nt,b.outputs[0],g2.inputs[2]); gm=g2
+    mx=N(nt,"ShaderNodeMixShader"); mx.inputs[0].default_value=XR; L(nt,b.outputs[0],mx.inputs[1]); L(nt,gm.outputs[0],mx.inputs[2])
+    L(nt,mx.outputs[0],out.inputs["Surface"]); m.blend_method='HASHED' if hasattr(m,'blend_method') else None
+    return m
+M0=Vector((0.30,0,10.5)); MOUTH=M0
+NDIR=Vector((-math.sin(math.radians(40)),0,math.cos(math.radians(40)))); NLEN=2.6; NRI,NRO=0.20,0.214
+NECK0=MOUTH-NDIR*NLEN
+DEP=0.95
+PIPE=catmull([NECK0+NDIR*0.05,NECK0-NDIR*0.55,Vector((2.50,0,7.35)),Vector((2.62,0,6.40)),Vector((2.62,0,5.05))],8)
+TX0,TX1,TY0,TY1,TZ0,TZ1=0.8,7.6,-4.2,2.0,2.5,5.3
+WC=Vector((1.55,6.4,3.8)); WR=3.55
+def car_mats():
+    global CARX,TANKX,GLASSX,TRIMX
+    CARX=xray_mat("carx",lambda n: car_paint(n),(0.55,0.85,1.0),float(os.environ.get("XRIM","0.30")))
+    TANKX=xray_mat("tankx",lambda n: rubber(n,(0.007,0.0075,0.008)),(0.65,0.75,0.85),0.18,keep=0.10)
+    GLASSX=xray_mat("glassx",lambda n: simple(n,(0.01,0.012,0.015),0.05,0.0,coat=1.0),(0.55,0.85,1.0),0.22)
+    TRIMX=xray_mat("trimx",lambda n: plastic(n),(0.55,0.85,1.0),0.25)
+def grid_surface(name,f,u0,u1,v0,v1,nu,nv,mat,thick=0.05):
+    """surface p=f(u,v) on a grid, solidified"""
+    bm=bmesh.new(); G=[[bm.verts.new(f(u0+(u1-u0)*i/nu,v0+(v1-v0)*j/nv)) for j in range(nv+1)] for i in range(nu+1)]
+    for i in range(nu):
+        for j in range(nv): bm.faces.new((G[i][j],G[i+1][j],G[i+1][j+1],G[i][j+1]))
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
+    o=from_bm(bm,name,[mat])
+    so=o.modifiers.new("s","SOLIDIFY"); so.thickness=thick; so.offset=0.0
+    bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier="s")
+    return o
+def side_x(y,z):
+    """outer skin: a gentle bulge at shoulder height, tucking in at the rear corner"""
+    x=-0.32*math.sin(math.pi*max(0.0,min(1.0,(z-1.4)/10.2)))**0.7+0.06*math.exp(-((z-8.2)/0.10)**2)*-1.0
+    if y>8.4: x+=0.9*((y-8.4)/1.8)**2
+    return x
+def car(door=True):
+    car_mats(); objs=[]
+    sk=grid_surface("carside",lambda y,z:Vector((side_x(y,z),y,z)),-24.0,10.2,1.4,11.6,170,60,CARX)
+    for loc,r,d in (((0,WC.y,WC.z),4.25,3.0),((0,0,MOUTH.z),0.78,3.0)):
+        bpy.ops.mesh.primitive_cylinder_add(location=loc,radius=r,depth=d,vertices=96,rotation=(0,math.pi/2,0)); bdiff(sk,bpy.context.object)
+    objs.append(sk)
+    # wheel-arch lip, sill, door seam, rear bumper corner, tail light
+    objs.append(sweep([Vector((side_x(0,1.4)-0.05,WC.y+4.25*math.sin(a),WC.z+4.25*math.cos(a))) for a in [math.radians(t) for t in range(-100,101,5)]],0.07,0,12,False,"lip",(TRIMX,)))
+    objs.append(sweep([Vector((-0.05,-24.0,1.45)),Vector((-0.05,WC.y-4.4,1.45))],0.16,0,16,False,"sill",(TRIMX,)))
+    objs.append(sweep([Vector((side_x(-6.5,z)-0.012,-6.5,z)) for z in [1.6+0.4*k for k in range(25)]],0.012,0,8,False,"seam",(DARK,)))
+    if door:
+        bpy.ops.mesh.primitive_cube_add(location=(0.9,9.7,9.4)); tl=bpy.context.object; tl.scale=(0.85,0.35,0.85); bevel(tl,0.15,4)
+        tl.data.materials.append(simple("taill",(0.55,0.02,0.02),0.05,0.0,trans=0.3,coat=1.0,emit=(1.0,0.05,0.03),es=0.6)); objs.append(tl)
+    bpy.ops.mesh.primitive_cube_add(location=(1.2,9.9,2.8)); bp=bpy.context.object; bp.scale=(1.3,0.5,0.9); bevel(bp,0.25,4); bp.data.materials.append(TRIMX); objs.append(bp)
+    # window (dark glass) leaning in, roof
+    objs.append(grid_surface("window",lambda y,z:Vector((side_x(y,11.6)+0.42*(z-11.6),y,z)),-22.0,8.6,11.75,14.6,60,10,GLASSX,0.03))
+    objs.append(grid_surface("pillar",lambda y,z:Vector((side_x(y,11.6)+0.42*(z-11.6),y,z)),8.6,10.0,11.6,14.6,8,10,CARX,0.05))
+    objs.append(grid_surface("roof",lambda x,y:Vector((x,y,14.75-0.04*x*x/6)),1.25,9.0,-22.0,10.0,20,40,CARX,0.06))
+    # fuel-door pocket (black plastic cup) and the door itself, swung open toward the front
+    cup=revolve_z([(0.80,0.0),(0.78,-0.05),(0.70,-0.35),(0.62,-0.42),(0.0,-0.42),(0.0,-0.38),(0.58,-0.38),(0.66,-0.32),(0.74,-0.04),(0.76,0.0)],64,False,"cup",(TRIMX,))
+    cup.matrix_world=Matrix.Translation((side_x(0,MOUTH.z)+0.02,0,MOUTH.z))@Matrix.Rotation(math.pi/2,4,'Y')@Matrix.Rotation(math.pi,4,'X'); objs.append(cup)
+    if door:
+        hinge=Vector((side_x(-0.8,MOUTH.z)-0.02,-0.80,MOUTH.z))
+        bpy.ops.mesh.primitive_cylinder_add(location=(0,0,0),radius=0.74,depth=0.05,vertices=64,rotation=(0,math.pi/2,0)); dr=bpy.context.object
+        dr.data.materials.append(CARX); dr.data.materials.append(TRIMX)
+        for f in dr.data.polygons: f.material_index=0 if f.normal.x<-0.5 else 1
+        dr.matrix_world=Matrix.Translation(hinge)@Matrix.Rotation(math.radians(105),4,"Z")@Matrix.Translation(Vector((side_x(0,MOUTH.z)-0.04,0.0,MOUTH.z))-hinge)
+        objs.append(dr)
+    # rear wheel: tyre with tread, five-spoke rim
+    tyre=revolve_x([(-1.10,2.30),(-1.12,3.20),(-0.95,3.52),(-0.6,3.58),(0.6,3.58),(0.95,3.52),(1.12,3.20),(1.10,2.30)],96,False,"tyre",(rubber("tyrem",(0.02,0.02,0.022)),))
+    tyre.location=WC; objs.append(tyre)
+    rim=revolve_x([(-1.14,0.0),(-1.14,2.32),(-0.9,2.36),(-0.6,2.1),(-0.6,0.5),(-0.75,0.3),(-0.75,0.0)],64,False,"rim",(SATIN,)); rim.location=WC; objs.append(rim)
+    for k in range(5):
+        a=2*math.pi*k/5
+        objs.append(sweep([WC+Vector((-0.95,0.45*math.sin(a),0.45*math.cos(a))),WC+Vector((-1.0,2.15*math.sin(a),2.15*math.cos(a)))],0.20,0,12,False,"spoke",(SATIN,)))
+    # floor pan above the tank (x-ray)
+    return objs
+
 def tank(level,cut_neck=False):
+    """the tank under the floor, the filler pipe from it up to the mouth, and the petrol filled up to 'level'"""
     objs=[]
-    bpy.ops.mesh.primitive_cube_add(location=((TX0+TX1)/2,0,(TZ0+TZ1)/2)); t=bpy.context.object; t.scale=((TX1-TX0)/2,TY,(TZ1-TZ0)/2)
-    bpy.ops.object.transform_apply(scale=True); bevel(t,0.22,5); t.data.materials.append(TANKM); objs.append(t)   # real car tanks are black HDPE; only the neck is clear here
-    for sx in (TX0+0.3,TX1-0.3):
-        for sy in (-TY+0.2,TY-0.2): objs.append(sph((sx,sy,TZ0-0.05),0.09,RUB,(1,1,0.6)))
-    # neck: clear tube, metal mouth ring with rubber seal
-    a=NECK0-NDIR*0.10; b=MOUTH
-    objs.append(sweep([a,b],NRO,NRI,48,cut_neck,"neck",(ACRYL,STEELC)))
-    r=sweep([MOUTH-NDIR*0.02,MOUTH+NDIR*0.08],NRO+0.05,NRI,48,cut_neck,"mouth",(STEEL,STEELC)); objs.append(r)
+    bpy.ops.mesh.primitive_cube_add(location=((TX0+TX1)/2,(TY0+TY1)/2,(TZ0+TZ1)/2)); t=bpy.context.object; t.scale=((TX1-TX0)/2,(TY1-TY0)/2,(TZ1-TZ0)/2)
+    bpy.ops.object.transform_apply(scale=True); bevel(t,0.45,6)
+    s_=t.modifiers.new("s","SOLIDIFY"); s_.thickness=0.06
+    t.data.materials.append(TANKX); objs.append(t)
+    for sx in (TX0+0.6,TX1-0.6): objs.append(sweep([Vector((sx,TY0-0.3,TZ0-0.05)),Vector((sx,TY1+0.3,TZ0-0.05))],0.07,0,12,False,"strap",(STEEL,)))
+    # neck (clear, as if x-rayed) + the pipe down to the tank, mouth ring and seal
+    objs.append(sweep([NECK0-NDIR*0.06,MOUTH],NRO,NRI,48,cut_neck,"neck",(ACRYL,STEELC)))
+    objs.append(sweep(PIPE,NRO,NRI,48,cut_neck,"pipe",(ACRYL,STEELC)))
+    objs.append(sweep([MOUTH-NDIR*0.02,MOUTH+NDIR*0.08],NRO+0.05,NRI,48,cut_neck,"mouth",(STEEL,STEELC)))
     objs.append(sweep([MOUTH+NDIR*0.08,MOUTH+NDIR*0.11],NRO+0.03,NRI-0.01,48,cut_neck,"seal",(RUB,RUB)))
-    # fuel: tank interior + neck interior, filled up to 'level'
     if level>TZ0+0.05:
-        bm=bmesh.new()
-        bmesh.ops.create_cube(bm,size=1.0)
-        for v in bm.verts: v.co=Vector(((TX0+TX1)/2+v.co.x*(TX1-TX0-0.10),v.co.y*(2*TY-0.10),(TZ0+TZ1)/2+v.co.z*(TZ1-TZ0-0.10)))
+        bm=bmesh.new(); bmesh.ops.create_cube(bm,size=1.0)
+        for v in bm.verts: v.co=Vector(((TX0+TX1)/2+v.co.x*(TX1-TX0-0.12),(TY0+TY1)/2+v.co.y*(TY1-TY0-0.12),(TZ0+TZ1)/2+v.co.z*(TZ1-TZ0-0.12)))
         me=bpy.data.meshes.new("liq"); bm.to_mesh(me); bm.free(); lq=link(bpy.data.objects.new("liq",me))
-        nk=sweep([NECK0-NDIR*0.20,MOUTH-NDIR*0.03],NRI-0.008,0,40,False,"lqn",(FUEL,))
-        u=lq.modifiers.new("u","BOOLEAN"); u.operation='UNION'; u.object=nk; u.solver='EXACT'
-        bpy.context.view_layer.objects.active=lq; bpy.ops.object.modifier_apply(modifier="u"); bpy.data.objects.remove(nk)
+        for nm,pts in (("lqn",[NECK0-NDIR*0.10,MOUTH-NDIR*0.03]),("lqp",[p.copy() for p in PIPE[:-1]]+[PIPE[-1]-Vector((0,0,0.3))])):
+            nk=sweep(pts,NRI-0.008,0,40,False,nm,(FUEL,))
+            u=lq.modifiers.new("u","BOOLEAN"); u.operation='UNION'; u.object=nk; u.solver='EXACT'
+            bpy.context.view_layer.objects.active=lq; bpy.ops.object.modifier_apply(modifier="u"); bpy.data.objects.remove(nk)
         bm=bmesh.new(); bm.from_mesh(lq.data)
         bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(0,0,level),plane_no=(0,0,1),clear_outer=True)
         edges=[e for e in bm.edges if e.is_boundary]
@@ -429,48 +507,6 @@ def tank(level,cut_neck=False):
         bm.to_mesh(lq.data); bm.free(); lq.data.materials.clear(); lq.data.materials.append(FUEL)
         for p in lq.data.polygons: p.use_smooth=False
         objs.append(lq)
-    return objs
-
-def car_panel(cut=True):
-    """a cut-out piece of the car's body round the filler: blue painted skin, black recess, the fuel door swung open"""
-    n=NDIR; u=Vector((0,1,0)); v=n.cross(u).normalized()
-    R=Matrix((v,u,n)).transposed().to_4x4()
-    c=MOUTH+n*0.06; objs=[]
-    y0,y1=(-0.04,1.9) if cut is True else (-1.9,0.04)
-    ulen=y1-y0; uc=(y0+y1)/2
-    # curved body skin with a styling crease, so it reads as part of a car and not a flat plate
-    NV,NU=56,40; V0,V1=-1.45,1.10; bm=bmesh.new(); grid=[]
-    def hgt(vv,uu):
-        uq=(uu-uc)/(ulen/2)
-        return -0.16*(vv/1.3)**2-0.10*uq*uq+0.035*math.exp(-((vv+0.80)/0.05)**2)+0.018*math.exp(-((vv-0.75)/0.06)**2)
-    for i in range(NV+1):
-        vv=V0+(V1-V0)*i/NV; row=[]
-        for j in range(NU+1):
-            uu=y0+ulen*j/NU; row.append(bm.verts.new((vv,uu,hgt(vv,uu))))
-        grid.append(row)
-    for i in range(NV):
-        for j in range(NU): bm.faces.new((grid[i][j],grid[i+1][j],grid[i+1][j+1],grid[i][j+1]))
-    bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
-    pn=from_bm(bm,"carbody",[CARP])
-    if pn.data.polygons[0].normal.z<0:
-        for f in pn.data.polygons: f.flip()
-    so=pn.modifiers.new("s","SOLIDIFY"); so.thickness=0.04; so.offset=-1.0
-    bpy.context.view_layer.objects.active=pn; bpy.ops.object.modifier_apply(modifier="s")
-    pn.matrix_world=Matrix.Translation(c)@R
-    bpy.ops.mesh.primitive_cylinder_add(location=(0,0,0),radius=0.40,depth=0.4,vertices=64); hc=bpy.context.object; hc.matrix_world=Matrix.Translation(c)@R; bdiff(pn,hc)
-    for p_ in pn.data.polygons: p_.use_smooth=True
-    objs.append(pn)
-    cup=revolve_z([(0.40,0.04),(0.42,0.0),(0.38,-0.02),(0.33,-0.16),(NRO+0.06,-0.20),(NRO+0.02,-0.22),(NRO+0.02,-0.18),(0.31,-0.15),(0.36,-0.01),(0.38,0.04)],64,cut,"cup",(INS,INSC))
-    cup.matrix_world=Matrix.Translation(c)@R; objs.append(cup)
-    # the fuel door, hinged on the side away from the nozzle and swung wide open
-    hinge=c-v*0.46
-    if cut!=True: return objs
-    bpy.ops.mesh.primitive_cylinder_add(location=(0,0,0),radius=0.37,depth=0.035,vertices=64); dr=bpy.context.object
-    dr.matrix_world=Matrix.Translation(hinge)@Matrix.Rotation(math.radians(-115),4,u)@Matrix.Translation(-hinge)@Matrix.Translation(c+n*0.035)@R
-    dr.data.materials.append(CARP); dr.data.materials.append(INS)
-    for f in dr.data.polygons: f.material_index=0 if f.normal.z>0.5 else 1      # painted outside, black plastic inside and on the rim
-    objs.append(dr)
-    arm=sweep([hinge+u*0.10,hinge+u*0.10-v*0.12+n*0.06,hinge+u*0.10+(Matrix.Rotation(math.radians(-115),3,u)@(v*0.30))+n*0.05],0.02,0,12,False,"darm",(INS,)); objs.append(arm)
     return objs
 
 def nozzle_in_neck(depth=0.45,cut=False,**kw):
@@ -484,141 +520,140 @@ def nozzle_in_neck(depth=0.45,cut=False,**kw):
     return parts,Mx
 
 def hose(Mx,n=22):
-    pts=[Mx@Vector((-1.96,0,0)),Mx@Vector((-2.4,0,0.05)),Mx@Vector((-2.9,0.6,0.6)),Mx@Vector((-3.3,2.0,2.4)),Mx@Vector((-3.0,4.0,6.0))]
+    pts=[Mx@Vector((-1.96,0,0)),Mx@Vector((-2.4,0,0.05)),Mx@Vector((-2.9,-0.5,0.7)),Mx@Vector((-3.2,-1.4,2.6)),Mx@Vector((-3.0,-2.0,7.0))]
     pts=catmull(pts,8); o=sweep(pts,0.15,0,32,False,"hose",(HOSE,))
     return [o]
 
 def stream(tip,tdir,level,on=1.0,ph=0.0,splash=True):
-    """fuel leaving the tip and falling to the surface; when off it breaks into drops"""
+    """petrol leaving the tip inside the neck: it falls, lands on the lower wall of the neck, runs down it and drops down the pipe onto the surface"""
     out=[]
-    if on>0.02:
-        a=Vector(tip); pts=[a]
-        v=Vector(tdir)*1.2; p=Vector(a); dt=0.03
-        while p.z>level and len(pts)<60:
-            v+=Vector((0,0,-9.0))*dt; p=p+v*dt; pts.append(p.copy())
-        if len(pts)>2:
-            # a rope of fuel: thins as it falls, with travelling ripples and a twist
-            pts=catmull(pts,3); n_=len(pts)
-            def rf(j,k):
-                f=j/max(1,n_-1); a=2*math.pi*k/24
-                return (1.0-0.38*f)*(1.0+0.04*math.sin(60*f-ph*40+2*a)+0.05*noise.noise(Vector((f*14-ph*9,math.cos(a),math.sin(a)))))
-            o=sweep(pts,0.042*on,0,24,False,"jet",(JET,),True,rf); out.append(o)
+    if on<=0.02: return out
+    a=Vector(tip); pts=[a]; v=Vector(tdir)*1.2; p=Vector(a); dt=0.012
+    axis=-NDIR
+    def off_axis(q):
+        d=q-NECK0; s=d.dot(-axis*-1)
+        c=NECK0+(-axis)*((q-NECK0).dot(-axis)) if False else None
+        rel=q-MOUTH; along_=rel.dot(axis); radial=rel-axis*along_
+        return radial.length,along_
+    hit=None
+    while p.z>level and len(pts)<200:
+        v+=Vector((0,0,-9.0))*dt; p=p+v*dt
+        r_,al=off_axis(p)
+        if al<NLEN and r_>NRI-0.05: hit=p.copy(); break
+        pts.append(p.copy())
+    if hit is not None:
+        # film along the lower wall of the neck, then a free fall down the vertical pipe
+        dn=Vector((0,0,-1))-axis*Vector((0,0,-1)).dot(axis); dn.normalize()
+        al0=(hit-MOUTH).dot(axis)
+        for k in range(1,12):
+            al=al0+(NLEN-al0)*k/11; q=MOUTH+axis*al+dn*(NRI-0.05)
+            if q.z<level: break
+            pts.append(q)
+        for p_ in PIPE[1:]:
+            q=Vector((p_.x,0,p_.z))
+            if q.z<level: pts.append(Vector((q.x,0,level))); break
+            pts.append(q)
+    if len(pts)>2:
+        pts=catmull(pts,2); n_=len(pts)
+        def rf(j,k):
+            f=j/max(1,n_-1); a_=2*math.pi*k/24
+            return (1.0-0.30*f)*(1.0+0.05*math.sin(60*f-ph*40+2*a_)+0.05*noise.noise(Vector((f*14-ph*9,math.cos(a_),math.sin(a_)))))
+        out.append(sweep(pts,0.040*on,0,24,False,"jet",(JET,),True,rf))
         if splash:
             rr=random.Random(int(ph*40))
-            for k in range(14):
-                q=pts[-1]+Vector((rr.uniform(-0.12,0.12),rr.uniform(-0.08,0.08),rr.uniform(0.0,0.03)))
+            for k in range(10):
+                q=pts[-1]+Vector((rr.uniform(-0.10,0.10),rr.uniform(-0.08,0.08),rr.uniform(0.0,0.03)))
                 out.append(sph(q,rr.uniform(0.004,0.010),BUB))
     return out
 
 # ============================ SCENES ============================
-SC=SCN; B={12:7,13:9,14:7}.get(SCN,SCN); C=None; PUSH=0.10; ORB=3.0; EXPO=0.0; FSTOP=float(os.environ.get("FST","8.0")); CARDK=1.0
-# cut-model shots: the nozzle hangs on a display stand, spout pointing down, so its length fills the tall frame
-DISP=Matrix.Translation((0.3,0,3.45))@Matrix.Rotation(math.radians(52),4,'Y')
+SC=SCN; B={12:7,13:9,14:7}.get(SCN,SCN); C=None; ROLL=0.0; PUSH=0.10; ORB=3.0; EXPO=0.0; FSTOP=float(os.environ.get("FST","8.0")); CARDK=1.0
 def meshes(): return [o for o in bpy.data.objects if o.type in ('MESH','CURVE')]
-def to_world(Cl):
-    return (tuple(DISP@Vector(Cl[0])),tuple(DISP@Vector(Cl[1])),Cl[2])
-def stand():
-    """brass post with a padded clamp under the grip, round wooden foot"""
-    clamp=DISP@Vector((-0.75,0,0.0)); YB=0.55
-    sweep([(clamp.x,YB,0.06),(clamp.x,YB,clamp.z)],0.045,0,24,False,"post",(BRASS,))
-    sweep([(clamp.x,YB,clamp.z),(clamp.x,0.30,clamp.z)],0.04,0,24,False,"arm",(BRASS,))     # arm reaching to the back of the body
-    bpy.ops.mesh.primitive_cylinder_add(location=(clamp.x,YB,0.05),radius=0.55,depth=0.10,vertices=64); fb=bpy.context.object; bevel(fb,0.03,3); fb.data.materials.append(simple("foot",(0.20,0.11,0.05),0.45,0.3,300,coat=0.4))
-    sph((clamp.x,0.29,clamp.z),0.07,RUB,(1.0,0.5,1.3))
-def disp_hose():
-    """the nozzle hangs from its hose, which runs up out of the frame (no stand)"""
-    a=DISP@Vector((-1.96,0,0)); d=(DISP.to_3x3()@Vector((-1,0,0))).normalized()
-    pts=catmull([a,a+d*0.5,a+d*1.0+Vector((0,0.1,0.6)),a+d*1.2+Vector((0,0.3,2.0)),a+d*1.0+Vector((0,0.5,5.0))],10)
-    sweep(pts,0.15,0,32,False,"dhose",(HOSE,))
-
-if B in (1,10):   # HOOK + loop end: fuel climbs the clear neck; it covers the hole; click, the lever drops, the flow stops
-    if B==1: u=T; lv_=1.0 if T<0.86 else 0.0
-    else: u=0.75+0.25*T; lv_=1.0 if T<0.70 else 0.0
-    tipz=(MOUTH-NDIR*DEP).z
-    level=1.30+(tipz+0.06-1.30)*sm(u/0.86)
-    tank(level,True); car_panel(True)
+TIPZ=(MOUTH-NDIR*DEP).z
+def lerpC(A,Bc,u):
+    return (tuple(Vector(A[0]).lerp(Vector(Bc[0]),u)),tuple(Vector(A[1]).lerp(Vector(Bc[1]),u)),A[2]+(Bc[2]-A[2])*u)
+if B in (1,10):   # HOOK + loop end: a real car, the nozzle in its filler; the car turns see-through; petrol climbs the pipe to the tip; click
+    if B==1:
+        XR=sm((T-0.10)/0.22); u=T; lv_=1.0 if T<0.86 else 0.0
+        level=6.0+(TIPZ+0.06-6.0)*sm((u-0.20)/0.66)
+    else:
+        XR=1.0; lv_=1.0 if T<0.70 else 0.0
+        level=8.8+(TIPZ+0.06-8.8)*sm(T/0.70)
+    car(); tank(level)
     parts,Mx=nozzle_in_neck(DEP,False,open_=lv_,memb=0.0 if lv_ else 1.0,latch=1.0 if lv_ else 0.0,lever=lv_)
     hose(Mx)
     tip,td=along(SPOUT,1.0); tipW=Mx@tip; tdW=(Mx.to_3x3()@td).normalized()
     stream(tipW,tdW,level,1.0 if lv_ else 0.0,T)
     if not lv_:
         for k in range(3): sph(tipW+Vector((0,0,-0.06-0.10*k*(T%0.3)/0.3)),0.016,DROP)
-    tgt=MOUTH-NDIR*float(os.environ.get("HT","0.3"))+Vector((float(os.environ.get("HTX","-1.15")),0,float(os.environ.get("HTZ","-0.1"))))
-    _d=Vector((float(os.environ.get("HX","-0.15")),-1.0,float(os.environ.get("HZ","0.42")))).normalized()*float(os.environ.get("HD","9.4"))
-    C=(tuple(tgt+_d),tuple(tgt),36); PUSH=0.12
-    aim(light('AREA',(MOUTH.x+0.8,1.6,MOUTH.z-0.5),120,(1.0,0.72,0.40),1.2),(MOUTH.x+0.1,0,MOUTH.z-0.6))
-elif B in (6,7):   # 6: the fuel climbs toward the spout tip; 7: the surface swallows the hole, the air stops going in
-    tipz=(MOUTH-NDIR*DEP).z
-    parts,Mx=nozzle_in_neck(DEP,False)
-    _,hpL,ndL=sense_path(); hpW=Mx@(hpL+ndL*SRO); ndW=(Mx.to_3x3()@ndL).normalized()
-    if B==6: level=1.45+(hpW.z-0.12-1.45)*sm(T); air=1.0
-    else:     level=hpW.z-0.10+0.22*sm(T/0.6); air=max(0.0,min(1.0,(hpW.z-level)/0.03))
-    if SC==14: level=hpW.z+0.16+0.01*T; air=0.0
-    tank(level,"back"); car_panel("back")
-    tip,td=along(SPOUT,1.0); tipW=Mx@tip; tdW=(Mx.to_3x3()@td).normalized()
-    if level<tipW.z-0.02: stream(tipW,tdW,level,1.0,T)
-    air_specks(hpW,ndW,T,air)
-    hose(Mx)
-    if B==6: tg=hpW+Vector((0,0,-0.30)); C=(tuple(tg+Vector((-0.45,2.5,0.25))),tuple(tg),45); PUSH=0.12
-    else:     tg=hpW+Vector((0,0,-0.10)); C=(tuple(tg+Vector((-0.35,2.2,0.18))),tuple(tg),45); PUSH=0.14
-    if SC==12: tg=hpW+Vector((0,0,-0.04)); C=(tuple(tg+Vector((-0.18,1.45,0.08))),tuple(tg),45); PUSH=0.16
-    CARDK=0.25
-    if SC==14:
-        wb=0.004*math.sin(T*40); sph(hpW+ndW*(0.022+wb)+Vector((0,0,0.004*math.cos(T*31))),0.016+0.002*math.sin(T*27),BUBG,(1.0,0.85+0.1*math.sin(T*35),1.0))
-        tg=hpW; C=(tuple(tg+Vector((0.18,1.25,0.10))),tuple(tg),50); PUSH=0.15
-    aim(light('AREA',tuple(tg+Vector((0.3,1.2,1.0))),float(os.environ.get('LOC','40')),(1.0,0.95,0.88),1.5),tg)
-elif B in (2,3,4,5,8,9,11):
-    if B==2:     # macro on the spout tip: fuel pours out, air gets sucked into the tiny hole
-        parts=nozzle(False)
-        Cl=None
-    elif B==3:   # the nozzle splits open; a light pulse runs up the thin tube from the hole to the handle
-        sv=sm(T/0.35)
-        parts=nozzle(True); st,pts=sense_tube(True)
-        if sv<1.0:
-            fr=nozzle(False)
-            for o in fr: o.location.y-=2.2*sv; o.location.x-=0.3*sv
-        pulse(pts,(T-0.30)/0.65*1.1,0.16)
-        Cl=((0.25,-5.4,0.45),(0.30,0,-0.10),42)
-    elif B in (4,5):  # inside: fuel speeds up through the throat; suction pulls air bubbles up the tube and into the stream
-        parts=nozzle(True); st,pts=sense_tube(True)
-        flow_streaks(T*0.9,130,1.0,3)
-        bubbles(pts,T*1.3,12,0.011)
-        if B==4: Cl=((VX-0.15,-2.7,0.10),(VX-0.15,0,-0.05),45)
-        else:    Cl=((1.15,-2.4,-0.05),(1.05,0,-0.18),45)
-    elif B==8:   # the rubber membrane gets sucked down
-        m_=sm((T-0.15)/0.6)
-        parts=nozzle(True,memb=m_); st,pts=sense_tube(True)
-        flow_streaks(T*0.9,60,1.0,3)
-        Cl=((VX+0.05,-1.95,CHZ-0.15),(VX,0,CHZ-0.10),50)
-    elif B==9:   # the latch lets go, the lever drops, the spring slams the valve shut, the flow stops
-        rel=sm((T-0.10)/0.15); cl=sm((T-0.55)/0.15)
-        parts=nozzle(True,open_=1.0-cl,memb=1.0,latch=0.0 if rel>0.5 else 1.0,lever=1.0-rel)
-        st,pts=sense_tube(True)
-        flow_streaks(T*0.9,70,1.0,3,open_=1.0-cl)
-        Cl=((-0.55,-3.4,-0.25),(-0.55,0,-0.25),45)
-        if SC==13: Cl=((PX_-0.20,-2.0,-0.05),(PX_-0.22,0,-0.08),48)
-    else:         # 11 wide: the whole cut nozzle on its stand, flow stopped, drops fall off the tip
-        parts=nozzle(True,open_=0.0,memb=1.0,latch=0.0,lever=0.0); st,pts=sense_tube(True)
-        Cl=None
-    apply_mat(meshes(),DISP)
-    disp_hose()
-    tip,td=along(SPOUT,1.0); tipW=DISP@tip; tdW=(DISP.to_3x3()@td).normalized()
-    # a small glass beaker under the tip catches the fuel
-    bx=tipW.x+0.12; bk=sweep([(bx,0,0.02),(bx,0,0.62)],0.36,0.33,64,False,"beaker",(ACRYL,ACRYL)); 
-    bpy.ops.mesh.primitive_cylinder_add(location=(bx,0,0.035),radius=0.36,depth=0.03,vertices=64); bb=bpy.context.object; bb.data.materials.append(ACRYL)
-    bpy.ops.mesh.primitive_cylinder_add(location=(bx,0,0.05+0.11),radius=0.325,depth=0.22,vertices=64); bl=bpy.context.object; bl.data.materials.append(FUEL)
-    if B==2:
-        stream(tipW,tdW,0.27,1.0,T,splash=True)
-        sp_,hp,nd=sense_path(); hpW=DISP@(hp+nd*SRO); ndW=(DISP.to_3x3()@nd).normalized()
-        air_specks(hpW,ndW,T)
-        C=(tuple(hpW+Vector((-0.65,1.75,0.30))),tuple(hpW+Vector((0.10,0,-0.30))),45); PUSH=0.14
-    elif B==11:
-        for k in range(3):
-            f=((T*1.7+k/3)%1.0); sph(tipW+tdW*0.03+Vector((0,0,-1.6*f*f)),0.018+0.006*(1-f),DROP,(1,1,1.3))
-        C=((0.45,-7.8,2.2),(0.45,0,1.75),42); PUSH=0.08; ORB=8.0
-        if SC==14: C=(tuple(tipW+Vector((-0.25,-1.6,-0.35))),tuple(tipW+Vector((0.08,0,-0.55))),55); PUSH=0.12; ORB=3.0
-    if Cl: C=to_world(Cl)
+    near=((MOUTH.x-3.2,MOUTH.y-4.6,MOUTH.z+0.9),(MOUTH.x-0.6,0,MOUTH.z-0.4),38)
+    wide=((MOUTH.x-8.5,MOUTH.y-11.5,MOUTH.z+0.2),(0.6,0,8.2),36)
+    if B==1: C=lerpC(near,wide,sm((T-0.05)/0.75)); PUSH=0.0; ORB=4.0
+    else:    C=lerpC(wide,near,0.55+0.25*T); PUSH=0.0; ORB=3.0
 else:
-    raise SystemExit("no scene %d"%SC)
+    XR=1.0
+    if B in (6,7,2):   # 2: petrol pours down the neck while air is drawn into the hole; 6: it climbs to the hole; 7: it swallows the hole
+        parts,Mx=nozzle_in_neck(DEP,False)
+        _,hpL,ndL=sense_path(); hpW=Mx@(hpL+ndL*SRO); ndW=(Mx.to_3x3()@ndL).normalized()
+        if B==2:   level=hpW.z-1.6; air=1.0
+        elif B==6: level=hpW.z-1.3+(1.18)*sm(T); air=1.0
+        else:      level=hpW.z-0.10+0.22*sm(T/0.6); air=max(0.0,min(1.0,(hpW.z-level)/0.03))
+        if SC==14: level=hpW.z+0.16+0.01*T; air=0.0
+        car(door=False); tank(level,"back")
+        tip,td=along(SPOUT,1.0); tipW=Mx@tip; tdW=(Mx.to_3x3()@td).normalized()
+        if level<tipW.z-0.02: stream(tipW,tdW,level,1.0,T)
+        air_specks(hpW,ndW,T,air)
+        hose(Mx)
+        if B==2:   tg=hpW+Vector((0.25,0,-0.45)); C=(tuple(tg+Vector((-0.55,2.3,0.35))),tuple(tg),42); PUSH=0.12
+        elif B==6: tg=hpW+Vector((0,0,-0.30)); C=(tuple(tg+Vector((-0.45,2.5,0.25))),tuple(tg),45); PUSH=0.12
+        else:      tg=hpW+Vector((0,0,-0.10)); C=(tuple(tg+Vector((-0.35,2.2,0.18))),tuple(tg),45); PUSH=0.14
+        if SC==12: tg=hpW+Vector((0,0,-0.04)); C=(tuple(tg+Vector((-0.18,1.45,0.08))),tuple(tg),45); PUSH=0.16
+        CARDK=0.25
+        if SC==14:
+            wb=0.004*math.sin(T*40); sph(hpW+ndW*(0.022+wb)+Vector((0,0,0.004*math.cos(T*31))),0.016+0.002*math.sin(T*27),BUBG,(1.0,0.85+0.1*math.sin(T*35),1.0))
+            tg=hpW; C=(tuple(tg+Vector((0.18,1.25,0.10))),tuple(tg),50); PUSH=0.15
+        aim(light('AREA',tuple(tg+Vector((0.3,1.2,1.0))),float(os.environ.get('LOC','40')),(1.0,0.95,0.88),1.5),tg)
+    elif B in (3,4,5,8,9,11):   # the cut-away nozzle, still in the car's filler (car x-rayed behind it)
+        level=7.2; kw={}; cutn=True
+        if B==3:   kw={}
+        elif B==8: kw=dict(memb=sm((T-0.15)/0.6))
+        elif B==9:
+            rel=sm((T-0.10)/0.15); cl=sm((T-0.55)/0.15)
+            kw=dict(open_=1.0-cl,memb=1.0,latch=0.0 if rel>0.5 else 1.0,lever=1.0-rel)
+        elif B==11: kw=dict(open_=0.0,memb=1.0,latch=0.0,lever=0.0); level=TIPZ-0.5
+        parts,Mx=nozzle_in_neck(DEP,True,**kw)
+        st,pts=sense_tube(True); apply_mat(st,Mx)
+        DISP=Mx
+        car(door=False); tank(level,True); hose(Mx)
+        tip,td=along(SPOUT,1.0); tipW=Mx@tip; tdW=(Mx.to_3x3()@td).normalized()
+        on=kw.get("open_",1.0)
+        def tw(objs):
+            for o in objs: o.matrix_world=Mx@o.matrix_world
+        if B==3:
+            sv=sm(T/0.35)
+            if sv<1.0:
+                fr=nozzle(False); apply_mat(fr,Mx)
+                for o in fr: o.location.y-=2.2*sv; o.location.x-=0.3*sv*Mx[0][0]
+            tw(pulse(pts,(T-0.30)/0.65*1.1,0.16))
+            Cl=((0.25,-5.4,0.45),(0.30,0,-0.10),42)
+        elif B in (4,5):
+            tw(flow_streaks(T*0.9,130,1.0,3)); tw(bubbles(pts,T*1.3,12,0.011))
+            Cl=((VX-0.15,-2.7,0.10),(VX-0.15,0,-0.05),45) if B==4 else ((1.15,-2.4,-0.05),(1.05,0,-0.18),45)
+        elif B==8:
+            tw(flow_streaks(T*0.9,60,1.0,3)); Cl=((VX+0.05,-1.95,CHZ-0.15),(VX,0,CHZ-0.10),50)
+        elif B==9:
+            tw(flow_streaks(T*0.9,70,1.0,3,open_=on))
+            Cl=((-0.55,-3.4,-0.25),(-0.55,0,-0.25),45)
+            if SC==13: Cl=((PX_-0.20,-2.0,-0.05),(PX_-0.22,0,-0.08),48)
+        else:
+            for k in range(3):
+                f=((T*1.7+k/3)%1.0); sph(tipW+tdW*0.03+Vector((0,0,-0.9*f*f)),0.018+0.006*(1-f),DROP,(1,1,1.3))
+            Cl=((0.6,-7.4,0.3),(0.7,0,-0.6),40); ORB=6.0
+        if on>0.02 and B!=11: stream(tipW,tdW,level,on,T)
+        C=(tuple(Mx@Vector(Cl[0])),tuple(Mx@Vector(Cl[1])),Cl[2])
+        ROLL=float(os.environ.get("ROLL","31"))      # dutch tilt so the nozzle runs corner to corner in the tall frame
+    else:
+        raise SystemExit("no scene %d"%SC)
 # slow push-in + slight orbit (camera always moves)
 _p=Vector(C[0]); _t=Vector(C[1]); _v=(_p-_t)*(1-PUSH*T); _v.rotate(Matrix.Rotation(math.radians(ORB*(T-0.5)),3,'Z')); C=(tuple(_t+_v),C[1],C[2])
 
@@ -648,7 +683,9 @@ card(tuple(FC-_cv*_cd*0.3+_sd*_cd*1.0+Vector((0,0,_cd*0.3))),FC,_cd*0.08,_cd*0.8
 card(tuple(FC+_cv*_cd*0.2-_sd*_cd*1.1+Vector((0,0,_cd*0.1))),FC,_cd*0.06,_cd*0.6,0.8*CARDK,(0.85,0.92,1.0))   # cool strip, left
 for o in bpy.data.objects:
     if o.type=='LIGHT': o.visible_camera=False; o.visible_transmission=False
-camera(Vector(C[0]),Vector(C[1]),lens=C[2],fstop=FSTOP)
+_cam=camera(Vector(C[0]),Vector(C[1]),lens=C[2],fstop=FSTOP)
+if ROLL:
+    bpy.context.view_layer.update(); _cam.matrix_world=_cam.matrix_world@Matrix.Rotation(math.radians(ROLL),4,'Z')
 S.camera.data.clip_start=0.005
 S.cycles.transparent_max_bounces=32; S.cycles.transmission_bounces=16; S.cycles.max_bounces=16
 S.view_settings.exposure=float(os.environ.get("EXP","-0.4"))+EXPO
