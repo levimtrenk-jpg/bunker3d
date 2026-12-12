@@ -406,10 +406,12 @@ def pulse(pts,s,length=0.10):
 # real proportions to the nozzle (1 unit ~ 8 cm): filler door ~84 cm up, rear wheel ~58 cm across, tank under the floor.
 # The car side is the plane x~0 (outside at x<0, the nozzle hangs outside); +y is toward the rear of the car.
 XR=1.0                                   # 0 = painted car, 1 = x-ray (see-through shell with glowing edges)
-def xray_mat(name,base_fn,tint=(0.55,0.85,1.0),rim=0.9,keep=0.0):
+def xray_mat(name,base_fn,tint=(0.55,0.85,1.0),rim=0.9,keep=0.0,glass=None):
     """wrap a material: mix(original, ghost) by XR. ghost = clear body whose edges glow (fresnel), like an x-ray"""
     m=base_fn(name); nt=m.node_tree; out=nt.nodes["Material Output"]; b=nt.nodes["Principled BSDF"]
-    tr=N(nt,"ShaderNodeBsdfTransparent"); em=N(nt,"ShaderNodeEmission"); em.inputs["Color"].default_value=(*tint,1); em.inputs["Strength"].default_value=rim
+    tr=N(nt,"ShaderNodeBsdfTransparent")
+    if glass: tr.inputs["Color"].default_value=(*glass,1)       # tinted see-through body, so it reads as a solid car shape
+    em=N(nt,"ShaderNodeEmission"); em.inputs["Color"].default_value=(*tint,1); em.inputs["Strength"].default_value=rim
     lw=N(nt,"ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value=0.5
     pw=math_(nt,'POWER',lw.outputs["Facing"],vb=float(os.environ.get("XPOW","5.0")))
     gm=N(nt,"ShaderNodeMixShader"); L(nt,pw,gm.inputs[0]); L(nt,tr.outputs[0],gm.inputs[1]); L(nt,em.outputs[0],gm.inputs[2])
@@ -427,7 +429,7 @@ TX0,TX1,TY0,TY1,TZ0,TZ1=0.8,7.6,-4.2,2.0,2.5,5.3
 WC=Vector((1.55,6.4,3.8)); WR=3.55
 def car_mats():
     global CARX,TANKX,GLASSX,TRIMX
-    CARX=xray_mat("carx",lambda n: car_paint(n),(0.55,0.85,1.0),float(os.environ.get("XRIM","0.30")))
+    CARX=xray_mat("carx",lambda n: car_paint(n),(0.45,0.75,1.0),float(os.environ.get("XRIM","0.55")),keep=0.0)
     TANKX=xray_mat("tankx",lambda n: rubber(n,(0.007,0.0075,0.008)),(0.65,0.75,0.85),0.18,keep=0.10)
     GLASSX=xray_mat("glassx",lambda n: simple(n,(0.01,0.012,0.015),0.05,0.0,coat=1.0),(0.55,0.85,1.0),0.22)
     TRIMX=xray_mat("trimx",lambda n: plastic(n),(0.55,0.85,1.0),0.25)
@@ -475,12 +477,14 @@ def car(door=True):
         dr.matrix_world=Matrix.Translation(hinge)@Matrix.Rotation(math.radians(105),4,"Z")@Matrix.Translation(Vector((side_x(0,MOUTH.z)-0.04,0.0,MOUTH.z))-hinge)
         objs.append(dr)
     # rear wheel: tyre with tread, five-spoke rim
-    tyre=revolve_x([(-1.10,2.30),(-1.12,3.20),(-0.95,3.52),(-0.6,3.58),(0.6,3.58),(0.95,3.52),(1.12,3.20),(1.10,2.30)],96,False,"tyre",(rubber("tyrem",(0.02,0.02,0.022)),))
+    TYX=xray_mat("tyrex",lambda n: rubber(n,(0.02,0.02,0.022)),(0.5,0.6,0.7),0.15,keep=0.35)
+    RIMX=xray_mat("rimx",lambda n: brushed(n,(0.80,0.80,0.82),0.32),(0.6,0.7,0.8),0.15,keep=0.30)
+    tyre=revolve_x([(-1.10,2.30),(-1.12,3.20),(-0.95,3.52),(-0.6,3.58),(0.6,3.58),(0.95,3.52),(1.12,3.20),(1.10,2.30)],96,False,"tyre",(TYX,))
     tyre.location=WC; objs.append(tyre)
-    rim=revolve_x([(-1.14,0.0),(-1.14,2.32),(-0.9,2.36),(-0.6,2.1),(-0.6,0.5),(-0.75,0.3),(-0.75,0.0)],64,False,"rim",(SATIN,)); rim.location=WC; objs.append(rim)
+    rim=revolve_x([(-1.14,0.0),(-1.14,2.32),(-0.9,2.36),(-0.6,2.1),(-0.6,0.5),(-0.75,0.3),(-0.75,0.0)],64,False,"rim",(RIMX,)); rim.location=WC; objs.append(rim)
     for k in range(5):
         a=2*math.pi*k/5
-        objs.append(sweep([WC+Vector((-0.95,0.45*math.sin(a),0.45*math.cos(a))),WC+Vector((-1.0,2.15*math.sin(a),2.15*math.cos(a)))],0.20,0,12,False,"spoke",(SATIN,)))
+        objs.append(sweep([WC+Vector((-0.95,0.45*math.sin(a),0.45*math.cos(a))),WC+Vector((-1.0,2.15*math.sin(a),2.15*math.cos(a)))],0.20,0,12,False,"spoke",(RIMX,)))
     # floor pan above the tank (x-ray)
     return objs
 
@@ -585,8 +589,8 @@ def lerpC(A,Bc,u):
     return (tuple(Vector(A[0]).lerp(Vector(Bc[0]),u)),tuple(Vector(A[1]).lerp(Vector(Bc[1]),u)),A[2]+(Bc[2]-A[2])*u)
 if B in (1,10):   # HOOK + loop end: a real car, the nozzle in its filler; the car turns see-through; petrol climbs the pipe to the tip; click
     if B==1:
-        XR=sm((T-0.10)/0.22); u=T; lv_=1.0 if T<0.86 else 0.0
-        level=6.0+(TIPZ+0.06-6.0)*sm((u-0.20)/0.66)
+        XR=sm((T-0.42)/0.16); u=T; lv_=1.0 if T<0.86 else 0.0      # painted car for ~2 s, then the x-ray
+        level=6.0+(TIPZ+0.06-6.0)*sm((u-0.30)/0.56)
     else:
         XR=1.0; lv_=1.0 if T<0.70 else 0.0
         level=8.8+(TIPZ+0.06-8.8)*sm(T/0.70)
@@ -599,7 +603,7 @@ if B in (1,10):   # HOOK + loop end: a real car, the nozzle in its filler; the c
         for k in range(3): sph(tipW+Vector((0,0,-0.06-0.10*k*(T%0.3)/0.3)),0.016,DROP)
     near=((MOUTH.x-3.2,MOUTH.y-4.6,MOUTH.z+0.9),(MOUTH.x-0.6,0,MOUTH.z-0.4),38)
     wide=((MOUTH.x-8.5,MOUTH.y-11.5,MOUTH.z+0.2),(0.6,0,8.2),36)
-    if B==1: C=lerpC(near,wide,sm((T-0.05)/0.75)); PUSH=0.0; ORB=4.0
+    if B==1: C=lerpC(near,wide,sm((T-0.30)/0.55)); PUSH=0.0; ORB=4.0
     else:    C=lerpC(wide,near,0.55+0.25*T); PUSH=0.0; ORB=3.0
 else:
     XR=1.0
