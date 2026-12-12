@@ -66,3 +66,8 @@ Append-only log. The full rules live in the `levi-video` skill; this file record
 - Levi 12.12 (standing rule): while one video renders, start preparing the next one in parallel (script with "what moves in each shot", facts checked against 2+ sources, narration, stills prep), so its render can start the moment the machines are free after his approval.
 - Channel name is always spelled "מחוץ לקופסה" (with ה, never קופסא): titles, tag, follow card, captions, descriptions, pinned comments, file names. Grep for קופסא before every delivery.
 - Levi 12.12 (standing rule): never promise "in the next video" or name an upcoming topic unless that video is already finished and set as the very next upload. End on a loop back to the hook or a question instead. (The sewing-machine video promised the elevator video; it came ~30 videos later and viewers asked for it.)
+
+## Narration voice check (12.12.2026, Levi: fuel narration sounded "weird")
+- Channel voice is ALWAYS ElevenLabs "EILAI - FRIENDLY" (voice_id 5ZuCTWWvxNUUVgzchR0n) with model **eleven_v4**.
+- Fuel v1 was generated with eleven_v3 (copied from my own earlier run, never checked against a written rule) and sounded off. Re-voiced with v4.
+- Before EVERY narration call: confirm voice name + model_id = eleven_v4 in the call, and write both into the video's notes. Never copy settings from a previous run without checking this line.
