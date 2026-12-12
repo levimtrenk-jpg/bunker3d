@@ -98,6 +98,53 @@ def v3(i,base=None):
     stroke(d,ring,(t-1.9)/0.45,YEL,9)
     bo=14*abs(math.sin(9*rt)) if t>2.7 else 0; arrow(d,(t-2.35)/0.3,470-bo,1340+bo,170-bo,1660+bo); return fr
 
+# v4 (Levi 12.12.2026): no arrow, no scribbled ring. The follow button is the hero:
+# soft shadow, pop-in with a little overshoot, a light sweep, then a press -> it turns into "עוקבים" with a tick that draws itself.
+def _btn(wd,ht,col,shadow=True):
+    from PIL import ImageFilter
+    im=Image.new("RGBA",(wd+80,ht+90),(0,0,0,0))
+    if shadow:
+        from PIL import ImageFilter
+        sh=Image.new("RGBA",im.size,(0,0,0,0)); ImageDraw.Draw(sh).rounded_rectangle((40,52,wd+40,ht+52),ht//2,fill=(0,0,0,120))
+        im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(14)))
+    d=ImageDraw.Draw(im); d.rounded_rectangle((40,36,wd+40,ht+36),ht//2,fill=col)
+    # top highlight band for a soft 3D feel
+    hl=Image.new("RGBA",im.size,(0,0,0,0)); ImageDraw.Draw(hl).rounded_rectangle((52,42,wd+28,36+ht*0.46),ht//3,fill=(255,255,255,40)); im.alpha_composite(hl.filter(ImageFilter.GaussianBlur(5)))
+    return im
+BW,BH=470,124
+V4_RED=_btn(BW,BH,RED); V4_WHT=_btn(BW,BH,(250,250,250,255))
+V4_T1=text_layer("עקבו",70,WH); V4_T2=text_layer("עוקבים",70,(25,25,25,255))
+def _sweep(fr,cx,cy,k):
+    if not 0<k<1: return
+    from PIL import ImageFilter
+    m=Image.new("L",(BW,BH),0); ImageDraw.Draw(m).rounded_rectangle((0,0,BW-1,BH-1),BH//2,fill=255)
+    g=Image.new("L",(BW,BH),0); x=-160+(BW+320)*k; ImageDraw.Draw(g).polygon([(x,0),(x+70,0),(x+20,BH),(x-50,BH)],fill=150)
+    g=g.filter(ImageFilter.GaussianBlur(10)); from PIL import ImageChops; a=ImageChops.multiply(g,m)
+    l=Image.new("RGBA",(BW,BH),(255,255,255,0)); l.putalpha(a); fr.alpha_composite(l,(int(cx-BW/2),int(cy-BH/2)))
+def v4(i,base=None):
+    rt=i/30; t=tm(rt); fr=base if base is not None else bg(i); d=ImageDraw.Draw(fr)
+    paste(fr,LAB,540+500*(1-ease((t-0.05)/0.3)),600,1.0,ease((t-0.05)/0.25)); d=ImageDraw.Draw(fr); stroke(d,[(250,655),(830,655)],(t-0.3)/0.25,YEL,8)
+    for k,(L,y) in enumerate(((B1,780),(B2,890))): paste(fr,L,540,y+30*(1-ease((t-0.5-0.15*k)/0.25)),1.0,ease((t-0.5-0.15*k)/0.25))
+    hk=ease((t-1.05)/0.3)
+    if hk>0: d=ImageDraw.Draw(fr); d.rounded_rectangle((780-480*hk,952,780,1052),18,fill=(255,224,40,235))
+    paste(fr,B3b if t>1.2 else B3a,540,1000,1.0,ease((t-0.8)/0.25))
+    CY=1250; pop=back((rt-1.55)/0.32); pr=rt-2.45          # times in real seconds: pop at 1.55 s, press at 2.45 s (on the word 'תעקבו')
+    press=1-0.07*math.sin(math.pi*max(0,min(1,pr/0.18))) if 0<pr<0.18 else 1.0
+    sc=pop*press; done=pr>=0.09
+    if sc>0.01:
+        paste(fr,V4_WHT if done else V4_RED,540,CY+5,sc)
+        if not done:
+            paste(fr,V4_T1,555,CY,sc)
+            d=ImageDraw.Draw(fr); pl=ease((rt-1.8)/0.2)
+            if pl>0: d.line((420-18*pl,CY,420+18*pl,CY),fill=WH,width=10); d.line((420,CY-18*pl,420,CY+18*pl),fill=WH,width=10)
+            _sweep(fr,540,CY,(rt-1.95)/0.4)
+        else:
+            paste(fr,V4_T2,575,CY,sc); d=ImageDraw.Draw(fr); stroke(d,check(410,CY,1.35),(pr-0.09)/0.22,(30,170,90,255),10)
+    if 0<pr<0.55:  # soft glow ring expanding from the button after the press
+        k=pr/0.55; d=ImageDraw.Draw(fr); al=int(170*(1-k)); w2=BW/2+60*k; h2=BH/2+40*k
+        d.rounded_rectangle((540-w2,CY+5-h2,540+w2,CY+5+h2),int(h2),outline=(255,224,40,al),width=5)
+    return fr
+
 
 N=105
 os.makedirs("s5",exist_ok=True)

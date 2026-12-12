@@ -75,3 +75,16 @@ Append-only log. The full rules live in the `levi-video` skill; this file record
 ## Channel name (12.12.2026, Levi)
 - The channel is now **the.dan.studio** (exactly, lowercase with dots) on YouTube and Instagram; TikTok still shows the old name until Levi changes it.
 - Channel tag / follow card / end card show "the.dan.studio" (Latin font rubik-la.ttf; rubik-he.ttf has no Latin glyphs). Hashtag #thedanstudio replaces #מחוץ_לקופסה in every text set.
+
+## PRE-DELIVERY CHECKLIST (Levi 12.12.2026: "check and anticipate, as few correction rounds as possible")
+Run at EVERY stage (script, stills, 10 s sample, full video). Report the result in one line with each delivery.
+1. Facts: verified in 2+ sources, and scoped right (e.g. fingerprint BUTTON, not under-screen optical).
+2. No "next video" promise or named upcoming topic; end on a loop line or a question.
+3. Channel name the.dan.studio; spelling (קופסה with ה) and grammar in captions, titles, descriptions, pinned comment.
+4. Voice = ElevenLabs "EILAI - FRIENDLY" (5ZuCTWWvxNUUVgzchR0n) + model eleven_v4, one take.
+5. Pronunciation: niqqud on every homograph BEFORE generating (תֶּפֶס not tafas, מְכַסֶּה not mikhse, הַמְּכָל, קְרוּם, טָבַע not teva...). Then speech-to-text (eleven_scribe_v1 on an uploaded copy of the mp3, NOT on the generation node: that returns the input text) and compare word by word. STT cannot hear vowel/stress errors, so the niqqud pass is the real guard. Never change the approved words; only niqqud/phonetic spelling in the TTS input; a word that can't be fixed that way goes to Levi with a suggested replacement.
+6. Rude-sounding words: read the script aloud in your head for words that could be heard as rude or as a sigh/curse (the "מזיזים" -> "אוי" comment). Replace only with Levi's OK.
+7. Follow card = v4 (common/follow_card.py v4): button pops in, light sweep, press -> "עוקבים" with a tick. NO arrow, no scribbled ring.
+8. Visual rules: realism, warm colours, correct proportions, nothing floating, camera moves in every shot, scene change every 5-10 s, no blown highlights.
+9. SFX always under the narration.
+10. Last step: ask "what will Levi say is wrong?" and fix that first.

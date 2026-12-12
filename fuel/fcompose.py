@@ -119,7 +119,7 @@ def overlay(fr,t,raw):
         k=ease((t-FA)/0.18)*(1-ease((t-(FB-0.15))/0.15))
         base=Image.fromarray(raw).filter(ImageFilter.GaussianBlur(2+16*k)).point(lambda p:int(p*(1-0.38*k))).convert('RGBA')
         i=int((t-(FA+E['pad']))*FPS)
-        if 0<=i<=106: base=G['v3'](i,base)
+        if 0<=i<=106: base=G[os.environ.get('FCARD','v4')](i,base)
         return base
     if 0.12<=t<1.70:
         a=ease((t-0.12)/0.2)*(1-ease((t-1.5)/0.2))
