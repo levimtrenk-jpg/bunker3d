@@ -108,3 +108,4 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - Never name the end product at the start ("let's build a speaker" kills the hook and the curiosity).
 - Structure like the bunker film: a relatable problem -> "you start with what you have" -> it is not enough BECAUSE x -> so you add y -> new problem -> ... -> reveal at the end ("congrats, you have a ___").
 - Every step needs a reason. Offer 2-3 script options for him to choose from.
+- (13.12, speaker v3) Explain every concept the viewer needs (vibration -> sound) before using it; show each problem as a picture (satellite zoom-out, string falling), not just words; more build steps, ~60-70 s, and end on a real device (Bell's first telephones).
