@@ -98,3 +98,13 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 
 ## Pace (Levi 13.12.2026)
 - One video at a time: start the next video's script only when the current video's FINAL render is running. Not several videos in parallel while the first is still at its start, unless Levi says so.
+
+## Rendering and pacing per account (Levi 13.12.2026, firm)
+- Per line/account only ONE full video renders at a time, and only after everything is approved.
+- While it renders: prepare only the NEXT video's script, stills and 10-second sample. Its full render starts when the line is free.
+- Never several videos in progress at once in one line.
+
+## Build-video scripts (Levi 13.12.2026: speaker v1 rejected)
+- Never name the end product at the start ("let's build a speaker" kills the hook and the curiosity).
+- Structure like the bunker film: a relatable problem -> "you start with what you have" -> it is not enough BECAUSE x -> so you add y -> new problem -> ... -> reveal at the end ("congrats, you have a ___").
+- Every step needs a reason. Offer 2-3 script options for him to choose from.
