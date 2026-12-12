@@ -56,3 +56,8 @@ Updated: 2026-12-11 (chat "monkey"). Each chat updates only its own section and 
 - Frames: run 48844199842 (f1457ad, branch popcorn-v2) + re-render of 27 cut-face shards run 48881128478 (a25098e, branch popcorn-v2b). Full render ~3 h 20 m on 20 runners + 1 h re-render.
 - Comparison image: /mnt/project-files/popcorn/פופקורן - השוואה v1 מול v2.jpg
 - Recommendation in report: v2. Remaining weak points: water bead reads less blue than v1, cob kernels still slightly bead-like at the closest shot.
+
+## Fuel nozzle (line A) — 12.12.2026
+- Final: 44.4 s, 1080x1920 30 fps, -16.5 LUFS, peak -1.9 dB. fuel-film run 49025572500 (67 shards, res 60 smp 32, ~70 min) -> branch fuel-full -> fcompose.py. Not uploaded.
+- Look: real OPW-style nozzle with black hand insulator, nozzle in a real car (blue rear quarter) that turns x-ray in the hook; petrol runs down the filler pipe into the tank and climbs back; cut-away nozzle shots stay in the car with a dutch tilt.
+- Next: fingerprint sensor script (in /mnt/project-files/fingerprint), waiting for Levi's OK before narration.
