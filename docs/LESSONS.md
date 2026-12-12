@@ -60,3 +60,6 @@ Append-only log. The full rules live in the `levi-video` skill; this file record
 - Lights are visible through glass/transmission even with visible_camera off: set visible_transmission=False too, or clear tubes turn white.
 - A soft light placed at the lens makes black plastic read grey (it mirrors straight back). Keep fills off-axis; black albedo ~0.007.
 - Chrome mirrors the wooden table and looks like wood: add emissive reflector cards seen only in glossy rays.
+- Levi 12.12: fix and improve stills on your own before showing them, without asking. Liquid must never pour into thin air: show where it really goes (here: nozzle in a real car that turns x-ray, petrol down the pipe into the tank). Camera need not show the whole table; go close and cinematic.
+- X-ray look that works: mix(original, mix(Transparent, Emission tint) by LayerWeight.Facing^5) by XR; keep rim strength ~0.3 or big flat panels at grazing angles turn milky. A big volume of petrol turns red: thin the absorption by position (z) inside the tank.
+- A horizontal object in a 9:16 frame: tilt the camera (dutch roll ~30 deg) instead of rotating the object out of its real pose.
