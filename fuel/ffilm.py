@@ -58,6 +58,13 @@ def fuel_mat(name,ph=0.0):
 ALU=cast_alu("alu"); ALUC=cut_face("aluc",(0.20,0.15,0.13)); STEEL=brushed("steel"); STEELC=cut_face("steelc",(0.16,0.13,0.12)); RUB=rubber("rub")
 HOSE=rubber("hose",(0.02,0.02,0.022)); GREEN=rubber("grip",(0.04,0.20,0.08))
 FUEL=fuel_mat("fuel",T*0.6)
+def _thin_in_tank(m,zcut=5.45,thin=0.22):
+    """the tank holds a lot of petrol: thin the absorption there so it stays golden instead of turning red"""
+    nt=m.node_tree; va=nt.nodes["Volume Absorption"]; d0=va.inputs["Density"].default_value
+    g=N(nt,"ShaderNodeNewGeometry"); sp=N(nt,"ShaderNodeSeparateXYZ"); L(nt,g.outputs["Position"],sp.inputs[0])
+    gt=math_(nt,'GREATER_THAN',sp.outputs["Z"],vb=zcut); mr=N(nt,"ShaderNodeMapRange"); L(nt,gt,mr.inputs["Value"])
+    mr.inputs["To Min"].default_value=d0*thin; mr.inputs["To Max"].default_value=d0; L(nt,mr.outputs["Result"],va.inputs["Density"])
+_thin_in_tank(FUEL)
 JET=fuel_mat("jet",T*3.0); JET.node_tree.nodes["Volume Absorption"].inputs["Density"].default_value=16.0; _jb=JET.node_tree.nodes["Principled BSDF"]; _jb.inputs["Base Color"].default_value=(1.0,0.80,0.45,1); JET.node_tree.nodes["Volume Absorption"].inputs["Density"].default_value=10.0; JET.node_tree.nodes["Volume Absorption"].inputs["Color"].default_value=(1.0,0.62,0.18,1)
 TANKM=rubber("tankm",(0.007,0.0075,0.008)); TANKM.node_tree.nodes["Principled BSDF"].inputs["Coat Weight"].default_value=0.0; TANKM.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value=0.82; TANKM.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value=0.25
 ACRYL=simple("acryl",(0.97,0.99,1.0),0.07,0.0,trans=1.0,ior=1.30,coat=0.0)
@@ -451,7 +458,7 @@ def car(door=True):
     objs.append(sweep([Vector((side_x(-6.5,z)-0.012,-6.5,z)) for z in [1.6+0.4*k for k in range(25)]],0.012,0,8,False,"seam",(DARK,)))
     if door:
         bpy.ops.mesh.primitive_cube_add(location=(0.9,9.7,9.4)); tl=bpy.context.object; tl.scale=(0.85,0.35,0.85); bevel(tl,0.15,4)
-        tl.data.materials.append(simple("taill",(0.55,0.02,0.02),0.05,0.0,trans=0.3,coat=1.0,emit=(1.0,0.05,0.03),es=0.6)); objs.append(tl)
+        tl.data.materials.append(xray_mat("taill",lambda n: simple(n,(0.55,0.02,0.02),0.05,0.0,trans=0.3,coat=1.0,emit=(1.0,0.05,0.03),es=0.6),(1.0,0.35,0.3),0.3)); objs.append(tl)
     bpy.ops.mesh.primitive_cube_add(location=(1.2,9.9,2.8)); bp=bpy.context.object; bp.scale=(1.3,0.5,0.9); bevel(bp,0.25,4); bp.data.materials.append(TRIMX); objs.append(bp)
     # window (dark glass) leaning in, roof
     objs.append(grid_surface("window",lambda y,z:Vector((side_x(y,11.6)+0.42*(z-11.6),y,z)),-22.0,8.6,11.75,14.6,60,10,GLASSX,0.03))
