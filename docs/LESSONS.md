@@ -54,3 +54,9 @@ Append-only log. The full rules live in the `levi-video` skill; this file record
 - Re-render only what changed: popcorn-film with gl (shard list) + prev_run reused 63 of 90 shards; 27 shards took ~1 h instead of 3 h 20 m.
 
 - MOTION LAW (Levi, 12.12.2026, after watching popcorn): too much "still picture with words". Every shot must have an object/character actually animating (not only camera drift); show the process instead of labelling it; text supports, never carries a shot; specimen-on-stand shots max ~1.5 s unless something on them changes. Self-review: 3 frames per shot (start/mid/end) side by side + count animated objects in the scene code; 0 = fail. Missed on popcorn because every check was on single still frames and "camera moves" was the only motion check, so many shots (specimens on stands, cob, drop) were mostly a still object with a camera drift. Full rule: levi-video skill section 00a.
+
+## Fuel nozzle round 2 (12.12.2026)
+- Build a known object from a reference photo first: a nozzle without its moulded hand cover, lever, guard and hose read as "a bottle on a stand".
+- Lights are visible through glass/transmission even with visible_camera off: set visible_transmission=False too, or clear tubes turn white.
+- A soft light placed at the lens makes black plastic read grey (it mirrors straight back). Keep fills off-axis; black albedo ~0.007.
+- Chrome mirrors the wooden table and looks like wood: add emissive reflector cards seen only in glossy rays.
