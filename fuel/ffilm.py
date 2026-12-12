@@ -65,6 +65,13 @@ def _thin_in_tank(m,zcut=5.45,thin=0.22):
     gt=math_(nt,'GREATER_THAN',sp.outputs["Z"],vb=zcut); mr=N(nt,"ShaderNodeMapRange"); L(nt,gt,mr.inputs["Value"])
     mr.inputs["To Min"].default_value=d0*thin; mr.inputs["To Max"].default_value=d0; L(nt,mr.outputs["Result"],va.inputs["Density"])
 _thin_in_tank(FUEL)
+def surf_mat(name):
+    """the petrol surface: a warm glowing skin so the level reads clearly as it climbs (Levi: 'show that it rises')"""
+    m,nt,b=NM(name); b.inputs["Base Color"].default_value=(0.30,0.12,0.02,1); b.inputs["Roughness"].default_value=0.05
+    b.inputs["Emission Color"].default_value=(1.0,0.42,0.05,1); b.inputs["Emission Strength"].default_value=float(os.environ.get("SURFE","1.6"))
+    b.inputs["Specular IOR Level"].default_value=0.15; b.inputs["Roughness"].default_value=0.35
+    return m
+SURF=surf_mat("surf")
 JET=fuel_mat("jet",T*3.0); JET.node_tree.nodes["Volume Absorption"].inputs["Density"].default_value=16.0; _jb=JET.node_tree.nodes["Principled BSDF"]; _jb.inputs["Base Color"].default_value=(1.0,0.80,0.45,1); JET.node_tree.nodes["Volume Absorption"].inputs["Density"].default_value=10.0; JET.node_tree.nodes["Volume Absorption"].inputs["Color"].default_value=(1.0,0.62,0.18,1)
 TANKM=rubber("tankm",(0.007,0.0075,0.008)); TANKM.node_tree.nodes["Principled BSDF"].inputs["Coat Weight"].default_value=0.0; TANKM.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value=0.82; TANKM.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value=0.25
 ACRYL=simple("acryl",(0.97,0.99,1.0),0.07,0.0,trans=1.0,ior=1.30,coat=0.0)
@@ -430,7 +437,7 @@ WC=Vector((1.55,6.4,3.8)); WR=3.55
 def car_mats():
     global CARX,TANKX,GLASSX,TRIMX
     CARX=xray_mat("carx",lambda n: car_paint(n),(0.45,0.75,1.0),float(os.environ.get("XRIM","0.55")),keep=0.0)
-    TANKX=xray_mat("tankx",lambda n: rubber(n,(0.007,0.0075,0.008)),(0.65,0.75,0.85),0.18,keep=0.10)
+    TANKX=xray_mat("tankx",lambda n: rubber(n,(0.007,0.0075,0.008)),(0.65,0.75,0.85),0.18,keep=float(os.environ.get("TKEEP","0.10")))
     GLASSX=xray_mat("glassx",lambda n: simple(n,(0.01,0.012,0.015),0.05,0.0,coat=1.0),(0.55,0.85,1.0),0.22)
     TRIMX=xray_mat("trimx",lambda n: plastic(n),(0.55,0.85,1.0),0.25)
 def grid_surface(name,f,u0,u1,v0,v1,nu,nv,mat,thick=0.05):
@@ -518,8 +525,12 @@ def tank(level,cut_neck=False):
         edges=[e for e in bm.edges if e.is_boundary]
         if edges: bmesh.ops.holes_fill(bm,edges=edges,sides=0)
         bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
-        for f in bm.faces: f.material_index=0
-        bm.to_mesh(lq.data); bm.free(); lq.data.materials.clear(); lq.data.materials.append(FUEL)
+        bm.normal_update()
+        bm.to_mesh(lq.data); bm.free(); lq.data.materials.clear(); lq.data.materials.append(FUEL); lq.data.materials.append(SURF)
+        SURF.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value=float(os.environ.get("SURFE","1.6"))*(0.28 if level<TZ1+0.1 else 1.0)  # wide tank surface: soft glow, no white-out
+        for p in lq.data.polygons:      # the flat top of the petrol gets the glowing surface (set after the slots: clearing slots resets indices)
+            p.material_index=1 if (abs(p.normal.z)>0.9 and all(abs(lq.data.vertices[v].co.z-level)<2e-3 for v in p.vertices)) else 0
+        print('CAPFACES',sum(1 for p in lq.data.polygons if p.material_index==1),'level',round(level,2))
         for p in lq.data.polygons: p.use_smooth=False
         objs.append(lq)
     return objs
@@ -589,11 +600,12 @@ def lerpC(A,Bc,u):
     return (tuple(Vector(A[0]).lerp(Vector(Bc[0]),u)),tuple(Vector(A[1]).lerp(Vector(Bc[1]),u)),A[2]+(Bc[2]-A[2])*u)
 if B in (1,10):   # HOOK + loop end: a real car, the nozzle in its filler; the car turns see-through; petrol climbs the pipe to the tip; click
     if B==1:
-        XR=sm((T-0.42)/0.16); u=T; lv_=1.0 if T<0.86 else 0.0      # painted car for ~2 s, then the x-ray
-        level=6.0+(TIPZ+0.06-6.0)*sm((u-0.30)/0.56)
+        XR=sm((T-0.28)/0.14); u=T; lv_=1.0 if T<0.86 else 0.0      # painted car ~1.5 s, then the x-ray while the level climbs
+        f_=sm((u-0.30)/0.55)                                        # tank (slow, wide surface) then pipe and neck up to the tip
+        level=3.5+(5.25-3.5)*min(1.0,f_/0.38) if f_<0.38 else 5.25+(TIPZ+0.06-5.25)*(f_-0.38)/0.62
     else:
         XR=1.0; lv_=1.0 if T<0.70 else 0.0
-        level=8.8+(TIPZ+0.06-8.8)*sm(T/0.70)
+        level=6.2+(TIPZ+0.06-6.2)*sm(T/0.70)
     car(); tank(level)
     parts,Mx=nozzle_in_neck(DEP,False,open_=lv_,memb=0.0 if lv_ else 1.0,latch=1.0 if lv_ else 0.0,lever=lv_)
     hose(Mx)
@@ -603,7 +615,7 @@ if B in (1,10):   # HOOK + loop end: a real car, the nozzle in its filler; the c
         for k in range(3): sph(tipW+Vector((0,0,-0.06-0.10*k*(T%0.3)/0.3)),0.016,DROP)
     near=((MOUTH.x-3.2,MOUTH.y-4.6,MOUTH.z+0.9),(MOUTH.x-0.6,0,MOUTH.z-0.4),38)
     wide=((MOUTH.x-8.5,MOUTH.y-11.5,MOUTH.z+0.2),(0.6,0,8.2),36)
-    if B==1: C=lerpC(near,wide,sm((T-0.30)/0.55)); PUSH=0.0; ORB=4.0
+    if B==1: C=lerpC(near,wide,sm((T-0.22)/0.40)); PUSH=0.0; ORB=4.0
     else:    C=lerpC(wide,near,0.55+0.25*T); PUSH=0.0; ORB=3.0
 else:
     XR=1.0
