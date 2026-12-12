@@ -470,7 +470,7 @@ def car(door=True):
     if door:
         hinge=Vector((side_x(-0.8,MOUTH.z)-0.02,-0.80,MOUTH.z))
         bpy.ops.mesh.primitive_cylinder_add(location=(0,0,0),radius=0.74,depth=0.05,vertices=64,rotation=(0,math.pi/2,0)); dr=bpy.context.object
-        dr.data.materials.append(CARX); dr.data.materials.append(TRIMX)
+        dr.data.materials.append(CARP); dr.data.materials.append(INS)      # the door stays solid paint even in x-ray
         for f in dr.data.polygons: f.material_index=0 if f.normal.x<-0.5 else 1
         dr.matrix_world=Matrix.Translation(hinge)@Matrix.Rotation(math.radians(105),4,"Z")@Matrix.Translation(Vector((side_x(0,MOUTH.z)-0.04,0.0,MOUTH.z))-hinge)
         objs.append(dr)
@@ -491,6 +491,10 @@ def tank(level,cut_neck=False):
     bpy.ops.object.transform_apply(scale=True); bevel(t,0.45,6)
     s_=t.modifiers.new("s","SOLIDIFY"); s_.thickness=0.06
     t.data.materials.append(TANKX); objs.append(t)
+    # dark underbody behind and under the tank, so the backdrop never shows through the x-rayed tank
+    UB=simple("underb",(0.035,0.036,0.04),0.6,0.2,300)
+    for loc,sc in (((TX1+0.6,(TY0+TY1)/2,3.6),(0.05,4.6,2.6)),(((TX0+TX1)/2+0.5,(TY0+TY1)/2,1.0),(4.2,4.6,0.05))):
+        bpy.ops.mesh.primitive_cube_add(location=loc); ub=bpy.context.object; ub.scale=sc; ub.data.materials.append(UB); objs.append(ub)
     for sx in (TX0+0.6,TX1-0.6): objs.append(sweep([Vector((sx,TY0-0.3,TZ0-0.05)),Vector((sx,TY1+0.3,TZ0-0.05))],0.07,0,12,False,"strap",(STEEL,)))
     # neck (clear, as if x-rayed) + the pipe down to the tank, mouth ring and seal
     objs.append(sweep([NECK0-NDIR*0.06,MOUTH],NRO,NRI,48,cut_neck,"neck",(ACRYL,STEELC)))
