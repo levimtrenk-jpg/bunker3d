@@ -148,3 +148,5 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - Do not re-ask him something he already decided (fingerprint script was approved; I asked again and he was annoyed).
 
 - 13.12 (Levi, fuel hook): when the narrator names a place ("the tank"), open on an establishing WIDE shot that shows it whole (full tank + the pipe rising from it), then glide in after the action. Never start inside a detail the viewer cannot place.
+
+- 13.12 (Levi): ONE final file for all platforms (TikTok, Instagram, YouTube). The follow card has no arrow precisely so no per-platform versions are needed. Never deliver separate TikTok/Instagram cuts.
