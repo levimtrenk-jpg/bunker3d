@@ -1216,7 +1216,7 @@ if SC>=100:
         phone(0.0,0.0); finger(CON,24.0,FYAW,2.2)
         sx=-1.2+2.4*sm(T)
         _sl=light('AREA',(sx,BY-1.3,TOPZ+1.0),float(os.environ.get("SWE","5")),(1.0,0.90,0.75),0.25); aim(_sl,(0.0,BY,TOPZ+2.2)); _sl.parent=PH
-        _tx=float(os.environ.get("T3X","-0.26")); _t3=Vector((_tx,BY+0.05,TOPZ+2.25)); _p3=Vector((0.05+_tx,BY-0.95,TOPZ+0.22)); _p3=_t3+(_p3-_t3)*(1.12-0.20*sm(T))
+        _tx=float(os.environ.get("T3X","-0.26")); _t3=Vector((_tx,BY+0.05,TOPZ+2.25)); _p3=Vector((0.05+_tx,BY-0.95,TOPZ+0.22)); _p3=_t3+(_p3-_t3)*(1.0-0.16*sm(T))       # push in only (pulling back put the lens under the glass: black frames)
         C=(tuple(_p3),tuple(_t3),float(os.environ.get("L3","30"))); FSTOP=float(os.environ.get("FSTR","1.0"))
     elif SC==104:   # the three cards: yours glows, two others differ; one pull-out reveals the comparison
         LOC_=False
