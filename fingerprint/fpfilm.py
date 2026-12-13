@@ -42,6 +42,39 @@ def fphase(u,v):
     for (a,b,s) in MINU: ph=ph+s*np.arctan2(v-b,u-a)
     return ph
 def fridge(u,v): return 0.5+0.5*np.cos(fphase(u,v))
+if SCN>=100:
+    # optical film: a REAL ridge pattern (loop) grown by oriented filtering, with true ridge endings and splits found on the thinned
+    # ridges; the minutiae dots sit exactly on them. Same pattern in every shot (pad, photo, card, map, dots).
+    exec(open(os.path.join(here,"fpgen.py")).read())
+    _GC={}
+    def _grid(kind,seed):
+        k=(kind,seed)
+        if k not in _GC: _GC[k]=gen(kind,seed)
+        return _GC[k]
+    GRID=_grid("loop",21)
+    def _samp(G,u,v):
+        u=np.asarray(u,float); v=np.asarray(v,float); A=G["ridge"]; nv,nu=A.shape
+        x=np.clip((u+1)/2*(nu-1),0,nu-1.001); y=np.clip((v+1.25)/2.5*(nv-1),0,nv-1.001)
+        x0=np.floor(x).astype(int); y0=np.floor(y).astype(int); fx=x-x0; fy=y-y0
+        return (A[y0,x0]*(1-fx)*(1-fy)+A[y0,x0+1]*fx*(1-fy)+A[y0+1,x0]*(1-fx)*fy+A[y0+1,x0+1]*fx*fy)
+    def fridge(u,v): return _samp(GRID,u,v)
+    def fphase(u,v): return np.arccos(np.clip(2*fridge(u,v)-1,-1,1))
+    def _pick_minu(c,n=10):
+        def d(m): return math.hypot(m[0]-0.0,m[1]-0.05)
+        c=[m for m in c if (m[0]/0.95)**2+(m[1]/1.2)**2<0.62 and math.hypot(m[0]-0.05,m[1]-0.28)>0.38 and math.hypot(m[0]-0.62,m[1]+0.52)>0.30]   # not in the loop's core or delta, where lines bend and a kid can't see the end/split
+        c=sorted(c,key=d)
+        e=[m for m in c if m[2]<0]; sp=[m for m in c if m[2]>0]
+        first=None
+        for a_ in e[:6]:
+            for b_ in sp[:6]:
+                if 0.30<math.hypot(a_[0]-b_[0],a_[1]-b_[1])<0.75: first=(a_,b_); break
+            if first: break
+        out=list(first) if first else []
+        for m in c:
+            if len(out)>=n: break
+            if all(math.hypot(m[0]-o[0],m[1]-o[1])>0.26 for o in out): out.append(m)
+        return [(float(u),float(v),int(s_)) for u,v,s_ in out]
+    MINU=_pick_minu(GRID["minu"])
 def fmask(u,v,soft=0.06):
     e=np.sqrt((np.asarray(u)/0.95)**2+(np.asarray(v)/1.2)**2); return np.clip((1-e)/soft,0,1)
 def fp_image(name,n=1024,ink=False):
@@ -884,6 +917,13 @@ def fp_image_var(name,seed,n=768,ink=True,kd=50.0,core=(0.04,0.12)):
     sv=(MINU,CORE,KD,FR); FR=random.Random(seed); MINU=_pick(); CORE=core; KD=kd
     try: return fp_image(name,n,ink)
     finally: MINU,CORE,KD,FR=sv
+if SCN>=100:
+    def fp_image_var(name,seed,n=768,ink=True,kd=50.0,core=(0.04,0.12)):
+        """another person's print: a different pattern type (yours = loop, then a whorl and a loop the other way)"""
+        global GRID
+        sv=GRID; GRID=_grid({21:"loop",77:"whorl",133:"loopL"}.get(seed,"loop"),seed)
+        try: return fp_image(name,n,ink)
+        finally: GRID=sv
 def ink_card(loc,img,glow=0.0,rot=0.0,name="card"):
     """a white card lying on the table with one fingerprint printed on it; glow lights its lines orange"""
     w,h=4.4,5.4
@@ -894,9 +934,9 @@ def ink_card(loc,img,glow=0.0,rot=0.0,name="card"):
     if glow>0:
         b=nt.nodes["Principled BSDF"]; it=[n_ for n_ in nt.nodes if n_.bl_idname=="ShaderNodeTexImage"][0]
         inv=math_(nt,'SUBTRACT',va=1.0,b=N(nt,"ShaderNodeRGBToBW").outputs[0]); L(nt,it.outputs["Color"],[n_ for n_ in nt.nodes if n_.bl_idname=="ShaderNodeRGBToBW"][0].inputs[0])
-        b.inputs["Emission Color"].default_value=(1.0,0.38,0.04,1); L(nt,math_(nt,'MULTIPLY',math_(nt,'POWER',inv,vb=2.0),vb=1.6*glow),b.inputs["Emission Strength"])
+        b.inputs["Emission Color"].default_value=(1.0,0.38,0.04,1); L(nt,math_(nt,'MULTIPLY',math_(nt,'POWER',inv,vb=2.0),vb=float(os.environ.get("CARDE","0.22"))*glow),b.inputs["Emission Strength"])
         oc=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MIX'); L(nt,math_(nt,'MULTIPLY',math_(nt,'POWER',inv,vb=1.5),vb=glow),oc.inputs[0])
-        L(nt,b.inputs["Base Color"].links[0].from_socket,oc.inputs[6]); oc.inputs[7].default_value=(0.75,0.20,0.02,1); L(nt,oc.outputs[2],b.inputs["Base Color"])
+        L(nt,b.inputs["Base Color"].links[0].from_socket,oc.inputs[6]); oc.inputs[7].default_value=(0.42,0.07,0.0,1); L(nt,oc.outputs[2],b.inputs["Base Color"])
     o.data.materials.append(m); sd=o.modifiers.new("sd","SOLIDIFY"); sd.thickness=0.03
     bv=o.modifiers.new("bv","BEVEL"); bv.width=0.01
     return o
@@ -946,10 +986,11 @@ def optical_section(touch=1.0,up=1.0,down=1.0,img=1.0,ph=0.0):
     D0,D1=-Dp/2,Dp/2
     # camera module: black housing open at the front (section), lens, image sensor with its pixels
     hous=simple("hous",(0.03,0.03,0.035),0.35,0.2,bscale=80.0,coat=0.3)
-    for xa,xb in ((-2.0,-1.75),(1.75,2.0)): slab([(xa,z_cam0),(xb,z_cam0),(xb,z_cam1),(xa,z_cam1)],D0+0.3,D1-0.3,"hwall",hous)
-    slab([(-2.0,z_cam1-0.15),(-0.55,z_cam1-0.15),(-0.55,z_cam1),(-2.0,z_cam1)],D0+0.3,D1-0.3,"htop",hous)
-    slab([(0.55,z_cam1-0.15),(2.0,z_cam1-0.15),(2.0,z_cam1),(0.55,z_cam1)],D0+0.3,D1-0.3,"htop",hous)
-    lens=sph((X0,Y0,z_cam1-0.35),0.55,simple("lensg",(0.85,0.92,1.0),0.02,0.0,trans=1.0,ior=1.6,coat=1.0),(1,1,0.42),32,"lens")
+    hous=simple("hous2",(0.09,0.09,0.10),0.35,0.2,bscale=80.0,coat=0.4)
+    hb=prism(rrect(3.4,Dp-0.6,0.35,8),z_cam0,z_cam1-0.15,"hbox",hous,0.08); hb.location=(X0,Y0,0)
+    torus(0.72,0.06,(X0,Y0,z_cam1+0.05),simple("lensring",(0.75,0.76,0.80),0.2,0.0,metal=1.0),name="lensring")
+    rb=cyl(0.75,z_cam1-0.16,z_cam1+0.05,simple("barrel",(0.05,0.05,0.055),0.3,0.1,metal=0.6),(X0,Y0,0),48,"barrel")
+    lens=sph((X0,Y0,z_cam1+0.02),0.62,simple("lensg",(0.20,0.40,0.75),0.03,0.0,trans=0.55,ior=1.6,coat=1.0,emit=(0.15,0.35,0.7),es=0.35),(1,1,0.45),32,"lens")
     die=prism(rrect(2.6,1.8,0.06,4),z_cam0+0.05,z_cam0+0.22,"isens",chip_die("isd"),0.02); die.location=(X0,Y0,0)
     # the photo forming on the image sensor: bright where the air was, dark under ridges
     n=24; locs=[];scs=[];gl=[]
@@ -972,7 +1013,7 @@ def optical_section(touch=1.0,up=1.0,down=1.0,img=1.0,ph=0.0):
         x=-Wd/2+ppitch*(k+0.5)
         if any(abs(x-h)<0.10 for h in holes): continue
         pxl.append((X0+x,Y0,z_bk1+0.10)); pxs.append((ppitch*0.36,Dp*0.45,0.07)); pxg.append(up)
-    pm=glow_mat("pxm",(0.70,1.0,0.80),float(os.environ.get("PXE","2.6")),(0.03,0.05,0.04),floor=0.05)
+    pm=glow_mat("pxm",(1.0,0.78,0.42),float(os.environ.get("PXE","7.0")),(0.03,0.03,0.03),floor=0.05)
     batch("pixels",TPL_CUBE,pxl,pxs,pxg,pm,bw=0.01)
     gl_=prism(rrect(Wd,Dp,0.03,4),z_px1,z_gl1,"cover",simple("coverg",(0.90,0.95,0.97),0.02,0.0,trans=1.0,ior=1.5,coat=1.0),0.02); gl_.location=(X0,Y0,0)
     # fingertip skin slice: ridges sit ON the glass, valleys leave air
@@ -984,16 +1025,17 @@ def optical_section(touch=1.0,up=1.0,down=1.0,img=1.0,ph=0.0):
     FY0,FY1=D0-0.012,D0-0.002
     pap=lambda x: zb(x)+0.95+0.16*math.cos(4*math.pi*x/per)+0.10*(1-ridgex(x))
     def band(f0,f1,m,name): return slab([(x,f0(x)) for x in xs]+[(x,f1(x)) for x in reversed(xs)],FY0,FY1,name,m)
-    band(lambda x: zb(x),lambda x: zb(x)+0.10,wet_tissue("strat",(0.70,0.52,0.42),"none"),"stratum")
-    band(lambda x: zb(x)+0.10,pap,wet_tissue("epi",(0.82,0.60,0.50),"epi",9.0),"epi")
-    band(pap,lambda x: zb(x)+3.6,wet_tissue("derm",(0.36,0.015,0.02),"derm",7.0),"derm")
-    slab([(x,zb(x)+3.6) for x in xs]+[(Wd/2,top),(-Wd/2,top)],FY0,FY1,"fat",wet_tissue("fatm",(0.66,0.22,0.04),"fat",2.6))
-    vm=wet_tissue("vess",(0.40,0.01,0.015),"none"); rr_=random.Random(4); fm=wet_tissue("lob",(0.88,0.36,0.05),"none")
-    for i in range(240):
-        x=rr_.uniform(-Wd/2+0.2,Wd/2-0.2); z=zb(0)+3.75+rr_.uniform(0.0,4.0); r=rr_.uniform(0.12,0.30)
-        sph((X0+x,Y0+FY0+r*0.25,z+r*0.3),r,fm,(rr_.uniform(0.85,1.15),rr_.uniform(0.7,0.95),rr_.uniform(0.75,1.1)),16,"lobule")
+    # the cut face of the fingertip: ONE pink skin layer (a kid reads it as "the finger"), a slightly darker outer line on the ridges
+    band(lambda x: zb(x),lambda x: zb(x)+0.08,wet_tissue("strat",(0.62,0.38,0.30),"none"),"stratum")
+    slab([(x,zb(x)+0.08) for x in xs]+[(Wd/2,top),(-Wd/2,top)],FY0,FY1,"skincut",wet_tissue("skinc",(0.86,0.56,0.46),"none"))
+    # the phone body around the section is closed: back wall, side walls and back cover (nothing behind shows through)
+    inner=simple("inner",(0.045,0.05,0.055),0.5,0.2,bscale=120.0,coat=0.2)
+    slab([(-Wd/2-0.5,z_pl),(Wd/2+0.5,z_pl),(Wd/2+0.5,z_gl1+2.5),(-Wd/2-0.5,z_gl1+2.5)],D1,D1+0.25,"backwall",inner)
+    for xa,xb in ((-Wd/2-0.5,-Wd/2),(Wd/2,Wd/2+0.5)): slab([(xa,0.0),(xb,0.0),(xb,z_gl1),(xa,z_gl1)],D0,D1+0.25,"sidewall",FRAME)
+    slab([(-Wd/2-0.5,0.0),(Wd/2+0.5,0.0),(Wd/2+0.5,z_pl),(-Wd/2-0.5,z_pl)],D0,D1+0.25,"backcover",FRAME)
+    slab([(-Wd/2,z_pl),(Wd/2,z_pl),(Wd/2,z_pl+0.02),(-Wd/2,z_pl+0.02)],D0,D1,"floorin",inner)
     # light paths (only in the middle, so the picture stays clean): up from the pixels, then into a ridge (fades) or back down from an air gap
-    yr=Y0+D0-0.05; L_UP=(0.80,1.0,0.86); out=[]
+    yr=Y0+D0-0.05; L_UP=(1.0,0.50,0.10); L_DN=(0.40,0.80,1.0); out=[]        # light going UP is warm, light coming back DOWN to the camera is cool
     for k in range(-3,4):
         for half in (0,1):
             xg=k*per+half*per/2                   # half=0: under a ridge centre; 1: under an air gap
@@ -1003,7 +1045,7 @@ def optical_section(touch=1.0,up=1.0,down=1.0,img=1.0,ph=0.0):
             if up>0.02:
                 f=min(1.0,up)
                 ztop=zs+(zt-zs)*f
-                out.append(ray([(X0+x0,yr,zs),(X0+x0+(xg-x0)*f,yr,ztop)],L_UP,2.2*up,0.024,"rayup"))
+                out.append(ray([(X0+x0,yr,zs),(X0+x0+(xg-x0)*f,yr,ztop)],L_UP,float(os.environ.get("RUPE","0.75"))*up,0.034,"rayup"))
                 if half==0 and f>0.98:            # into the skin: light is swallowed, it gets dimmer and stops
                     out.append(ray([(X0+xg,yr,zt),(X0+xg+0.06,yr,zt+0.22)],(0.9,0.25,0.12),0.5*up,0.014,"rayin"))
                     sph((X0+xg,yr+0.02,zt+0.01),0.10,simple("darkspot%d"%k,(0.02,0.01,0.01),0.6,0.0),(1.6,0.3,0.35),16,"contact")
@@ -1015,11 +1057,37 @@ def optical_section(touch=1.0,up=1.0,down=1.0,img=1.0,ph=0.0):
                     sl=(path[i+1]-path[i]).length
                     if d>=sl: pts.append(path[i+1]); d-=sl
                     else: pts.append(path[i]+(path[i+1]-path[i])*(d/sl)); break
-                if len(pts)>1: out.append(ray(pts,(1.0,1.0,0.92),3.2*min(1.0,down*1.5),0.024,"raydn"))
+                if len(pts)>1: out.append(ray(pts,L_DN,float(os.environ.get("RDNE","1.6"))*min(1.0,down*1.5),0.034,"raydn"))
     if SC==107:                                  # on the glass: a dark print where the ridge touches, a bright patch where light bounced off the air
         sph((X0,yr-0.02,z_gl1-0.10),0.20,simple("cdark",(0.012,0.008,0.006),0.6,0.0),(1.5,0.10,0.55),24,"cdark")
-        sph((X0+per/2,yr-0.02,z_gl1-0.10),0.20,simple("cbright",(0.9,1.0,0.92),0.2,0.0,emit=(0.85,1.0,0.9),es=5.0*down),(1.5,0.10,0.55),24,"cbright")
+        sph((X0+per/2,yr-0.02,z_gl1-0.10),0.20,simple("cbright",(0.8,0.95,1.0),0.2,0.0,emit=(0.55,0.85,1.0),es=5.0*down),(1.5,0.10,0.55),24,"cbright")
     return Vector((X0,yf,z_gl1)),dict(zcam=(z_cam0,z_cam1),zgl=z_gl1,per=per,zb=zb)
+
+def room_backdrop(cam,tgt):
+    """a warm room far behind the subject along the view (wall, shelf with books, a lamp, a plant, small lights),
+       only ever seen soft and blurred, so close shots have a real place behind them instead of a flat colour"""
+    cam=Vector(cam); tgt=Vector(tgt); f=(tgt-cam).normalized(); r=f.cross(Vector((0,0,1))); r=r.normalized() if r.length>1e-3 else Vector((1,0,0)); u=r.cross(f).normalized()
+    D=float(os.environ.get("RMD","75.0")); c=tgt+f*D
+    def plate(cen,w,h,m,th=1.0,name="rm"):
+        bpy.ops.mesh.primitive_cube_add(location=cen); o=bpy.context.object; o.name=name; o.scale=(w/2,th/2,h/2)
+        o.rotation_euler=f.to_track_quat('Y','Z').to_euler(); o.data.materials.append(m); return o
+    wall=simple("rwall",(0.50,0.36,0.25),0.8,0.4,bscale=8.0); wb=wall.node_tree.nodes["Principled BSDF"]; wb.inputs["Emission Color"].default_value=(0.55,0.38,0.24,1); wb.inputs["Emission Strength"].default_value=float(os.environ.get("RMW","0.35"))
+    plate(c+f*2.0,300,300,wall,1.0,"rmwall")
+    wood=simple("rwood",(0.32,0.17,0.08),0.5,0.3,bscale=40.0)
+    for k,dz in enumerate((-18.0,12.0)):
+        plate(c+u*dz+r*12.0,70,2.2,wood,10.0,"rmshelf")
+        rr=random.Random(5+k); x=-26.0
+        while x<30.0:
+            w=rr.uniform(2.2,4.2); h=rr.uniform(14,22); col=rr.choice([(0.45,0.08,0.05),(0.05,0.18,0.12),(0.70,0.55,0.25),(0.12,0.16,0.30),(0.60,0.58,0.52)])
+            plate(c+u*(dz+1.1+h/2)+r*(12.0+x),w,h,simple("rbook%d"%len(bpy.data.materials),col,0.6,0.2),12.0,"rmbook"); x+=w+0.3
+    lamp=simple("rlamp",(1,0.9,0.7),0.3,0.0,emit=(1.0,0.78,0.45),es=float(os.environ.get("RML","18.0")))
+    sph(c-f*6.0-r*22.0+u*4.0,3.2,lamp,(1,1,1),24,"rmbulb")
+    pl=simple("rplant",(0.04,0.28,0.12),0.5,0.3)
+    for k in range(9):
+        a=k*0.7; sph(c-f*8.0+r*(-30.0+3.5*math.cos(a))+u*(-30.0+3.0*k*0.6),3.4,pl,(1,0.8,1.2),16,"rmleaf")
+    rr=random.Random(3)
+    for k in range(14):
+        sph(c-f*3.0+r*rr.uniform(-45,45)+u*rr.uniform(22,40),0.6,lamp,(1,1,1),12,"rmled")
 
 # ============================ SCENES ============================
 SC=SCN; C=None; ROLL=0.0; PUSH=0.10; ORB=3.0; EXPO=0.0; FSTOP=float(os.environ.get("FST","8.0")); CARDK=1.0
@@ -1043,12 +1111,12 @@ if SC>=100:
         phone(wake,ring,(0.75,1.0,0.85),icons); finger(CON,30.0,FYAW,lift); C=OHERO
     elif SC==102:   # low, at screen level: the finger pressed on the glass; one slow push-in to the contact
         phone(0.25,1.0,(0.75,1.0,0.85),0.0); finger(CON,30.0,FYAW,0.0,press=0.03)
-        C=lerpC(((-0.8,BY-7.6,1.05),(0.0,BY,0.95),50),((-0.6,BY-5.4,1.0),(0.0,BY,0.95),55),sm(T))
+        C=lerpC(((-0.8,BY-7.6,1.05),(0.0,BY,0.95),50),((-0.6,BY-5.4,1.0),(0.0,BY,0.95),55),sm(T)); FSTOP=float(os.environ.get("FSTR","1.0"))
     elif SC==103:   # macro of the pad, finger lifted; a light sweeps across so the lines catch light (light moves, not the camera)
         phone(0.0,0.0); finger(CON,24.0,FYAW,2.2)
         sx=-1.2+2.4*sm(T)
         _sl=light('AREA',(sx,BY-1.3,TOPZ+1.0),float(os.environ.get("SWE","5")),(1.0,0.90,0.75),0.25); aim(_sl,(0.0,BY,TOPZ+2.2)); _sl.parent=PH
-        C=((0.05,BY-0.95,TOPZ+0.22),(0.0,BY+0.05,TOPZ+2.25),float(os.environ.get("L3","30"))); FSTOP=float(os.environ.get("FST","8.0"))
+        _tx=float(os.environ.get("T3X","-0.26")); C=((0.05+_tx,BY-0.95,TOPZ+0.22),(_tx,BY+0.05,TOPZ+2.25),float(os.environ.get("L3","30"))); FSTOP=float(os.environ.get("FSTR","1.0"))
     elif SC==104:   # the three cards: yours glows, two others differ; one pull-out reveals the comparison
         LOC_=False
         cx,cy=8.6,-12.0                 # a column of three cards (the tall frame): yours in the middle, two other people's above and below
@@ -1077,12 +1145,31 @@ if SC>=100:
         C=lerpC(OHERO,((3.2,-10.0,11.6),(0.0,-1.0,0.6),36),sm(T))
     elif SC==110:   # the photo fades; dots mark where a line ends and where a line splits; push to each as it is named
         phone(0.0,0.2)
-        fd=sm2(0.05,0.45,T); print_plane(rows=1.0,fade=0.80*fd)
+        fd=sm2(0.05,0.45,T); print_plane(rows=1.0,fade=0.45*fd)
         ps=minu_pos(); gl=[pop((T-0.15-0.04*i)/0.25) for i in range(len(ps))]
-        points([p+PR(0,-0.06,0) for p in ps],0.15,gl)
         ie=[i for i,(u,v,sg) in enumerate(MINU) if sg<0][0]; ib=[i for i,(u,v,sg) in enumerate(MINU) if sg>0][0]
+        _f=ie if T<0.62 else ib; _dim=1.0-0.6*(sm2(0.30,0.42,T))
+        points([p+PR(0,-0.06,0) for p in ps],0.10,[g if i==_f else g*_dim for i,g in enumerate(gl)])
+        # the named minutia: its own ridge lights up (orange) around the dot, so "a line ENDS here" / "a line SPLITS here" is seen, not told
+        _k=ie if T<0.62 else ib; mu,mv,_=MINU[_k]; G=GRID; sk=G["sk"]; uu=G["u"]; vv=G["v"]
+        hl=sm2(0.30,0.42,T)*(1-sm2(0.58,0.64,T))+sm2(0.66,0.76,T)
+        # trace ONLY the line that holds this minutia: walk the thinned ridge from the minutia outward (an ending: one line that stops; a split: a Y)
+        nv_,nu_=sk.shape; cx_=int(round((mu+1)/2*(nu_-1))); cy_=int(round((mv+1.25)/2.5*(nv_-1)))
+        ys,xs_=np.nonzero(sk); j0=int(np.argmin((ys-cy_)**2+(xs_-cx_)**2)); st=[(int(ys[j0]),int(xs_[j0]))]; seen=set(st); R2=(0.14/2*(nu_-1))**2
+        while st:
+            y,x=st.pop()
+            for dy in (-1,0,1):
+                for dx in (-1,0,1):
+                    q=(y+dy,x+dx)
+                    if q in seen or not (0<=q[0]<nv_ and 0<=q[1]<nu_) or not sk[q]: continue
+                    if (q[0]-cy_)**2+(q[1]-cx_)**2>R2: continue
+                    seen.add(q); st.append(q)
+        if hl>0.02 and seen:
+            pts_=[pan(float(uu[x]),float(vv[y]))+PR(0,-0.04,0) for y,x in seen]
+            hm=glow_mat("ridgehl",(1.0,0.45,0.06),2.6*hl,(0.6,0.25,0.04),rough=0.3)
+            P(batch("ridgehl",TPL_ICO,[tuple(p) for p in pts_],[(0.045,0.045,0.045)]*len(pts_),[1.0]*len(pts_),hm,smooth_=True))
         foc=ps[ie] if T<0.62 else ps[ib]; base=camP(PANC,58,15.5,42,6)
-        near=camP(foc,58,6.2,42,6); u=sm2(0.30,0.55,T)*(1-sm2(0.58,0.66,T))+sm2(0.66,0.85,T)
+        near=camP(foc,58,float(os.environ.get("NEAR10","3.2")),42,6); u=sm2(0.30,0.55,T)*(1-sm2(0.58,0.66,T))+sm2(0.66,0.85,T)
         C=lerpC(base,near,u)
     elif SC==112:   # a new touch: fresh dots snap onto the saved ones (camera still: comparing needs a still picture)
         ok=sm2(0.62,0.80,T)
@@ -1104,6 +1191,7 @@ elif SC in (1,12):
     else:
         lift=0.0; ring=sm2(0.05,0.25,T); wake=sm2(0.22,0.42,T); icons=sm2(0.50,0.85,T)
         C=lerpC(HERO,((6.0,-16.8,19.8),(0.3,-3.0,1.0),34),sm2(0.3,1.0,T)); PUSH=0.0; ORB=4.0
+        if SCN==113: C=lerpC(OHERO,((5.8,-18.5,18.5),(0.0,-1.9,0.6),34),sm2(0.45,1.0,T)); ORB=0.0; lift=45.0*sm2(0.40,0.75,T)
     phone(wake,ring,(0.30,0.72,1.0),icons)
     finger(CON,30.0,FYAW,lift)
 elif SC==2:
@@ -1215,7 +1303,7 @@ elif SC==11:
 else:
     raise SystemExit("no scene %d"%SC)
 if SC in (4,5,6,7,8,9,10,11): BT_=float(os.environ.get("BT","120")); BK_=float(os.environ.get("BK","1.3"))
-if SC!=2:
+if SC!=2 and SCN not in (105,106,107,111):
     cable(); key_prop()
 if SC==3:
     _dm=simple("ringdim",(0.30,0.26,0.22),0.45,0.1,metal=1.0)
@@ -1223,6 +1311,7 @@ if SC==3:
         if o.name.startswith("bring"): o.data.materials[0]=_dm
 if LOC_:
     C=(tuple(W_(C[0])),tuple(W_(C[1])),C[2])
+if SCN in (102,103) and not os.environ.get("NOROOM"): room_backdrop(C[0],C[1])
 # slow push-in + slight orbit (camera always moves)
 _p=Vector(C[0]); _t=Vector(C[1]); _v=(_p-_t)*(1-PUSH*T); _v.rotate(Matrix.Rotation(math.radians(ORB*(T-0.5)),3,'Z')); C=(tuple(_t+_v),C[1],C[2])
 
@@ -1242,6 +1331,9 @@ for _m in bpy.data.materials:                                    # wood: the 250
             _l=_rp[0].inputs[0].links[0]; _src=_l.from_socket; _m.node_tree.links.remove(_l)
             _mm=_m.node_tree.nodes.new("ShaderNodeMath"); _mm.operation='MULTIPLY'; _mm.inputs[1].default_value=float(os.environ.get("WRS","0.6"))
             _m.node_tree.links.new(_src,_mm.inputs[0]); _m.node_tree.links.new(_mm.outputs[0],_rp[0].inputs[0]); _m["wfix"]=1
+if SCN==111:
+    for o in bpy.data.objects:
+        if o.type=='MESH' and o.data.materials and o.data.materials[0] and o.data.materials[0].name.split('.')[0] in ("pen","wd"): o.hide_render=True
 if globals().get("HIDEBOX"):                                     # clear table props off the cards
     _hb=HIDEBOX
     for o in bpy.data.objects:
