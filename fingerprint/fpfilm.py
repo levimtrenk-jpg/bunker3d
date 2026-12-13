@@ -675,6 +675,24 @@ def tissue(name,col,cells=0.0,fib=0.0,sc=6.0):
     b.inputs["Subsurface Weight"].default_value=0.15; b.inputs["Subsurface Scale"].default_value=0.05
     bm=N(nt,"ShaderNodeBump",Strength=0.08,Distance=0.01); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
     return m
+def skin_face(name,col=(0.86,0.58,0.48)):
+    """the side of the fingertip in the cross-section: real skin, not a smooth pink blob: pores, fine creases, blotchy tone, subsurface"""
+    m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord"); ob=tc.outputs["Object"]
+    bl=N(nt,"ShaderNodeTexNoise",Scale=float(os.environ.get("SKB","1.4")),Detail=6.0,Roughness=0.55); L(nt,ob,bl.inputs["Vector"])
+    cr=ramp(nt,[(0.30,(col[0]*0.86,col[1]*0.74,col[2]*0.74)),(0.55,col),(0.80,(min(1,col[0]*1.04),col[1]*1.06,col[2]*1.02))]); L(nt,bl.outputs["Fac"],cr.inputs["Fac"])
+    po=N(nt,"ShaderNodeTexVoronoi",Scale=float(os.environ.get("SKP","38.0"))); L(nt,ob,po.inputs["Vector"])
+    pr=N(nt,"ShaderNodeMapRange"); pr.inputs["From Min"].default_value=0.0; pr.inputs["From Max"].default_value=0.16; L(nt,po.outputs["Distance"],pr.inputs["Value"])
+    mp=N(nt,"ShaderNodeMapping"); mp.inputs["Scale"].default_value=(1.0,1.0,3.5); mp.inputs["Rotation"].default_value=(0.0,0.35,0.0); L(nt,ob,mp.inputs["Vector"])
+    wv=N(nt,"ShaderNodeTexWave",Scale=float(os.environ.get("SKW","5.5")),Distortion=6.0,Detail=4.0); L(nt,mp.outputs[0],wv.inputs["Vector"])
+    cl=N(nt,"ShaderNodeMapRange"); cl.inputs["From Min"].default_value=0.86; cl.inputs["From Max"].default_value=0.98; L(nt,wv.outputs["Fac"],cl.inputs["Value"])
+    dk=math_(nt,'MAXIMUM',math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',va=1.0,b=pr.outputs["Result"]),vb=0.35),math_(nt,'MULTIPLY',cl.outputs["Result"],vb=0.30))
+    mx=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MIX'); L(nt,dk,mx.inputs[0]); L(nt,cr.outputs["Color"],mx.inputs[6]); mx.inputs[7].default_value=(col[0]*0.62,col[1]*0.42,col[2]*0.40,1)
+    L(nt,mx.outputs[2],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=0.48
+    b.inputs["Coat Weight"].default_value=0.18; b.inputs["Coat Roughness"].default_value=0.25
+    b.inputs["Subsurface Weight"].default_value=0.35; b.inputs["Subsurface Radius"].default_value=(1.0,0.45,0.25); b.inputs["Subsurface Scale"].default_value=0.12
+    h=math_(nt,'ADD',math_(nt,'MULTIPLY',pr.outputs["Result"],vb=0.6),math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',va=1.0,b=cl.outputs["Result"]),vb=0.5))
+    bm=N(nt,"ShaderNodeBump",Strength=float(os.environ.get("SKBUMP","0.35")),Distance=0.01); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    return m
 def wet_tissue(name,col,kind="derm",sc=6.0):
     """real cut tissue: wet glossy coat, subsurface, marbling/lobules in colour AND relief (no painted outlines)"""
     m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord"); ob=tc.outputs["Object"]
@@ -1068,7 +1086,7 @@ def optical_section(touch=1.0,up=1.0,down=1.0,img=1.0,ph=0.0):
     prof=lower+upper
     slab(prof,D0,D1,"skinslab",skin_mat("skins",None,None,False))
     FY0,FY1=D0-0.012,D0-0.002
-    slab(prof,FY0,FY1,"skincut",wet_tissue("skinc",(0.86,0.56,0.46),"none"))
+    slab(prof,FY0,FY1,"skincut",skin_face("skinc"))
     tube([(X0+x,Y0+FY0-0.006,z+0.01) for x,z in lower[::3]],0.022,wet_tissue("strat",(0.55,0.30,0.24),"none"),"skinedge",4)
     tube([(X0+x,Y0+FY0-0.006,z-0.01) for x,z in upper[::3]],0.022,wet_tissue("strat2",(0.55,0.30,0.24),"none"),"skinedge",4)
     # the nail on the back of the fingertip: a glossy pale plate along the upper edge, from the tip back toward the knuckle
@@ -1347,7 +1365,7 @@ elif SC==8 and SCN==111:
             o=P(prism(rrect(0.16,0.05,0.02,3),0.12,0.15,"spin",_pm,0.005)); o.location=(chipL.x+dx,chipL.y+dy,0); o.rotation_euler=(0,0,rz)
     cls=sm2(0.70,0.88,T); _gw=sm2(0.35,0.8,T)
     P(prism(rrect(1.2,1.2,0.08,6),0.30,0.31,"swin",simple("swinm",(0.60,0.30,0.08),0.2,0.0,emit=(1.0,0.45,0.08),es=1.8*_gw))).location=(chipL.x,chipL.y,0)
-    _o1=set(bpy.data.objects); padlock((0,0,0),float(os.environ.get("LKS","1.35")),cls,"slk",0.0)
+    _o1=set(bpy.data.objects); padlock((0,0,0),float(os.environ.get("LKS","2.3")),cls,"slk",0.0)
     _Mw=Matrix.Translation(W_(Vector((chipL.x,chipL.y,0.31))))@PH.rotation_euler.to_matrix().to_4x4()
     for o in set(bpy.data.objects)-_o1: o.matrix_world=_Mw@o.matrix_world
     # the special points fly from above the screen down through the glass into the chip
