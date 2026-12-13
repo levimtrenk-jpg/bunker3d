@@ -109,3 +109,9 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - Structure like the bunker film: a relatable problem -> "you start with what you have" -> it is not enough BECAUSE x -> so you add y -> new problem -> ... -> reveal at the end ("congrats, you have a ___").
 - Every step needs a reason. Offer 2-3 script options for him to choose from.
 - (13.12, speaker v3) Explain every concept the viewer needs (vibration -> sound) before using it; show each problem as a picture (satellite zoom-out, string falling), not just words; more build steps, ~60-70 s, and end on a real device (Bell's first telephones).
+
+## Render settings and test formats (Levi, 13.12.2026, from the research doc)
+- Stills and 10-second samples render at 16 samples (not 32) from now on. The final full video stays at 32 until he says otherwise.
+- A 25%-resolution full motion check only where it saves time overall (complex videos with many moving scenes). Never a mandatory extra step.
+- Try on some videos, not all, and tell him which ones used it: (a) opening with a common misconception; (b) highlighting on screen exactly what the narrator names.
+- fp-still bug (13.12): with JPG=1 the scene script deletes the png, so the workflow must upload out/* (not *.png), or the sheet job finds 0 files.

@@ -808,7 +808,7 @@ LOC_=True                       # camera given in phone-local coordinates
 CON=BL                          # button centre = finger contact point
 def lerpC(A,Bc,u):
     return (tuple(Vector(A[0]).lerp(Vector(Bc[0]),u)),tuple(Vector(A[1]).lerp(Vector(Bc[1]),u)),A[2]+(Bc[2]-A[2])*u)
-HERO=((4.6,-14.2,13.0),(0.2,-3.4,1.0),34)
+HERO=((4.6,-13.6,16.8),(0.2,-3.6,1.0),34)
 FYAW=float(os.environ.get("FYAW","140"))           # finger comes in from the front-right so knuckles and the hand enter the frame
 def camP(tg,pitch,dist,lens,az=0.0):
     """camera on a sphere around tg: pitch above the table, az to the right of straight-on"""
@@ -817,10 +817,10 @@ def camP(tg,pitch,dist,lens,az=0.0):
 if SC in (1,12):
     if SC==1:
         lift=6.0*(1-sm2(0.0,0.42,T))**1.6; ring=sm2(0.42,0.55,T); wake=sm2(0.50,0.66,T); icons=sm2(0.70,0.98,T)
-        C=lerpC(((6.0,-17.5,15.5),(0.3,-2.8,1.0),34),HERO,sm(T)); PUSH=0.0; ORB=5.0
+        C=lerpC(((6.0,-16.8,19.8),(0.3,-3.0,1.0),34),HERO,sm(T)); PUSH=0.0; ORB=5.0
     else:
         lift=0.0; ring=sm2(0.05,0.25,T); wake=sm2(0.22,0.42,T); icons=sm2(0.50,0.85,T)
-        C=lerpC(HERO,((6.0,-17.5,15.5),(0.3,-2.8,1.0),34),sm2(0.3,1.0,T)); PUSH=0.0; ORB=4.0
+        C=lerpC(HERO,((6.0,-16.8,19.8),(0.3,-3.0,1.0),34),sm2(0.3,1.0,T)); PUSH=0.0; ORB=4.0
     phone(wake,ring,(0.30,0.72,1.0),icons)
     finger(CON,30.0,FYAW,lift)
 elif SC==2:
@@ -845,7 +845,7 @@ elif SC==2:
 elif SC==3:
     phone(0.0,0.0,(0.45,0.70,0.95),0.0,btn_hole=True)
     z0=chip_stack(sm2(0.0,0.6,T)*0.6+0.4,T,0.0)
-    C=((0.90,BY-1.85,TOPZ+2.55),(0,BY+0.30,z0+0.30),46); PUSH=0.10; ORB=10.0; FSTOP=float(os.environ.get("FST","5.6")); CARDK=0.35
+    C=((0.70,BY-1.05,TOPZ+3.40),(0,BY+0.10,z0+0.05),56); PUSH=0.10; ORB=10.0; FSTOP=float(os.environ.get("FST","5.6")); CARDK=0.35
 elif SC==4:
     phone(0.0,0.0); LOC_=False
     tch=sm2(0.0,0.25,T); dts=sm2(0.18,0.72,T)
@@ -884,16 +884,16 @@ elif SC==8:
         mid=(p+tgt)*0.5+Vector((0,-1.5,3.0))
         q=(1-u)**2*p+2*(1-u)*u*mid+u*u*tgt
         if u<0.995: ps.append(q); gl.append(1.0-0.6*u)
-    if ps: points(ps,0.14,gl,rings=False,es=1.1)
+    if ps: points(ps,0.22,gl,(1.0,0.30,0.01),rings=True,es=1.0)
     # little light trails behind the flying points
     for i,p in enumerate(ps0):
         u=sm2(0.05+0.025*i,0.55+0.025*i,T)
-        if 0.02<u<0.97:
+        if 0.02<u<0.97 and os.environ.get('TRAILS'):
             tgt=chipL+Vector((0,-0.2,1.0)); mid=(p+tgt)*0.5+Vector((0,-1.5,3.0)); tr=[]
             for k in range(10):
-                uu=max(0.0,u-0.12*k/9); tr.append(tuple((1-uu)**2*p+2*(1-uu)*uu*mid+uu*uu*tgt))
-            to_=P(tube(tr,0.045,simple("trail",(0.9,0.30,0.03),0.3,0.0,emit=(1.0,0.36,0.03),es=0.8),"trail",2)); to_.visible_glossy=False
-    C=camP(chipL+Vector((2.2,-0.4,2.0)),40,12.5,40,-26); PUSH=0.10; ORB=-4.0
+                uu=max(0.0,u-0.045*k/9); tr.append(tuple((1-uu)**2*p+2*(1-uu)*uu*mid+uu*uu*tgt))
+            to_=P(tube(tr,0.03,simple("trail",(0.9,0.30,0.03),0.3,0.0,emit=(1.0,0.36,0.03),es=0.8),"trail",2)); to_.visible_glossy=False
+    C=camP(chipL+Vector(tuple(float(x) for x in os.environ.get('C8T','1.3,0.2,1.0').split(','))),float(os.environ.get('C8P','56')),float(os.environ.get('C8D','13.5')),40,float(os.environ.get('C8A','-14'))); PUSH=0.10; ORB=-4.0
 elif SC==9:
     ok=sm2(0.62,0.80,T)
     phone(0.0,0.6+0.4*ok,(0.55,0.85,1.0) if ok<0.5 else (0.35,1.0,0.45))
@@ -926,7 +926,7 @@ elif SC==10:
 elif SC==11:
     s=1.0-sm2(0.0,0.80,T)
     lift=4.5*sm2(0.60,1.0,T)
-    phone(0.0,0.4+0.6*s)
+    phone(0.18*sm2(0.3,1.0,T),0.4+0.6*s)
     finger(CON,30.0,FYAW,lift)
     if s>0.02:
         c=BL.lerp(PANC,s)+Vector((0,0,0.0))

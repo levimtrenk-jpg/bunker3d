@@ -4,7 +4,7 @@ on:
     inputs:
       scenes: { default: '[1,2,3,4,5,6,7,8,9,10,11,12]' }
       res: { default: '100' }
-      smp: { default: '96' }
+      smp: { default: '16' }
       ct: { default: '0.5' }
 jobs:
   render:
@@ -24,7 +24,7 @@ jobs:
           mkdir -p out
           SCN=${{ matrix.s }} CT=${{ inputs.ct }} RES=${{ inputs.res }} SMP=${{ inputs.smp }} OUT="$PWD/out/s${{ matrix.s }}.png" JPG=1 TMPD=/tmp/fx python3 fpfilm.py 2>&1 | tail -3
       - uses: actions/upload-artifact@v4
-        with: { name: 'fpst-${{ matrix.s }}', path: 'fingerprint/out/*.png', retention-days: 3 }
+        with: { name: 'fpst-${{ matrix.s }}', path: 'fingerprint/out/*', retention-days: 3 }
   sheet:
     needs: render
     if: always()
@@ -38,13 +38,13 @@ jobs:
           python3 - <<'PY'
           import glob,re
           from PIL import Image
-          fs=sorted(glob.glob('st/s*.png'),key=lambda f:int(re.findall(r'\d+',f)[-1]))
+          fs=sorted([f for f in glob.glob('st/s*.*') if re.fullmatch(r'st/s\d+\.(png|jpg)',f)],key=lambda f:int(re.findall(r'\d+',f)[-1]))
           n=len(fs); cols=min(5,n); rows=(n+cols-1)//cols
           im=Image.new('RGB',(360*cols,640*rows))
           for i,f in enumerate(fs):
               a=Image.open(f).convert('RGB'); a.resize((360,640)).save(f[:-4]+'_s.jpg')
               im.paste(a.resize((360,640)),(360*(i%cols),640*(i//cols)))
-              a.save(f[:-4]+'.jpg',quality=92)
+              a.save(f[:-4]+'.jpg',quality=92) if f.endswith('.png') else None
           im.save('st/sheet.jpg',quality=92)
           PY
           cd st && rm -f *.png && git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
