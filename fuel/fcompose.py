@@ -39,14 +39,27 @@ GURGLE="anoisesrc=d=1.6:c=brown:a=0.6:r=44100,lowpass=f=500,tremolo=f=9:d=0.6,af
 SH={s[1]:s for s in E['shots']}
 def shot_start(scn,k=0): return [s[0] for s in E['shots'] if s[1]==scn][k]
 def shot_at(scn,u): s=SH[scn]; return s[0]+(s[4]-s[0])*u
-ev=[(os.path.join(SX,'whoosh-short.mp3'),0.02,0.06),(FLOW,0.30,0.035),
-    (os.path.join(D,'fill_rise.wav'),shot_at(1,0.30),0.10),(os.path.join(D,'fill_rise_short.wav'),shot_start(10),0.08),
-    (os.path.join(SX,'click.mp3'),shot_at(1,0.86),0.22),(os.path.join(SX,'impact-bass-1.mp3'),shot_at(1,0.86),0.05),
-    (os.path.join(SX,'whoosh-short.mp3'),shot_start(2)-0.10,0.06),(GURGLE,shot_start(2)+0.2,0.03),
-    (os.path.join(SX,'whoosh-cinematic.mp3'),shot_start(3)+0.05,0.05),
-    (os.path.join(SX,'whoosh-short.mp3'),shot_start(4)-0.10,0.05),(os.path.join(SX,'whoosh-short.mp3'),shot_start(6)-0.10,0.05),
-    (os.path.join(SX,'click.mp3'),shot_at(9,0.38),0.18),(os.path.join(SX,'impact-bass-2.mp3'),shot_at(13,0.31),0.05),
-    (os.path.join(SX,'click.mp3'),shot_at(10,0.70),0.22)]
+V6=os.environ.get('FE','')=='edit_v6.json'
+AIR="anoisesrc=d=1.4:c=white:a=0.5:r=44100,highpass=f=2500,lowpass=f=7000,afade=t=in:d=0.3,afade=t=out:st=0.9:d=0.5"
+if V6:
+    ev=[(os.path.join(SX,'whoosh-short.mp3'),0.02,0.06),(FLOW,0.30,0.035),
+        (os.path.join(D,'fill_rise.wav'),shot_at(1,0.30),0.10),
+        (os.path.join(SX,'click.mp3'),shot_at(1,0.88),0.22),(os.path.join(SX,'impact-bass-1.mp3'),shot_at(1,0.88),0.05),
+        (os.path.join(SX,'whoosh-short.mp3'),shot_start(2)-0.10,0.06),(os.path.join(SX,'pop.mp3'),shot_at(2,0.57),0.06),
+        (AIR,shot_start(15)+0.05,0.05),(os.path.join(SX,'whoosh-short.mp3'),shot_start(6)-0.10,0.05),
+        (os.path.join(D,'fill_rise_short.wav'),shot_start(6,1),0.07),(GURGLE,shot_at(7,0.35),0.03),
+        (os.path.join(SX,'whoosh-cinematic.mp3'),shot_start(3)+0.02,0.05),(os.path.join(SX,'whoosh-short.mp3'),shot_start(8)-0.10,0.05),
+        (os.path.join(SX,'click.mp3'),shot_at(13,0.27),0.18),(os.path.join(SX,'click.mp3'),shot_at(13,0.58),0.22),
+        (os.path.join(SX,'impact-bass-2.mp3'),shot_at(13,0.58),0.05),(GURGLE,shot_start(14)+0.3,0.025)]
+else:
+ ev=[(os.path.join(SX,'whoosh-short.mp3'),0.02,0.06),(FLOW,0.30,0.035),
+     (os.path.join(D,'fill_rise.wav'),shot_at(1,0.30),0.10),(os.path.join(D,'fill_rise_short.wav'),shot_start(10),0.08),
+     (os.path.join(SX,'click.mp3'),shot_at(1,0.86),0.22),(os.path.join(SX,'impact-bass-1.mp3'),shot_at(1,0.86),0.05),
+     (os.path.join(SX,'whoosh-short.mp3'),shot_start(2)-0.10,0.06),(GURGLE,shot_start(2)+0.2,0.03),
+     (os.path.join(SX,'whoosh-cinematic.mp3'),shot_start(3)+0.05,0.05),
+     (os.path.join(SX,'whoosh-short.mp3'),shot_start(4)-0.10,0.05),(os.path.join(SX,'whoosh-short.mp3'),shot_start(6)-0.10,0.05),
+     (os.path.join(SX,'click.mp3'),shot_at(9,0.38),0.18),(os.path.join(SX,'impact-bass-2.mp3'),shot_at(13,0.31),0.05),
+     (os.path.join(SX,'click.mp3'),shot_at(10,0.70),0.22)]
 ev=[e for e in ev if e[1]<DUR-0.2]
 inp=['-i',f'{TMP}/voice.wav']; fc=''; labs='[0:a]'
 for j,(src,at,g) in enumerate(ev):
@@ -62,7 +75,7 @@ lf=f"loudnorm=I=-15:TP=-2.0:LRA=11:measured_I={J['input_i']}:measured_TP={J['inp
 subprocess.check_call(['ffmpeg','-y','-v','error','-i',f'{TMP}/raw.wav','-af',lf+',alimiter=limit=0.80:level=false','-ar','48000',f'{TMP}/mix.wav'])
 # ---------------- captions ----------------
 YEL=(255,217,61,255); WH=(255,255,255,255)
-KEY=('קליק','חיישן','חור','צינורית','היצרות','יניקה','אוויר','מכסה','קרום','תפס','קפיץ','השסתום','חשמל','מחשב','טבע','הכי','חכם')
+KEY=('נושם','לנשום','לחור','גומי','קפיץ','והקפיץ','קליק','חיישן','חור','צינורית','היצרות','יניקה','אוויר','מכסה','קרום','תפס','קפיץ','השסתום','חשמל','מחשב','טבע','הכי','חכם')
 caps=[]
 for a,b,w in WD:
     if w=='@': caps[-1][1]=b; continue
@@ -91,7 +104,7 @@ def paste(fr,l,cx,cy,sc=1.0,al=1.0):
 def ease(x): x=max(0,min(1,x)); return 1-(1-x)**3
 def back(x): x=max(0,min(1,x)); c=1.4; return 1+(c+1)*(x-1)**3+c*(x-1)**2
 CAPY=1235
-CAPY_SHOT={1:1500,2:1560,3:1600,4:1620,5:1560,6:1600,7:1600,12:1600,8:1620,9:1620,13:1620,11:1640,14:1600,10:1500}   # shots whose subject sits where the caption strip is: caption goes to the empty part of the frame
+CAPY_SHOT={1:1500,2:1560,3:1600,4:1620,5:1560,6:1600,7:1600,12:1600,8:1620,9:1620,13:1620,11:1640,14:1600,10:1500,15:1600}   # shots whose subject sits where the caption strip is: caption goes to the empty part of the frame
 def capy(t):
     for st,s,t0,t1,en in E['shots']:
         if st<=t<en: return CAPY_SHOT.get(s,CAPY)
@@ -114,6 +127,14 @@ def tag():
     d.rounded_rectangle((w_-92,36,w_-44,84),8,fill=(214,150,70,255)); d.polygon([(w_-98,38),(w_-68,22),(w_-38,38)],fill=(240,185,100,255))
     im.alpha_composite(TAGT,(18,60-TAGT.height//2)); return im
 TAG=tag()
+LAB=json.load(open(os.path.join(D,os.environ['LABELS']))) if os.environ.get('LABELS') else []
+def label(t_,col=YEL):
+    f=ImageFont.truetype(FHE,74); d0=ImageDraw.Draw(Image.new('RGBA',(8,8))); bb=d0.textbbox((0,0),t_,font=f)
+    w_,h_=bb[2]-bb[0]+64,bb[3]-bb[1]+44; im=Image.new('RGBA',(w_,h_+34),(0,0,0,0)); d=ImageDraw.Draw(im)
+    d.rounded_rectangle((0,0,w_-1,h_),26,fill=(12,12,12,215),outline=col,width=5)
+    d.polygon([(w_//2-20,h_-2),(w_//2+20,h_-2),(w_//2,h_+30)],fill=col)
+    d.text((32-bb[0],22-bb[1]),t_,font=f,fill=col); return im
+LABI={}
 def overlay(fr,t,raw):
     # follow card window: blurred, darker freeze under the approved card
     if FA<=t<FB:
@@ -127,6 +148,10 @@ def overlay(fr,t,raw):
         paste(fr,H1,540,235,back((t-0.12)/0.3),a); paste(fr,H2,540,350,back((t-0.32)/0.3),a)
     if os.environ.get('TAGON') and 1.8<=t<3.5:                 # channel tag at the start: off by default (Levi 13.12)
         a=ease((t-1.8)/0.25)*(1-ease((t-3.25)/0.25)); paste(fr,TAG,540,300-40*(1-ease((t-1.8)/0.3)),1.0,a)
+    for txt_,a_,b_,x_,y_ in LAB:
+        if a_<=t<b_:
+            if txt_ not in LABI: LABI[txt_]=label(txt_)
+            al=ease((t-a_)/0.15)*(1-ease((t-(b_-0.15))/0.15)); paste(fr,LABI[txt_],x_,y_-30*(1-ease((t-a_)/0.25)),back((t-a_)/0.25)*0.2+0.8,al)
     for a,b,w in caps:
         if a<=t<b:
             if a>=FA-0.05 and a<FB: break
