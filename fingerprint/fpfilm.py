@@ -949,8 +949,11 @@ _p=Vector(C[0]); _t=Vector(C[1]); _v=(_p-_t)*(1-PUSH*T); _v.rotate(Matrix.Rotati
 if os.environ.get("CAMOV"):                                    # debug: camera override "x,y,z;tx,ty,tz;lens" in phone-local coords
     _a,_b,_c=os.environ["CAMOV"].split(";"); C=(tuple(W_(Vector([float(x) for x in _a.split(",")]))),tuple(W_(Vector([float(x) for x in _b.split(",")]))),float(_c))
 # ---------------- stage, light, camera ----------------
-_l0=set(o for o in bpy.data.objects if o.type=='LIGHT')
+_l0=set(o for o in bpy.data.objects if o.type=='LIGHT'); _o0=set(bpy.data.objects)
 build_stage(W,S,mat,put,light)
+if not os.environ.get('PROPREFL'):                               # table props must not show as crisp stickers in the black phone glass
+    for o in bpy.data.objects:
+        if o.type=='MESH' and (o not in _o0 and max(o.dimensions)<20.0 or o.name.startswith(('key','cable'))): o.visible_glossy=False
 for o in bpy.data.objects:
     if o.type=='LIGHT' and o not in _l0: o.data.energy*=float(os.environ.get('STG','0.45'))
     if o.type=='MESH' and o.data.materials and o.data.materials[0] and o.data.materials[0].name.startswith("stain") and o.name.startswith("Torus"): o.hide_render=True
