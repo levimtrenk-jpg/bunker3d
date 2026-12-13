@@ -288,9 +288,9 @@ def nozzle(cut=False,open_=1.0,memb=0.0,latch=1.0,lever=1.0,fill=True):
     fx=PX_-0.08; fz_base=rear.z+(front.z-rear.z)*((fx-rear.x)/(front.x-rear.x))
     parts.append(sweep([(fx,0.0,fz_base),(fx,0.0,fz_base+0.38+0.0*lever)],0.018,0,16,cut,"finger",(STEEL,STEELC)))
     # trigger guard loop
-    parts.append(insulator(cut))
+    parts+=insulator(cut)
     # poppet valve: disc on a stem, spring behind it pushes it onto the seat; while open the finger holds it back
-    px=PX_-0.15*open_
+    px=PX_-0.26*open_
     parts.append(revolve_x([(px-0.02,0.0),(px-0.02,0.15),(px+0.01,0.155),(px+0.03,0.13),(px+0.03,0.0)],48,cut,"poppet",(BRASS,STEELC)))
     parts.append(sweep([(px-0.02,0,0),(-0.95,0,0)],0.02,0,16,cut,"stem",(STEEL,STEELC)))
     parts.append(helix((0,0,0),-0.94,px-0.03,0.085,0.022,6,SPR,False))     # the whole spring is shown, even in the cut view, so it reads as a spring
@@ -352,7 +352,16 @@ def insulator(cut=False,hw=0.34,wall=0.045):
     try:
         bpy.context.view_layer.objects.active=o; o.select_set(True); bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35))
     except Exception as e: print("smooth",e)
-    return o
+    # moulded grip panels on both sides (green rubber over-mould with a soft rim), so the handle reads as a pump nozzle, not a box
+    out=[o]
+    for sy in ((1,) if cut else (1,-1)):
+        bpy.ops.mesh.primitive_cylinder_add(location=(-0.52,sy*(hw+0.012),0.13),radius=1.0,depth=0.05,vertices=64,rotation=(math.pi/2,0,0)); g=bpy.context.object
+        g.scale=(0.46,0.24,1.0); bpy.ops.object.transform_apply(scale=True); bevel(g,0.03,4); g.data.materials.append(GREEN); g.name="grip"
+        for k in range(5):
+            bpy.ops.mesh.primitive_cylinder_add(location=(-0.86+0.17*k,sy*(hw+0.04),0.13),radius=0.022,depth=0.30,vertices=16); r_=bpy.context.object
+            r_.rotation_euler=(0,0,0); r_.data.materials.append(GREEN); r_.name="gripr"; out.append(r_)
+        out.append(g)
+    return out
 def spout_spring(cut=False,s0=0.03,s1=0.20,turns=8,r=SRO+0.016,wire=0.011):
     """the coil spring wound round the spout near the body"""
     pts=[]; n=int(turns*24)
@@ -695,7 +704,7 @@ def lerpC(A,Bc,u):
     return (tuple(Vector(A[0]).lerp(Vector(Bc[0]),u)),tuple(Vector(A[1]).lerp(Vector(Bc[1]),u)),A[2]+(Bc[2]-A[2])*u)
 if B in (1,10):   # HOOK + loop end: a real car, the nozzle in its filler; the car turns see-through; petrol climbs the pipe to the tip; click
     if B==1:
-        XR=sm((T-0.02)/0.10); lv_=1.0 if T<0.88 else 0.0            # x-ray almost at once: the rising petrol is the hook
+        XR=sm((T-float(os.environ.get("XR0","0.09")))/0.12); lv_=1.0 if T<0.88 else 0.0; FSTOP=float(os.environ.get("FSTH","0.6"))            # x-ray almost at once: the rising petrol is the hook
         f_=sm((T-0.0)/0.84)
         level=6.4+(TIPZ+0.06-6.4)*f_
     else:
@@ -859,7 +868,7 @@ if B not in (1,10) and not os.environ.get("NOHIDE"):
     if os.environ.get("CARKEEP"): hide_occluders(C[0],C[1],C[2],CB)
     else:
         for o in CB: o.hide_render=True        # close shots: no see-through car panels at all, the neck and pipe carry the "in the car" idea
-if B not in (1,10) and not os.environ.get("NOSTATION"): station(C[0],C[1])
+if not os.environ.get("NOSTATION"): station(C[0],C[1])
 S.cycles.transparent_max_bounces=32; S.cycles.transmission_bounces=16; S.cycles.max_bounces=16
 S.view_settings.exposure=float(os.environ.get("EXP","-0.4"))+EXPO
 if os.environ.get("LOOK","Medium High Contrast")!="none":
