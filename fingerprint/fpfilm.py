@@ -1127,7 +1127,7 @@ def optical_section(touch=1.0,up=1.0,down=1.0,img=1.0,ph=0.0):
     if SEC107:                                   # side by side on the image sensor: under the ridge a DARK square, under the air a BRIGHT one
         for o in list(bpy.data.objects):
             if o.name.split('.')[0] in ("cambody","barrelring","barrel","lensring","lens","lenshl","ipix"): o.hide_render=True
-        pl_=prism(rrect(2.6,1.6,0.06,4),z_cam0-0.09,z_cam0-0.05,"splate",simple("splatem",(0.42,0.44,0.47),0.4,0.1)); pl_.location=(X0+per/4,Y0,0)
+        pl_=prism(rrect(2.6,1.6,0.06,4),z_cam0-0.005,z_cam0+0.008,"splate",simple("splatem",(0.50,0.52,0.55),0.4,0.1)); pl_.location=(X0+per/4,Y0,0)
         LABA=[("כהה",(X0+0.0,Y0+D0,z_cam0-0.25),"c"),("בהיר",(X0+per/2,Y0+D0,z_cam0-0.25),"c"),("קו",(X0+0.0-0.05,Y0+D0,z_gl1+0.75),"r"),("אוויר",(X0+per/2+0.05,Y0+D0,z_gl1+0.75),"l")]
         for xg,br in ((0.0,0.0),(per/2,1.0)):
             t_=prism(rrect(0.52,1.2,0.04,4),z_cam0-0.06,z_cam0+0.02,"stile",simple("stile%d"%int(br),(0.02,0.022,0.03) if br<0.5 else (0.7,0.9,1.0),0.3,0.0,emit=(0.75,0.95,1.0),es=6.0*br*min(1.0,down*1.5)),0.02)
