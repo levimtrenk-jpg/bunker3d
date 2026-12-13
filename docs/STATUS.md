@@ -63,3 +63,8 @@ Updated: 2026-12-11 (chat "monkey"). Each chat updates only its own section and 
 - Final: 44.4 s, 1080x1920 30 fps, -16.5 LUFS, peak -1.9 dB. fuel-film run 49025572500 (67 shards, res 60 smp 32, ~70 min) -> branch fuel-full -> fcompose.py. Not uploaded.
 - Look: real OPW-style nozzle with black hand insulator, nozzle in a real car (blue rear quarter) that turns x-ray in the hook; petrol runs down the filler pipe into the tank and climbs back; cut-away nozzle shots stay in the car with a dutch tilt.
 - Next: fingerprint sensor script (in /mnt/project-files/fingerprint), waiting for Levi's OK before narration.
+
+## 13.12.2026 fingerprint (line A)
+- Full video done (fp-film run 49054114613, res 60 smp 32, 1h26m): /mnt/project-files/fingerprint/טביעת אצבע - סרטון סופי.mp4, 61.98 s, -16.2 LUFS. Texts + pinned comment in טביעת אצבע - טקסטים לפרסום.md. Not uploaded.
+- Pipeline: fingerprint/fptime.py (edit plan), fpshot.py, fpcompose.py (CAPYS env for caption height per shot), .github/workflows/fp-film.yml, fp-still.yml.
+- Next for line A per the topic order: speaker build (parked v3 script), only after Levi says go.
