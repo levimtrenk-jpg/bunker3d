@@ -9,6 +9,7 @@ on:
       branch: { default: 'fuel-sample' }
       gl: { default: '' }        # optional JSON list of shards, overrides g0..g1 for rendering
       prev_run: { default: '' }  # optional run id whose frames are reused for shards not rendered here
+      per: { default: '10' }     # frames per shard when rendering (assembly still spans g0*10..g1*10+9)
       fw: { default: 'words.json' }  # narration take whose timing drives the frames (ftime FW)
 jobs:
   plan:
@@ -37,8 +38,8 @@ jobs:
       - working-directory: fuel
         run: |
           mkdir -p out
-          for k in 0 1 2 3 4 5 6 7 8 9; do
-            f=$(( ${{ matrix.g }} * 10 + k ))
+          for k in $(seq 0 $(( ${{ inputs.per }} - 1 ))); do
+            f=$(( ${{ matrix.g }} * ${{ inputs.per }} + k ))
             r=$(FW=${{ inputs.fw }} python3 fshot.py $f)
             if [ "$r" = "end" ]; then break; fi
             if [ "$r" = "none" ]; then echo "$f none" >> out/skip.txt; continue; fi

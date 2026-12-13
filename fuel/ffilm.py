@@ -704,7 +704,7 @@ def lerpC(A,Bc,u):
     return (tuple(Vector(A[0]).lerp(Vector(Bc[0]),u)),tuple(Vector(A[1]).lerp(Vector(Bc[1]),u)),A[2]+(Bc[2]-A[2])*u)
 if B in (1,10):   # HOOK + loop end: a real car, the nozzle in its filler; the car turns see-through; petrol climbs the pipe to the tip; click
     if B==1:
-        XR=sm((T-float(os.environ.get("XR0","0.09")))/0.12); lv_=1.0 if T<0.88 else 0.0; FSTOP=float(os.environ.get("FSTH","0.6"))            # x-ray almost at once: the rising petrol is the hook
+        XR=sm((T-float(os.environ.get("XR0","-0.15")))/0.12); lv_=1.0 if T<0.88 else 0.0; FSTOP=float(os.environ.get("FSTH","0.6"))            # x-ray almost at once: the rising petrol is the hook
         f_=sm((T-0.0)/0.84)
         level=6.4+(TIPZ+0.06-6.4)*f_
     else:
@@ -729,6 +729,11 @@ if B in (1,10):   # HOOK + loop end: a real car, the nozzle in its filler; the c
         tgL=tgL.lerp(tipW,sm((T-0.55)/0.30))
         d_=4.6-2.2*sm((T-0.45)/0.40)
         C=(tuple(tgL+Vector((-0.30,-1.0,0.12)).normalized()*d_),tuple(tgL),40); PUSH=0.0; ORB=3.0
+        # wide opening (Levi 13.12): the whole tank, full, and the pipe rising from it; then glide in after the petrol
+        _wt=Vector(tuple(float(v) for v in os.environ.get("WT","2.2,-0.8,7.8").split(",")))
+        _wv=Vector(tuple(float(v) for v in os.environ.get("WV","-1.0,-0.45,0.15").split(","))).normalized(); Cw=(tuple(_wt+_wv*float(os.environ.get("WD","19.0"))),tuple(_wt),40)
+        uw=sm((T-float(os.environ.get("W0","0.14")))/float(os.environ.get("WL","0.28")))
+        C=lerpC(Cw,C,uw); FSTOP=float(os.environ.get("FSW","2.0"))+(FSTOP-float(os.environ.get("FSW","2.0")))*uw
     else:    C=lerpC(wide,near,0.55+0.25*T); PUSH=0.0; ORB=3.0
 else:
     XR=1.0; FSTOP=float(os.environ.get("FSTC","0.35"))
