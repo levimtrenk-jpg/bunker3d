@@ -4,7 +4,7 @@ on:
     inputs:
       scenes: { default: '[1,2,3,4,5,6,7,8,9]' }
       res: { default: '100' }
-      smp: { default: '96' }
+      smp: { default: '16' }
       ct: { default: '0.5' }
 jobs:
   render:
@@ -22,9 +22,10 @@ jobs:
       - working-directory: fuel
         run: |
           mkdir -p out
-          SCN=${{ matrix.s }} CT=${{ inputs.ct }} RES=${{ inputs.res }} SMP=${{ inputs.smp }} OUT="$PWD/out/s${{ matrix.s }}.png" python3 ffilm.py 2>&1 | tail -3
+          v='${{ matrix.s }}'; sc=${v%%:*}; ct=${{ inputs.ct }}; case "$v" in *:*) ct=${v##*:};; esac
+          SCN=$sc CT=$ct RES=${{ inputs.res }} SMP=${{ inputs.smp }} OUT="$PWD/out/s${sc}_${ct}.png" python3 ffilm.py 2>&1 | tail -3
       - uses: actions/upload-artifact@v4
-        with: { name: 'fst-${{ matrix.s }}', path: 'fuel/out/*.png', retention-days: 3 }
+        with: { name: 'fst-${{ strategy.job-index }}', path: 'fuel/out/*', retention-days: 3 }
   sheet:
     needs: render
     if: always()
@@ -38,7 +39,7 @@ jobs:
           python3 - <<'PY'
           import glob,re
           from PIL import Image
-          fs=sorted(glob.glob('st/s*.png'),key=lambda f:int(re.findall(r'\d+',f)[-1]))
+          fs=sorted(glob.glob('st/s*.png'),key=lambda f:[float(x) for x in re.findall(r'[\d.]+',f.split('/')[-1][1:-4].replace('_',' '))])
           n=len(fs); cols=min(5,n); rows=(n+cols-1)//cols
           im=Image.new('RGB',(360*cols,640*rows))
           for i,f in enumerate(fs):

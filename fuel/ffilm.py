@@ -593,6 +593,25 @@ def stream(tip,tdir,level,on=1.0,ph=0.0,splash=True):
     return out
 
 # ============================ SCENES ============================
+def glow_parts(prefixes,k,col=(1.0,0.55,0.12)):
+    """highlight the part the narrator names: its surfaces glow warm for a moment (k 0..1)"""
+    if k<=0.01: return
+    for o in list(bpy.data.objects):
+        if o.type!='MESH' or not o.name.split('.')[0] in prefixes: continue
+        for i,m in enumerate(o.data.materials):
+            if m is None: continue
+            m2=m.copy(); b=m2.node_tree.nodes.get("Principled BSDF") if m2.use_nodes else None
+            if b:
+                b.inputs["Emission Color"].default_value=(*col,1); b.inputs["Emission Strength"].default_value=float(os.environ.get("GLOWE","2.2"))*k
+            o.data.materials[i]=m2
+def win(T,a,b,r=0.06):
+    """0..1 window: rises at a, falls at b"""
+    return sm((T-a)/r)*(1-sm((T-b)/r))
+def hole_ring(hpW,ndW,k,r=0.05):
+    if k<=0.01: return
+    bpy.ops.mesh.primitive_torus_add(location=hpW+ndW*0.004,major_radius=r*(1.0+0.15*(1-k)),minor_radius=0.006,major_segments=48,minor_segments=8)
+    o=bpy.context.object; o.rotation_euler=ndW.to_track_quat('Z','Y').to_euler()
+    o.data.materials.append(simple("hring",(1.0,0.6,0.15),0.3,0.0,emit=(1.0,0.55,0.12),es=4.0*k)); o.visible_shadow=False
 SC=SCN; B={12:7,13:9,14:7}.get(SCN,SCN); C=None; ROLL=0.0; PUSH=0.10; ORB=3.0; EXPO=0.0; FSTOP=float(os.environ.get("FST","8.0")); CARDK=1.0
 def meshes(): return [o for o in bpy.data.objects if o.type in ('MESH','CURVE')]
 TIPZ=(MOUTH-NDIR*DEP).z
@@ -600,9 +619,9 @@ def lerpC(A,Bc,u):
     return (tuple(Vector(A[0]).lerp(Vector(Bc[0]),u)),tuple(Vector(A[1]).lerp(Vector(Bc[1]),u)),A[2]+(Bc[2]-A[2])*u)
 if B in (1,10):   # HOOK + loop end: a real car, the nozzle in its filler; the car turns see-through; petrol climbs the pipe to the tip; click
     if B==1:
-        XR=sm((T-0.28)/0.14); u=T; lv_=1.0 if T<0.86 else 0.0      # painted car ~1.5 s, then the x-ray while the level climbs
-        f_=sm((u-0.30)/0.55)                                        # tank (slow, wide surface) then pipe and neck up to the tip
-        level=3.5+(5.25-3.5)*min(1.0,f_/0.38) if f_<0.38 else 5.25+(TIPZ+0.06-5.25)*(f_-0.38)/0.62
+        XR=sm((T-0.02)/0.10); lv_=1.0 if T<0.88 else 0.0            # x-ray almost at once: the rising petrol is the hook
+        f_=sm((T-0.0)/0.84)
+        level=6.4+(TIPZ+0.06-6.4)*f_
     else:
         XR=1.0; lv_=1.0 if T<0.70 else 0.0
         level=6.2+(TIPZ+0.06-6.2)*sm(T/0.70)
@@ -615,7 +634,16 @@ if B in (1,10):   # HOOK + loop end: a real car, the nozzle in its filler; the c
         for k in range(3): sph(tipW+Vector((0,0,-0.06-0.10*k*(T%0.3)/0.3)),0.016,DROP)
     near=((MOUTH.x-3.2,MOUTH.y-4.6,MOUTH.z+0.9),(MOUTH.x-0.6,0,MOUTH.z-0.4),38)
     wide=((MOUTH.x-8.5,MOUTH.y-11.5,MOUTH.z+0.2),(0.6,0,8.2),36)
-    if B==1: C=lerpC(near,wide,sm((T-0.22)/0.40)); PUSH=0.0; ORB=4.0
+    if B==1:
+        # follow the top of the petrol up the pipe and the neck, ending close on the spout tip (centred)
+        path=[p.copy() for p in PIPE]+[NECK0,MOUTH]
+        tgL=path[-1]
+        for i in range(1,len(path)):
+            a_,b_=path[i-1],path[i]
+            if (a_.z-level)*(b_.z-level)<=0 and abs(b_.z-a_.z)>1e-6: tgL=a_.lerp(b_,(level-a_.z)/(b_.z-a_.z)); break
+        tgL=tgL.lerp(tipW,sm((T-0.55)/0.30))
+        d_=4.6-2.2*sm((T-0.45)/0.40)
+        C=(tuple(tgL+Vector((-0.30,-1.0,0.12)).normalized()*d_),tuple(tgL),40); PUSH=0.0; ORB=3.0
     else:    C=lerpC(wide,near,0.55+0.25*T); PUSH=0.0; ORB=3.0
 else:
     XR=1.0
@@ -640,12 +668,14 @@ else:
             wb=0.004*math.sin(T*40); sph(hpW+ndW*(0.022+wb)+Vector((0,0,0.004*math.cos(T*31))),0.016+0.002*math.sin(T*27),BUBG,(1.0,0.85+0.1*math.sin(T*35),1.0))
             tg=hpW; C=(tuple(tg+Vector((0.18,1.25,0.10))),tuple(tg),50); PUSH=0.15
         aim(light('AREA',tuple(tg+Vector((0.3,1.2,1.0))),float(os.environ.get('LOC','40')),(1.0,0.95,0.88),1.5),tg)
+        if B==2: hole_ring(hpW,ndW,win(T,0.48,0.80))
+        if SC==7: hole_ring(hpW,ndW,win(T,0.28,0.55))
     elif B in (3,4,5,8,9,11):   # the cut-away nozzle, still in the car's filler (car x-rayed behind it)
         level=7.2; kw={}; cutn=True
         if B==3:   kw={}
         elif B==8: kw=dict(memb=sm((T-0.15)/0.6))
         elif B==9:
-            rel=sm((T-0.10)/0.15); cl=sm((T-0.55)/0.15)
+            rel=sm((T-0.20)/0.12); cl=sm((T-0.52)/0.10)
             kw=dict(open_=1.0-cl,memb=1.0,latch=0.0 if rel>0.5 else 1.0,lever=1.0-rel)
         elif B==11: kw=dict(open_=0.0,memb=1.0,latch=0.0,lever=0.0); level=TIPZ-0.5
         parts,Mx=nozzle_in_neck(DEP,True,**kw)
@@ -662,23 +692,27 @@ else:
                 fr=nozzle(False); apply_mat(fr,Mx)
                 for o in fr: o.location.y-=2.2*sv; o.location.x-=0.3*sv*Mx[0][0]
             tw(pulse(pts,(T-0.30)/0.65*1.1,0.16))
-            Cl=((0.25,-5.4,0.45),(0.30,0,-0.10),42)
+            _tg=Vector((2.2,0,-0.52)).lerp(Vector((0.0,0,0.10)),sm((T-0.25)/0.60)); Cl=(tuple(_tg+Vector((0.1,-2.7,0.25))),tuple(_tg),42)       # follow the thin tube from the hole up to the handle
         elif B in (4,5):
             tw(flow_streaks(T*0.9,130,1.0,3)); tw(bubbles(pts,T*1.3,12,0.011))
-            Cl=((VX-0.15,-2.7,0.10),(VX-0.15,0,-0.05),45) if B==4 else ((1.15,-2.4,-0.05),(1.05,0,-0.18),45)
+            Cl=((VX,-2.2,0.12),(VX,0,-0.02),45) if B==4 else ((1.15,-2.4,-0.05),(1.05,0,-0.18),45)
         elif B==8:
-            tw(flow_streaks(T*0.9,60,1.0,3)); Cl=((VX+0.05,-1.95,CHZ-0.15),(VX,0,CHZ-0.10),50)
+            tw(flow_streaks(T*0.9,60,1.0,3)); Cl=((VX,-1.65,CHZ-0.02),(VX,0,CHZ-0.10),50)
         elif B==9:
             tw(flow_streaks(T*0.9,70,1.0,3,open_=on))
-            Cl=((-0.55,-3.4,-0.25),(-0.55,0,-0.25),45)
-            if SC==13: Cl=((PX_-0.20,-2.0,-0.05),(PX_-0.22,0,-0.08),48)
+            _tg=Vector((VX,0,-0.38)).lerp(Vector((PX_-0.15,0,0.0)),sm((T-0.40)/0.14)); Cl=(tuple(_tg+Vector((0.05,-1.75,0.10))),tuple(_tg),48)   # latch first, then the spring and the valve
         else:
             for k in range(3):
                 f=((T*1.7+k/3)%1.0); sph(tipW+tdW*0.03+Vector((0,0,-0.9*f*f)),0.018+0.006*(1-f),DROP,(1,1,1.3))
-            Cl=((0.6,-7.4,0.3),(0.7,0,-0.6),40); ORB=6.0
+            Cl=((1.0,-5.6,0.2),(1.1,0,-0.35),40); ORB=6.0
         if on>0.02 and B!=11: stream(tipW,tdW,level,on,T)
+        if B==3: glow_parts(("sense",),win(T,0.28,0.70))
+        if B==8: glow_parts(("memb",),win(T,0.36,0.72))
+        if B==9:
+            glow_parts(("latch","Sphere","pin"),win(T,0.18,0.46))
+            glow_parts(("spring",),win(T,0.44,0.60)); glow_parts(("poppet","seat"),win(T,0.58,0.80))
         C=(tuple(Mx@Vector(Cl[0])),tuple(Mx@Vector(Cl[1])),Cl[2])
-        ROLL=float(os.environ.get("ROLL","31"))      # dutch tilt so the nozzle runs corner to corner in the tall frame
+        ROLL=float(os.environ.get("ROLL","0"))      # dutch tilt so the nozzle runs corner to corner in the tall frame
     else:
         raise SystemExit("no scene %d"%SC)
 # slow push-in + slight orbit (camera always moves)
