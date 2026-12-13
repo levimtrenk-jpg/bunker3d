@@ -704,7 +704,7 @@ else:
         else:
             for k in range(3):
                 f=((T*1.7+k/3)%1.0); sph(tipW+tdW*0.03+Vector((0,0,-0.9*f*f)),0.018+0.006*(1-f),DROP,(1,1,1.3))
-            Cl=((1.0,-5.6,0.2),(1.1,0,-0.35),40); ORB=6.0
+            Cl=((-0.2,-5.2,0.1),(-0.1,0,-0.25),40); ORB=6.0
         if on>0.02 and B!=11: stream(tipW,tdW,level,on,T)
         if B==3: glow_parts(("sense",),win(T,0.28,0.70))
         if B==8: glow_parts(("memb",),win(T,0.36,0.72))
