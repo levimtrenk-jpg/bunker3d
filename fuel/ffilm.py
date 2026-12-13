@@ -91,10 +91,10 @@ STRK=simple("strk",(1.0,0.55,0.15),0.1,0.0,emit=(1.0,0.50,0.12),es=1.2)
 DROP=simple("drop",(1.0,0.72,0.28),0.03,0.0,trans=0.85,ior=1.40,coat=1.0,emit=(1.0,0.62,0.18),es=0.35)
 BUBG=simple("bubg",(1.0,1.0,1.0),0.0,0.0,trans=1.0,ior=0.75,coat=0.0)
 BUB=simple("bub",(0.95,0.97,1.0),0.04,0.0,trans=0.6,ior=1.1,coat=1.0,emit=(0.85,0.92,1.0),es=0.55)
-MEMB=rubber("memb",(0.05,0.09,0.16)); MEMBC=rubber("membc",(0.06,0.12,0.22))
+MEMB=rubber("memb",(0.02,0.07,0.42)); MEMBC=rubber("membc",(0.03,0.10,0.50))
 PULSE=simple("pulse",(0.2,0.8,1.0),0.2,0.0,emit=(0.25,0.85,1.0),es=6.0)
 DARK=simple("dark",(0.008,0.008,0.01),0.6,0.0)
-SPR=brushed("spr",(0.62,0.64,0.68),0.22)
+SPR=brushed("spr",(0.90,0.62,0.22),0.18)
 BALL=simple("ball",(0.85,0.86,0.9),0.08,0.0,metal=1.0,coat=0.5)
 BRASS=simple("brass",(0.85,0.62,0.25),0.22,0.05,metal=1.0)
 RED=simple("redm",(0.65,0.04,0.03),0.3,0.1,coat=0.6)
@@ -253,8 +253,8 @@ def nozzle(cut=False,open_=1.0,memb=0.0,latch=1.0,lever=1.0,fill=True):
     cap=[(0.0,CHZ+0.03),(0.22,CHZ+0.03),(0.225,CHZ+0.08),(0.19,CHZ+0.13),(0.10,CHZ+0.155),(0.0,CHZ+0.16),(0.0,CHZ+0.13),(0.09,CHZ+0.125),(0.16,CHZ+0.10),(0.18,CHZ+0.05),(0.0,CHZ+0.05)]
     c_=revolve_z(cap,64,cut,"cap",mats); c_.location=(VX,0,0); parts.append(c_)
     # rubber membrane: a disc pulled down in the middle by the vacuum
-    d=0.085*sm(memb)
-    mloop=[(0.0,CHZ+0.026-d),(0.08,CHZ+0.028-d*0.7),(0.15,CHZ+0.031-d*0.15),(0.205,CHZ+0.026),(0.205,CHZ+0.048),(0.15,CHZ+0.053-d*0.15),(0.08,CHZ+0.050-d*0.7),(0.0,CHZ+0.048-d)]
+    d=0.12*sm(memb)
+    mloop=[(0.0,CHZ+0.008-d),(0.08,CHZ+0.010-d*0.7),(0.15,CHZ+0.014-d*0.15),(0.205,CHZ+0.010),(0.205,CHZ+0.048),(0.15,CHZ+0.053-d*0.15),(0.08,CHZ+0.050-d*0.7),(0.0,CHZ+0.048-d)]
     mb=revolve_z(mloop,64,cut,"memb",(MEMB,MEMBC)); mb.location=(VX,0,0); parts.append(mb)
     # drilled channel: throat -> chamber
     parts.append(sweep([(VX+0.10,0,0.06),(VX+0.10,0,CHZ-0.02)],0.016,0.010,16,cut,"drill",(ALU,ALUC)))
@@ -293,7 +293,7 @@ def nozzle(cut=False,open_=1.0,memb=0.0,latch=1.0,lever=1.0,fill=True):
     px=PX_-0.15*open_
     parts.append(revolve_x([(px-0.02,0.0),(px-0.02,0.15),(px+0.01,0.155),(px+0.03,0.13),(px+0.03,0.0)],48,cut,"poppet",(BRASS,STEELC)))
     parts.append(sweep([(px-0.02,0,0),(-0.95,0,0)],0.02,0,16,cut,"stem",(STEEL,STEELC)))
-    parts.append(helix((0,0,0),-0.94,px-0.03,0.06,0.012,6,SPR,cut))
+    parts.append(helix((0,0,0),-0.94,px-0.03,0.085,0.022,6,SPR,False))     # the whole spring is shown, even in the cut view, so it reads as a spring
     # seat ring
     parts.append(revolve_x([(PX_+0.03,0.13),(PX_+0.07,0.13),(PX_+0.07,0.175),(PX_+0.03,0.175)],48,cut,"seat",(BRASS,STEELC)))
     # rubber grip on the upper rear body, hose swivel at the back
@@ -799,7 +799,7 @@ else:
                 p_,_tg=frm((2.15,0,-0.50),(0.85,0,-0.08),2.4,2.3,sm(T),VC); Cl=(tuple(p_),tuple(_tg),45)
                 pa,ta=along(pts,0.06+0.5*sm(T)); tw(arrow(pa+Vector((0,-0.04,0)),ta,0.26,0.010))
         elif B==8:
-            tw(flow_streaks(T*0.9,60,1.0,3)); p_,_tg=frm((VX,0,0.02),(VX,0,CHZ-0.10),3.2,1.7,sm(T/0.7),VC); Cl=(tuple(p_),tuple(_tg),50)
+            tw(flow_streaks(T*0.9,60,1.0,3)); p_,_tg=frm((VX,0,0.02),(VX,0,CHZ-0.06),3.2,1.35,sm(T/0.7),VC); Cl=(tuple(p_),tuple(_tg),50)
             if T>0.25: tw(arrow((VX,-0.08,CHZ+0.02),(0,0,-1),0.20,0.012))
         elif B==9:
             tw(flow_streaks(T*0.9,70,1.0,3,open_=on))
@@ -813,7 +813,7 @@ else:
         if on>0.02 and B!=11: stream(tipW,tdW,level,on,T)
         if B==3: glow_parts(("sense",),max(0.35,win(T,0.28,0.95)),(0.45,0.82,1.0))
         if B==5: glow_parts(("sense",),0.6,(0.45,0.82,1.0))
-        if B==8: glow_parts(("memb",),win(T,0.36,0.72))
+        if B==8: glow_parts(("memb",),0.5*win(T,0.36,0.72),(0.2,0.45,1.0))
         if B==9:
             glow_parts(("plunger",),win(T,0.02,0.30)); glow_parts(("latch","Sphere","pin"),win(T,0.18,0.46)); None
             glow_parts(("spring",),win(T,0.44,0.60)); glow_parts(("poppet","seat"),win(T,0.56,1.2))
