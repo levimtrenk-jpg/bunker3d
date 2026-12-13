@@ -141,3 +141,8 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 12. Hook strength + ending calls back to the hook with a payoff.
 13. Every narrated object is on screen, close, centred, well lit, and its action is visible.
 14. No channel tag at the start.
+
+## 13.12 Levi: cinematography and editing, not just camera moves
+- Shots drifted slowly left, then right, then in/out. Rule now: one purposeful move per shot (push-in = look here, pull-out = context/result, follow = moving thing, orbit = hidden side, static when the object's motion tells it), ease in/out + 6-10 frame hold; cut to a new angle/scale (≥30-45° or one size step) on the key word or on action; establishing → medium → close → result; same screen direction; subject at the same screen spot across cuts.
+- Every video now gets a shot list with a reason per shot BEFORE stills. Full rules + sources: /mnt/project-files/research/צילום ועריכה בסרטוני הסבר - כללים.md
+- Do not re-ask him something he already decided (fingerprint script was approved; I asked again and he was annoyed).
