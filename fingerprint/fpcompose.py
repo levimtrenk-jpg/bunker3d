@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D=os.path.dirname(os.path.abspath(__file__)); R=os.path.dirname(D)
 E=json.load(open(os.path.join(D,os.environ.get('FE','edit.json')))); FPS=30; W,H=1080,1920
 SRC,OUTF=sys.argv[1],sys.argv[2]; DUR=float(sys.argv[3]) if len(sys.argv)>3 else E['end']
-TMP='/tmp/fcomp'; os.makedirs(TMP,exist_ok=True)
+TMP=os.environ.get('CTMP','/tmp/fcomp'); os.makedirs(TMP,exist_ok=True)
 PD=os.path.join(R,'popcorn'); FHE=os.path.join(PD,'rubik-he.ttf'); FLA=os.path.join(PD,'rubik-la.ttf')
 def fnt(txt,s): return ImageFont.truetype(FLA if re.match(r'^[\d,.°]+$',txt) else FHE,s)
 # ---------------- audio ----------------

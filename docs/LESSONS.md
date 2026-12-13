@@ -129,3 +129,15 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - Camera motion must be much better: read the camera-motion research line B adds to the levi-video skill before the next stills.
 - Hooks: strong, curiosity-driven, correct everyday Hebrew (e.g. "מתקפלות", not "נקפלות"); never a flat or clumsy line.
 - Before delivery, watch the whole video for mistakes of this kind, not only the technical checks.
+
+## More standing rules (Levi, 13.12.2026 afternoon)
+- Check every narration line for Hebrew language errors before voicing: gender and number agreement, verb forms, word choice, one consistent person (אתה or אתם) through the whole script.
+- Hook: a strong curiosity question or an action moment (e.g. "אי פעם תהיתם איך...?"), never a clumsy statement. Bring 3 hook options with a pick before voicing.
+- Ending: the last line answers or calls back to the hook and gives the viewer a payoff ("I understood something and got something"). Nothing unrelated tacked on.
+- The mechanism must be visible, not only narrated: show the motion that matters (e.g. fuel rising fast and covering the hole, with a sound; the valve snapping shut on the click), close and centred.
+- Lighting shows every detail: no blown-out bright areas, no dark hidden parts. Camera moves smoothly, and things around the subject move too. It must always be obvious what each part does at that moment.
+## PRE-DELIVERY CHECKLIST additions
+11. Hebrew language check of every line (agreement, verbs, word choice, person).
+12. Hook strength + ending calls back to the hook with a payoff.
+13. Every narrated object is on screen, close, centred, well lit, and its action is visible.
+14. No channel tag at the start.
