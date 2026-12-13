@@ -123,7 +123,7 @@ def overlay(fr,t,raw):
     if 0.12<=t<1.70:
         a=ease((t-0.12)/0.2)*(1-ease((t-1.5)/0.2))
         paste(fr,H1,540,235,back((t-0.12)/0.3),a); paste(fr,H2,540,350,back((t-0.32)/0.3),a)
-    if 1.8<=t<3.5:
+    if os.environ.get('TAGON') and 1.8<=t<3.5:                 # channel tag at the start: off by default (Levi 13.12)
         a=ease((t-1.8)/0.25)*(1-ease((t-3.25)/0.25)); paste(fr,TAG,540,300-40*(1-ease((t-1.8)/0.3)),1.0,a)
     for a,b,w in caps:
         if a<=t<b:

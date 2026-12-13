@@ -121,3 +121,11 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - Fix that worked: cut tissue = wet coat + SSS + relief (bump from the marbling/lobules), real 3D fat lobules and vessels sitting in the face, oblique camera so the block shows depth; no dark backing card; dim reflector cards near glossy wet surfaces (they wash colours pink).
 - Holograms/maps: unlit cells transparent (light, not printed tiles), a real coloured light from the map onto the scene, bloom in post; no flat glass plates or dark tiles behind them.
 - Before showing any still, ask: would this frame sit next to the fuel-pump video without looking like a different, cartoon style?
+
+## Standing rules from Levi's escalator feedback (13.12.2026, apply to every video from now on)
+- No channel-name tag at the start of the video (compose scripts: off by default, TAGON=1 only if he asks).
+- Whatever the narrator names is on screen at that moment, clearly: close, from a good angle, obvious what we are looking at.
+- Keep the subject in the centre of the frame (Zack D. Films style) so the viewer makes zero effort to find or understand it.
+- Camera motion must be much better: read the camera-motion research line B adds to the levi-video skill before the next stills.
+- Hooks: strong, curiosity-driven, correct everyday Hebrew (e.g. "מתקפלות", not "נקפלות"); never a flat or clumsy line.
+- Before delivery, watch the whole video for mistakes of this kind, not only the technical checks.
