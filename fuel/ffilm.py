@@ -767,7 +767,7 @@ else:
             p_,tg=frm(hpW,hpW,1.9,1.4,T,VIN); C=(tuple(p_),tuple(tg),48)
         tg=Vector(C[1])
         aim(light('AREA',tuple(tg+Vector((0.3,1.2,1.0))),float(os.environ.get('LOC','40')),(1.0,0.95,0.88),1.5),tg)
-        if B==2: hole_ring(hpW,ndW,win(T,0.45,0.95))
+        if B==2: hole_ring(hpW,ndW,win(T,float(os.environ.get("RING0","0.56")),0.98))
         if SC==7: hole_ring(hpW,ndW,win(T,0.28,0.62))
     elif B in (3,4,5,8,9,11):   # the cut-away nozzle, still in the car's filler; the station blurred behind
         level=7.2; kw={}; cutn=True

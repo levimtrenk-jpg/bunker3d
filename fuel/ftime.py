@@ -14,7 +14,7 @@ def cutt(r):
         if r>=b: s-=(b-a)
         elif r>a: s-=(r-a)
     return s
-iF=[i for i,w in enumerate(W) if w[2].startswith('החור.')][0]
+iF=[i for i,w in enumerate(W) if w[2].startswith(os.environ.get('FOLW','לזרום' if os.environ.get('FW')=='words_v6.json' else 'החור.'))][0]
 RF=(W[iF][1]+W[iF+1][0])/2
 def fin(r):
     t=HEAD+cutt(r)/TEMPO
@@ -24,8 +24,12 @@ F0=HEAD+cutt(RF)/TEMPO+PAD
 VEND=fin(W[-1][1])+TAIL
 SH=[(0.0,1,0,1),(5.36,2,0,1),(9.28,3,0,1),(12.2,4,0,1),(16.14,5,0,1),('F',None,0,0),(18.76,6,0,1),
     (21.08,7,0,0.55),(24.1,12,0.55,1),(25.78,8,0,1),(28.66,9,0,0.45),(30.44,13,0.45,1),(33.56,11,0,1),(35.7,14,0,1),(37.8,10,0,1)]
+# version A ("the gun breathes", Dec 13): its own shot list on words_v6.json
+if os.environ.get('FW')=='words_v6.json':
+    SH=[(0.0,1,0,1),(5.64,2,0,1),(11.16,15,0,1),(13.1,6,0,0.45),('F',None,0,0),(15.98,6,0.45,1),(17.66,7,0,1),
+        (20.3,12,0.6,1),(21.44,3,0.25,1),(23.32,8,0.1,1),(25.34,13,0,0.97),(29.9,14,0,1)]
 # map the raw shot times (set on words.json) onto another take by word index
-if os.environ.get('FW','words.json')!='words.json':
+elif os.environ.get('FW','words.json')!='words.json':
     W0=[[w["s"],w["e"],w["w"]] for w in json.load(open(os.path.join(D,'words.json')))]
     def remap(r):
         i=min(range(len(W0)),key=lambda k:abs(W0[k][0]-r) if W0[k][0]>=r-0.05 else 99)
