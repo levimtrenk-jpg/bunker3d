@@ -54,7 +54,7 @@ def fuel_mat(name,ph=0.0):
     bm=N(nt,"ShaderNodeBump",Strength=0.015,Distance=0.004); L(nt,n.outputs["Fac"],bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
     va=N(nt,"ShaderNodeVolumeAbsorption"); va.inputs["Color"].default_value=(1.0,0.66,0.22,1); va.inputs["Density"].default_value=float(os.environ.get("FDEN","1.4"))
     L(nt,va.outputs[0],nt.nodes["Material Output"].inputs["Volume"])
-    b.inputs["Emission Color"].default_value=(1.0,0.50,0.10,1); b.inputs["Emission Strength"].default_value=float(os.environ.get("FEM","0.10"))
+    b.inputs["Emission Color"].default_value=(1.0,0.50,0.10,1); b.inputs["Emission Strength"].default_value=float(os.environ.get("FEM","0.2"))
     return m
 def cut_metal(name,col=(0.62,0.62,0.64)):
     """cut-away face of a real section model: machined aluminium with fine tool marks, not a flat slab"""
