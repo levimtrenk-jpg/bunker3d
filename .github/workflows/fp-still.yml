@@ -22,9 +22,10 @@ jobs:
       - working-directory: fingerprint
         run: |
           mkdir -p out
-          SCN=${{ matrix.s }} CT=${{ inputs.ct }} RES=${{ inputs.res }} SMP=${{ inputs.smp }} OUT="$PWD/out/s${{ matrix.s }}.png" JPG=1 TMPD=/tmp/fx python3 fpfilm.py 2>&1 | tail -3
+          v='${{ matrix.s }}'; sc=${v%%:*}; ct=${{ inputs.ct }}; case "$v" in *:*) ct=${v##*:};; esac
+          SCN=$sc CT=$ct RES=${{ inputs.res }} SMP=${{ inputs.smp }} OUT="$PWD/out/s${sc}_${ct}.png" JPG=1 TMPD=/tmp/fx python3 fpfilm.py 2>&1 | tail -3
       - uses: actions/upload-artifact@v4
-        with: { name: 'fpst-${{ matrix.s }}', path: 'fingerprint/out/*', retention-days: 3 }
+        with: { name: 'fpst-${{ strategy.job-index }}', path: 'fingerprint/out/*', retention-days: 3 }
   sheet:
     needs: render
     if: always()
@@ -38,7 +39,7 @@ jobs:
           python3 - <<'PY'
           import glob,re
           from PIL import Image
-          fs=sorted([f for f in glob.glob('st/s*.*') if re.fullmatch(r'st/s\d+\.(png|jpg)',f)],key=lambda f:int(re.findall(r'\d+',f)[-1]))
+          fs=sorted([f for f in glob.glob('st/s*.*') if re.fullmatch(r'st/s\d+(_[\d.]+)?\.(png|jpg)',f)],key=lambda f:[float(x) for x in re.findall(r'\d+(?:\.\d+)?',f.split('/')[-1][1:-4])])
           n=len(fs); cols=min(5,n); rows=(n+cols-1)//cols
           im=Image.new('RGB',(360*cols,640*rows))
           for i,f in enumerate(fs):
