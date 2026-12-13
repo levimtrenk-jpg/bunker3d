@@ -4,8 +4,8 @@
 import json, os
 D=os.path.dirname(os.path.abspath(__file__))
 W=[[w["s"],w["e"],w["w"]] for w in json.load(open(os.path.join(D,os.environ.get('FW','words_opt.json'))))]
-TEMPO=1.0; FPS=15; FOLLOW=3.55; PAD=0.12; HEAD=float(os.environ.get("HEADT","1.05")); TAIL=0.60
-UNLOCK=0.95                       # unlock click (101 T~0.45: sensor ring + screen wake) -> voice 0.1 s later
+TEMPO=1.0; FPS=int(os.environ.get("FPSO","15")); FOLLOW=3.55; PAD=0.12; HEAD=float(os.environ.get("HEADT","0.55")); TAIL=0.60
+UNLOCK=0.45                       # unlock click (101 T~0.25: sensor ring + screen wake) -> voice 0.1 s later (Levi: start sooner)
 cuts=[]
 for i in range(1,len(W)):
     a,b=W[i-1][1],W[i][0]

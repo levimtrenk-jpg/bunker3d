@@ -119,6 +119,7 @@ def display(name,wake):
     L(nt,cr.outputs["Color"],b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value=0.75*wake
     b.inputs["Base Color"].default_value=(0.004,0.004,0.005,1); b.inputs["Roughness"].default_value=0.05; b.inputs["Coat Weight"].default_value=1.0; b.inputs["Coat Roughness"].default_value=0.02
     return m
+RIDGEGLOW=0.0; RGPOS=0.0
 PADC=float(os.environ.get('PADC','0.0')); PADB=float(os.environ.get('PADB','0.004'))
 def skin_mat(name,img=None,pad=None,tipred=True):
     """real skin: subsurface with a reddish radius, mottled warm tone, pores, knuckle creases, redder tip.
@@ -175,6 +176,13 @@ def skin_mat(name,img=None,pad=None,tipred=True):
         dn=math_(nt,'MAXIMUM',math_(nt,'MULTIPLY',fsin,vb=-1.4),vb=0.0)        # only on the pad side
         dn=math_(nt,'MINIMUM',dn,vb=1.0)
         h=math_(nt,'ADD',math_(nt,'MULTIPLY',math_(nt,'MULTIPLY',it.outputs["Color"],dn),vb=1.0),math_(nt,'MULTIPLY',h,vb=0.6))
+        if RIDGEGLOW>0.005:                         # the lines light up one band at a time as a warm glow sweeps across the pad
+            bw=N(nt,"ShaderNodeRGBToBW"); L(nt,it.outputs["Color"],bw.inputs[0])
+            dd=math_(nt,'DIVIDE',math_(nt,'SUBTRACT',du.outputs["Value"],vb=RGPOS),vb=0.16)
+            band=math_(nt,'EXPONENT',math_(nt,'MULTIPLY',math_(nt,'POWER',dd,vb=2.0),vb=-1.0))
+            rid=math_(nt,'POWER',bw.outputs[0],vb=3.0)
+            b.inputs["Emission Color"].default_value=(1.0,0.50,0.14,1)
+            L(nt,math_(nt,'MULTIPLY',math_(nt,'MULTIPLY',math_(nt,'MULTIPLY',band,rid),dn),vb=RIDGEGLOW*float(os.environ.get("RGE","2.2"))),b.inputs["Emission Strength"])
         if PADC>0:                                    # optical film macro: the furrows between the lines read a little darker
             dc=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); L(nt,math_(nt,'MULTIPLY',math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',va=1.0,b=N(nt,"ShaderNodeRGBToBW").outputs[0]),dn),vb=PADC),dc.inputs[0])
             L(nt,it.outputs["Color"],[n_ for n_ in nt.nodes if n_.bl_idname=="ShaderNodeRGBToBW"][-1].inputs[0]); L(nt,b.inputs["Base Color"].links[0].from_socket,dc.inputs[6]); dc.inputs[7].default_value=(0.45,0.22,0.17,1)
@@ -392,8 +400,9 @@ def phone(wake=0.0,ring=0.0,ringcol=(0.55,0.85,1.0),icons=0.0,btn_hole=False):
         u=max(0.0,1.0-icons*1.6)
         if u>0.01:
             gm=simple("glyph",(1.0,0.9,0.8),0.3,0.0,emit=(1.0,0.86,0.70),es=2.0*wake*u)
-            P(prism(rrect(0.70,0.55,0.10,6),TOPZ,TOPZ+0.006,"glyphb",gm)).location=(0,3.6,0)
-            P(torus(0.22,0.045,(0,3.6+0.27+0.10*icons*1.6,TOPZ+0.003),gm,rot=(0,0,0),name="glyphs",scale=(1,1.25,0.12)))
+            _g=float(os.environ.get("GLYS","1.9"))
+            P(prism(rrect(0.70*_g,0.55*_g,0.10*_g,6),TOPZ,TOPZ+0.006,"glyphb",gm)).location=(0,3.3,0)
+            P(torus(0.22*_g,0.045*_g,(0,3.3+0.27*_g+0.10*_g*icons*1.6,TOPZ+0.003),gm,rot=(0,0,0),name="glyphs",scale=(1,1.25,0.12)))
         if icons>0.01:
             cols=[(0.95,0.45,0.15),(0.25,0.65,0.95),(0.95,0.75,0.25),(0.35,0.85,0.45),(0.85,0.30,0.55),(0.95,0.95,0.90),(0.45,0.40,0.95),(0.95,0.55,0.35)]
             k=0
@@ -1196,16 +1205,19 @@ OHERO=((4.4,-14.4,15.0),(0.0,-2.7,0.6),34)     # shot 1 / 9 / 13: the phone on t
 if SC>=100:
     PUSH=0.0; ORB=0.0
     if SC==101:     # finger lands on the screen, the screen lights a patch under it, the phone opens (static camera: the action is the hook)
-        lift=6.0*(1-sm2(0.0,0.40,T))**1.6; ring=sm2(0.40,0.50,T)*(1-sm2(0.62,0.80,T)); wake=sm2(0.48,0.62,T); icons=sm2(0.66,0.95,T)
-        phone(wake,ring,(0.75,1.0,0.85),icons); finger(CON,30.0,FYAW,lift); C=OHERO
+        lift=6.0*(1-sm2(0.0,0.20,T))**1.6; ring=sm2(0.19,0.26,T)*(1-sm2(0.55,0.75,T)); wake=sm2(0.22,0.32,T); icons=sm2(0.45,0.85,T)
+        phone(wake,ring,(0.75,1.0,0.85),icons); finger(CON,30.0,FYAW,lift)
+        C=lerpC(OHERO,((3.6,-12.6,13.6),(0.0,-2.5,0.6),34),sm2(0.30,1.0,T))       # after the unlock: one slow push toward the finger the question is about
     elif SC==102:   # low, at screen level: the finger pressed on the glass; one slow push-in to the contact
         phone(0.25,1.0,(0.75,1.0,0.85),0.0); finger(CON,30.0,FYAW,0.0,press=0.03)
         C=lerpC(((-0.8,BY-7.6,2.7),(0.0,BY,0.80),50),((-0.6,BY-5.4,2.1),(0.0,BY,0.85),55),sm(T))     # a little above the screen so the bright patch IN the display under the finger is seen; FSTOP=float(os.environ.get("FSTR","1.0"))
-    elif SC==103:   # macro of the pad, finger lifted; a light sweeps across so the lines catch light (light moves, not the camera)
+    elif SC==103:   # macro of the pad, finger lifted; a light sweeps across and the lines glow in a travelling band; one slow push-in
+        RIDGEGLOW=sm2(0.05,0.25,T); RGPOS=-0.75+1.5*sm2(0.05,0.95,T)
         phone(0.0,0.0); finger(CON,24.0,FYAW,2.2)
         sx=-1.2+2.4*sm(T)
         _sl=light('AREA',(sx,BY-1.3,TOPZ+1.0),float(os.environ.get("SWE","5")),(1.0,0.90,0.75),0.25); aim(_sl,(0.0,BY,TOPZ+2.2)); _sl.parent=PH
-        _tx=float(os.environ.get("T3X","-0.26")); C=((0.05+_tx,BY-0.95,TOPZ+0.22),(_tx,BY+0.05,TOPZ+2.25),float(os.environ.get("L3","30"))); FSTOP=float(os.environ.get("FSTR","1.0"))
+        _tx=float(os.environ.get("T3X","-0.26")); _t3=Vector((_tx,BY+0.05,TOPZ+2.25)); _p3=Vector((0.05+_tx,BY-0.95,TOPZ+0.22)); _p3=_t3+(_p3-_t3)*(1.12-0.20*sm(T))
+        C=(tuple(_p3),tuple(_t3),float(os.environ.get("L3","30"))); FSTOP=float(os.environ.get("FSTR","1.0"))
     elif SC==104:   # the three cards: yours glows, two others differ; one pull-out reveals the comparison
         LOC_=False
         cx,cy=8.6,-12.0                 # a column of three cards (the tall frame): yours in the middle, two other people's above and below
@@ -1218,13 +1230,13 @@ if SC>=100:
         phone(0.0,0.0); LOC_=False
         if SC==105: fc,inf=optical_section(1.0,sm2(0.05,0.75,T),0.0,0.0)
         elif SC==106: fc,inf=optical_section(1.0,1.0,sm2(0.10,0.80,T),sm2(0.55,0.95,T))
-        else: fc,inf=optical_section(1.0,1.0,sm2(0.20,0.75,T),1.0)
+        else: fc,inf=optical_section(1.0,1.0,sm2(0.05,0.85,T),1.0)
         fc=Vector(fc); fwd=Vector((0.10,-1.0,0.12)).normalized()
         if SC==105: tg=fc+Vector((0.0,0.0,float(os.environ.get("Z5","1.6")))); C=(tuple(tg+fwd*float(os.environ.get("D5","21.0"))),tuple(tg),45)
         elif SC==106:      # crane down with the returning light, from the glass to the camera under it
             z=inf["zgl"]-0.2-(inf["zgl"]-inf["zcam"][0]-1.3)*sm2(0.05,0.85,T); tg=Vector((fc.x,fc.y,z)); C=(tuple(tg+fwd*14.0),tuple(tg),45)
         else:
-            zm=(inf["zgl"]+inf["zcam"][0])/2; tg=Vector((fc.x+0.35,fc.y,zm)); C=(tuple(tg+Vector((0.06,-1.0,0.10)).normalized()*float(os.environ.get("D7","6.2"))),tuple(tg),45)
+            zm=(inf["zgl"]+inf["zcam"][0])/2; tg=Vector((fc.x+0.35,fc.y,zm)); C=(tuple(tg+Vector((0.06,-1.0,0.10)).normalized()*(float(os.environ.get("D7","6.2"))*(1.10-0.22*sm(T)))),tuple(tg),45)
         EXPO=float(os.environ.get("E5","-0.4")); CARDK=0.3; BT_=float(os.environ.get("BT","120")); BK_=float(os.environ.get("BK","1.3"))
     elif SC==108:   # the photo appears line by line above the phone, thrown up from the sensor spot
         phone(0.0,0.6,(0.75,1.0,0.85)); finger(CON,30.0,FYAW,0.0)

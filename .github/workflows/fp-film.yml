@@ -10,6 +10,7 @@ on:
       gl: { default: '' }        # optional JSON list of shards, overrides g0..g1 for rendering
       prev_run: { default: '' }  # optional run id whose frames are reused for shards not rendered here
       fw: { default: 'words.json' }  # narration take whose timing drives the frames (ftime FW)
+      fps: { default: '15' }         # 30 = render every video frame (no blend), for fast moves
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -39,7 +40,7 @@ jobs:
           mkdir -p out
           for k in 0 1 2 3 4 5 6 7 8 9; do
             f=$(( ${{ matrix.g }} * 10 + k ))
-            r=$(FW=${{ inputs.fw }} python3 fpshot.py $f)
+            r=$(FPSO=${{ inputs.fps }} FW=${{ inputs.fw }} python3 fpshot.py $f)
             if [ "$r" = "end" ]; then break; fi
             if [ "$r" = "none" ]; then echo "$f none" >> out/skip.txt; continue; fi
             read sc t <<< "$r"
@@ -81,7 +82,8 @@ jobs:
           open('out/held.txt','w').write(' '.join(map(str,miss)))
           print('held',len(miss))
           PY
-          ffmpeg -v error -framerate 15 -start_number $(( ${{ inputs.g0 }} * 10 )) -i fr/f%04d.jpg -vf "atadenoise=0a=0.05:0b=0.10:1a=0.05:1b=0.10:2a=0.05:2b=0.10:s=5,scale=1080:1920:flags=lanczos,minterpolate=fps=30:mi_mode=blend" -c:v libx264 -crf 22 -maxrate 14M -bufsize 28M -pix_fmt yuv420p out/clean.mp4
+          VF="atadenoise=0a=0.05:0b=0.10:1a=0.05:1b=0.10:2a=0.05:2b=0.10:s=5,scale=1080:1920:flags=lanczos"; [ "${{ inputs.fps }}" = "15" ] && VF="$VF,minterpolate=fps=30:mi_mode=blend"
+          ffmpeg -v error -framerate ${{ inputs.fps }} -start_number $(( ${{ inputs.g0 }} * 10 )) -i fr/f%04d.jpg -vf "$VF" -c:v libx264 -crf 22 -maxrate 14M -bufsize 28M -pix_fmt yuv420p out/clean.mp4
           ls -la out
           cd out && git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
           git init -q -b ${{ inputs.branch }} && git add . && git commit -qm frames
