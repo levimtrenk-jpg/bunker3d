@@ -46,6 +46,14 @@ ev=[(os.path.join(SX,'whoosh-short.mp3'),0.02,0.05),
     (os.path.join(SX,'whoosh-cinematic.mp3'),shot_start(6),0.04),(os.path.join(SX,'click.mp3'),shot_at(8,0.82),0.20),
     (os.path.join(SX,'impact-bass-1.mp3'),shot_at(8,0.82),0.04),(os.path.join(SX,'chime.mp3'),shot_at(9,0.72),0.05),
     (os.path.join(SX,'error.mp3'),shot_at(10,0.55),0.05),(os.path.join(SX,'click.mp3'),shot_at(12,0.12),0.18)]
+OPTF=E.get('unlock') is not None          # the in-display sensor film (fpotime.py)
+if OPTF:
+    U=E['unlock']
+    ev=[(os.path.join(SX,'click-soft.mp3'),U,0.10),                                   # the phone unlocking: very soft (Levi: subtle, not exaggerated)
+        (os.path.join(SX,'whoosh-short.mp3'),shot_start(103)-0.08,0.04),(os.path.join(SX,'whoosh-short.mp3'),shot_start(105)-0.08,0.04),
+        (os.path.join(SX,'whoosh-cinematic.mp3'),shot_start(108),0.035),(os.path.join(SX,'pop.mp3'),shot_start(110,1)+0.25,0.06),
+        (os.path.join(SX,'pop.mp3'),shot_start(110,2)+0.2,0.06),(os.path.join(SX,'click.mp3'),shot_start(111)+1.2,0.12),
+        (os.path.join(SX,'ping.mp3'),shot_start(112)+2.4,0.05),(os.path.join(SX,'click-soft.mp3'),shot_start(113)+0.4,0.10)]
 ev=[e for e in ev if e[1]<DUR-0.2]
 inp=['-i',f'{TMP}/voice.wav']; fc=''; labs='[0:a]'
 for j,(src,at,g) in enumerate(ev):
@@ -61,7 +69,7 @@ lf=f"loudnorm=I=-15:TP=-2.0:LRA=11:measured_I={J['input_i']}:measured_TP={J['inp
 subprocess.check_call(['ffmpeg','-y','-v','error','-i',f'{TMP}/raw.wav','-af',lf+',alimiter=limit=0.80:level=false','-ar','48000',f'{TMP}/mix.wav'])
 # ---------------- captions ----------------
 YEL=(255,217,61,255); WH=(255,255,255,255)
-KEY=('מצלם','רכסים','ועמקים','אלקטרודות','קבל','גדל','קטן','אוויר','חשמלית','מפתיע','מיוחדות','מוצפן','הנקודות','נייר','חשמל','ראה')
+KEY=('הקווים','קווים','מצלמה','קטנטנה','כהה','בהיר','נגמר','מתפצל','נעול','מתאימות','מצלם','רכסים','ועמקים','אלקטרודות','קבל','גדל','קטן','אוויר','חשמלית','מפתיע','מיוחדות','מוצפן','הנקודות','נייר','חשמל','ראה')
 caps=[]
 for a,b,w in WD:
     if w=='@': caps[-1][1]=b; continue
@@ -89,7 +97,7 @@ def paste(fr,l,cx,cy,sc=1.0,al=1.0):
 def ease(x): x=max(0,min(1,x)); return 1-(1-x)**3
 def back(x): x=max(0,min(1,x)); c=1.4; return 1+(c+1)*(x-1)**3+c*(x-1)**2
 CAPY=1235
-CAPY_SHOT={int(k):v for k,v in json.loads(os.environ.get('CAPYS','{"1":720,"12":720}')).items()}
+CAPY_SHOT={int(k):v for k,v in json.loads(os.environ.get('CAPYS','{"1":720,"12":720}' if E.get('unlock') is None else '{"101":1500,"102":1560,"103":1560,"104":1640,"109":1500,"113":1500}')).items()}
 def capy(t):
     for st,s,t0,t1,en in E['shots']:
         if st<=t<en: return CAPY_SHOT.get(s,CAPY)
@@ -103,7 +111,8 @@ FT=ImageFont.truetype(FHE,96)
 def tl(t,col,s=96,ff=None):
     f=ImageFont.truetype(ff or FHE,s); d0=ImageDraw.Draw(Image.new('RGBA',(8,8))); bb=d0.textbbox((0,0),t,font=f,stroke_width=10)
     im=Image.new('RGBA',(bb[2]-bb[0]+40,bb[3]-bb[1]+40),(0,0,0,0)); ImageDraw.Draw(im).text((20-bb[0],20-bb[1]),t,font=f,fill=col,stroke_width=10,stroke_fill=(12,12,12,255)); return im
-H1=tl('הכפתור לא מצלם',WH); H2=tl('את האצבע שלך',YEL)
+H1,H2=(tl('הכפתור לא מצלם',WH),tl('את האצבע שלך',YEL)) if E.get('unlock') is None else (tl('איך הטלפון יודע',WH),tl('שזאת האצבע שלכם?',YEL))
+HT0,HT1=(0.12,1.70) if E.get('unlock') is None else (E['head']-0.05,E['head']+1.75)
 CHANNEL=os.environ.get('CHANNEL','the.dan.studio')
 TAGT=tl(CHANNEL,WH,58,FLA if re.match(r'^[\x00-\x7f]+$',CHANNEL) else None)
 def tag():
@@ -120,9 +129,10 @@ def overlay(fr,t,raw):
         i=int((t-(FA+E['pad']))*FPS)
         if 0<=i<=106: base=G[os.environ.get('FCARD','v4')](i,base)
         return base
-    if 0.12<=t<1.70:
-        a=ease((t-0.12)/0.2)*(1-ease((t-1.5)/0.2))
-        paste(fr,H1,540,235,back((t-0.12)/0.3),a); paste(fr,H2,540,350,back((t-0.32)/0.3),a)
+    if HT0<=t<HT1:
+        a=ease((t-HT0)/0.2)*(1-ease((t-(HT1-0.2))/0.2))
+        paste(fr,H1,540,235,back((t-HT0)/0.3),a); paste(fr,H2,540,350,back((t-HT0-0.2)/0.3),a)
+        if E.get('unlock') is not None: return fr            # the hook title IS the spoken question: no word captions under it
     if os.environ.get('TAGON') and 1.8<=t<3.5:                 # channel tag at the start: off by default (Levi 13.12)
         a=ease((t-1.8)/0.25)*(1-ease((t-3.25)/0.25)); paste(fr,TAG,540,300-40*(1-ease((t-1.8)/0.3)),1.0,a)
     for a,b,w in caps:
