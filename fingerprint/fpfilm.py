@@ -982,6 +982,7 @@ def soft_beam(p0,p1,w0,w1,col,k,y,name="sbeam"):
     for li,(uu,vv) in enumerate(((0,0),(1,0),(1,1),(0,1))): uv.data[li].uv=(uu,vv)
     o.visible_shadow=False; o.visible_diffuse=False; o.visible_glossy=False
     return o
+LABA=None
 def optical_section(touch=1.0,up=1.0,down=1.0,img=1.0,ph=0.0):
     """museum cross-section of the phone under a fingertip (magnified diagram, on the table):
        finger skin with ridges on top of the cover glass, the glowing screen pixels under the glass, a black layer with
@@ -1040,21 +1041,48 @@ def optical_section(touch=1.0,up=1.0,down=1.0,img=1.0,ph=0.0):
     # touches; the ridges sit ON the glass in the contact patch, valleys leave little pockets of air
     gap=0.6*(1-touch)
     ridgex=lambda x: 0.5+0.5*math.cos(2*math.pi*x/per)
-    FR=float(os.environ.get("FRAD","2.9")); FC=z_gl1+FR*0.82
+    # a real fingertip in profile: a capsule (rounded tip + the finger running up and out of frame to the right), nail on its back,
+    # flattened where it presses on the glass; the ridges sit ON the glass in the contact patch, valleys leave pockets of air
+    FR=float(os.environ.get("FRAD","2.9")); TH_=math.radians(float(os.environ.get("FANG","38"))); LF=16.0
+    FPR=float(os.environ.get("FPRESS","0.40")); xc=float(os.environ.get("FXC","0.0")); zc=z_gl1+FR-FPR
+    ax_=Vector((math.cos(TH_),math.sin(TH_)))
+    def caps(x,lo=True):
+        best=None
+        for i in range(161):
+            t=LF*i/160; cx=xc+t*ax_.x; cz=zc+t*ax_.y; dx=x-cx
+            if abs(dx)>=FR: continue
+            h=math.sqrt(FR*FR-dx*dx); z_=cz-h if lo else cz+h
+            if best is None or (lo and z_<best) or ((not lo) and z_>best): best=z_
+        return best
     def zb(x):                                   # underside of the skin at x
-        rid=float(os.environ.get("RIDD","0.30"))*max(0.0,(1-ridgex(x))**1.3-0.06*touch)/(1-0.06*touch)
-        if abs(x)>=FR: return FC
-        ell=FC-(FR*0.82+float(os.environ.get("FPRESS","0.40")))*math.sqrt(max(0.0,1-(x/FR)**2))
+        lo=caps(x)
+        if lo is None: return z_gl1+30.0
         flat=z_gl1+gap
-        return max(ell,flat)+rid*(1.0 if abs(x)<FR*0.75 else 0.35)
-    top=z_gl1+12.0
-    xs=[-FR+2*FR*i/320 for i in range(321)]
-    prof=[(-FR,top)]+[(x,zb(x)) for x in xs]+[(FR,top)]
+        rid=float(os.environ.get("RIDD","0.30"))*max(0.0,(1-ridgex(x))**1.3-0.06*touch)/(1-0.06*touch)
+        w=1.0 if lo<=flat+0.02 else max(0.0,1.0-(lo-flat)/0.5)
+        return max(lo,flat)+rid*w
+    xL=xc-FR+1e-3; xR=xc+LF*ax_.x+FR*math.sin(TH_)-1e-3
+    xs=[xL+(xR-xL)*i/520 for i in range(521)]
+    lower=[(x,zb(x)) for x in xs if caps(x) is not None]
+    upper=[(x,caps(x,False)) for x in xs[::-1] if caps(x,False) is not None]
+    prof=lower+upper
     slab(prof,D0,D1,"skinslab",skin_mat("skins",None,None,False))
     FY0,FY1=D0-0.012,D0-0.002
     slab(prof,FY0,FY1,"skincut",wet_tissue("skinc",(0.86,0.56,0.46),"none"))
-    tube([(X0+x,Y0+FY0-0.006,zb(x)+0.01) for x in xs[::2]],0.022,wet_tissue("strat",(0.55,0.30,0.24),"none"),"skinedge",4)
-    for sx in (-FR,FR): tube([(X0+sx,Y0+FY0-0.006,FC),(X0+sx,Y0+FY0-0.006,top)],0.022,wet_tissue("strat2",(0.55,0.30,0.24),"none"),"skinedge",4)
+    tube([(X0+x,Y0+FY0-0.006,z+0.01) for x,z in lower[::3]],0.022,wet_tissue("strat",(0.55,0.30,0.24),"none"),"skinedge",4)
+    tube([(X0+x,Y0+FY0-0.006,z-0.01) for x,z in upper[::3]],0.022,wet_tissue("strat2",(0.55,0.30,0.24),"none"),"skinedge",4)
+    # the nail on the back of the fingertip: a glossy pale plate along the upper edge, from the tip back toward the knuckle
+    nx0=xc-FR*0.30; nx1=xc+FR*0.55+3.6*ax_.x
+    nup=[(x,caps(x,False)) for x in xs if nx0<=x<=nx1 and caps(x,False) is not None]
+    if len(nup)>4:
+        th=lambda x: 0.30*min(1.0,(x-nx0)/0.6,(nx1-x)/0.4)
+        nprof=[(x,z-0.03) for x,z in nup]+[(x,z+th(x)) for x,z in nup[::-1]]
+        slab(nprof,D0-0.02,D1,"nail",simple("nailm",(0.93,0.74,0.68),0.12,0.05,coat=1.0))
+        tube([(X0+x,Y0+D0-0.035,z+th(x)) for x,z in nup],0.02,simple("nailedge",(1.0,0.92,0.88),0.15,0.0,coat=1.0),"nailedge",4)
+    FC=zc
+    global LABA
+    LABA=[("אצבע",(X0+xc+3.4*ax_.x+0.6,Y0+D0,zc+3.4*ax_.y),"l"),("זכוכית",(X0+Wd/2-0.2,Y0+D0,(z_px1+z_gl1)/2),"l"),
+          ("מסך",(X0+Wd/2-0.2,Y0+D0,z_bk1+0.11),"l"),("מצלמה קטנטנה",(X0+1.35,Y0+D0,(z_pl+z_cam1)/2-0.2),"l")]
     # the phone body around the section is closed: back wall, side walls and back cover (nothing behind shows through)
     inner=simple("inner",(0.045,0.05,0.055),0.5,0.2,bscale=120.0,coat=0.2)
     slab([(-Wd/2-0.5,z_pl),(Wd/2+0.5,z_pl),(Wd/2+0.5,z_gl1),(-Wd/2-0.5,z_gl1)],D1,D1+0.25,"backwall",inner)
@@ -1099,6 +1127,8 @@ def optical_section(touch=1.0,up=1.0,down=1.0,img=1.0,ph=0.0):
     if SEC107:                                   # side by side on the image sensor: under the ridge a DARK square, under the air a BRIGHT one
         for o in list(bpy.data.objects):
             if o.name.split('.')[0] in ("cambody","barrelring","barrel","lensring","lens","lenshl","ipix"): o.hide_render=True
+        pl_=prism(rrect(2.6,1.6,0.06,4),z_cam0-0.09,z_cam0-0.05,"splate",simple("splatem",(0.42,0.44,0.47),0.4,0.1)); pl_.location=(X0+per/4,Y0,0)
+        LABA=[("כהה",(X0+0.0,Y0+D0,z_cam0-0.25),"c"),("בהיר",(X0+per/2,Y0+D0,z_cam0-0.25),"c"),("קו",(X0+0.0-0.05,Y0+D0,z_gl1+0.75),"r"),("אוויר",(X0+per/2+0.05,Y0+D0,z_gl1+0.75),"l")]
         for xg,br in ((0.0,0.0),(per/2,1.0)):
             t_=prism(rrect(0.52,1.2,0.04,4),z_cam0-0.06,z_cam0+0.02,"stile",simple("stile%d"%int(br),(0.02,0.022,0.03) if br<0.5 else (0.7,0.9,1.0),0.3,0.0,emit=(0.75,0.95,1.0),es=6.0*br*min(1.0,down*1.5)),0.02)
             t_.location=(X0+xg,Y0,0)
@@ -1152,7 +1182,7 @@ if SC>=100:
         phone(wake,ring,(0.75,1.0,0.85),icons); finger(CON,30.0,FYAW,lift); C=OHERO
     elif SC==102:   # low, at screen level: the finger pressed on the glass; one slow push-in to the contact
         phone(0.25,1.0,(0.75,1.0,0.85),0.0); finger(CON,30.0,FYAW,0.0,press=0.03)
-        C=lerpC(((-0.8,BY-7.6,1.05),(0.0,BY,0.95),50),((-0.6,BY-5.4,1.0),(0.0,BY,0.95),55),sm(T)); FSTOP=float(os.environ.get("FSTR","1.0"))
+        C=lerpC(((-0.8,BY-7.6,2.7),(0.0,BY,0.80),50),((-0.6,BY-5.4,2.1),(0.0,BY,0.85),55),sm(T))     # a little above the screen so the bright patch IN the display under the finger is seen; FSTOP=float(os.environ.get("FSTR","1.0"))
     elif SC==103:   # macro of the pad, finger lifted; a light sweeps across so the lines catch light (light moves, not the camera)
         phone(0.0,0.0); finger(CON,24.0,FYAW,2.2)
         sx=-1.2+2.4*sm(T)
@@ -1172,7 +1202,7 @@ if SC>=100:
         elif SC==106: fc,inf=optical_section(1.0,1.0,sm2(0.10,0.80,T),sm2(0.55,0.95,T))
         else: fc,inf=optical_section(1.0,1.0,sm2(0.20,0.75,T),1.0)
         fc=Vector(fc); fwd=Vector((0.10,-1.0,0.12)).normalized()
-        if SC==105: tg=fc+Vector((0.0,0.0,float(os.environ.get("Z5","0.6")))); C=(tuple(tg+fwd*float(os.environ.get("D5","16.5"))),tuple(tg),45)
+        if SC==105: tg=fc+Vector((0.0,0.0,float(os.environ.get("Z5","1.6")))); C=(tuple(tg+fwd*float(os.environ.get("D5","21.0"))),tuple(tg),45)
         elif SC==106:      # crane down with the returning light, from the glass to the camera under it
             z=inf["zgl"]-0.2-(inf["zgl"]-inf["zcam"][0]-1.3)*sm2(0.05,0.85,T); tg=Vector((fc.x,fc.y,z)); C=(tuple(tg+fwd*14.0),tuple(tg),45)
         else:
@@ -1188,14 +1218,14 @@ if SC>=100:
     elif SC==110:   # the photo fades; dots mark where a line ends and where a line splits; push to each as it is named
         phone(0.0,0.0)
         kd=sm2(0.06,0.34,T); print_plane(rows=1.0,fade=kd*float(os.environ.get("KEEPF","0.72")))
-        if 0.01<kd<0.99:          # the photo breaks into small pieces that drift away and fade: "the phone does not keep the picture"
+        if os.environ.get("FRAG") and 0.01<kd<0.99:          # the photo breaks into small pieces that drift away and fade: "the phone does not keep the picture"
             G=GRID; sk=G["sk"]; uu=G["u"]; vv=G["v"]; ys_,xs__=np.nonzero(sk); rr=random.Random(4)
             idx=rr.sample(range(len(ys_)),min(900,len(ys_))); fl=[];fs=[];fg=[]
             for j in idx:
                 p=pan(float(uu[xs__[j]]),float(vv[ys_[j]])); a1=rr.uniform(-1,1); a2=rr.uniform(0.4,1.0); a3=rr.uniform(-1,1)
                 fl.append(tuple(p+PR(0.9*a1*kd,-2.4*a2*kd,0.9*a3*kd+0.6*kd))); fs.append((0.05,0.05,0.05)); fg.append((1-kd)*rr.uniform(0.6,1.0))
             P(batch("frag",TPL_ICO,fl,fs,fg,glow_mat("fragm",(0.80,1.0,0.88),2.6,(0.02,0.025,0.03),see=0.0),smooth_=True))
-        ps=minu_pos(); gl=[pop((T-0.20-0.03*i)/0.22) for i in range(len(ps))]
+        ps=minu_pos(); gl=[pop((T-0.05-0.02*i)/0.16) for i in range(len(ps))]      # the special points stay on their lines while the photo fades calmly
         ie=[i for i,(u,v,sg) in enumerate(MINU) if sg<0][0]; ib=[i for i,(u,v,sg) in enumerate(MINU) if sg>0][0]
         _f=ie if T<0.62 else ib; _dim=1.0-0.6*(sm2(0.40,0.50,T))
         points([p+PR(0,-0.06,0) for p in ps],0.10,[g if i==_f else g*_dim for i,g in enumerate(gl)])
@@ -1220,17 +1250,19 @@ if SC>=100:
         foc=ps[ie] if T<0.62 else ps[ib]; base=camP(PANC,58,15.5,42,6)
         near=camP(foc,58,float(os.environ.get("NEAR10","3.2")),42,6); u=sm2(0.40,0.56,T)*(1-sm2(0.60,0.66,T))+sm2(0.66,0.85,T)
         C=lerpC(base,near,u)
-    elif SC==112:   # a new touch: fresh dots snap onto the saved ones (camera still: comparing needs a still picture)
+    elif SC==112:   # a new touch: the finger lifts, its fresh points sit ON the screen where it touched and snap onto the saved ones (camera still: comparing needs a still picture)
         ok=sm2(0.62,0.80,T)
-        phone(0.0,0.6+0.4*ok,(0.75,1.0,0.85) if ok<0.5 else (0.35,1.0,0.45))
-        finger(CON,30.0,FYAW,0.0); beam(1.0,None,0.5,(0.75,1.0,0.85)); print_plane(rows=1.0,alpha=0.22,name="ghost")
+        TL=math.pi/2; PROT=Matrix.Rotation(-TL,3,'X'); PROTN=np.array(PROT); PNRM=PROT@Vector((0,-1,0))
+        PANC=Vector((0,BY,TOPZ+0.03)); PSZ=float(os.environ.get("P12SZ","1.15"))
+        phone(0.0,0.0)
+        finger(CON,30.0,FYAW,float(os.environ.get("LIFT12","2.2"))*sm2(0.20,0.42,T)); print_plane(rows=1.0,alpha=0.35,name="ghost")
         sp=minu_pos(); npnt=minu_pos(1.0,None,math.radians(4.0),(0.03,-0.02))
         sn=sm2(0.20,0.55,T)
         cur=[b.lerp(a,sn) for a,b in zip(sp,npnt)]
-        points([p+PR(0,-0.05,0) for p in sp],0.22,[1.0]*len(sp),(1.0,0.42,0.05),"stored",False)
-        points([p+PR(0,-0.10,0) for p in cur],0.16,[pop((T-0.02*i)/0.2) for i in range(len(sp))],(0.30,0.80,1.0),"newp",True)
-        if ok>0.01: tick(PANC+PR(0,-1.2,0.2),2.4*pop(ok),ok)
-        C=camP(PANC+Vector((0.2,-1.0,-1.4)),58,18.5,42,10)
+        points([p+PR(0,-0.05,0) for p in sp],0.09,[1.0]*len(sp),(1.0,0.42,0.05),"stored",False)
+        points([p+PR(0,-0.09,0) for p in cur],0.07,[pop((T-0.25-0.02*i)/0.2) for i in range(len(sp))],(0.30,0.80,1.0),"newp",True)
+        if ok>0.01: tick(PANC+Vector((1.9,0.0,0.6)),1.1*pop(ok),ok)
+        C=camP(PANC+Vector((0.0,0.3,0.0)),62,float(os.environ.get("D12","12.5")),42,12)
     else:
         raise SystemExit("no scene %d"%SC)
 elif SC in (1,12):
@@ -1324,8 +1356,9 @@ elif SC==8 and SCN==111:
         u=sm2(0.05+0.05*i,0.55+0.05*i,T)
         if u<0.995:
             q=Vector(p0).lerp(Vector((chipL.x,chipL.y,0.55)),u*u*(3-2*u)); ps.append(q); gl.append(1.0)
-    if ps: points(ps,0.16,gl,(1.0,0.35,0.02),"flyp",False,es=4.0)
-    C=camP(Vector((chipL.x,chipL.y-0.5,1.2)),float(os.environ.get('C12P','58')),float(os.environ.get("C12D","9.0")),40,float(os.environ.get('C12A','8')))
+    if ps: points(ps,0.10,gl,(1.0,0.35,0.02),"flyp",False,es=4.0)
+    _d12=float(os.environ.get("C12D0","21.0"))+(float(os.environ.get("C12D","10.0"))-float(os.environ.get("C12D0","21.0")))*sm2(0.35,0.95,T)     # from the whole see-through phone in to the locked chip
+    C=camP(Vector((chipL.x*sm2(0.35,0.95,T),(chipL.y-0.5)*sm2(0.35,0.95,T),1.2)),float(os.environ.get('C12P','58')),_d12,40,float(os.environ.get('C12A','8')))
 elif SC==8:
     phone(0.0,0.0)
     chipL=Vector((-8.6,2.5,0.0)); cw=W_(chipL)
@@ -1479,3 +1512,10 @@ if os.environ.get("CROP"):
 if os.environ.get("NORENDER"): print("BUILD OK",len(bpy.data.objects))
 else:
     bpy.ops.render.render(write_still=True); post()
+    if globals().get("LABA") and SCN in (105,106,107):
+        from bpy_extras.object_utils import world_to_camera_view
+        import json as _js
+        rx=S.render.resolution_x*S.render.resolution_percentage/100; ry=S.render.resolution_y*S.render.resolution_percentage/100; out_=[]
+        for t_,p_,al in LABA:
+            q=world_to_camera_view(S,S.camera,Vector(p_)); out_.append([t_,q.x,1-q.y,al])
+        _js.dump(out_,open(os.path.splitext(os.environ.get("OUT","/tmp/r.png"))[0]+"_lab.json","w"),ensure_ascii=False)
