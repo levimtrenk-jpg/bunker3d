@@ -80,30 +80,82 @@ def display(name,wake):
     sp=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["Generated"],sp.inputs[0])
     nz=N(nt,"ShaderNodeTexNoise",Scale=2.4,Detail=3.0,Distortion=0.6); L(nt,tc.outputs["Generated"],nz.inputs["Vector"])
     mx=math_(nt,'ADD',sp.outputs["Y"],math_(nt,'MULTIPLY',nz.outputs["Fac"],vb=0.35))
-    cr=ramp(nt,[(0.15,(0.06,0.02,0.20)),(0.45,(0.55,0.10,0.22)),(0.70,(0.95,0.40,0.10)),(0.95,(1.0,0.78,0.40))]); L(nt,mx,cr.inputs["Fac"])
-    L(nt,cr.outputs["Color"],b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value=1.5*wake
+    cr=ramp(nt,[(0.10,(0.06,0.02,0.08)),(0.42,(0.30,0.06,0.08)),(0.70,(0.48,0.15,0.04)),(0.98,(0.56,0.27,0.08))]); L(nt,mx,cr.inputs["Fac"])
+    L(nt,cr.outputs["Color"],b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value=0.75*wake
     b.inputs["Base Color"].default_value=(0.004,0.004,0.005,1); b.inputs["Roughness"].default_value=0.05; b.inputs["Coat Weight"].default_value=1.0; b.inputs["Coat Roughness"].default_value=0.02
     return m
-def skin_mat(name,img=None,pad=None):
-    """real skin: subsurface, mottled warm tone, fine creases; img = fingerprint bump on the pad"""
-    m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord")
-    mo=N(nt,"ShaderNodeTexNoise",Scale=6.0,Detail=6.0); L(nt,tc.outputs["Object"],mo.inputs["Vector"])
-    cr=ramp(nt,[(0.30,(0.56,0.29,0.20)),(0.70,(0.64,0.36,0.26))]); L(nt,mo.outputs["Fac"],cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"])
-    b.inputs["Subsurface Weight"].default_value=0.35; b.inputs["Subsurface Radius"].default_value=(1.0,0.35,0.2); b.inputs["Subsurface Scale"].default_value=0.12
-    b.inputs["Roughness"].default_value=0.45; b.inputs["Coat Weight"].default_value=0.12; b.inputs["Coat Roughness"].default_value=0.35; b.inputs["Specular IOR Level"].default_value=0.45
-    fn=N(nt,"ShaderNodeTexNoise",Scale=90.0,Detail=8.0,Roughness=0.4); L(nt,tc.outputs["Object"],fn.inputs["Vector"])
-    h=fn.outputs["Fac"]
+def skin_mat(name,img=None,pad=None,tipred=True):
+    """real skin: subsurface with a reddish radius, mottled warm tone, pores, knuckle creases, redder tip.
+       Per-vertex attributes from the finger builder: fsc = cm along the finger (tip ~6.3), fsin = +1 back of finger / -1 pad."""
+    m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord"); ob=tc.outputs["Object"]
+    a_s=N(nt,"ShaderNodeAttribute"); a_s.attribute_name="fsc"; a_t=N(nt,"ShaderNodeAttribute"); a_t.attribute_name="fsin"
+    fsc=a_s.outputs["Fac"]; fsin=a_t.outputs["Fac"]
+    # --- colour: two-tone mottling + large yellow/red blotches + redder fingertip and knuckles
+    mo=N(nt,"ShaderNodeTexNoise",Scale=5.0,Detail=6.0); L(nt,ob,mo.inputs["Vector"])
+    cr=ramp(nt,[(0.32,(0.50,0.255,0.175)),(0.68,(0.62,0.35,0.245))]); L(nt,mo.outputs["Fac"],cr.inputs["Fac"])
+    bl=N(nt,"ShaderNodeTexNoise",Scale=0.9,Detail=3.0); L(nt,ob,bl.inputs["Vector"])
+    bmx=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MIX'); L(nt,math_(nt,'MULTIPLY',bl.outputs["Fac"],vb=0.55),bmx.inputs[0]); L(nt,cr.outputs["Color"],bmx.inputs[6]); bmx.inputs[7].default_value=(0.60,0.30,0.22,1)
+    col=bmx.outputs[2]
+    if tipred:
+        tip=N(nt,"ShaderNodeMapRange"); tip.inputs["From Min"].default_value=4.6; tip.inputs["From Max"].default_value=6.2; L(nt,fsc,tip.inputs["Value"])
+        kn=math_(nt,'ADD',math_(nt,'EXPONENT',math_(nt,'MULTIPLY',math_(nt,'POWER',math_(nt,'SUBTRACT',fsc,vb=1.4),vb=2.0),vb=-3.0)),
+                 math_(nt,'EXPONENT',math_(nt,'MULTIPLY',math_(nt,'POWER',math_(nt,'SUBTRACT',fsc,vb=4.0),vb=2.0),vb=-5.0)))
+        knd=math_(nt,'MULTIPLY',kn,math_(nt,'MAXIMUM',fsin,vb=0.0))
+        red=math_(nt,'MINIMUM',math_(nt,'ADD',math_(nt,'MULTIPLY',tip.outputs["Result"],vb=0.75),math_(nt,'MULTIPLY',knd,vb=0.45)),vb=1.0)
+        rmx=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MIX'); L(nt,red,rmx.inputs[0]); L(nt,col,rmx.inputs[6]); rmx.inputs[7].default_value=(0.62,0.22,0.17,1)
+        col=rmx.outputs[2]
+    # --- micro relief: pores (voronoi dimples), fine cross-hatch, knuckle wrinkles, palmar creases
+    vo=N(nt,"ShaderNodeTexVoronoi",Scale=34.0); L(nt,ob,vo.inputs["Vector"])
+    pr=N(nt,"ShaderNodeMapRange"); pr.inputs["From Min"].default_value=0.0; pr.inputs["From Max"].default_value=0.16; pr.inputs["To Min"].default_value=-1.0; pr.inputs["To Max"].default_value=0.0; L(nt,vo.outputs["Distance"],pr.inputs["Value"])
+    pore=pr.outputs["Result"]
+    hx=N(nt,"ShaderNodeTexWave",Scale=55.0,Distortion=4.0,Detail=3.0); hx.bands_direction='DIAGONAL'; L(nt,ob,hx.inputs["Vector"])
+    fn=N(nt,"ShaderNodeTexNoise",Scale=140.0,Detail=6.0,Roughness=0.5); L(nt,ob,fn.inputs["Vector"])
+    h=math_(nt,'ADD',math_(nt,'MULTIPLY',pore,vb=0.35),math_(nt,'ADD',math_(nt,'MULTIPLY',hx.outputs["Fac"],vb=0.12),math_(nt,'MULTIPLY',fn.outputs["Fac"],vb=0.18)))
+    if tipred:
+        wn=N(nt,"ShaderNodeTexNoise",Scale=3.0,Detail=2.0); L(nt,ob,wn.inputs["Vector"])
+        ph=math_(nt,'ADD',math_(nt,'MULTIPLY',fsc,vb=2*math.pi/0.16),math_(nt,'MULTIPLY',wn.outputs["Fac"],vb=5.0))
+        ln=N(nt,"ShaderNodeMapRange"); ln.inputs["From Min"].default_value=0.55; ln.inputs["From Max"].default_value=1.0; L(nt,math_(nt,'COSINE',ph),ln.inputs["Value"])
+        wr=math_(nt,'MULTIPLY',ln.outputs["Result"],math_(nt,'MULTIPLY',kn,math_(nt,'MAXIMUM',math_(nt,'SUBTRACT',fsin,vb=0.15),vb=0.0)))
+        pc=math_(nt,'ADD',math_(nt,'EXPONENT',math_(nt,'MULTIPLY',math_(nt,'POWER',math_(nt,'SUBTRACT',fsc,vb=1.4),vb=2.0),vb=-200.0)),
+                 math_(nt,'EXPONENT',math_(nt,'MULTIPLY',math_(nt,'POWER',math_(nt,'SUBTRACT',fsc,vb=4.0),vb=2.0),vb=-260.0)))
+        pcr=math_(nt,'MULTIPLY',pc,math_(nt,'MAXIMUM',math_(nt,'MULTIPLY',fsin,vb=-1.0),vb=0.0))
+        h=math_(nt,'SUBTRACT',h,math_(nt,'ADD',math_(nt,'MULTIPLY',wr,vb=0.9),math_(nt,'MULTIPLY',pcr,vb=1.4)))
+        # darken the crease lines a touch so they read
+        dk=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); L(nt,math_(nt,'MINIMUM',math_(nt,'ADD',math_(nt,'MULTIPLY',wr,vb=0.35),math_(nt,'MULTIPLY',pcr,vb=0.5)),vb=1.0),dk.inputs[0]); L(nt,col,dk.inputs[6]); dk.inputs[7].default_value=(0.55,0.42,0.38,1)
+        col=dk.outputs[2]
+    pk=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); L(nt,math_(nt,'MULTIPLY',pore,vb=-0.35),pk.inputs[0]); L(nt,col,pk.inputs[6]); pk.inputs[7].default_value=(0.62,0.48,0.44,1)
+    L(nt,pk.outputs[2],b.inputs["Base Color"])
+    b.inputs["Subsurface Weight"].default_value=0.40; b.inputs["Subsurface Radius"].default_value=(1.0,0.30,0.16); b.inputs["Subsurface Scale"].default_value=0.14
+    rr_=N(nt,"ShaderNodeMapRange"); rr_.inputs["To Min"].default_value=0.36; rr_.inputs["To Max"].default_value=0.55; L(nt,bl.outputs["Fac"],rr_.inputs["Value"]); L(nt,rr_.outputs["Result"],b.inputs["Roughness"])
+    b.inputs["Coat Weight"].default_value=0.10; b.inputs["Coat Roughness"].default_value=0.30; b.inputs["Specular IOR Level"].default_value=0.42
+    b.inputs["Sheen Weight"].default_value=0.15; b.inputs["Sheen Roughness"].default_value=0.4
     if img is not None:
         c,side,dv=pad                              # pad centre, across-finger and along-finger directions (object = phone-local coords)
-        sb=N(nt,"ShaderNodeVectorMath",operation='SUBTRACT'); L(nt,tc.outputs["Object"],sb.inputs[0]); sb.inputs[1].default_value=tuple(c)
+        sb=N(nt,"ShaderNodeVectorMath",operation='SUBTRACT'); L(nt,ob,sb.inputs[0]); sb.inputs[1].default_value=tuple(c)
         du=N(nt,"ShaderNodeVectorMath",operation='DOT_PRODUCT'); L(nt,sb.outputs[0],du.inputs[0]); du.inputs[1].default_value=tuple(side/1.6)
         dvv=N(nt,"ShaderNodeVectorMath",operation='DOT_PRODUCT'); L(nt,sb.outputs[0],dvv.inputs[0]); dvv.inputs[1].default_value=tuple(dv/2.0)
         cb=N(nt,"ShaderNodeCombineXYZ"); L(nt,math_(nt,'ADD',du.outputs["Value"],vb=0.5),cb.inputs[0]); L(nt,math_(nt,'ADD',dvv.outputs["Value"],vb=0.5),cb.inputs[1])
         it=N(nt,"ShaderNodeTexImage"); it.image=img; it.extension='CLIP'; L(nt,cb.outputs[0],it.inputs["Vector"])
-        sp=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["Object"],sp.inputs[0])
-        dn=math_(nt,'LESS_THAN',sp.outputs["Z"],vb=c.z+0.45)
-        h=math_(nt,'ADD',math_(nt,'MULTIPLY',math_(nt,'MULTIPLY',it.outputs["Color"],dn),vb=1.0),math_(nt,'MULTIPLY',fn.outputs["Fac"],vb=0.25))
-    bm=N(nt,"ShaderNodeBump",Strength=0.22,Distance=0.004); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+        dn=math_(nt,'MAXIMUM',math_(nt,'MULTIPLY',fsin,vb=-1.4),vb=0.0)        # only on the pad side
+        dn=math_(nt,'MINIMUM',dn,vb=1.0)
+        h=math_(nt,'ADD',math_(nt,'MULTIPLY',math_(nt,'MULTIPLY',it.outputs["Color"],dn),vb=1.0),math_(nt,'MULTIPLY',h,vb=0.6))
+    bm=N(nt,"ShaderNodeBump",Strength=0.30,Distance=0.004); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    return m
+def nail_mat(name):
+    """nail plate: pink bed, white lunula half-moon at the base, ivory free edge, faint lengthwise ridges, glossy"""
+    m,nt,b=NM(name); au=N(nt,"ShaderNodeAttribute"); au.attribute_name="nu"; av=N(nt,"ShaderNodeAttribute"); av.attribute_name="nv"
+    u=au.outputs["Fac"]; v=av.outputs["Fac"]
+    # lunula: inside an ellipse at the base
+    lu=math_(nt,'ADD',math_(nt,'POWER',math_(nt,'MULTIPLY',math_(nt,'ADD',u,vb=1.0),vb=1/0.42),vb=2.0),math_(nt,'POWER',math_(nt,'MULTIPLY',v,vb=1/0.62),vb=2.0))
+    lm=N(nt,"ShaderNodeMapRange"); lm.inputs["From Min"].default_value=1.0; lm.inputs["From Max"].default_value=0.75; L(nt,lu,lm.inputs["Value"])
+    fe=N(nt,"ShaderNodeMapRange"); fe.inputs["From Min"].default_value=0.70; fe.inputs["From Max"].default_value=0.80; L(nt,u,fe.inputs["Value"])
+    c1=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MIX'); L(nt,lm.outputs["Result"],c1.inputs[0]); c1.inputs[6].default_value=(0.74,0.30,0.30,1); c1.inputs[7].default_value=(0.92,0.74,0.70,1)
+    c2=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MIX'); L(nt,fe.outputs["Result"],c2.inputs[0]); L(nt,c1.outputs[2],c2.inputs[6]); c2.inputs[7].default_value=(0.95,0.91,0.82,1)
+    L(nt,c2.outputs[2],b.inputs["Base Color"])
+    b.inputs["Subsurface Weight"].default_value=0.25; b.inputs["Subsurface Radius"].default_value=(1.0,0.4,0.3); b.inputs["Subsurface Scale"].default_value=0.05
+    b.inputs["Roughness"].default_value=0.16; b.inputs["Coat Weight"].default_value=1.0; b.inputs["Coat Roughness"].default_value=0.05
+    rg=N(nt,"ShaderNodeTexNoise",Scale=1.0,Detail=4.0); cb=N(nt,"ShaderNodeCombineXYZ"); L(nt,math_(nt,'MULTIPLY',v,vb=40.0),cb.inputs[0]); L(nt,math_(nt,'MULTIPLY',u,vb=2.0),cb.inputs[1]); L(nt,cb.outputs[0],rg.inputs["Vector"])
+    bm=N(nt,"ShaderNodeBump",Strength=0.12,Distance=0.002); L(nt,rg.outputs["Fac"],bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
     return m
 def glow_mat(name,col,es=3.0,base=(0.02,0.025,0.03),attr="glow",rough=0.25,floor=0.0):
     """dark glossy tile/dot whose light comes from the per-vertex 'glow' attribute (one mesh, thousands of cells)"""
@@ -131,12 +183,18 @@ def chip_die(name):
     bm=N(nt,"ShaderNodeBump",Strength=0.15,Distance=0.001); L(nt,br.outputs["Fac"],bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
     return m
 def paper_mat(name,img):
+    """photo paper: warm off-white with fibre mottling, a dull sheen and fine tooth; the printed fingerprint in dark ink"""
     m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord"); it=N(nt,"ShaderNodeTexImage"); it.image=img; it.extension='EXTEND'
     mp=N(nt,"ShaderNodeMapping"); L(nt,tc.outputs["UV"],mp.inputs["Vector"]); L(nt,mp.outputs[0],it.inputs["Vector"])
-    L(nt,it.outputs["Color"],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=0.62; b.inputs["Specular IOR Level"].default_value=0.3
-    b.inputs["Subsurface Weight"].default_value=0.1; b.inputs["Subsurface Scale"].default_value=0.02
-    fb=N(nt,"ShaderNodeTexNoise",Scale=900.0,Detail=6.0); L(nt,tc.outputs["Object"],fb.inputs["Vector"])
-    bm=N(nt,"ShaderNodeBump",Strength=0.12,Distance=0.002); L(nt,fb.outputs["Fac"],bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    fb=N(nt,"ShaderNodeTexNoise",Scale=35.0,Detail=10.0,Roughness=0.6); L(nt,tc.outputs["Object"],fb.inputs["Vector"])
+    st=N(nt,"ShaderNodeMapping"); st.inputs["Scale"].default_value=(1.0,9.0,1.0); L(nt,tc.outputs["Object"],st.inputs["Vector"])
+    fi=N(nt,"ShaderNodeTexNoise",Scale=70.0,Detail=6.0); L(nt,st.outputs[0],fi.inputs["Vector"])
+    mo=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); mo.inputs[0].default_value=1.0; L(nt,it.outputs["Color"],mo.inputs[6])
+    tint=ramp(nt,[(0.35,(0.86,0.83,0.76)),(0.65,(0.97,0.95,0.89))]); L(nt,fb.outputs["Fac"],tint.inputs["Fac"]); L(nt,tint.outputs["Color"],mo.inputs[7])
+    L(nt,mo.outputs[2],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=0.72; b.inputs["Specular IOR Level"].default_value=0.35
+    b.inputs["Sheen Weight"].default_value=0.3; b.inputs["Subsurface Weight"].default_value=0.1; b.inputs["Subsurface Scale"].default_value=0.02
+    h=math_(nt,'ADD',math_(nt,'MULTIPLY',fb.outputs["Fac"],vb=0.6),math_(nt,'MULTIPLY',fi.outputs["Fac"],vb=0.4))
+    bm=N(nt,"ShaderNodeBump",Strength=0.10,Distance=0.003); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
     return m
 def cut_face(name,col):
     """cut-away section face, painted like a museum cutaway model: satin, faint brush marks"""
@@ -242,7 +300,8 @@ BY=-6.25                                # button centre (local y)
 BR=0.50                                 # button radius (1 cm button)
 BL=Vector((0,BY,TOPZ))
 PH=bpy.data.objects.new("PH",None); link(PH)
-PH.location=(1.0,3.0,0.0); PH.rotation_euler=(0,0,math.radians(7.0))
+DYP=-6.0                                # phone sits nearer the front edge so the table (not the backdrop) fills the frame behind it
+PH.location=(1.0,3.0+DYP,0.0); PH.rotation_euler=(0,0,math.radians(7.0))
 def P(o):
     o.parent=PH; return o
 def phone(wake=0.0,ring=0.0,ringcol=(0.55,0.85,1.0),icons=0.0,btn_hole=False):
@@ -298,97 +357,171 @@ def W_(v):
 
 # ============================ the finger (built in the phone frame, pad on the button) ============================
 FR_=0.80                                    # fingertip radius: 1.6 cm wide
+F_DIP,F_PIP,F_MCP=4.0,1.4,-2.9              # joint positions along the finger (cm, tip at Lf/2+Rf = 6.3)
 def fsurf(s,th,Lf,Rf):
-    t=(s+Lf/2)/(Lf+Rf)
-    r=Rf*(1.12-0.14*t)
-    for sj,dep in ((-Lf*0.12,0.035),(Lf*0.28,0.028)):     # knuckle creases
-        r*=1-dep*math.exp(-((s-sj)/(Rf*0.10))**2)*(0.6+0.4*math.sin(th))
+    t=(s+Lf/2)/(Lf+Rf); st=math.sin(th)
+    r=Rf*(1.16-0.18*t)
+    for sj,dep,bul in ((F_PIP,0.045,0.05),(F_DIP,0.035,0.035)):          # palmar creases dip, back of the joints bulges
+        g=math.exp(-((s-sj)/(Rf*0.22))**2)
+        r*=1-dep*g*max(0.0,-st)+bul*math.exp(-((s-sj)/(Rf*0.55))**2)*max(0.0,st)
     if s>Lf/2: r*=math.sqrt(max(0,1-((s-Lf/2)/Rf)**2))
     pad=0.0
-    if math.sin(th)<0: pad=0.10*Rf*math.exp(-((s-Lf*0.42)/(Rf*0.9))**2)*(-math.sin(th))
-    return Vector((s,r*math.cos(th)*0.96,r*math.sin(th)*0.86-pad))
-def finger(contact,pitch=32.0,yaw=180.0,lift=0.0,Lf=11.0,Rf=FR_,press=0.03):
-    """finger lying along -X toward the button (yaw 180: it comes from +X), pad down; its lowest point lands on 'contact' (+lift)"""
-    vs=[];fs=[]; n=110; ring=48; s0=-Lf/2; s1=Lf/2+Rf
+    if st<0: pad=0.10*Rf*math.exp(-((s-Lf*0.42)/(Rf*0.9))**2)*(-st)
+    return Vector((s,r*math.cos(th)*0.96,r*st*0.86-pad))
+def hand_mesh(Mr,off,m):
+    """the rest of the hand as one smooth skin: knuckles, a loose fist (three curled fingers), the thumb and the wrist leaving frame.
+       Built from metaball capsules in finger-local space (x toward the tip, +y thumb side, +z back of hand)."""
+    mb=bpy.data.metaballs.new("handmb"); mb.resolution=0.16; mb.render_resolution=0.16; mb.threshold=0.6
+    ob=bpy.data.objects.new("handmb",mb); bpy.context.collection.objects.link(ob)
+    K=1/0.574
+    def cap(a,b_,q,st=2.0):
+        a=Vector(a); b_=Vector(b_); e=mb.elements.new(type='CAPSULE'); e.co=(a+b_)/2; e.radius=q*K; e.size_x=max(0.01,(b_-a).length/2); e.stiffness=st
+        e.rotation=Vector((1,0,0)).rotation_difference((b_-a).normalized())
+    def ell(c,ax,q=1.0,st=2.0):
+        e=mb.elements.new(type='ELLIPSOID'); e.co=c; e.radius=K; e.size_x,e.size_y,e.size_z=ax; e.stiffness=st
+    ell((-7.2,-3.1,-0.35),(4.2,4.0,1.35))                      # palm / back of hand
+    ell((-4.2,-2.9,0.05),(1.6,3.6,1.05))                       # knuckle row
+    cap((-4.4,0.0,0.0),(-2.4,0.0,0.0),0.86)                    # index proximal base (blends into the finger)
+    for y,q,L1,L2 in ((-2.15,0.84,4.2,2.6),(-4.0,0.80,3.9,2.4),(-5.7,0.70,3.2,2.0)):        # middle, ring, little: curled under
+        k0=Vector((-3.3,y,0.25)); k1=k0+Vector((0.5,0,-L1)); k2=k1+Vector((-L2,0,-0.2)); k3=k2+Vector((-0.9,0,1.3))
+        ell(tuple(k0),(0.9,0.9,0.85)); cap(k0,k1,q); cap(k1,k2,q*0.95); cap(k2,k3,q*0.85)
+    cap((-9.0,1.4,-1.0),(-5.6,2.0,-1.9),1.05)                  # thumb: metacarpal, proximal, distal resting on the middle finger
+    cap((-5.6,2.0,-1.9),(-3.5,1.4,-3.0),0.92); cap((-3.5,1.4,-3.0),(-2.0,0.2,-3.7),0.82)
+    ell((-12.5,-3.2,0.1),(2.6,3.3,1.75)); cap((-13.0,-3.2,0.2),(-26.0,-3.6,0.6),2.25)          # wrist and forearm (out of frame)
+    dg=bpy.context.evaluated_depsgraph_get(); me=bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    bpy.data.objects.remove(ob)
+    for v in me.vertices: v.co=Mr@v.co+off
+    me.polygons.foreach_set("use_smooth",[True]*len(me.polygons)); me.materials.append(m)
+    o=P(link(bpy.data.objects.new("hand",me))); return o
+def finger(contact,pitch=32.0,yaw=180.0,lift=0.0,Lf=11.0,Rf=FR_,press=0.0):
+    """finger lying along -X toward the button (yaw 180: it comes from +X), pad down; its lowest point lands on 'contact' (+lift).
+       When touching, the pad flattens on the glass and bulges a little sideways."""
+    vs=[];fs=[];at_s=[];at_t=[]; n=130; ring=56; s0=-Lf/2; s1=Lf/2+Rf
     for i in range(n+1):
         s=s0+(s1-s0)*(1-(1-i/n)**1.4)
-        for j in range(ring): vs.append(fsurf(s,2*math.pi*j/ring,Lf,Rf))
+        for j in range(ring):
+            th=2*math.pi*j/ring; vs.append(fsurf(s,th,Lf,Rf)); at_s.append(s); at_t.append(math.sin(th))
     for i in range(n):
         for j in range(ring):
             a=i*ring+j;b=i*ring+(j+1)%ring; fs.append((a,b,b+ring,a+ring))
-    tip=len(vs); vs.append(Vector((s1,0,0)))
+    tip=len(vs); vs.append(Vector((s1,0,0))); at_s.append(s1); at_t.append(0.0)
     for j in range(ring): fs.append((n*ring+j,n*ring+(j+1)%ring,tip))
     fs.append(tuple(range(ring-1,-1,-1)))
     Mr=Matrix.Rotation(math.radians(yaw),3,'Z')@Matrix.Rotation(math.radians(pitch),3,'Y')
     W=[Mr@v for v in vs]
-    # lowest point near the tip -> contact
     lo=min(W[int(n*0.55)*ring:],key=lambda p:p.z)
-    off=Vector(contact)-lo+Vector((0,0,lift-press))
+    sq=0.09*max(0.0,1.0-lift/0.25)               # how far the pad squashes (0 when the finger is in the air)
+    off=Vector(contact)-lo+Vector((0,0,lift-press-sq))
     W=[p+off for p in W]
-    # nail plate following the surface
-    nv=[];nf=[]; NU,NV=24,16; sN=Lf/2-0.30*Rf; lN=0.62*Rf
+    if sq>0:
+        plane=contact[2]+0.004; cxy=Vector((contact[0],contact[1],0))
+        for k,p in enumerate(W):
+            if p.z<plane:
+                dz=plane-p.z; hv=Vector((p.x,p.y,0))-cxy
+                if hv.length>1e-6: hv.normalize(); p.x+=hv.x*dz*0.7; p.y+=hv.y*dz*0.7
+                p.z=plane
+    # nail plate following the surface: rounded-rectangle outline, u -1 base .. +1 free edge
+    nv=[];nf=[];nu_=[];nvv=[]; NU,NV=28,18; sN=Lf/2-0.16*Rf; lN=0.62*Rf
     for i in range(NU+1):
-        u=-1+2*i/NU; w=math.sqrt(max(0.05,1-max(0,u)**4))*math.sqrt(max(0.05,1-max(0,-u)**8))
+        u=-1+2*i/NU; w=(1-abs(u)**5)**0.2 if u<0 else (1-u**2.2)**0.45
+        w=max(0.18,w)
         for j in range(NV+1):
-            v=(-1+2*j/NV)*w; th=math.pi/2+v*0.95
+            vv=(-1+2*j/NV); v=vv*w; th=math.pi/2+v*0.88
             p=fsurf(sN+u*lN,th,Lf,Rf); nrm=Vector((0,math.cos(th),math.sin(th)))
-            nv.append(Mr@(p+nrm*(0.012+0.016*(1-v*v)))+off)
+            lift_=0.016+0.018*(1-v*v)+0.012*max(0.0,u-0.6)/0.4
+            nv.append(Mr@(p+nrm*lift_)+off); nu_.append(u); nvv.append(vv)
     for i in range(NU):
         for j in range(NV):
             a=i*(NV+1)+j; nf.append((a,a+1,a+NV+2,a+NV+1))
     c=Vector(contact)+Vector((0,0,lift)); d=(Mr@Vector((1,0,0))); d.z=0; d.normalize(); side=Vector((-d.y,d.x,0))
     sk=skin_mat("skin",FPIMG,(c,side,d))
-    o=P(mesh_obj("finger",W,fs,[sk])); s_=o.modifiers.new("s","SUBSURF"); s_.levels=1; s_.render_levels=1
-    nl=P(mesh_obj("nail",nv,nf,[NAILM])); sd=nl.modifiers.new("sd","SOLIDIFY"); sd.thickness=0.025
+    o=P(mesh_obj("finger",W,fs,[sk],True,{"fsc":at_s,"fsin":at_t})); s_=o.modifiers.new("s","SUBSURF"); s_.levels=1; s_.render_levels=1
+    nl=P(mesh_obj("nail",nv,nf,[nail_mat("nailm")],True,{"nu":nu_,"nv":nvv})); sd=nl.modifiers.new("sd","SOLIDIFY"); sd.thickness=0.028; sd.offset=-1
+    # cuticle / proximal nail fold: a soft skin roll over the base of the nail plate
+    cu=[]
+    for j in range(15):
+        v=-0.95+1.9*j/14; th=math.pi/2+v*0.88; p=fsurf(sN-lN*0.98,th,Lf,Rf); nrm=Vector((0,math.cos(th),math.sin(th)))
+        cu.append(tuple(Mr@(p+nrm*0.012+Vector((-0.04,0,0)))+off))
+    cmat=skin_mat("cuticle",None,None,False); tube(cu,0.026,cmat,"cuticle",4).parent=PH
+    for sgn in (-1,1):                          # lateral nail folds: the skin rolls up along both sides of the plate
+        lf=[]
+        for i in range(16):
+            u=-0.95+1.55*i/15; w=(1-abs(u)**5)**0.2 if u<0 else (1-u**2.2)**0.45; v=sgn*max(0.18,w)*1.02; th=math.pi/2+v*0.88
+            p=fsurf(sN+u*lN,th,Lf,Rf); nrm=Vector((0,math.cos(th),math.sin(th))); lf.append(tuple(Mr@(p+nrm*0.006)+off))
+        tube(lf,0.022,cmat,"nailfold",3).parent=PH
+    hand_mesh(Mr,off,skin_mat("handskin",None,None,False))
     return o
 
 # ============================ the electrical map hologram (projected above the screen from the button) ============================
 NU_,NV_=72,90
 PANC=Vector((0,BY+4.6,TOPZ+5.6)); PSZ=2.5            # panel centre (local), half-width in cm (u=-1..1 -> x)
+TL=math.radians(45.0)                                # the hologram leans back so a high camera sees it face-on with the table behind
+PROT=Matrix.Rotation(-TL,3,'X'); PROTN=np.array(PROT); PNRM=PROT@Vector((0,-1,0))
+def PR(x,y,z): return PROT@Vector((x,y,z))
 def pan(u,v,sc=1.0,c=None):
     c=PANC if c is None else c
-    return Vector((c.x+u*PSZ*sc,c.y,c.z+v*PSZ*sc))
+    return c+PROT@Vector((u*PSZ*sc,0.0,v*PSZ*sc))
 _ug=np.linspace(-1+1/NU_,1-1/NU_,NU_); _vg=np.linspace(-1.25+1.25/NV_,1.25-1.25/NV_,NV_)
 CU,CV=np.meshgrid(_ug,_vg)                        # rows: v index
 CRID=fridge(CU,CV); CMSK=fmask(CU,CV,0.02)>0.5
 CRND=np.random.RandomState(3).rand(*CU.shape,4)
-def cmap(rows=1.0,lit=1.0,fade=0.0,spread=0.0,shrink=1.0,c=None,dark=False,scanbar=True,name="cells"):
-    """the fingerprint as a grid of cells: rows (0..1) built top->bottom, lit cells where a ridge touches"""
-    locs=[];scs=[];gl=[];rots=[]
+def cmap(rows=1.0,lit=1.0,fade=0.0,spread=0.0,shrink=1.0,c=None,dark=False,scanbar=True,name="cells",tile=10):
+    """the fingerprint as a grid of cells: rows (0..1) built top->bottom, lit cells where a ridge touches.
+       spread>0: the map breaks into flat square tiles (each a dark glass chip carrying its cells) that drift apart and turn."""
+    c=PANC if c is None else c
+    locs=[];scs=[];gl=[];rots=[]; tl_l=[];tl_r=[];tl_s=[]
     cell=2*PSZ*shrink/NU_; t=cell*0.80; nrow=rows*NV_
+    TR=np.random.RandomState(7); tiles={}
+    def tinfo(ti,tj):
+        if (ti,tj) not in tiles:
+            r=TR.rand(6); uc=(-1+(ti+0.5)*tile*2/NU_); vc=(-1.25+(tj+0.5)*tile*2.5/NV_)
+            ctr=Vector((uc*PSZ*shrink,0,vc*PSZ*shrink))
+            d=Vector((uc,0,vc*0.8)); d=d.normalized() if d.length>1e-3 else Vector((0,0,1))
+            disp=(d*(0.6+1.0*r[0])*PSZ*0.55+Vector((0,-1,0))*(0.4+2.8*r[1])+Vector((r[2]-0.5,0,r[3]-0.5))*0.6)*spread
+            Rt=rotm(spread*(r[3]-0.5)*1.5,spread*(r[4]-0.5)*1.2,spread*(r[5]-0.5)*1.5)
+            tiles[(ti,tj)]=[ctr,disp,Rt,False]
+        return tiles[(ti,tj)]
     for iv in range(NV_):
         rr=NV_-1-iv                                # build from the top row
         if rr>nrow: continue
         for iu in range(NU_):
             if not CMSK[iv,iu]: continue
             on=CRID[iv,iu]>0.52
-            a=CRND[iv,iu]
             g=(1.0 if on else 0.0)*lit
-            fresh=max(0.0,1.0-(nrow-rr)/3.0)       # the newest rows flash
-            g=g+fresh*0.8*(0.4 if not on else 1.0)
+            if rows<1.0:
+                fresh=max(0.0,1.0-(nrow-rr)/3.0)       # the newest rows flash while the scan runs
+                g=g+fresh*0.8*(0.4 if not on else 1.0)
             if dark: g=0.0
-            s=1.0-fade*(0.0 if False else 1.0)
+            s=1.0-fade
             if s<=0.02: continue
-            p=pan(CU[iv,iu],CV[iv,iu],shrink,c)
+            q=Vector((CU[iv,iu]*PSZ*shrink,0,CV[iv,iu]*PSZ*shrink))
             if spread>0:
-                out=Vector((CU[iv,iu],0,CV[iv,iu]*0.8)); dl=spread*(0.25+0.9*a[0])
-                p=p+out*dl*1.4+Vector((0,-1,0))*spread*(0.3+2.6*a[1])+Vector((a[2]-0.5,0,a[3]-0.5))*spread*0.8
-                rots.append(rotm(spread*(a[0]-0.5)*3.0,spread*(a[1]-0.5)*3.0,spread*(a[2]-0.5)*3.0))
-            else: rots.append(np.eye(3))
-            locs.append(tuple(p)); scs.append((t*s,0.02*shrink*s,t*s)); gl.append(g*(1.0-fade))
+                ti=iu//tile; tj=iv//tile; ctr,disp,Rt,_=tinfo(ti,tj); tiles[(ti,tj)][3]=True
+                q=ctr+disp+Matrix(Rt.tolist())@(q-ctr); rots.append(PROTN@Rt)
+            else: rots.append(PROTN)
+            locs.append(tuple(c+PROT@q)); scs.append((t*s,0.02*shrink*s,t*s)); gl.append(g*(1.0-fade))
     m=glow_mat("cellm",(0.25,0.75,1.0),2.6,(0.02,0.035,0.05),floor=0.04 if not dark else 0.0)
     o=batch(name,TPL_CUBE,locs,scs,gl,m,rots,bw=0.0)
     if o: P(o)
+    if spread>0:
+        tw=tile*2*PSZ*shrink/NU_; th_=tile*2.5*PSZ*shrink/NV_*(NV_/NU_)*NU_/NV_
+        for (ti,tj),(ctr,disp,Rt,used) in tiles.items():
+            if not used: continue
+            tl_l.append(tuple(c+PROT@(ctr+disp+Matrix(Rt.tolist())@Vector((0,0.035*shrink,0))))); tl_r.append(PROTN@Rt); tl_s.append((tw*0.97,0.04*shrink,tw*0.97))
+        tm=glow_mat("tilem",(0.10,0.35,0.70),0.0,(0.015,0.04,0.075),rough=0.12,floor=0.25)
+        tm.node_tree.nodes["Principled BSDF"].inputs["Coat Weight"].default_value=1.0
+        to=batch("tiles",TPL_CUBE,tl_l,tl_s,[0.0]*len(tl_l),tm,tl_r,bw=0.0)
+        if to: P(to)
     if scanbar and rows<1.0:
         zb=pan(0,1.25-2.5*rows,shrink,c)
         bm_=simple("scanb",(0.6,0.9,1.0),0.2,0.0,emit=(0.55,0.88,1.0),es=6.0)
-        o2=P(prism(rrect(2*PSZ*shrink*0.98,0.05,0.024,4),-0.02,0.02,"scan",bm_)); o2.rotation_euler=(math.pi/2,0,0); o2.location=zb
+        o2=P(prism(rrect(2*PSZ*shrink*0.98,0.05,0.024,4),-0.02,0.02,"scan",bm_)); o2.rotation_euler=(math.pi/2-TL,0,0); o2.location=zb
     return o
 def panel_frame(sc=1.0,c=None,alpha=1.0):
     """thin glass plate the map lives on + soft projection beam from the button"""
     c=PANC if c is None else c
     pm=simple("plate",(0.75,0.88,1.0),0.05,0.0,trans=1.0,ior=1.2)
-    o=P(prism(rrect(2*PSZ*sc*1.08,2*PSZ*1.25*sc*1.06,0.35*sc,10),-0.012*sc,0.012*sc,"plate",pm,0.008)); o.rotation_euler=(math.pi/2,0,0); o.location=c+Vector((0,0.03,0))
+    o=P(prism(rrect(2*PSZ*sc*1.08,2*PSZ*1.25*sc*1.06,0.35*sc,10),-0.012*sc,0.012*sc,"plate",pm,0.008)); o.rotation_euler=(math.pi/2-TL,0,0); o.location=c+PR(0,0.03,0)
     beam(sc,c,alpha)
 def beam(sc=1.0,c=None,alpha=1.0,col=(0.35,0.75,1.0)):
     c=PANC if c is None else c
@@ -396,7 +529,7 @@ def beam(sc=1.0,c=None,alpha=1.0,col=(0.35,0.75,1.0)):
     for i in range(n):
         a=2*math.pi*i/n
         V.append((BR*0.95*math.cos(a),BY+BR*0.95*math.sin(a),TOPZ+0.01))
-        V.append((c.x+PSZ*sc*0.98*math.cos(a),c.y,c.z+PSZ*1.22*sc*math.sin(a)))
+        V.append(tuple(c+PR(PSZ*sc*0.98*math.cos(a),0.0,PSZ*1.22*sc*math.sin(a))))
     for i in range(n):
         j=(i+1)%n; F.append((2*i,2*j,2*j+1,2*i+1))
     o=P(mesh_obj("beam",V,F,[beam_mat("beamm",col,0.055*alpha)],True))
@@ -412,15 +545,16 @@ def minu_pos(sc=1.0,c=None,rot=0.0,shift=(0,0)):
         uu=u*math.cos(rot)-v*math.sin(rot)+shift[0]; vv=u*math.sin(rot)+v*math.cos(rot)+shift[1]
         out.append(pan(uu,vv,sc,c))
     return out
-def points(ps,size,glows,col=(1.0,0.55,0.12),name="pts",rings=True):
-    m=glow_mat(name+"m",col,2.4,(0.3,0.15,0.04),rough=0.2)
+def points(ps,size,glows,col=(1.0,0.42,0.05),name="pts",rings=True,es=1.3):
+    m=glow_mat(name+"m",col,es,tuple(0.55*x for x in col),rough=0.2)
     keep=[(p,g) for p,g in zip(ps,glows) if g>0.01]
     if not keep: return None
-    o=P(batch(name,TPL_ICO,[tuple(p) for p,g in keep],[size*g for p,g in keep],[min(1.0,g) for p,g in keep],m,smooth_=True))
+    o=P(batch(name,TPL_ICO,[tuple(p) for p,g in keep],[size*min(1.2,g) for p,g in keep],[min(1.0,g) for p,g in keep],m,smooth_=True)); o.visible_glossy=False
     if rings:
-        rm=simple(name+"r",col,0.3,0.0,emit=col,es=2.5)
+        rm=simple(name+"r",col,0.3,0.0,emit=col,es=es*1.1)
         for p,g in zip(ps,glows):
-            if g>0.05: P(torus(size*2.1,size*0.22,tuple(p+Vector((0,-0.01,0))),rm,rot=(math.pi/2,0,0),name=name+"ring",scale=(g,g,g)))
+            if g>0.05:
+                r_=P(torus(size*2.1,size*0.24,tuple(p+PR(0,-0.01,0)),rm,rot=(math.pi/2-TL,0,0),name=name+"ring",scale=(g,g,g))); r_.visible_glossy=False
     return o
 
 # ============================ macro pieces ============================
@@ -434,17 +568,17 @@ def chip_stack(lift=1.0,wave=0.5,amb=0.0):
         for sx in (-1,1):
             P(prism(rrect(0.05,0.03,0.008,4),z0-0.101,z0-0.096,"pad",GOLD)).location=(sx*0.60,BY-0.4+0.1*k,0)
     # electrode grid: 40 x 40 tiny squares; a wave of charge runs across it
-    n=40; pitch=0.95/n; locs=[];scs=[];gl=[]
+    n=26; pitch=0.95/n; locs=[];scs=[];gl=[]
     for i in range(n):
         for j in range(n):
             x=-0.475+pitch*(i+0.5); y=-0.475+pitch*(j+0.5)
             if x*x+y*y>0.50**2: continue
             ph=(x*0.8+y*0.6)/0.62                 # -1..1 across the diagonal
-            g=math.exp(-((ph-(wave*2.6-1.3))/0.18)**2)
+            g=math.exp(-((ph-(wave*2.6-1.3))/0.17)**2)
             g=max(g,amb*(0.25+0.75*float(fridge(x/0.5,y/0.5*1.25))))
-            locs.append((x,BY+y,z0+0.006+0.018*g)); scs.append((pitch*0.72,pitch*0.72,0.012)); gl.append(g)
-    em=glow_mat("elm",(0.20,0.62,1.0),2.6,(0.90,0.58,0.24),rough=0.32); em.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value=1.0
-    P(batch("electrodes",TPL_CUBE,locs,scs,gl,em))
+            locs.append((x,BY+y,z0+0.006+0.012*g)); scs.append((pitch*0.70,pitch*0.70,0.014)); gl.append(g)
+    em=glow_mat("elm",(0.10,0.42,1.0),0.75,(0.50,0.27,0.11),rough=0.42,floor=0.0); em.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value=0.85
+    P(batch("electrodes",TPL_CUBE,locs,scs,gl,em,bw=0.0015))
     # flex ribbon from the die down into the button hole (it is connected, not floating)
     fl=[Vector((0.55,BY,z0-0.13)),Vector((0.75,BY,z0-0.25)),Vector((0.62,BY,TOPZ+0.06)),Vector((0.30,BY,TOPZ-0.10))]
     pts=catmull(fl,8); bm=bmesh.new(); prev=None
@@ -455,10 +589,10 @@ def chip_stack(lift=1.0,wave=0.5,amb=0.0):
     me=bpy.data.meshes.new("flex"); bm.to_mesh(me); bm.free(); fo=P(link(bpy.data.objects.new("flex",me))); me.materials.append(FLEX)
     sd=fo.modifiers.new("sd","SOLIDIFY"); sd.thickness=0.012
     # the cap and ring above
-    zc=z0+0.35+0.55*lift
-    capm=simple("capg",(0.10,0.12,0.16),0.04,0.0,trans=0.75,ior=1.76,coat=1.0)
-    P(cyl(BR,zc-0.05,zc,capm,(0,BY,0),64,"capx",0.012))
-    P(torus(BR+0.045,0.045,(0,BY,zc-0.025),RINGM,name="ringx"))
+    zc=z0+0.40+0.60*lift; yc=BY+0.70*lift
+    capm=simple("capg",(0.10,0.12,0.16),0.10,0.0,trans=0.6,ior=1.76,coat=0.4)
+    P(cyl(BR,zc-0.05,zc,capm,(0,yc,0),64,"capx",0.012))
+    P(torus(BR+0.045,0.045,(0,yc,zc-0.025),simple("ringd",(0.55,0.47,0.38),0.35,0.1,metal=1.0),name="ringx"))
     return z0
 def tissue(name,col,cells=0.0,fib=0.0,sc=6.0):
     """painted section face of living tissue: cell walls (voronoi) or fibres (stretched noise), satin"""
@@ -496,7 +630,7 @@ def section_model(touch=1.0,dots=1.0,ph=0.0):
     slab([(-Wd/2,0.36),(Wd/2,0.36),(Wd/2,zchip),(-Wd/2,zchip)],FY0,FY1,"chipface",chip_die("chipc"))
     slab([(-Wd/2,zchip-0.12),(Wd/2,zchip-0.12),(Wd/2,zchip),(-Wd/2,zchip)],FY0-0.002,FY1,"metal1",cut_face("m1",(0.30,0.32,0.36)))
     gl=prism(rrect(Wd,Dp,0.04,4),zchip+0.10,zgl,"cover",GLASSC,0.02); gl.location=(X0,Y0,0)
-    gf=simple("glassface",(0.62,0.82,0.92),0.22,0.0,trans=0.55,ior=1.5,coat=0.6)
+    gf=simple("glassface",(0.45,0.62,0.72),0.22,0.0,trans=0.55,ior=1.5,coat=0.6)
     slab([(-Wd/2,zchip+0.10),(Wd/2,zchip+0.10),(Wd/2,zgl),(-Wd/2,zgl)],FY0,FY1,"glassface",gf)
     em=cut_face("el",(0.85,0.55,0.18)); em.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value=0.6
     locs=[];scs=[];gl_=[]
@@ -511,8 +645,12 @@ def section_model(touch=1.0,dots=1.0,ph=0.0):
         for d in range(nmax):
             gg=min(1.0,max(0.0,nshow-d))
             if gg<=0: break
-            locs.append((X0+x,yf-0.10,zchip+0.20+0.17*d)); scs.append(0.072*pop(gg)); gl_.append(gg)
-    if locs: batch("charges",TPL_ICO,locs,scs,gl_,glow_mat("chm",(0.10,0.38,1.0),3.2,(0.03,0.10,0.45)),smooth_=True)
+            locs.append((X0+x,yf-0.10,zchip+0.20+0.19*d)); scs.append(0.088*pop(gg)); gl_.append(gg)
+    if locs: batch("charges",TPL_ICO,locs,scs,gl_,glow_mat("chm",(0.06,0.30,1.0),1.1,(0.02,0.08,0.40)),smooth_=True)
+    # dark smoked-glass backing behind the model so the air gaps read as dark air, not the studio wall
+    bk=prism(rrect(Wd+1.0,0.12,0.05,4),0.35,zgl+5.0,"backing",simple("backm",(0.012,0.016,0.022),0.25,0.05,bscale=80.0,coat=0.6),0.03); bk.location=(X0,Y0+Dp/2+0.12,0); bk.rotation_euler=(0,0,0)
+    _bk=bk.data
+    for v in _bk.vertices: v.co.y,v.co.z=v.co.y,v.co.z
     # skin slice: ridged underside, layered section face, rising out of frame
     gap=0.6*(1-touch)
     zb=lambda x: zgl+gap+0.40*(1-ridgex(x))**1.3    # skin bottom: ridges on the glass, valleys 0.40 up (air)
@@ -545,40 +683,50 @@ def section_model(touch=1.0,dots=1.0,ph=0.0):
         z0=pap(x0)+0.05
         tube([(X0+x0-0.08,yf-0.025,z0+0.55),(X0+x0-0.08,yf-0.025,z0+0.08),(X0+x0,yf-0.025,z0-0.06),(X0+x0+0.08,yf-0.025,z0+0.08),(X0+x0+0.08,yf-0.025,z0+0.55)],0.03,vm,"cap",3)
     return Vector((X0,yf,zgl))
-def DOME(u,v): return 1.6*(1-(u/2.0)**2-(v/2.6)**2)
+def DOME(u,v): return 1.6*(1-(u/2.6)**2-(v/3.4)**2)
 def skin_patch():
     """magnified fingertip pad as a landscape: ridges = mountain ranges, valleys between, pores on the crests"""
-    S0=7.0; Z0=60.0; nu,nv=560,640
-    u=np.linspace(-1.5,1.7,nu); v=np.linspace(-1.5,2.2,nv); U,V=np.meshgrid(u,v)
+    S0=7.0; Z0=60.0; nu,nv=600,860
+    u=np.linspace(-1.8,2.0,nu); v=np.linspace(-1.5,3.4,nv); U,V=np.meshgrid(u,v)
     rg=fridge(U,V); dome=DOME(U,V)
+    _w=np.mod(fphase(U,V)+np.pi,2*np.pi)-np.pi; tri=1.0-np.abs(_w)/np.pi        # triangle wave: 1 on the crest line
     vary=0.80+0.4*(0.5+0.5*np.sin(U*23.0+np.cos(V*17.0)*2.0)*np.cos(V*11.0-U*5.0))
-    Z=Z0+dome+0.42*(rg**2.0)*vary
+    Z=Z0+dome+0.46*(0.5*tri**0.85+0.5*rg**0.5)*vary
     X=U*S0; Y=V*S0
     Vt=np.stack([X,Y,Z],-1).reshape(-1,3)
     F=[(j*nu+i,j*nu+i+1,(j+1)*nu+i+1,(j+1)*nu+i) for j in range(nv-1) for i in range(nu-1)]
     m=skin_landscape_mat()
-    o=mesh_obj("skinland",Vt,F,[m],True,{"rg":(rg**1.6).ravel()})
+    o=mesh_obj("skinland",Vt,F,[m],True,{"rg":rg.ravel()})
     return o,(S0,Z0)
 def skin_landscape_mat():
-    m,nt,b=NM("skinl"); tc=N(nt,"ShaderNodeTexCoord"); at=N(nt,"ShaderNodeAttribute"); at.attribute_name="rg"
-    mo=N(nt,"ShaderNodeTexNoise",Scale=0.25,Detail=5.0); L(nt,tc.outputs["Object"],mo.inputs["Vector"])
-    cr=ramp(nt,[(0.0,(0.40,0.17,0.13)),(0.45,(0.66,0.38,0.30)),(1.0,(0.86,0.60,0.50))]); L(nt,at.outputs["Fac"],cr.inputs["Fac"])
-    mx=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); mx.inputs[0].default_value=0.35; L(nt,cr.outputs["Color"],mx.inputs[6]); L(nt,mo.outputs["Color"],mx.inputs[7])
-    mx2=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MIX'); mx2.inputs[0].default_value=0.75; L(nt,cr.outputs["Color"],mx2.inputs[6]); L(nt,mx.outputs[2],mx2.inputs[7])
-    L(nt,mx2.outputs[2],b.inputs["Base Color"])
-    b.inputs["Subsurface Weight"].default_value=0.45; b.inputs["Subsurface Radius"].default_value=(1.0,0.35,0.2); b.inputs["Subsurface Scale"].default_value=0.25
-    b.inputs["Roughness"].default_value=0.42; b.inputs["Coat Weight"].default_value=0.25; b.inputs["Coat Roughness"].default_value=0.3
-    # pores on the crests + fine skin texture
-    vo=N(nt,"ShaderNodeTexVoronoi",Scale=2.6); L(nt,tc.outputs["Object"],vo.inputs["Vector"])
-    pr=N(nt,"ShaderNodeMapRange"); pr.inputs["From Min"].default_value=0.10; pr.inputs["From Max"].default_value=0.20; pr.inputs["To Min"].default_value=-1.0; pr.inputs["To Max"].default_value=0.0; L(nt,vo.outputs["Distance"],pr.inputs["Value"])
-    crest=math_(nt,'POWER',at.outputs["Fac"],vb=3.0)
-    pore=math_(nt,'MULTIPLY',pr.outputs["Result"],crest)
-    fn=N(nt,"ShaderNodeTexNoise",Scale=14.0,Detail=10.0); L(nt,tc.outputs["Object"],fn.inputs["Vector"])
-    cz=N(nt,"ShaderNodeTexWave",Scale=1.6,Distortion=6.0,Detail=4.0); L(nt,tc.outputs["Object"],cz.inputs["Vector"])
-    h=math_(nt,'ADD',math_(nt,'MULTIPLY',pore,vb=0.5),math_(nt,'ADD',math_(nt,'MULTIPLY',fn.outputs["Fac"],vb=0.18),math_(nt,'MULTIPLY',cz.outputs["Fac"],vb=0.05)))
-    pc=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); L(nt,mx2.outputs[2],pc.inputs[6]); pc.inputs[7].default_value=(0.35,0.16,0.12,1)
-    L(nt,math_(nt,'MULTIPLY',pore,vb=-1.0),pc.inputs[0]); L(nt,pc.outputs[2],b.inputs["Base Color"])
-    bm=N(nt,"ShaderNodeBump",Strength=0.8,Distance=0.04); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    m,nt,b=NM("skinl"); tc=N(nt,"ShaderNodeTexCoord"); ob=tc.outputs["Object"]; at=N(nt,"ShaderNodeAttribute"); at.attribute_name="rg"; rg=at.outputs["Fac"]
+    mo=N(nt,"ShaderNodeTexNoise",Scale=0.25,Detail=5.0); L(nt,ob,mo.inputs["Vector"])
+    bl=N(nt,"ShaderNodeTexNoise",Scale=0.55,Detail=3.0); L(nt,ob,bl.inputs["Vector"])
+    cr=ramp(nt,[(0.0,(0.30,0.11,0.085)),(0.30,(0.52,0.25,0.19)),(0.75,(0.74,0.47,0.38)),(1.0,(0.84,0.58,0.48))]); L(nt,rg,cr.inputs["Fac"])
+    mx=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); mx.inputs[0].default_value=0.30; L(nt,cr.outputs["Color"],mx.inputs[6]); L(nt,mo.outputs["Color"],mx.inputs[7])
+    rd=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MIX'); L(nt,math_(nt,'POWER',bl.outputs["Fac"],vb=1.6),rd.inputs[0]); L(nt,mx.outputs[2],rd.inputs[6]); rd.inputs[7].default_value=(0.70,0.32,0.26,1)
+    col=rd.outputs[2]
+    # pores: 2D voronoi dots, only on the ridge crests (sweat-gland openings ~ every half ridge period)
+    sxy=N(nt,"ShaderNodeSeparateXYZ"); L(nt,ob,sxy.inputs[0]); cxy=N(nt,"ShaderNodeCombineXYZ"); L(nt,sxy.outputs[0],cxy.inputs[0]); L(nt,sxy.outputs[1],cxy.inputs[1])
+    vo=N(nt,"ShaderNodeTexVoronoi",Scale=1.9); vo.voronoi_dimensions='2D'; L(nt,cxy.outputs[0],vo.inputs["Vector"])
+    pr=N(nt,"ShaderNodeMapRange"); pr.inputs["From Min"].default_value=0.055; pr.inputs["From Max"].default_value=0.10; pr.inputs["To Min"].default_value=1.0; pr.inputs["To Max"].default_value=0.0; L(nt,vo.outputs["Distance"],pr.inputs["Value"])
+    cm=N(nt,"ShaderNodeMapRange"); cm.inputs["From Min"].default_value=0.80; cm.inputs["From Max"].default_value=0.95; L(nt,rg,cm.inputs["Value"])
+    pore=math_(nt,'MULTIPLY',pr.outputs["Result"],cm.outputs["Result"])
+    pc=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MIX'); L(nt,math_(nt,'MULTIPLY',pore,vb=0.9),pc.inputs[0]); L(nt,col,pc.inputs[6]); pc.inputs[7].default_value=(0.16,0.05,0.04,1)
+    L(nt,pc.outputs[2],b.inputs["Base Color"])
+    b.inputs["Subsurface Weight"].default_value=0.42; b.inputs["Subsurface Radius"].default_value=(1.0,0.32,0.18); b.inputs["Subsurface Scale"].default_value=0.30
+    # sweat sheen: wet, glossy patches over the crests
+    wt=N(nt,"ShaderNodeTexNoise",Scale=0.8,Detail=4.0); L(nt,ob,wt.inputs["Vector"])
+    wm=N(nt,"ShaderNodeMapRange"); wm.inputs["From Min"].default_value=0.45; wm.inputs["From Max"].default_value=0.65; L(nt,wt.outputs["Fac"],wm.inputs["Value"])
+    wet=math_(nt,'MULTIPLY',wm.outputs["Result"],math_(nt,'ADD',math_(nt,'MULTIPLY',rg,vb=0.7),vb=0.3))
+    rgh=N(nt,"ShaderNodeMapRange"); rgh.inputs["To Min"].default_value=0.48; rgh.inputs["To Max"].default_value=0.20; L(nt,wet,rgh.inputs["Value"]); L(nt,rgh.outputs["Result"],b.inputs["Roughness"])
+    L(nt,math_(nt,'MULTIPLY',wet,vb=0.55),b.inputs["Coat Weight"]); b.inputs["Coat Roughness"].default_value=0.08
+    fn=N(nt,"ShaderNodeTexNoise",Scale=22.0,Detail=10.0,Roughness=0.55); L(nt,ob,fn.inputs["Vector"])
+    cz=N(nt,"ShaderNodeTexWave",Scale=1.6,Distortion=6.0,Detail=4.0); L(nt,ob,cz.inputs["Vector"])
+    mc=N(nt,"ShaderNodeTexVoronoi",Scale=7.0); mc.feature='DISTANCE_TO_EDGE'; L(nt,ob,mc.inputs["Vector"])
+    me_=N(nt,"ShaderNodeMapRange"); me_.inputs["From Min"].default_value=0.0; me_.inputs["From Max"].default_value=0.05; L(nt,mc.outputs["Distance"],me_.inputs["Value"])
+    h=math_(nt,'SUBTRACT',math_(nt,'ADD',math_(nt,'MULTIPLY',fn.outputs["Fac"],vb=0.20),math_(nt,'ADD',math_(nt,'MULTIPLY',cz.outputs["Fac"],vb=0.04),math_(nt,'MULTIPLY',me_.outputs["Result"],vb=0.05))),math_(nt,'MULTIPLY',pore,vb=0.9))
+    bm=N(nt,"ShaderNodeBump",Strength=0.7,Distance=0.04); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
     return m
 def padlock(loc,s=1.0,closed=1.0,name="lock",rot=0.0):
     """3D padlock: gold body with keyhole, steel shackle that drops in when it locks"""
@@ -611,7 +759,9 @@ def paper_sheet(press=1.0):
         for i in range(nu+1):
             x=-w/2+w*i/nu; y=-h/2+h*j/nv
             r=math.hypot(x,y)
-            z=TOPZ+0.03+0.012*max(0.0,1-r/0.55)*press+0.25*(1-press)*(1+0.3*math.sin(x))+0.04*max(0.0,abs(x)-1.6)**2
+            curl=0.09*max(0.0,abs(x)-1.3)**2*(1.25 if x>0 else 0.8)+0.07*max(0.0,y-1.7)**2+0.05*max(0.0,-y-1.9)**2
+            crease=0.035*math.exp(-((0.72*x-0.69*y-0.55)/0.10)**2)
+            z=TOPZ+0.025+curl+crease*(0.6+0.4*press)+0.25*(1-press)*(1+0.3*math.sin(x))
             V.append((x,BY+y+0.9,z)); UV.append((i/nu,j/nv))
     for j in range(nv):
         for i in range(nu):
@@ -632,24 +782,25 @@ def tick(loc,s,a):
         t=k/24*min(1.0,a*1.0)*2
         if t<=1: pp.append(pts[0].lerp(pts[1],t))
         else: pp.append(pts[1].lerp(pts[2],t-1))
-    pp=[tuple(Vector(loc)+p*s) for p in pp]
+    pp=[tuple(Vector(loc)+PROT@(p*s)) for p in pp]
     return P(tube(pp,0.11*s,TICKM,"tick",6))
 def xmark(loc,s,a):
     g=pop(a); o=[]
     for d in (1,-1):
-        o.append(P(tube([tuple(Vector(loc)+Vector((-0.5*d,0,-0.5))*s*g),tuple(Vector(loc)+Vector((0.5*d,0,0.5))*s*g)],0.11*s*g,XM,"xbar",6)))
+        o.append(P(tube([tuple(Vector(loc)+PROT@(Vector((-0.5*d,0,-0.5))*s*g)),tuple(Vector(loc)+PROT@(Vector((0.5*d,0,0.5))*s*g))],0.11*s*g,XM,"xbar",6)))
     return o
 def cable():
     """a white charging cable lying on the table near the phone (prop)"""
-    pts=catmull([(-24.0,8.0,0.22),(-19.5,12.5,0.22),(-14.0,15.0,0.22),(-8.5,17.6,0.22),(-5.2,16.4,0.22),(-3.6,14.2,0.22)],10)
+    pts=catmull([(x-5.0,y+DYP+2.0,z) for x,y,z in ((-24.0,8.0,0.22),(-19.5,12.5,0.22),(-14.0,15.0,0.22),(-8.5,17.6,0.22),(-5.2,16.4,0.22),(-3.6,14.2,0.22))],10)
     tube([tuple(p) for p in pts],0.20,simple("cab",(0.85,0.84,0.80),0.45,0.08,bscale=80.0),"cable",4)
     e=pts[-1]; d=(pts[-1]-pts[-2]).normalized(); ang=math.atan2(d.y,d.x)
     o=prism(rrect(1.6,0.7,0.2,6),0.02,0.48,"plug",simple("plg",(0.88,0.87,0.84),0.35,0.05)); o.location=(e.x+d.x*0.8,e.y+d.y*0.8,0); o.rotation_euler=(0,0,ang)
     o=prism(rrect(0.8,0.28,0.12,4),0.12,0.36,"plugm",STEEL); o.location=(e.x+d.x*1.9,e.y+d.y*1.9,0); o.rotation_euler=(0,0,ang)
 def key_prop():
-    k=torus(0.9,0.16,(16.5,-2.0,0.16),STEEL,name="keyring",scale=(1,1,1))
-    b=prism(rrect(2.4,1.6,0.5,8),0.0,0.24,"keyhead",simple("keyh",(0.80,0.60,0.30),0.25,0.05,metal=1.0),0.05); b.location=(13.8,-1.2,0)
-    s=prism(rrect(3.2,0.55,0.06,4),0.0,0.14,"keyblade",simple("keyb",(0.82,0.64,0.34),0.22,0.05,metal=1.0),0.02); s.location=(11.2,-0.6,0); s.rotation_euler=(0,0,math.radians(-12))
+    KX,KY=5.5,DYP-3.0
+    k=torus(0.9,0.16,(16.5+KX,-2.0+KY,0.16),STEEL,name="keyring",scale=(1,1,1))
+    b=prism(rrect(2.4,1.6,0.5,8),0.0,0.24,"keyhead",simple("keyh",(0.80,0.60,0.30),0.25,0.05,metal=1.0),0.05); b.location=(13.8+KX,-1.2+KY,0)
+    s=prism(rrect(3.2,0.55,0.06,4),0.0,0.14,"keyblade",simple("keyb",(0.82,0.64,0.34),0.22,0.05,metal=1.0),0.02); s.location=(11.2+KX,-0.6+KY,0); s.rotation_euler=(0,0,math.radians(-12))
 
 # ============================ SCENES ============================
 SC=SCN; C=None; ROLL=0.0; PUSH=0.10; ORB=3.0; EXPO=0.0; FSTOP=float(os.environ.get("FST","8.0")); CARDK=1.0
@@ -657,16 +808,21 @@ LOC_=True                       # camera given in phone-local coordinates
 CON=BL                          # button centre = finger contact point
 def lerpC(A,Bc,u):
     return (tuple(Vector(A[0]).lerp(Vector(Bc[0]),u)),tuple(Vector(A[1]).lerp(Vector(Bc[1]),u)),A[2]+(Bc[2]-A[2])*u)
-HERO=((4.6,-15.0,10.5),(0.2,-4.0,1.0),34)            # three-quarter view: button low, screen receding, finger from the right
+HERO=((4.6,-14.2,13.0),(0.2,-3.4,1.0),34)
+FYAW=float(os.environ.get("FYAW","140"))           # finger comes in from the front-right so knuckles and the hand enter the frame
+def camP(tg,pitch,dist,lens,az=0.0):
+    """camera on a sphere around tg: pitch above the table, az to the right of straight-on"""
+    p_=math.radians(pitch); a_=math.radians(az); tg=Vector(tg)
+    return (tuple(tg+Vector((math.sin(a_)*math.cos(p_),-math.cos(a_)*math.cos(p_),math.sin(p_)))*dist),tuple(tg),lens)            # three-quarter view: button low, screen receding, finger from the right
 if SC in (1,12):
     if SC==1:
         lift=6.0*(1-sm2(0.0,0.42,T))**1.6; ring=sm2(0.42,0.55,T); wake=sm2(0.50,0.66,T); icons=sm2(0.70,0.98,T)
-        C=lerpC(((6.0,-18.5,13.5),(0.3,-3.2,1.0),34),HERO,sm(T)); PUSH=0.0; ORB=5.0
+        C=lerpC(((6.0,-17.5,15.5),(0.3,-2.8,1.0),34),HERO,sm(T)); PUSH=0.0; ORB=5.0
     else:
         lift=0.0; ring=sm2(0.05,0.25,T); wake=sm2(0.22,0.42,T); icons=sm2(0.50,0.85,T)
-        C=lerpC(HERO,((6.0,-18.5,13.5),(0.3,-3.2,1.0),34),sm2(0.3,1.0,T)); PUSH=0.0; ORB=4.0
+        C=lerpC(HERO,((6.0,-17.5,15.5),(0.3,-2.8,1.0),34),sm2(0.3,1.0,T)); PUSH=0.0; ORB=4.0
     phone(wake,ring,(0.30,0.72,1.0),icons)
-    finger(CON,30.0,172.0,lift)
+    finger(CON,30.0,FYAW,lift)
 elif SC==2:
     o,(S0,Z0)=skin_patch(); LOC_=False
     # sweat beads rising out of pores on a few crests (they grow)
@@ -683,39 +839,41 @@ elif SC==2:
             sph((u*S0,v*S0,z-0.02),rr.uniform(0.09,0.16)*g,BEAD,(1,1,0.6),24,"sweat")
         k+=1
     _u,_v=0.40,-0.22+0.20*T; _z=Z0+DOME(_u,_v)
-    tg=Vector((_u*S0,_v*S0,_z)); cp=tg+Vector((-1.3,-3.5,3.3))
-    C=(tuple(cp),tuple(tg),22); PUSH=0.0; ORB=8.0; FSTOP=float(os.environ.get("FST","4.0"))
+    tg=Vector((_u*S0,_v*S0,_z)); cp=tg+Vector((-1.0,-2.5,4.6))
+    C=(tuple(cp),tuple(tg),24); PUSH=0.0; ORB=8.0; FSTOP=float(os.environ.get("FST","4.0"))
     os.environ.setdefault("KEY","-8.0,4.5,3.0"); os.environ.setdefault("LGLOSS","1"); os.environ.setdefault("KEYE","1500")
 elif SC==3:
-    phone(0.0,0.25+0.15*math.sin(T*6.0)**2,(0.55,0.85,1.0),0.0,btn_hole=True)
+    phone(0.0,0.0,(0.45,0.70,0.95),0.0,btn_hole=True)
     z0=chip_stack(sm2(0.0,0.6,T)*0.6+0.4,T,0.0)
-    C=((1.45,BY-2.75,TOPZ+2.55),(0,BY,z0+0.25),46); PUSH=0.12; ORB=8.0; FSTOP=float(os.environ.get("FST","5.6"))
+    C=((0.90,BY-1.85,TOPZ+2.55),(0,BY+0.30,z0+0.30),46); PUSH=0.10; ORB=10.0; FSTOP=float(os.environ.get("FST","5.6")); CARDK=0.35
 elif SC==4:
     phone(0.0,0.0); LOC_=False
     tch=sm2(0.0,0.25,T); dts=sm2(0.18,0.72,T)
     fc=section_model(tch,dts)
-    tg=fc+Vector((0.3,0.0,0.55)); C=(tuple(tg+Vector((-0.7,-11.5,0.55))),tuple(tg),56); PUSH=0.10; ORB=4.0; FSTOP=float(os.environ.get("FST","11.0"))
+    tg=fc+Vector((0.3,0.0,1.35)); C=(tuple(tg+Vector((-0.7,-11.0,0.9))),tuple(tg),60); PUSH=0.10; ORB=4.0; FSTOP=float(os.environ.get("FST","11.0"))
 elif SC==5:
     phone(0.0,0.7)
-    finger(CON,30.0,172.0,0.0)
+    finger(CON,30.0,FYAW,0.0)
     panel_frame(); cmap(rows=min(1.0,T*1.05),lit=1.0)
-    C=((3.5,BY-11.0,TOPZ+7.5),(0.2,PANC.y-0.5,PANC.z-0.6),38); PUSH=0.08; ORB=4.0
+    C=camP(PANC+Vector((0.3,-1.2,-1.5)),52,19.5,42,12); PUSH=0.08; ORB=4.0
 elif SC==6:
     phone(0.0,0.3)
     sp_=sm2(0.15,1.0,T)
-    panel_frame(1.0,None,1.0-0.6*sp_); cmap(rows=1.0,spread=sp_*1.0)
-    C=lerpC(((1.5,BY-6.5,TOPZ+6.0),(0.1,PANC.y,PANC.z),38),((6.0,BY-16.5,TOPZ+9.5),(0.2,PANC.y-1.0,PANC.z-1.0),38),sm(T)); PUSH=0.0; ORB=3.0
+    if sp_<0.03: panel_frame(1.0,None,1.0)
+    else: beam(1.0,None,1.0-0.8*sp_)
+    cmap(rows=1.0,spread=sp_*1.0)
+    C=lerpC(camP(PANC,50,11.0,42,6),camP(PANC+Vector((0.2,-0.8,-1.2)),55,20.0,42,14),sm(T)); PUSH=0.0; ORB=3.0
 elif SC==7:
     phone(0.0,0.2)
     fd=sm2(0.25,0.85,T)
-    if fd<0.98: cmap(rows=1.0,spread=1.0,fade=fd,lit=1.0-fd)
-    beam(1.0,None,0.4*(1-fd))
+    if fd<0.98: cmap(rows=1.0,fade=fd*0.85,lit=1.0-fd)
+    beam(1.0,None,0.5*(1-fd))
     ps=minu_pos(); gl=[pop((T-0.08-0.05*i)/0.28) for i in range(len(ps))]
-    points(ps,0.15,gl)
-    C=((5.0,BY-15.0,TOPZ+9.0),(0.2,PANC.y-0.8,PANC.z-0.6),38); PUSH=0.10; ORB=4.0
+    points([p+PR(0,-0.06,0) for p in ps],0.17,gl)
+    C=camP(PANC+Vector((0.2,-0.8,-1.0)),53,17.0,42,10); PUSH=0.10; ORB=4.0
 elif SC==8:
     phone(0.0,0.0)
-    chipL=Vector((-7.2,-3.0,0.0)); cw=W_(chipL)
+    chipL=Vector((-8.6,2.5,0.0)); cw=W_(chipL)
     cls=sm2(0.70,0.88,T)
     for o in secure_chip(tuple(cw),sm2(0.35,0.8,T),cls): pass
     # points fly along arcs from the map into the chip
@@ -726,7 +884,7 @@ elif SC==8:
         mid=(p+tgt)*0.5+Vector((0,-1.5,3.0))
         q=(1-u)**2*p+2*(1-u)*u*mid+u*u*tgt
         if u<0.995: ps.append(q); gl.append(1.0-0.6*u)
-    if ps: points(ps,0.11,gl,rings=False)
+    if ps: points(ps,0.14,gl,rings=False,es=1.1)
     # little light trails behind the flying points
     for i,p in enumerate(ps0):
         u=sm2(0.05+0.025*i,0.55+0.025*i,T)
@@ -734,61 +892,71 @@ elif SC==8:
             tgt=chipL+Vector((0,-0.2,1.0)); mid=(p+tgt)*0.5+Vector((0,-1.5,3.0)); tr=[]
             for k in range(10):
                 uu=max(0.0,u-0.12*k/9); tr.append(tuple((1-uu)**2*p+2*(1-uu)*uu*mid+uu*uu*tgt))
-            P(tube(tr,0.03,simple("trail",(1.0,0.5,0.1),0.3,0.0,emit=(1.0,0.45,0.08),es=0.9),"trail",2))
-    _t=chipL+Vector((2.3,0.6,1.9)); C=(tuple(_t+Vector((1.4,-11.2,4.6))),tuple(_t),30); PUSH=0.10; ORB=-4.0
+            to_=P(tube(tr,0.045,simple("trail",(0.9,0.30,0.03),0.3,0.0,emit=(1.0,0.36,0.03),es=0.8),"trail",2)); to_.visible_glossy=False
+    C=camP(chipL+Vector((2.2,-0.4,2.0)),40,12.5,40,-26); PUSH=0.10; ORB=-4.0
 elif SC==9:
     ok=sm2(0.62,0.80,T)
     phone(0.0,0.6+0.4*ok,(0.55,0.85,1.0) if ok<0.5 else (0.35,1.0,0.45))
-    finger(CON,30.0,172.0,0.0)
+    finger(CON,30.0,FYAW,0.0)
     beam(1.0,None,0.6)
     cmap(rows=1.0,lit=0.22,scanbar=False,name="ghost")
     sp=minu_pos(); npnt=minu_pos(1.0,None,math.radians(4.0),(0.03,-0.02))
     gi=[pop((T-0.02*i)/0.2) for i in range(len(sp))]
-    points(sp,0.15,gi,(1.0,0.55,0.12),"stored",False)
+    points([p+PR(0,-0.05,0) for p in sp],0.22,gi,(1.0,0.42,0.05),"stored",False)
     gn=[pop((T-0.10-0.03*i)/0.2) for i in range(len(sp))]
-    points(npnt,0.11,gn,(0.30,0.80,1.0),"newp",True)
-    lm=simple("lnk",(0.5,0.9,1.0),0.3,0.0,emit=(0.6,0.95,1.0),es=3.0)
+    points([p+PR(0,-0.10,0) for p in npnt],0.16,gn,(0.30,0.80,1.0),"newp",True)
+    lm=simple("lnk",(0.5,0.9,1.0),0.3,0.0,emit=(0.6,0.95,1.0),es=1.6)
     for i,(a,b) in enumerate(zip(sp,npnt)):
         u=sm2(0.20+0.025*i,0.42+0.025*i,T)
         if u>0.02:
             d=b-a
             ext=a+(b-a)*u
-            P(tube([tuple(a+Vector((0,-0.05,0))),tuple(ext+Vector((0,-0.05,0)))],0.035,lm,"link",3))
-    if ok>0.01: tick(PANC+Vector((0,-1.2,0.2)),2.4*pop(ok),ok)
-    C=((4.0,BY-14.0,TOPZ+8.0),(0.2,PANC.y-1.0,PANC.z-1.4),36); PUSH=0.10; ORB=4.0
+            P(tube([tuple(a+PR(0,-0.06,0)),tuple(ext+PR(0,-0.06,0))],0.07,lm,"link",3))
+    if ok>0.01: tick(PANC+PR(0,-1.2,0.2),2.4*pop(ok),ok)
+    C=camP(PANC+Vector((0.2,-1.0,-1.4)),52,18.5,42,10); PUSH=0.10; ORB=4.0
 elif SC==10:
     pr=sm2(0.0,0.35,T)
     phone(0.0,0.0)
     paper_sheet(pr)
-    finger(CON+Vector((0,0,0.06)),30.0,172.0,1.8*(1-pr))
+    finger(CON+Vector((0,0,0.06)),30.0,FYAW,1.8*(1-pr))
     panel_frame(1.0,None,0.25); cmap(rows=1.0,dark=True)
     xa=sm2(0.50,0.72,T)
-    if xa>0.01: xmark(PANC+Vector((0,-1.2,0.0)),2.6,xa)
-    C=((4.5,BY-14.5,TOPZ+8.5),(0.2,PANC.y-1.6,PANC.z-2.2),34); PUSH=0.10; ORB=4.0
+    if xa>0.01: xmark(PANC+PR(0,-1.2,0.0),2.6,xa)
+    C=camP(PANC+Vector((0.3,-1.6,-2.2)),52,19.0,40,12); PUSH=0.10; ORB=4.0
 elif SC==11:
     s=1.0-sm2(0.0,0.80,T)
     lift=4.5*sm2(0.60,1.0,T)
     phone(0.0,0.4+0.6*s)
-    finger(CON,30.0,172.0,lift)
+    finger(CON,30.0,FYAW,lift)
     if s>0.02:
         c=BL.lerp(PANC,s)+Vector((0,0,0.0))
         cmap(rows=1.0,shrink=s,c=c,scanbar=False)
         beam(s,c,1.0)
-    C=((5.0,BY-14.0,TOPZ+7.0),(0.2,BY+1.5,TOPZ+2.6),34); PUSH=0.10; ORB=4.0
+    C=camP(BL.lerp(PANC,0.50-0.35*sm(T))+Vector((0.6,0,0)),46,13.0-3.0*sm(T),40,14); PUSH=0.0; ORB=4.0
 else:
     raise SystemExit("no scene %d"%SC)
 if SC!=2:
     cable(); key_prop()
+if SC==3:
+    _dm=simple("ringdim",(0.30,0.26,0.22),0.45,0.1,metal=1.0)
+    for o in bpy.data.objects:
+        if o.name.startswith("bring"): o.data.materials[0]=_dm
 if LOC_:
     C=(tuple(W_(C[0])),tuple(W_(C[1])),C[2])
 # slow push-in + slight orbit (camera always moves)
 _p=Vector(C[0]); _t=Vector(C[1]); _v=(_p-_t)*(1-PUSH*T); _v.rotate(Matrix.Rotation(math.radians(ORB*(T-0.5)),3,'Z')); C=(tuple(_t+_v),C[1],C[2])
 
+if os.environ.get("CAMOV"):                                    # debug: camera override "x,y,z;tx,ty,tz;lens" in phone-local coords
+    _a,_b,_c=os.environ["CAMOV"].split(";"); C=(tuple(W_(Vector([float(x) for x in _a.split(",")]))),tuple(W_(Vector([float(x) for x in _b.split(",")]))),float(_c))
 # ---------------- stage, light, camera ----------------
 _l0=set(o for o in bpy.data.objects if o.type=='LIGHT')
 build_stage(W,S,mat,put,light)
 for o in bpy.data.objects:
     if o.type=='LIGHT' and o not in _l0: o.data.energy*=float(os.environ.get('STG','0.45'))
+    if o.type=='MESH' and o.data.materials and o.data.materials[0] and o.data.materials[0].name.startswith("stain") and o.name.startswith("Torus"): o.hide_render=True
+    if o.type=='MESH' and o.data.materials and o.data.materials[0] and o.data.materials[0].name.startswith("rub"):
+        _b=o.data.materials[0].node_tree.nodes.get("Principled BSDF")
+        if _b: _b.inputs["Base Color"].default_value=(0.42,0.13,0.06,1); _b.inputs["Roughness"].default_value=0.75
 FC=Vector(C[1])
 if SC==2:
     for o in bpy.data.objects:
