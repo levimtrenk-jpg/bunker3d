@@ -897,7 +897,7 @@ elif SC==4:
     phone(0.0,0.0); LOC_=False
     tch=sm2(0.0,0.25,T); dts=sm2(0.18,0.72,T)
     fc=section_model(tch,dts)
-    tg=fc+Vector((0.3,0.0,1.35)); C=(tuple(tg+Vector(tuple(float(v) for v in os.environ.get("C4","-9.0,-5.0,5.0").split(",")))),tuple(tg),float(os.environ.get("C4L","52"))); PUSH=0.10; ORB=4.0; FSTOP=float(os.environ.get("FST","6.0")); EXPO=float(os.environ.get("E4","-0.8")); os.environ.setdefault("LGLOSS","1")
+    tg=fc+Vector((0.3,0.0,1.35)); C=(tuple(tg+Vector(tuple(float(v) for v in os.environ.get("C4","-9.0,-5.0,5.0").split(",")))),tuple(tg),float(os.environ.get("C4L","52"))); PUSH=0.10; ORB=4.0; FSTOP=float(os.environ.get("FST","6.0")); EXPO=float(os.environ.get("E4","-0.7")); CARDK=float(os.environ.get("CK4","0.2"))
 elif SC==5:
     phone(0.0,0.7)
     finger(CON,30.0,FYAW,0.0)
