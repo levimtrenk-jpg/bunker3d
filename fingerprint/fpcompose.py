@@ -39,7 +39,7 @@ GURGLE="anoisesrc=d=1.6:c=brown:a=0.6:r=44100,lowpass=f=500,tremolo=f=9:d=0.6,af
 SH={s[1]:s for s in E['shots']}
 def shot_start(scn,k=0): return [s[0] for s in E['shots'] if s[1]==scn][k]
 def shot_at(scn,u): s=SH[scn]; return s[0]+(s[4]-s[0])*u
-ev=[(os.path.join(SX,'whoosh-short.mp3'),0.02,0.05),
+ev=[] if E.get('unlock') is not None else [(os.path.join(SX,'whoosh-short.mp3'),0.02,0.05),
     (os.path.join(SX,'click.mp3'),shot_at(1,0.43),0.20),(os.path.join(SX,'chime.mp3'),shot_at(1,0.52),0.05),
     (os.path.join(SX,'whoosh-short.mp3'),shot_start(2)-0.10,0.05),(os.path.join(SX,'whoosh-cinematic.mp3'),shot_start(3)+0.05,0.04),
     (os.path.join(SX,'whoosh-short.mp3'),shot_start(4)-0.10,0.05),(os.path.join(SX,'whoosh-short.mp3'),shot_start(5)-0.10,0.05),
@@ -97,7 +97,7 @@ def paste(fr,l,cx,cy,sc=1.0,al=1.0):
 def ease(x): x=max(0,min(1,x)); return 1-(1-x)**3
 def back(x): x=max(0,min(1,x)); c=1.4; return 1+(c+1)*(x-1)**3+c*(x-1)**2
 CAPY=1235
-CAPY_SHOT={int(k):v for k,v in json.loads(os.environ.get('CAPYS','{"1":720,"12":720}' if E.get('unlock') is None else '{"101":1500,"102":1560,"103":1560,"104":1640,"109":1500,"113":1500}')).items()}
+CAPY_SHOT={int(k):v for k,v in json.loads(os.environ.get('CAPYS','{"1":720,"12":720}' if E.get('unlock') is None else '{"101":1500,"102":1560,"103":1560,"104":300,"109":1500,"113":1500}')).items()}
 def capy(t):
     for st,s,t0,t1,en in E['shots']:
         if st<=t<en: return CAPY_SHOT.get(s,CAPY)
@@ -111,8 +111,8 @@ FT=ImageFont.truetype(FHE,96)
 def tl(t,col,s=96,ff=None):
     f=ImageFont.truetype(ff or FHE,s); d0=ImageDraw.Draw(Image.new('RGBA',(8,8))); bb=d0.textbbox((0,0),t,font=f,stroke_width=10)
     im=Image.new('RGBA',(bb[2]-bb[0]+40,bb[3]-bb[1]+40),(0,0,0,0)); ImageDraw.Draw(im).text((20-bb[0],20-bb[1]),t,font=f,fill=col,stroke_width=10,stroke_fill=(12,12,12,255)); return im
-H1,H2=(tl('הכפתור לא מצלם',WH),tl('את האצבע שלך',YEL)) if E.get('unlock') is None else (tl('איך הטלפון יודע',WH),tl('שזאת האצבע שלכם?',YEL))
-HT0,HT1=(0.12,1.70) if E.get('unlock') is None else (E['head']-0.05,E['head']+1.75)
+H1,H2=(tl('הכפתור לא מצלם',WH),tl('את האצבע שלך',YEL)) if E.get('unlock') is None else (tl('איך הטלפון יודע',WH),tl('שזאת האצבע שלכם',YEL))
+HT0,HT1=(0.12,1.70) if E.get('unlock') is None else (E['head']-0.05,[b for a,b,w in E['words'] if w.startswith('שלכם?')][0]+0.15)   # title stays while the question is spoken (Rubik-he has no '?', so the title drops it)
 CHANNEL=os.environ.get('CHANNEL','the.dan.studio')
 TAGT=tl(CHANNEL,WH,58,FLA if re.match(r'^[\x00-\x7f]+$',CHANNEL) else None)
 def tag():
