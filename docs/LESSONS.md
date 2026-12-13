@@ -115,3 +115,9 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - A 25%-resolution full motion check only where it saves time overall (complex videos with many moving scenes). Never a mandatory extra step.
 - Try on some videos, not all, and tell him which ones used it: (a) opening with a common misconception; (b) highlighting on screen exactly what the narrator names.
 - fp-still bug (13.12): with JPG=1 the scene script deletes the png, so the workflow must upload out/* (not *.png), or the sheet job finds 0 files.
+
+## Realism, not illustration (Levi, 13.12.2026, fingerprint stills round 1)
+- He rejected stills that "look painted/animated, not real 3D like the other videos", worst on a layered tissue cross-section built from flat painted bands.
+- Fix that worked: cut tissue = wet coat + SSS + relief (bump from the marbling/lobules), real 3D fat lobules and vessels sitting in the face, oblique camera so the block shows depth; no dark backing card; dim reflector cards near glossy wet surfaces (they wash colours pink).
+- Holograms/maps: unlit cells transparent (light, not printed tiles), a real coloured light from the map onto the scene, bloom in post; no flat glass plates or dark tiles behind them.
+- Before showing any still, ask: would this frame sit next to the fuel-pump video without looking like a different, cartoon style?
