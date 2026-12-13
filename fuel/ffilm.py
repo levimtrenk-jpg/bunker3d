@@ -87,7 +87,7 @@ SURF=surf_mat("surf")
 JET=fuel_mat("jet",T*3.0); JET.node_tree.nodes["Volume Absorption"].inputs["Density"].default_value=16.0; _jb=JET.node_tree.nodes["Principled BSDF"]; _jb.inputs["Base Color"].default_value=(1.0,0.80,0.45,1); JET.node_tree.nodes["Volume Absorption"].inputs["Density"].default_value=10.0; JET.node_tree.nodes["Volume Absorption"].inputs["Color"].default_value=(1.0,0.62,0.18,1)
 TANKM=rubber("tankm",(0.007,0.0075,0.008)); TANKM.node_tree.nodes["Principled BSDF"].inputs["Coat Weight"].default_value=0.0; TANKM.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value=0.82; TANKM.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value=0.25
 ACRYL=simple("acryl",(0.97,0.99,1.0),0.07,0.0,trans=1.0,ior=1.30,coat=0.0)
-STRK=simple("strk",(1.0,0.78,0.35),0.1,0.0,emit=(1.0,0.70,0.25),es=2.2)
+STRK=simple("strk",(1.0,0.55,0.15),0.1,0.0,emit=(1.0,0.50,0.12),es=1.2)
 DROP=simple("drop",(1.0,0.72,0.28),0.03,0.0,trans=0.85,ior=1.40,coat=1.0,emit=(1.0,0.62,0.18),es=0.35)
 BUBG=simple("bubg",(1.0,1.0,1.0),0.0,0.0,trans=1.0,ior=0.75,coat=0.0)
 BUB=simple("bub",(0.95,0.97,1.0),0.04,0.0,trans=0.6,ior=1.1,coat=1.0,emit=(0.85,0.92,1.0),es=0.55)
@@ -395,7 +395,7 @@ def air_specks(hpW,ndW,T,amount=1.0,n=16,seed=4):
         drop_along(p,(hpW-p).normalized(),(0.0028+0.0025*(1-s))*min(1,amount*1.5),4.0+6.0*s,airm())
 def sense_tube(cut):
     pts,hp,nd=sense_path()
-    o=sweep(pts,0.020,0.013,20,cut,"sense",(STEEL,STEELC))
+    o=sweep(pts,0.026,0.016,20,cut,"sense",(STEEL,STEELC))
     return [o],pts
 def bubbles(pts,phase,n=9,r=0.011,flow=1.0,cut=True):
     out=[]
@@ -800,23 +800,23 @@ else:
                 pa,ta=along(pts,0.06+0.5*sm(T)); tw(arrow(pa+Vector((0,-0.04,0)),ta,0.26,0.010))
         elif B==8:
             tw(flow_streaks(T*0.9,60,1.0,3)); p_,_tg=frm((VX,0,0.02),(VX,0,CHZ-0.10),3.2,1.7,sm(T/0.7),VC); Cl=(tuple(p_),tuple(_tg),50)
-            if T>0.25: tw(arrow((VX,-0.05,CHZ+0.36),(0,0,-1),0.22,0.012))
+            if T>0.25: tw(arrow((VX,-0.08,CHZ+0.02),(0,0,-1),0.20,0.012))
         elif B==9:
             tw(flow_streaks(T*0.9,70,1.0,3,open_=on))
-            _tg=Vector((VX,0,-0.28)).lerp(Vector((PX_-0.10,0,-0.12)),sm((T-0.40)/0.14)); _d=2.6-0.6*sm(T/0.4); Cl=(tuple(_tg+Vector(VC).normalized()*_d),tuple(_tg),46)   # rod and latch first, then lever, spring and valve
+            _tg=Vector((VX,0,-0.28)).lerp(Vector((PX_-0.05,0,0.0)),sm((T-0.40)/0.14)); _d=2.6-0.6*sm(T/0.4)-0.5*sm((T-0.45)/0.2); Cl=(tuple(_tg+Vector(VC).normalized()*_d),tuple(_tg),46)   # rod and latch first, then lever, spring and valve
             if 0.05<T<0.40: tw(arrow((VX+0.07,-0.06,0.02),(0,0,-1),0.24,0.011))
-            if 0.24<T<0.62: tw(arrow((VX-0.18,-0.12,-0.50),(0,0,-1),0.22,0.011))
             if 0.50<T<0.85: tw(arrow((PX_-0.40,-0.18,0.0),(1,0,0),0.22,0.011))
         else:
             for k in range(3):
                 f=((T*1.7+k/3)%1.0); sph(tipW+tdW*0.03+Vector((0,0,-0.9*f*f)),0.018+0.006*(1-f),DROP,(1,1,1.3))
             Cl=((0.2,-7.0,0.3),(0.2,0,-0.3),40); ORB=6.0
         if on>0.02 and B!=11: stream(tipW,tdW,level,on,T)
-        if B==3: glow_parts(("sense",),win(T,0.28,0.70))
+        if B==3: glow_parts(("sense",),max(0.35,win(T,0.28,0.95)),(0.45,0.82,1.0))
+        if B==5: glow_parts(("sense",),0.6,(0.45,0.82,1.0))
         if B==8: glow_parts(("memb",),win(T,0.36,0.72))
         if B==9:
-            glow_parts(("plunger",),win(T,0.02,0.30)); glow_parts(("latch","Sphere","pin"),win(T,0.18,0.46)); glow_parts(("lever","lpad"),win(T,0.30,0.55))
-            glow_parts(("spring",),win(T,0.44,0.60)); glow_parts(("poppet","seat"),win(T,0.58,0.80))
+            glow_parts(("plunger",),win(T,0.02,0.30)); glow_parts(("latch","Sphere","pin"),win(T,0.18,0.46)); None
+            glow_parts(("spring",),win(T,0.44,0.60)); glow_parts(("poppet","seat"),win(T,0.56,1.2))
         C=(tuple(Mx@Vector(Cl[0])),tuple(Mx@Vector(Cl[1])),Cl[2]); PUSH=0.0
         _dx=Mx.to_3x3()@Vector((1,0,0))
         ROLL=float(os.environ.get("ROLL",str(math.degrees(math.atan2(_dx.z,_dx.x))*float(os.environ.get("ROLLK","0.8")))))   # level the gun body in frame
