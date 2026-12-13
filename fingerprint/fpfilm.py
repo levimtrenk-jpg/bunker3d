@@ -1029,55 +1029,79 @@ def optical_section(touch=1.0,up=1.0,down=1.0,img=1.0,ph=0.0):
     ppitch=0.30; pxl=[];pxs=[];pxg=[]
     for k in range(int(Wd/ppitch)):
         x=-Wd/2+ppitch*(k+0.5)
-        pxl.append((X0+x,Y0,z_bk1+0.10)); pxs.append((ppitch*0.30,Dp*0.45,0.07)); pxg.append(up)
+        pxl.append((X0+x,Y0,z_bk1+0.11)); pxs.append((ppitch*0.38,Dp*0.45,0.09)); pxg.append(max(0.25,up))
     pm=glow_mat("pxm",(1.0,0.72,0.35),float(os.environ.get("PXE","9.0")),(0.03,0.03,0.03),floor=0.15)
     batch("pixels",TPL_CUBE,pxl,pxs,pxg,pm,bw=0.01)
     gl_=prism(rrect(Wd,Dp,0.03,4),z_px1,z_gl1,"cover",simple("coverg",(0.80,0.93,0.97),0.02,0.0,trans=1.0,ior=1.5,coat=1.0),0.02); gl_.location=(X0,Y0,0)
     edm=simple("gledge",(0.8,0.95,1.0),0.2,0.0,emit=(0.70,0.90,1.0),es=float(os.environ.get("GEDGE","1.2")))
     for z_ in (z_px1+0.01,z_gl1-0.01): tube([(X0-Wd/2+0.03,Y0+D0+0.01,z_),(X0+Wd/2-0.03,Y0+D0+0.01,z_)],0.018,edm,"gledge",4)
     for x_ in (-Wd/2+0.02,Wd/2-0.02): tube([(X0+x_,Y0+D0+0.01,z_px1+0.01),(X0+x_,Y0+D0+0.01,z_gl1-0.01)],0.018,edm,"gledge",4)
-    # fingertip skin slice: ridges sit ON the glass, valleys leave air
+    # the fingertip in profile: a rounded finger pressing down on the glass (a kid reads it as "a finger"), flattened where it
+    # touches; the ridges sit ON the glass in the contact patch, valleys leave little pockets of air
     gap=0.6*(1-touch)
     ridgex=lambda x: 0.5+0.5*math.cos(2*math.pi*x/per)
-    zb=lambda x: z_gl1+gap+0.40*max(0.0,(1-ridgex(x))**1.3-0.06*touch)/(1-0.06*touch)
-    xs=[-Wd/2+Wd*i/260 for i in range(261)]; top=z_gl1+12.0
-    slab([(x,zb(x)) for x in xs]+[(Wd/2,top),(-Wd/2,top)],D0,D1,"skinslab",skin_mat("skins",None,None,False))
+    FR=float(os.environ.get("FRAD","2.9")); FC=z_gl1+FR*0.82
+    def zb(x):                                   # underside of the skin at x
+        rid=float(os.environ.get("RIDD","0.30"))*max(0.0,(1-ridgex(x))**1.3-0.06*touch)/(1-0.06*touch)
+        if abs(x)>=FR: return FC
+        ell=FC-(FR*0.82+float(os.environ.get("FPRESS","0.40")))*math.sqrt(max(0.0,1-(x/FR)**2))
+        flat=z_gl1+gap
+        return max(ell,flat)+rid*(1.0 if abs(x)<FR*0.75 else 0.35)
+    top=z_gl1+12.0
+    xs=[-FR+2*FR*i/320 for i in range(321)]
+    prof=[(-FR,top)]+[(x,zb(x)) for x in xs]+[(FR,top)]
+    slab(prof,D0,D1,"skinslab",skin_mat("skins",None,None,False))
     FY0,FY1=D0-0.012,D0-0.002
-    pap=lambda x: zb(x)+0.95+0.16*math.cos(4*math.pi*x/per)+0.10*(1-ridgex(x))
-    def band(f0,f1,m,name): return slab([(x,f0(x)) for x in xs]+[(x,f1(x)) for x in reversed(xs)],FY0,FY1,name,m)
-    # the cut face of the fingertip: ONE pink skin layer (a kid reads it as "the finger"), a slightly darker outer line on the ridges
-    band(lambda x: zb(x),lambda x: zb(x)+0.08,wet_tissue("strat",(0.62,0.38,0.30),"none"),"stratum")
-    slab([(x,zb(x)+0.08) for x in xs]+[(Wd/2,top),(-Wd/2,top)],FY0,FY1,"skincut",wet_tissue("skinc",(0.86,0.56,0.46),"none"))
+    slab(prof,FY0,FY1,"skincut",wet_tissue("skinc",(0.86,0.56,0.46),"none"))
+    tube([(X0+x,Y0+FY0-0.006,zb(x)+0.01) for x in xs[::2]],0.022,wet_tissue("strat",(0.55,0.30,0.24),"none"),"skinedge",4)
+    for sx in (-FR,FR): tube([(X0+sx,Y0+FY0-0.006,FC),(X0+sx,Y0+FY0-0.006,top)],0.022,wet_tissue("strat2",(0.55,0.30,0.24),"none"),"skinedge",4)
     # the phone body around the section is closed: back wall, side walls and back cover (nothing behind shows through)
     inner=simple("inner",(0.045,0.05,0.055),0.5,0.2,bscale=120.0,coat=0.2)
-    slab([(-Wd/2-0.5,z_pl),(Wd/2+0.5,z_pl),(Wd/2+0.5,z_gl1+2.5),(-Wd/2-0.5,z_gl1+2.5)],D1,D1+0.25,"backwall",inner)
+    slab([(-Wd/2-0.5,z_pl),(Wd/2+0.5,z_pl),(Wd/2+0.5,z_gl1),(-Wd/2-0.5,z_gl1)],D1,D1+0.25,"backwall",inner)
     for xa,xb in ((-Wd/2-0.5,-Wd/2),(Wd/2,Wd/2+0.5)): slab([(xa,0.0),(xb,0.0),(xb,z_gl1),(xa,z_gl1)],D0,D1+0.25,"sidewall",FRAME)
     slab([(-Wd/2-0.5,0.0),(Wd/2+0.5,0.0),(Wd/2+0.5,z_pl),(-Wd/2-0.5,z_pl)],D0,D1+0.25,"backcover",FRAME)
     slab([(-Wd/2,z_pl),(Wd/2,z_pl),(Wd/2,z_pl+0.02),(-Wd/2,z_pl+0.02)],D0,D1,"floorin",inner)
-    # light (only in the middle, so the picture stays clean): soft warm bands go UP from the pixels; at a ridge the light goes into the skin
-    # and fades (nothing comes back); at an air gap it bounces off the glass and a cool band goes back DOWN, converging into the lens
-    yr=Y0+D0-0.05; L_UP=(1.0,0.55,0.12); L_DN=(0.35,0.75,1.0); out=[]
-    zs=z_bk1+0.18; lens_top=Vector((X0,yr,z_cam1+0.20))
+    # light: warm light goes UP from the screen pixels; where a ridge touches the glass it goes INTO the skin and dies (nothing
+    # comes back); where there is air it bounces off the glass and cool light goes back DOWN to the camera. Small arrowheads
+    # ride on every band so the direction is read at a glance (the camera never seems to shine).
+    yr=Y0+D0-0.05; L_UP=(1.0,0.55,0.12); L_DN=(0.35,0.75,1.0)
+    zs=z_bk1+0.20; lens_top=Vector((X0,yr,z_cam1+0.20))
+    def heads(p0,p1,col,k,n,ph,size=0.16,y=yr-0.02):
+        p0=Vector(p0); p1=Vector(p1); d=p1-p0; L_=d.length
+        if L_<0.2: return
+        d.normalize(); nn=Vector((-d.z,0,d.x))
+        for j in range(n):
+            f=((j+ph)%n)/n
+            c=p0+d*(L_*f); tip=c+d*size*0.9
+            V=[(tip.x,y,tip.z),((c+nn*size*0.55).x,y,(c+nn*size*0.55).z),((c-nn*size*0.55).x,y,(c-nn*size*0.55).z)]
+            o=mesh_obj("ahead",V,[(0,1,2)],[simple("ahm%d"%len(bpy.data.materials),col,0.3,0.0,emit=col,es=k*(0.35+0.65*math.sin(math.pi*f)))],False)
+            o.visible_shadow=False
+    SEC107=(SC==107)
     for k in range(-3,4):
         for half in (0,1):
             xg=k*per+half*per/2
-            if abs(xg)>float(os.environ.get("BEAMX","2.9")): continue
-            if SC==107 and not (-0.1<xg<0.8): continue
+            if abs(xg)>float(os.environ.get("BEAMX","1.45")): continue
+            if SEC107 and not (-0.1<xg<0.8): continue
             zt=zb(xg) if half==0 else z_gl1
             if up>0.02:
                 f=min(1.0,up); p0=Vector((X0+xg,yr,zs)); p1=p0.lerp(Vector((X0+xg,yr,zt)),f)
-                out.append(soft_beam(p0,p1,0.08,0.30,L_UP,float(os.environ.get("RUPE","1.0"))*up,yr,"lup"))
+                soft_beam(p1,p0,0.20,0.20,L_UP,float(os.environ.get("RUPE","0.9"))*up,yr,"lup")
+                heads(p0,p1,L_UP,3.0*up,2,T*2.0+0.3*k)
                 if half==0 and f>0.98:            # into the skin: the light is swallowed, a short warm glow that dies out
-                    out.append(soft_beam((X0+xg,yr,zt),(X0+xg,yr,zt+0.55),0.26,0.10,(1.0,0.35,0.15),1.4*up,yr,"lin"))
-            if half==1 and down>0.02 and abs(xg)<1.8:
-                a_=Vector((X0+xg,yr,z_gl1-0.02)); b_=a_.lerp(lens_top,min(1.0,down))
-                out.append(soft_beam(b_,a_,0.12,0.26,L_DN,float(os.environ.get("RDNE","3.0"))*min(1.0,down*1.4),yr-0.01,"ldn"))
-    if down>0.05 and SC!=107:                    # the whole bundle of returning light, gathered by the lens
-        cone=soft_beam(lens_top,Vector((X0,yr,z_gl1-0.05)).lerp(lens_top,1-min(1.0,down)),0.9,3.2*min(1.0,down),L_DN,0.55*min(1.0,down),yr+0.02,"lcone")
-    if SC==107:                                  # on the glass itself: under the pressing ridge the glass stays dark, under the air a bright reflection
-        sph((X0+per/2,yr-0.02,z_gl1-0.02),0.075,simple("cbright",(0.8,0.95,1.0),0.2,0.0,emit=(0.70,0.92,1.0),es=10.0*min(1.0,down*2)),(1.0,1.0,1.0),20,"cbright")
-        soft_beam((X0+per/2,yr,z_gl1-0.02),(X0+per/2+0.55,yr,z_gl1+0.10),0.20,0.02,(0.70,0.92,1.0),2.0*min(1.0,down*2),yr-0.015,"flash1")
-        soft_beam((X0+per/2,yr,z_gl1-0.02),(X0+per/2-0.55,yr,z_gl1+0.10),0.20,0.02,(0.70,0.92,1.0),2.0*min(1.0,down*2),yr-0.015,"flash2")
+                    soft_beam((X0+xg,yr,zt),(X0+xg,yr,zt+0.55),0.24,0.10,(1.0,0.35,0.15),1.2*up,yr,"lin")
+            if half==1 and down>0.02 and abs(xg)<1.45:
+                a_=Vector((X0+xg,yr,z_gl1-0.02))
+                end=Vector((X0+xg,yr,z_cam0+0.03)) if SEC107 else lens_top
+                b_=a_.lerp(end,min(1.0,down))
+                soft_beam(a_,b_,0.16,0.10,L_DN,float(os.environ.get("RDNE","2.2"))*min(1.0,down*1.4),yr-0.01,"ldn")    # brightest at the glass, where it bounces
+                heads(a_,b_,L_DN,3.5*min(1.0,down*1.4),3,T*2.0+0.2*k)
+                sph((X0+xg,yr-0.02,z_gl1-0.02),0.06,simple("bnc%d"%k,(0.8,0.95,1.0),0.2,0.0,emit=(0.70,0.92,1.0),es=6.0*min(1.0,down*2)),(1.6,1.0,0.7),16,"bounce")
+    if SEC107:                                   # side by side on the image sensor: under the ridge a DARK square, under the air a BRIGHT one
+        for o in list(bpy.data.objects):
+            if o.name.split('.')[0] in ("cambody","barrelring","barrel","lensring","lens","lenshl","ipix"): o.hide_render=True
+        for xg,br in ((0.0,0.0),(per/2,1.0)):
+            t_=prism(rrect(0.52,1.2,0.04,4),z_cam0-0.06,z_cam0+0.02,"stile",simple("stile%d"%int(br),(0.02,0.022,0.03) if br<0.5 else (0.7,0.9,1.0),0.3,0.0,emit=(0.75,0.95,1.0),es=6.0*br*min(1.0,down*1.5)),0.02)
+            t_.location=(X0+xg,Y0,0)
     return Vector((X0,yf,z_gl1)),dict(zcam=(z_cam0,z_cam1),zgl=z_gl1,per=per,zb=zb)
 
 def room_backdrop(cam,tgt):
@@ -1148,10 +1172,11 @@ if SC>=100:
         elif SC==106: fc,inf=optical_section(1.0,1.0,sm2(0.10,0.80,T),sm2(0.55,0.95,T))
         else: fc,inf=optical_section(1.0,1.0,sm2(0.20,0.75,T),1.0)
         fc=Vector(fc); fwd=Vector((0.10,-1.0,0.12)).normalized()
-        if SC==105: tg=fc+Vector((0.0,0.0,-0.35)); C=(tuple(tg+fwd*12.0),tuple(tg),45)
+        if SC==105: tg=fc+Vector((0.0,0.0,float(os.environ.get("Z5","0.6")))); C=(tuple(tg+fwd*float(os.environ.get("D5","16.5"))),tuple(tg),45)
         elif SC==106:      # crane down with the returning light, from the glass to the camera under it
             z=inf["zgl"]-0.2-(inf["zgl"]-inf["zcam"][0]-1.3)*sm2(0.05,0.85,T); tg=Vector((fc.x,fc.y,z)); C=(tuple(tg+fwd*14.0),tuple(tg),45)
-        else: tg=fc+Vector((0.36,0.0,-0.20)); C=(tuple(tg+Vector((0.10,-1.0,0.20)).normalized()*6.0),tuple(tg),50)
+        else:
+            zm=(inf["zgl"]+inf["zcam"][0])/2; tg=Vector((fc.x+0.35,fc.y,zm)); C=(tuple(tg+Vector((0.06,-1.0,0.10)).normalized()*float(os.environ.get("D7","6.2"))),tuple(tg),45)
         EXPO=float(os.environ.get("E5","-0.4")); CARDK=0.3; BT_=float(os.environ.get("BT","120")); BK_=float(os.environ.get("BK","1.3"))
     elif SC==108:   # the photo appears line by line above the phone, thrown up from the sensor spot
         phone(0.0,0.6,(0.75,1.0,0.85)); finger(CON,30.0,FYAW,0.0)
@@ -1162,7 +1187,7 @@ if SC>=100:
         C=lerpC(OHERO,((3.2,-10.0,11.6),(0.0,-1.0,0.6),36),sm(T))
     elif SC==110:   # the photo fades; dots mark where a line ends and where a line splits; push to each as it is named
         phone(0.0,0.0)
-        kd=sm2(0.06,0.34,T); print_plane(rows=1.0,fade=kd)
+        kd=sm2(0.06,0.34,T); print_plane(rows=1.0,fade=kd*float(os.environ.get("KEEPF","0.72")))
         if 0.01<kd<0.99:          # the photo breaks into small pieces that drift away and fade: "the phone does not keep the picture"
             G=GRID; sk=G["sk"]; uu=G["u"]; vv=G["v"]; ys_,xs__=np.nonzero(sk); rr=random.Random(4)
             idx=rr.sample(range(len(ys_)),min(900,len(ys_))); fl=[];fs=[];fg=[]
@@ -1179,7 +1204,7 @@ if SC>=100:
         hl=sm2(0.42,0.50,T)*(1-sm2(0.60,0.64,T))+sm2(0.68,0.76,T)
         # trace ONLY the line that holds this minutia: walk the thinned ridge from the minutia outward (an ending: one line that stops; a split: a Y)
         nv_,nu_=sk.shape; cx_=int(round((mu+1)/2*(nu_-1))); cy_=int(round((mv+1.25)/2.5*(nv_-1)))
-        ys,xs_=np.nonzero(sk); j0=int(np.argmin((ys-cy_)**2+(xs_-cx_)**2)); st=[(int(ys[j0]),int(xs_[j0]))]; seen=set(st); R2=(0.14/2*(nu_-1))**2
+        ys,xs_=np.nonzero(sk); j0=int(np.argmin((ys-cy_)**2+(xs_-cx_)**2)); st=[(int(ys[j0]),int(xs_[j0]))]; seen=set(st); R2=(float(os.environ.get("TRR","0.30"))/2*(nu_-1))**2
         while st:
             y,x=st.pop()
             for dy in (-1,0,1):
@@ -1191,7 +1216,7 @@ if SC>=100:
         if hl>0.02 and seen:
             pts_=[pan(float(uu[x]),float(vv[y]))+PR(0,-0.04,0) for y,x in seen]
             hm=glow_mat("ridgehl",(1.0,0.45,0.06),2.6*hl,(0.6,0.25,0.04),rough=0.3)
-            P(batch("ridgehl",TPL_ICO,[tuple(p) for p in pts_],[(0.045,0.045,0.045)]*len(pts_),[1.0]*len(pts_),hm,smooth_=True))
+            P(batch("ridgehl",TPL_ICO,[tuple(p) for p in pts_],[(0.06,0.06,0.06)]*len(pts_),[1.0]*len(pts_),hm,smooth_=True))
         foc=ps[ie] if T<0.62 else ps[ib]; base=camP(PANC,58,15.5,42,6)
         near=camP(foc,58,float(os.environ.get("NEAR10","3.2")),42,6); u=sm2(0.40,0.56,T)*(1-sm2(0.60,0.66,T))+sm2(0.66,0.85,T)
         C=lerpC(base,near,u)
@@ -1290,7 +1315,7 @@ elif SC==8 and SCN==111:
             o=P(prism(rrect(0.16,0.05,0.02,3),0.12,0.15,"spin",_pm,0.005)); o.location=(chipL.x+dx,chipL.y+dy,0); o.rotation_euler=(0,0,rz)
     cls=sm2(0.70,0.88,T); _gw=sm2(0.35,0.8,T)
     P(prism(rrect(1.2,1.2,0.08,6),0.30,0.31,"swin",simple("swinm",(0.60,0.30,0.08),0.2,0.0,emit=(1.0,0.45,0.08),es=1.8*_gw))).location=(chipL.x,chipL.y,0)
-    _o1=set(bpy.data.objects); padlock((0,0,0),0.36,cls,"slk",0.0)
+    _o1=set(bpy.data.objects); padlock((0,0,0),float(os.environ.get("LKS","1.35")),cls,"slk",0.0)
     _Mw=Matrix.Translation(W_(Vector((chipL.x,chipL.y,0.31))))@PH.rotation_euler.to_matrix().to_4x4()
     for o in set(bpy.data.objects)-_o1: o.matrix_world=_Mw@o.matrix_world
     # the special points fly from above the screen down through the glass into the chip
@@ -1300,7 +1325,7 @@ elif SC==8 and SCN==111:
         if u<0.995:
             q=Vector(p0).lerp(Vector((chipL.x,chipL.y,0.55)),u*u*(3-2*u)); ps.append(q); gl.append(1.0)
     if ps: points(ps,0.16,gl,(1.0,0.35,0.02),"flyp",False,es=4.0)
-    C=camP(Vector((chipL.x,chipL.y-0.5,1.2)),float(os.environ.get('C12P','58')),float(os.environ.get("C12D","12.5")),40,float(os.environ.get('C12A','8')))
+    C=camP(Vector((chipL.x,chipL.y-0.5,1.2)),float(os.environ.get('C12P','58')),float(os.environ.get("C12D","9.0")),40,float(os.environ.get('C12A','8')))
 elif SC==8:
     phone(0.0,0.0)
     chipL=Vector((-8.6,2.5,0.0)); cw=W_(chipL)
@@ -1370,7 +1395,7 @@ if SC==3:
         if o.name.startswith("bring"): o.data.materials[0]=_dm
 if LOC_:
     C=(tuple(W_(C[0])),tuple(W_(C[1])),C[2])
-if SCN in (102,103) and not os.environ.get("NOROOM"): room_backdrop(C[0],C[1])
+if SCN in (102,103,105,106,107) and not os.environ.get("NOROOM"): room_backdrop(C[0],C[1])
 # slow push-in + slight orbit (camera always moves)
 _p=Vector(C[0]); _t=Vector(C[1]); _v=(_p-_t)*(1-PUSH*T); _v.rotate(Matrix.Rotation(math.radians(ORB*(T-0.5)),3,'Z')); C=(tuple(_t+_v),C[1],C[2])
 
