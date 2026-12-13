@@ -279,7 +279,7 @@ def nozzle(cut=False,open_=1.0,memb=0.0,latch=1.0,lever=1.0,fill=True):
     lv=sweep([rear,front],0.035,0,6,False,"lever",(STEEL,)); lv.scale=(1,1.6,0.55);
     # flatten around its own axis: rebuild as a box-like bar
     bpy.data.objects.remove(lv)
-    bpy.ops.mesh.primitive_cube_add(location=((rear+front)/2)); lb=bpy.context.object; lb.scale=((front-rear).length/2,0.11,0.03); lb.rotation_euler=(0,-ang,0)
+    bpy.ops.mesh.primitive_cube_add(location=((rear+front)/2)); lb=bpy.context.object; lb.name="lever"; lb.scale=((front-rear).length/2,0.11,0.03); lb.rotation_euler=(0,-ang,0)
     bevel(lb,0.022,3); lb.data.materials.append(LEVM); parts.append(lb)
     pad=sweep(catmull([rear+Vector((0.10,0,0)),rear,rear+Vector((-0.07,0,-0.05)),rear+Vector((-0.08,0,-0.13))],5),0.03,0,16,False,"lpad",(LEVM,)); pad.scale=(1,3.4,1); pad.location.y=0; parts.append(pad)
     # hold-open clip on the guard bar keeps the rear of the lever up
@@ -373,15 +373,26 @@ def sense_path():
         pts.append(p+up*(SRI-0.022))
     pts+= [Vector((0.40,0,0.075)),Vector((0.18,0,0.075)),Vector((VX+0.06,0,0.11)),Vector((VX+0.06,0,CHZ-0.03))]
     return catmull(pts,6),hp,nd
-def air_specks(hpW,ndW,T,amount=1.0,n=8,seed=4):
-    """air drawn into the hole: fine specks streaking in; amount 0 = nothing goes in"""
+AIRM=None
+def airm():
+    global AIRM
+    if AIRM is None: AIRM=simple("airm",(0.6,0.85,1.0),0.2,0.0,emit=(0.45,0.82,1.0),es=float(os.environ.get("AIRE","1.6")))
+    return AIRM
+def arrow(p,d,L,r,m=None,head=0.35):
+    """a clean glowing arrow from p along d (length L): shows which way something moves"""
+    m=m or airm(); d=Vector(d).normalized(); p=Vector(p); q=d.to_track_quat('Z','Y').to_euler()
+    bpy.ops.mesh.primitive_cylinder_add(location=p+d*L*(1-head)/2,radius=r,depth=L*(1-head),vertices=24,rotation=q); a=bpy.context.object; a.data.materials.append(m); a.visible_shadow=False
+    bpy.ops.mesh.primitive_cone_add(location=p+d*L*(1-head/2),radius1=r*2.6,radius2=0.0,depth=L*head,vertices=24,rotation=q); c=bpy.context.object; c.data.materials.append(m); c.visible_shadow=False
+    return [a,c]
+def air_specks(hpW,ndW,T,amount=1.0,n=16,seed=4):
+    """air drawn into the hole: light-blue streaks flowing in from all round; amount 0 = nothing goes in"""
     rr=random.Random(seed)
     if amount<=0.02: return
     for k in range(n):
-        s=(k/n+T*1.6*amount+rr.random()*0.1)%1.0; a=rr.uniform(0,2*math.pi); r0=0.09*(1-s)
+        s=(k/n+T*1.6*amount+rr.random()*0.1)%1.0; a=rr.uniform(0,2*math.pi); r0=0.16*(1-s)
         side=Vector((math.cos(a),0,math.sin(a))); side-=ndW*side.dot(ndW)
-        p=hpW+ndW*(0.02+0.20*(1-s))+side*r0
-        drop_along(p,(hpW-p).normalized(),(0.0016+0.0012*(1-s))*min(1,amount*1.5),3.0+5.0*s,BUB)
+        p=hpW+ndW*(0.03+0.30*(1-s))+side*r0
+        drop_along(p,(hpW-p).normalized(),(0.0028+0.0025*(1-s))*min(1,amount*1.5),4.0+6.0*s,airm())
 def sense_tube(cut):
     pts,hp,nd=sense_path()
     o=sweep(pts,0.020,0.013,20,cut,"sense",(STEEL,STEELC))
@@ -392,7 +403,7 @@ def bubbles(pts,phase,n=9,r=0.011,flow=1.0,cut=True):
     for k in range(n):
         s=(k/n+phase)%1.0
         if s>flow: continue
-        p,t=along(pts,s); out.append(drop_along(p,t,r,1.5,BUB))
+        p,t=along(pts,s); out.append(drop_along(p,t,r,1.8,airm()))
     return out
 def flow_streaks(phase,n=60,speed=1.0,seed=3,open_=1.0):
     """amber droplets riding the fuel through the body: slow in the wide chamber, fast through the seat and the throat"""
@@ -677,7 +688,7 @@ def hole_ring(hpW,ndW,k,r=0.068):
     bpy.ops.mesh.primitive_torus_add(location=hpW+ndW*0.004,major_radius=r*(1.0+0.25*(1-k)),minor_radius=0.011,major_segments=48,minor_segments=8)
     o=bpy.context.object; o.rotation_euler=ndW.to_track_quat('Z','Y').to_euler()
     o.data.materials.append(simple("hring",(1.0,0.6,0.15),0.3,0.0,emit=(1.0,0.55,0.12),es=4.0*k)); o.visible_shadow=False
-SC=SCN; B={12:7,13:9,14:7}.get(SCN,SCN); C=None; ROLL=0.0; PUSH=0.10; ORB=3.0; EXPO=0.0; FSTOP=float(os.environ.get("FST","8.0")); CARDK=1.0
+SC=SCN; B={12:7,13:9,14:7,15:2}.get(SCN,SCN); C=None; ROLL=0.0; PUSH=0.10; ORB=3.0; EXPO=0.0; FSTOP=float(os.environ.get("FST","8.0")); CARDK=1.0
 def meshes(): return [o for o in bpy.data.objects if o.type in ('MESH','CURVE')]
 TIPZ=(MOUTH-NDIR*DEP).z
 def lerpC(A,Bc,u):
@@ -736,6 +747,11 @@ else:
         else:         # the petrol reaches the hole and covers it
             p_,tg=frm(hpW+Vector((0,0,-0.12)),hpW+Vector((0,0,-0.04)),2.3,1.6,sm(T),VIN); C=(tuple(p_),tuple(tg),45); PUSH=0.0
         if SC==12: p_,tg=frm(hpW,hpW,1.45,1.2,T,VIN); C=(tuple(p_),tuple(tg),48)
+        if SC==15:
+            p_,tg=frm(hpW+Vector((0,0,-0.05)),hpW,1.9,1.6,sm(T),VIN); C=(tuple(p_),tuple(tg),45)
+            air_specks(hpW,ndW,T+0.37,1.0,14,7)
+        if air>0.5 and SC in (15,6,7):
+            _pa=hpW+ndW*0.22+Vector((-0.34,0,0.16)); arrow(_pa,hpW+ndW*0.03-_pa,(hpW+ndW*0.03-_pa).length,0.011)
         CARDK=0.25
         if SC==14:
             wb=0.004*math.sin(T*40); sph(hpW+ndW*(0.022+wb)+Vector((0,0,0.004*math.cos(T*31))),0.016+0.002*math.sin(T*27),BUBG,(1.0,0.85+0.1*math.sin(T*35),1.0))
@@ -772,13 +788,25 @@ else:
             Cl=(tuple(_tg+Vector(VC).normalized()*_d),tuple(_tg),40)       # the whole cut gun, then follow the thin tube from the hole up to the handle
         elif B in (4,5):
             tw(flow_streaks(T*0.9,130,1.0,3)); tw(bubbles(pts,T*1.3,12,0.011))
-            if B==4: p_,_tg=frm((-0.35,0,-0.05),(VX,0,-0.02),4.2,2.2,sm(T/0.8),VC); Cl=(tuple(p_),tuple(_tg),45)
-            else:    p_,_tg=frm((2.15,0,-0.50),(0.85,0,-0.08),2.4,2.3,sm(T),VC); Cl=(tuple(p_),tuple(_tg),45)
+            if B==4:
+                p_,_tg=frm((-0.35,0,-0.05),(VX,0,-0.02),4.2,2.2,sm(T/0.8),VC); Cl=(tuple(p_),tuple(_tg),45)
+                k=win(T,0.35,1.2)
+                if k>0.01:
+                    am=simple("throat",(1,0.6,0.15),0.3,0.0,emit=(1.0,0.55,0.12),es=2.5*k)
+                    tw(arrow((VX,-0.14,-0.20),(0,0,1),0.12,0.008,am)); tw(arrow((VX,-0.14,-0.20+0.40),(0,0,-1),0.0001,0.008,am)[:0])
+                    tw(arrow((VX+0.10,-0.03,CHZ-0.06),(0,0,-1),0.22,0.009))
+            else:
+                p_,_tg=frm((2.15,0,-0.50),(0.85,0,-0.08),2.4,2.3,sm(T),VC); Cl=(tuple(p_),tuple(_tg),45)
+                pa,ta=along(pts,0.06+0.5*sm(T)); tw(arrow(pa+Vector((0,-0.04,0)),ta,0.26,0.010))
         elif B==8:
             tw(flow_streaks(T*0.9,60,1.0,3)); p_,_tg=frm((VX,0,0.02),(VX,0,CHZ-0.10),3.2,1.7,sm(T/0.7),VC); Cl=(tuple(p_),tuple(_tg),50)
+            if T>0.25: tw(arrow((VX,-0.05,CHZ+0.36),(0,0,-1),0.22,0.012))
         elif B==9:
             tw(flow_streaks(T*0.9,70,1.0,3,open_=on))
-            _tg=Vector((VX,0,-0.38)).lerp(Vector((PX_-0.15,0,0.0)),sm((T-0.40)/0.14)); _d=2.6-0.8*sm(T/0.4); Cl=(tuple(_tg+Vector(VC).normalized()*_d),tuple(_tg),48)   # latch first, then the spring and the valve
+            _tg=Vector((VX,0,-0.28)).lerp(Vector((PX_-0.10,0,-0.12)),sm((T-0.40)/0.14)); _d=2.6-0.6*sm(T/0.4); Cl=(tuple(_tg+Vector(VC).normalized()*_d),tuple(_tg),46)   # rod and latch first, then lever, spring and valve
+            if 0.05<T<0.40: tw(arrow((VX+0.07,-0.06,0.02),(0,0,-1),0.24,0.011))
+            if 0.24<T<0.62: tw(arrow((VX-0.18,-0.12,-0.50),(0,0,-1),0.22,0.011))
+            if 0.50<T<0.85: tw(arrow((PX_-0.40,-0.18,0.0),(1,0,0),0.22,0.011))
         else:
             for k in range(3):
                 f=((T*1.7+k/3)%1.0); sph(tipW+tdW*0.03+Vector((0,0,-0.9*f*f)),0.018+0.006*(1-f),DROP,(1,1,1.3))
@@ -787,7 +815,7 @@ else:
         if B==3: glow_parts(("sense",),win(T,0.28,0.70))
         if B==8: glow_parts(("memb",),win(T,0.36,0.72))
         if B==9:
-            glow_parts(("latch","Sphere","pin"),win(T,0.18,0.46))
+            glow_parts(("plunger",),win(T,0.02,0.30)); glow_parts(("latch","Sphere","pin"),win(T,0.18,0.46)); glow_parts(("lever","lpad"),win(T,0.30,0.55))
             glow_parts(("spring",),win(T,0.44,0.60)); glow_parts(("poppet","seat"),win(T,0.58,0.80))
         C=(tuple(Mx@Vector(Cl[0])),tuple(Mx@Vector(Cl[1])),Cl[2]); PUSH=0.0
         _dx=Mx.to_3x3()@Vector((1,0,0))
