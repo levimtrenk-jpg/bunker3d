@@ -146,3 +146,5 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - Shots drifted slowly left, then right, then in/out. Rule now: one purposeful move per shot (push-in = look here, pull-out = context/result, follow = moving thing, orbit = hidden side, static when the object's motion tells it), ease in/out + 6-10 frame hold; cut to a new angle/scale (≥30-45° or one size step) on the key word or on action; establishing → medium → close → result; same screen direction; subject at the same screen spot across cuts.
 - Every video now gets a shot list with a reason per shot BEFORE stills. Full rules + sources: /mnt/project-files/research/צילום ועריכה בסרטוני הסבר - כללים.md
 - Do not re-ask him something he already decided (fingerprint script was approved; I asked again and he was annoyed).
+
+- 13.12 (Levi, fuel hook): when the narrator names a place ("the tank"), open on an establishing WIDE shot that shows it whole (full tank + the pipe rising from it), then glide in after the action. Never start inside a detail the viewer cannot place.
