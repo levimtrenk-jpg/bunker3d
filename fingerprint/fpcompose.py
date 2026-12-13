@@ -89,7 +89,7 @@ def paste(fr,l,cx,cy,sc=1.0,al=1.0):
 def ease(x): x=max(0,min(1,x)); return 1-(1-x)**3
 def back(x): x=max(0,min(1,x)); c=1.4; return 1+(c+1)*(x-1)**3+c*(x-1)**2
 CAPY=1235
-CAPY_SHOT={int(k):v for k,v in json.loads(os.environ.get('CAPYS','{}')).items()}
+CAPY_SHOT={int(k):v for k,v in json.loads(os.environ.get('CAPYS','{"1":720,"12":720}')).items()}
 def capy(t):
     for st,s,t0,t1,en in E['shots']:
         if st<=t<en: return CAPY_SHOT.get(s,CAPY)
