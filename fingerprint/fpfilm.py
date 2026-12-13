@@ -354,8 +354,9 @@ def phone(wake=0.0,ring=0.0,ringcol=(0.55,0.85,1.0),icons=0.0,btn_hole=False):
                     a=pop((icons-0.05*(row+col*0.5))/0.55)
                     if a<=0.01: k+=1; continue
                     c=cols[(row*4+col)%len(cols)]
-                    im_=simple("ic%d"%k,c,0.25,0.0,coat=1.0,emit=c,es=0.8)
-                    o=P(prism(rrect(1.05*a,1.05*a,0.28*a,6),TOPZ,TOPZ+0.012,"icon",im_)); o.location=(-2.25+1.5*col,5.1-1.55*row,0); k+=1
+                    a=min(1.0,a)
+                    im_=simple("ic%d"%k,tuple(0.02+(x-0.02)*a for x in c),0.25,0.0,coat=1.0,emit=c,es=0.8*a)       # icons fade in at full size (scaling them in left streaks)
+                    o=P(prism(rrect(1.05,1.05,0.28,6),TOPZ,TOPZ+0.012,"icon",im_)); o.location=(-2.25+1.5*col,5.1-1.55*row,0); k+=1
 def W_(v):
     """phone-local -> world"""
     PH_m=Matrix.Translation(PH.location)@PH.rotation_euler.to_matrix().to_4x4(); return PH_m@Vector(v)
@@ -508,7 +509,7 @@ def cmap(rows=1.0,lit=1.0,fade=0.0,spread=0.0,shrink=1.0,c=None,dark=False,scanb
                 q=ctr+disp+Matrix(Rt.tolist())@(q-ctr); rots.append(PROTN@Rt)
             else: rots.append(PROTN)
             locs.append(tuple(c+PROT@q)); scs.append((t*s,0.02*shrink*s,t*s)); gl.append(g*(1.0-fade))
-    m=glow_mat("cellm",(0.25,0.75,1.0),2.6,(0.02,0.035,0.05),floor=0.04 if not dark else 0.0,see=0.35 if dark else float(os.environ.get("SEE","0.12")))
+    m=glow_mat("cellm",(0.25,0.75,1.0),2.6,(0.02,0.035,0.05),floor=0.04 if not dark else 0.0,see=0.10 if dark else float(os.environ.get("SEE","0.12")))
     if not dark and lit>0.3 and not os.environ.get("NOMAPL"):                                       # the projection throws real blue light on phone and finger
         _ml=light('AREA',tuple(c+PR(0,-0.6,0)),float(os.environ.get("MAPL","160"))*lit*(1.0-fade)*shrink*shrink,(0.35,0.70,1.0),2*PSZ*shrink)
         aim(_ml,tuple(c+PR(0,-5.0,0))); _ml.visible_camera=False; _ml.visible_glossy=True
