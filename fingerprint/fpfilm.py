@@ -508,11 +508,11 @@ def cmap(rows=1.0,lit=1.0,fade=0.0,spread=0.0,shrink=1.0,c=None,dark=False,scanb
                 q=ctr+disp+Matrix(Rt.tolist())@(q-ctr); rots.append(PROTN@Rt)
             else: rots.append(PROTN)
             locs.append(tuple(c+PROT@q)); scs.append((t*s,0.02*shrink*s,t*s)); gl.append(g*(1.0-fade))
-    m=glow_mat("cellm",(0.25,0.75,1.0),2.6,(0.02,0.035,0.05),floor=0.04 if not dark else 0.0,see=0.0 if (dark or spread>0) else float(os.environ.get("SEE","0.12")))
+    m=glow_mat("cellm",(0.25,0.75,1.0),2.6,(0.02,0.035,0.05),floor=0.04 if not dark else 0.0,see=0.35 if dark else float(os.environ.get("SEE","0.12")))
     if not dark and lit>0.3 and not os.environ.get("NOMAPL"):                                       # the projection throws real blue light on phone and finger
         _ml=light('AREA',tuple(c+PR(0,-0.6,0)),float(os.environ.get("MAPL","160"))*lit*(1.0-fade)*shrink*shrink,(0.35,0.70,1.0),2*PSZ*shrink)
         aim(_ml,tuple(c+PR(0,-5.0,0))); _ml.visible_camera=False; _ml.visible_glossy=True
-    o=batch(name,TPL_CUBE,locs,scs,gl,m,rots,bw=0.0)
+    o=batch(name,TPL_ICO if not os.environ.get("SQCELL") else TPL_CUBE,locs,[(a_*0.62,b_,c_*0.62) for a_,b_,c_ in scs],gl,m,rots,bw=0.0,smooth_=True)
     if o: P(o)
     if spread>0:
         tw=tile*2*PSZ*shrink/NU_; th_=tile*2.5*PSZ*shrink/NV_*(NV_/NU_)*NU_/NV_
@@ -685,8 +685,8 @@ def section_model(touch=1.0,dots=1.0,ph=0.0):
         for d in range(nmax):
             gg=min(1.0,max(0.0,nshow-d))
             if gg<=0: break
-            locs.append((X0+x,yf-0.10,zchip+0.20+0.19*d)); scs.append(0.088*pop(gg)); gl_.append(gg)
-    if locs: batch("charges",TPL_ICO,locs,scs,gl_,glow_mat("chm",(0.06,0.30,1.0),1.1,(0.02,0.08,0.40)),smooth_=True)
+            _jr=random.Random(k*10+d); locs.append((X0+x+_jr.uniform(-0.08,0.08),yf-0.10+_jr.uniform(-0.05,0.05),zchip+0.18+0.15*d+_jr.uniform(-0.03,0.03))); scs.append(0.055*pop(gg)); gl_.append(gg)
+    if locs: batch("charges",TPL_ICO,locs,scs,gl_,glow_mat("chm",(0.06,0.30,1.0),2.4,(0.02,0.08,0.40)),smooth_=True)
     # dark smoked-glass backing behind the model so the air gaps read as dark air, not the studio wall
     bk=None if True else prism(rrect(Wd+1.0,0.12,0.05,4),0.35,zgl+5.0,"backing",simple("backm",(0.012,0.016,0.022),0.25,0.05,bscale=80.0,coat=0.6),0.03)
     # skin slice: ridged underside, layered section face, rising out of frame
@@ -707,7 +707,7 @@ def section_model(touch=1.0,dots=1.0,ph=0.0):
     fm=wet_tissue("lob",(0.88,0.36,0.05),"none"); rr_=random.Random(4)
     for i in range(420):
         x=rr_.uniform(-Wd/2+0.2,Wd/2-0.2); z=zb(0)+3.75+rr_.uniform(0.0,4.5); r=rr_.uniform(0.12,0.30)
-        sph((X0+x,yf+r*0.25,z+r*0.3),r,fm,(1,0.9,0.85),16,"lobule")
+        sph((X0+x,yf+r*0.25,z+r*0.3),r,fm,(rr_.uniform(0.85,1.15),rr_.uniform(0.7,0.95),rr_.uniform(0.75,1.1)),16,"lobule")
     # larger vessels in the lower dermis: artery (red) and vein (blue-purple), half sunk into the face
     for (zz,cc,rad) in ((zb(0)+2.75,(0.45,0.01,0.02),0.10),(zb(0)+3.2,(0.16,0.07,0.22),0.13)):
         vm2=wet_tissue("ves%d"%int(zz*100),cc,"none"); pts=[(X0+x,yf+rad*0.35,zz+0.18*math.sin(x*0.9+zz)) for x in [-Wd/2+0.1+Wd*i/40 for i in range(41)]]
@@ -728,7 +728,16 @@ def section_model(touch=1.0,dots=1.0,ph=0.0):
         x0=k*per/2.0+per/4
         if abs(x0)>Wd/2-0.3: continue
         z0=pap(x0)+0.05
-        tube([(X0+x0-0.08,yf-0.025,z0+0.55),(X0+x0-0.08,yf-0.025,z0+0.08),(X0+x0,yf-0.025,z0-0.06),(X0+x0+0.08,yf-0.025,z0+0.08),(X0+x0+0.08,yf-0.025,z0+0.55)],0.022,vm,"cap",5)
+        _rc=random.Random(int(x0*100)+7)                       # capillary loop: irregular, thin, like a real section (no textbook "U")
+        _pts=[]
+        for _k in range(14):
+            _t=_k/13; _side=-1 if _t<0.5 else 1; _u=abs(_t-0.5)*2
+            _pts.append((X0+x0+_side*0.06*(_u**0.5)+_rc.uniform(-0.015,0.015),yf-0.02,z0-0.04+0.55*_u+_rc.uniform(-0.02,0.02)))
+        tube(_pts,0.014,vm,"cap",5)
+    _rd=random.Random(11); _cm=wet_tissue("cutcap",(0.30,0.005,0.01),"none")
+    for _k in range(110):
+        _x=_rd.uniform(-Wd/2+0.2,Wd/2-0.2); _z=pap(_x)+_rd.uniform(0.05,2.4)
+        sph((X0+_x,yf+0.005,_z),_rd.uniform(0.018,0.045),_cm,(1,0.4,1),10,"cutcap")
     return Vector((X0,yf,zgl))
 def DOME(u,v): return 1.6*(1-(u/2.6)**2-(v/3.4)**2)
 def skin_patch():
@@ -747,10 +756,10 @@ def skin_patch():
     return o,(S0,Z0)
 def skin_landscape_mat():
     m,nt,b=NM("skinl"); tc=N(nt,"ShaderNodeTexCoord"); ob=tc.outputs["Object"]; at=N(nt,"ShaderNodeAttribute"); at.attribute_name="rg"; rg=at.outputs["Fac"]
-    mo=N(nt,"ShaderNodeTexNoise",Scale=0.25,Detail=5.0); L(nt,ob,mo.inputs["Vector"])
+    mo=N(nt,"ShaderNodeTexNoise",Scale=1.4,Detail=8.0); L(nt,ob,mo.inputs["Vector"])
     bl=N(nt,"ShaderNodeTexNoise",Scale=0.55,Detail=3.0); L(nt,ob,bl.inputs["Vector"])
-    cr=ramp(nt,[(0.0,(0.30,0.11,0.085)),(0.30,(0.52,0.25,0.19)),(0.75,(0.74,0.47,0.38)),(1.0,(0.84,0.58,0.48))]); L(nt,rg,cr.inputs["Fac"])
-    mx=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); mx.inputs[0].default_value=0.30; L(nt,cr.outputs["Color"],mx.inputs[6]); L(nt,mo.outputs["Color"],mx.inputs[7])
+    cr=ramp(nt,[(0.0,(0.30,0.05,0.04)),(0.30,(0.58,0.20,0.14)),(0.75,(0.82,0.47,0.36)),(1.0,(0.90,0.64,0.50))]); L(nt,rg,cr.inputs["Fac"])
+    mx=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); mx.inputs[0].default_value=0.45; L(nt,cr.outputs["Color"],mx.inputs[6]); L(nt,mo.outputs["Color"],mx.inputs[7])
     rd=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MIX'); L(nt,math_(nt,'POWER',bl.outputs["Fac"],vb=1.6),rd.inputs[0]); L(nt,mx.outputs[2],rd.inputs[6]); rd.inputs[7].default_value=(0.70,0.32,0.26,1)
     col=rd.outputs[2]
     # pores: 2D voronoi dots, only on the ridge crests (sweat-gland openings ~ every half ridge period)
@@ -766,14 +775,16 @@ def skin_landscape_mat():
     wt=N(nt,"ShaderNodeTexNoise",Scale=0.8,Detail=4.0); L(nt,ob,wt.inputs["Vector"])
     wm=N(nt,"ShaderNodeMapRange"); wm.inputs["From Min"].default_value=0.45; wm.inputs["From Max"].default_value=0.65; L(nt,wt.outputs["Fac"],wm.inputs["Value"])
     wet=math_(nt,'MULTIPLY',wm.outputs["Result"],math_(nt,'ADD',math_(nt,'MULTIPLY',rg,vb=0.7),vb=0.3))
-    rgh=N(nt,"ShaderNodeMapRange"); rgh.inputs["To Min"].default_value=0.48; rgh.inputs["To Max"].default_value=0.20; L(nt,wet,rgh.inputs["Value"]); L(nt,rgh.outputs["Result"],b.inputs["Roughness"])
-    L(nt,math_(nt,'MULTIPLY',wet,vb=0.55),b.inputs["Coat Weight"]); b.inputs["Coat Roughness"].default_value=0.08
-    fn=N(nt,"ShaderNodeTexNoise",Scale=22.0,Detail=10.0,Roughness=0.55); L(nt,ob,fn.inputs["Vector"])
+    rgh=N(nt,"ShaderNodeMapRange"); rgh.inputs["To Min"].default_value=0.58; rgh.inputs["To Max"].default_value=0.32; L(nt,wet,rgh.inputs["Value"]); L(nt,rgh.outputs["Result"],b.inputs["Roughness"])
+    L(nt,math_(nt,'MULTIPLY',wet,vb=0.30),b.inputs["Coat Weight"]); b.inputs["Coat Roughness"].default_value=0.08
+    fn=N(nt,"ShaderNodeTexNoise",Scale=60.0,Detail=10.0,Roughness=0.6); L(nt,ob,fn.inputs["Vector"])
     cz=N(nt,"ShaderNodeTexWave",Scale=1.6,Distortion=6.0,Detail=4.0); L(nt,ob,cz.inputs["Vector"])
-    mc=N(nt,"ShaderNodeTexVoronoi",Scale=7.0); mc.feature='DISTANCE_TO_EDGE'; L(nt,ob,mc.inputs["Vector"])
-    me_=N(nt,"ShaderNodeMapRange"); me_.inputs["From Min"].default_value=0.0; me_.inputs["From Max"].default_value=0.05; L(nt,mc.outputs["Distance"],me_.inputs["Value"])
-    h=math_(nt,'SUBTRACT',math_(nt,'ADD',math_(nt,'MULTIPLY',fn.outputs["Fac"],vb=0.20),math_(nt,'ADD',math_(nt,'MULTIPLY',cz.outputs["Fac"],vb=0.04),math_(nt,'MULTIPLY',me_.outputs["Result"],vb=0.05))),math_(nt,'MULTIPLY',pore,vb=0.9))
-    bm=N(nt,"ShaderNodeBump",Strength=0.7,Distance=0.04); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    mc=N(nt,"ShaderNodeTexVoronoi",Scale=16.0,Randomness=1.0); mc.voronoi_dimensions="3D"; mc.inputs["Detail"].default_value=3.0 if "Detail" in mc.inputs else 0; mc.feature='DISTANCE_TO_EDGE'; L(nt,ob,mc.inputs["Vector"])
+    me_=N(nt,"ShaderNodeMapRange"); me_.inputs["From Min"].default_value=0.0; me_.inputs["From Max"].default_value=0.08; L(nt,mc.outputs["Distance"],me_.inputs["Value"])
+    fl=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MIX'); L(nt,math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',va=1.0,b=me_.outputs["Result"]),vb=0.12),fl.inputs[0]); L(nt,pc.outputs[2],fl.inputs[6]); fl.inputs[7].default_value=(0.92,0.80,0.72,1)
+    L(nt,fl.outputs[2],b.inputs["Base Color"])
+    h=math_(nt,'SUBTRACT',math_(nt,'ADD',math_(nt,'MULTIPLY',fn.outputs["Fac"],vb=0.20),math_(nt,'ADD',math_(nt,'MULTIPLY',cz.outputs["Fac"],vb=0.04),math_(nt,'MULTIPLY',me_.outputs["Result"],vb=0.09))),math_(nt,'MULTIPLY',pore,vb=0.9))
+    bm=N(nt,"ShaderNodeBump",Strength=1.0,Distance=0.05); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
     return m
 def padlock(loc,s=1.0,closed=1.0,name="lock",rot=0.0):
     """3D padlock: gold body with keyhole, steel shackle that drops in when it locks"""
@@ -908,7 +919,7 @@ elif SC==6:
     sp_=sm2(0.15,1.0,T)
     if sp_<0.03: panel_frame(1.0,None,1.0)
     else: beam(1.0,None,1.0-0.8*sp_)
-    cmap(rows=1.0,spread=sp_*1.0)
+    cmap(rows=1.0,spread=sp_*1.0,tile=int(os.environ.get("T6","1")))
     C=lerpC(camP(PANC,56,11.0,42,6),camP(PANC+Vector((0.2,-0.8,-1.2)),60,20.0,42,14),sm(T)); PUSH=0.0; ORB=3.0
 elif SC==7:
     phone(0.0,0.2)
@@ -923,24 +934,20 @@ elif SC==8:
     chipL=Vector((-8.6,2.5,0.0)); cw=W_(chipL)
     cls=sm2(0.70,0.88,T)
     for o in secure_chip(tuple(cw),sm2(0.35,0.8,T),cls): pass
-    # points fly along arcs from the map into the chip
-    ps0=minu_pos(); ps=[];gl=[]
-    for i,p in enumerate(ps0):
-        u=sm2(0.05+0.025*i,0.55+0.025*i,T)
-        tgt=chipL+Vector((0,-0.2,1.0))
-        mid=(p+tgt)*0.5+Vector((0,-1.5,3.0))
-        q=(1-u)**2*p+2*(1-u)*u*mid+u*u*tgt
-        if u<0.995: ps.append(q); gl.append(1.0-0.6*u)
-    if ps: points(ps,0.28,gl,(1.0,0.30,0.01),rings=False,es=2.4)
-    # little light trails behind the flying points
-    for i,p in enumerate(ps0):
-        u=sm2(0.05+0.025*i,0.55+0.025*i,T)
-        if 0.02<u<0.97 and os.environ.get('TRAILS'):
-            tgt=chipL+Vector((0,-0.2,1.0)); mid=(p+tgt)*0.5+Vector((0,-1.5,3.0)); tr=[]
-            for k in range(10):
-                uu=max(0.0,u-0.045*k/9); tr.append(tuple((1-uu)**2*p+2*(1-uu)*uu*mid+uu*uu*tgt))
-            to_=P(tube(tr,0.03,simple("trail",(0.9,0.30,0.03),0.3,0.0,emit=(1.0,0.36,0.03),es=0.8),"trail",2)); to_.visible_glossy=False
-    C=camP(chipL+Vector(tuple(float(x) for x in os.environ.get('C8T','1.3,0.2,1.0').split(','))),float(os.environ.get('C8P','56')),float(os.environ.get('C8D','13.5')),40,float(os.environ.get('C8A','-14'))); PUSH=0.10; ORB=-4.0
+    # a flat copper trace on a thin flex strip from the phone's edge into the chip (the data path is a real wire, nothing floats)
+    tr_=[chipL+Vector((1.15,0.0,0.06)),chipL+Vector((2.6,-0.5,0.06)),chipL+Vector((3.9,-0.3,0.06)),chipL+Vector((5.0,0.0,0.06))]
+    trp=catmull([tuple(v) for v in tr_],12)
+    P(tube([tuple(p) for p in trp],0.16,simple("flexs",(0.30,0.11,0.015),0.30,0.1,coat=0.7),"flexstrip",2))
+    P(tube([tuple(Vector(p)+Vector((0,0,0.12))) for p in trp],0.035,simple("cutr",(0.95,0.55,0.30),0.18,0.1,metal=1.0),"trace",6))
+    ps=[];gl=[]
+    for i in range(9):
+        u=sm2(0.02+0.06*i,0.30+0.06*i,T)
+        if 0.0<u<0.995:
+            k=(1-u)*(len(trp)-1); a_=int(k); f_=k-a_; b_=min(a_+1,len(trp)-1)
+            q=Vector(trp[a_]).lerp(Vector(trp[b_]),f_)+Vector((0,0,0.24)); ps.append(q); gl.append(1.0)
+    if ps:
+        o_=points([Vector(p) for p in ps],0.19,gl,(1.0,0.30,0.01),rings=False,es=4.0)
+    C=camP(chipL+Vector(tuple(float(x) for x in os.environ.get('C8T','1.2,-0.4,0.8').split(','))),float(os.environ.get('C8P','54')),float(os.environ.get('C8D','12.5')),40,float(os.environ.get('C8A','-16'))); PUSH=0.10; ORB=-4.0
 elif SC==9:
     ok=sm2(0.62,0.80,T)
     phone(0.0,0.6+0.4*ok,(0.55,0.85,1.0) if ok<0.5 else (0.35,1.0,0.45))
@@ -982,7 +989,7 @@ elif SC==11:
     C=camP(BL.lerp(PANC,0.50-0.35*sm(T))+Vector((0.6,0,0)),46,13.0-3.0*sm(T),40,14); PUSH=0.0; ORB=4.0
 else:
     raise SystemExit("no scene %d"%SC)
-if SC in (5,6,7,8,9,10,11): BT_=float(os.environ.get("BT","120")); BK_=float(os.environ.get("BK","1.3"))
+if SC in (4,5,6,7,8,9,10,11): BT_=float(os.environ.get("BT","120")); BK_=float(os.environ.get("BK","1.3"))
 if SC!=2:
     cable(); key_prop()
 if SC==3:
@@ -999,6 +1006,17 @@ if os.environ.get("CAMOV"):                                    # debug: camera o
 # ---------------- stage, light, camera ----------------
 _l0=set(o for o in bpy.data.objects if o.type=='LIGHT'); _o0=set(bpy.data.objects)
 build_stage(W,S,mat,put,light)
+for _m in bpy.data.materials:                                    # wood: the 2500-scale pore bump at strength 1.6 turns full-res planks dark grey; soften it
+    if _m.use_nodes and _m.node_tree:
+        for _n in _m.node_tree.nodes:
+            if _n.type=='BUMP' and abs(_n.inputs["Strength"].default_value-1.6)<1e-3: _n.inputs["Strength"].default_value=float(os.environ.get("WBUMP","0.7"))
+            if _n.type=='TEX_NOISE' and abs(_n.inputs["Scale"].default_value-2500)<1: _n.inputs["Scale"].default_value=900
+            if _n.type=='TEX_WAVE' and _n.inputs["Scale"].default_value in (7.0,55.0): _n.inputs["Scale"].default_value*=float(os.environ.get("WGRAIN","0.5"))
+        _rp=[n for n in _m.node_tree.nodes if n.type=='VALTORGB']; _wv=[n for n in _m.node_tree.nodes if n.type=='TEX_WAVE']
+        if len(_wv)==2 and _rp and _rp[0].inputs[0].is_linked and not _m.get("wfix"):        # grain sum runs 0..1.9 and saturated the ramp: rescale so the stripes show
+            _l=_rp[0].inputs[0].links[0]; _src=_l.from_socket; _m.node_tree.links.remove(_l)
+            _mm=_m.node_tree.nodes.new("ShaderNodeMath"); _mm.operation='MULTIPLY'; _mm.inputs[1].default_value=float(os.environ.get("WRS","0.6"))
+            _m.node_tree.links.new(_src,_mm.inputs[0]); _m.node_tree.links.new(_mm.outputs[0],_rp[0].inputs[0]); _m["wfix"]=1
 if not os.environ.get('PROPREFL'):                               # table props must not show as crisp stickers in the black phone glass
     for o in bpy.data.objects:
         if o.type=='MESH' and (o not in _o0 and max(o.dimensions)<20.0 or o.name.startswith(('key','cable'))): o.visible_glossy=False
@@ -1039,7 +1057,7 @@ if ROLL:
 S.camera.data.clip_start=0.005
 S.cycles.transparent_max_bounces=32; S.cycles.transmission_bounces=16; S.cycles.max_bounces=16
 S.cycles.sample_clamp_indirect=float(os.environ.get("CLAMP","6"))
-S.view_settings.exposure=float(os.environ.get("EXP","-0.4"))+EXPO
+S.view_settings.exposure=float(os.environ.get("EXP","-0.65"))+EXPO
 if os.environ.get("LOOK","Medium High Contrast")!="none":
     try: S.view_settings.look="AgX - "+os.environ.get("LOOK","Medium High Contrast")
     except Exception as e: print("look",e)
@@ -1048,6 +1066,9 @@ for o in bpy.data.objects:
 for o in bpy.data.objects:
     if os.environ.get("HIDE") and o.name.startswith(os.environ["HIDE"]): o.hide_render=True
 if os.environ.get("CHK"): exec(open(os.environ["CHK"]).read())
+if os.environ.get("CROP"):
+    _x0,_y0,_x1,_y1=(float(v) for v in os.environ["CROP"].split(",")); S.render.use_border=True; S.render.use_crop_to_border=True
+    S.render.border_min_x,S.render.border_min_y,S.render.border_max_x,S.render.border_max_y=_x0,_y0,_x1,_y1
 if os.environ.get("NORENDER"): print("BUILD OK",len(bpy.data.objects))
 else:
     bpy.ops.render.render(write_still=True); post()
