@@ -195,3 +195,10 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - A fix re-renders only the changed shots (gl list + prev_run).
 - While a video renders, write the next videos' scripts ahead.
 - Parts library: lib3d/INDEX.md (score 1-10 + what's missing). Below 7 is improved before use; each use saves an improved version back; every Friday before Shabbat improve the 3 weakest of the most used.
+
+## Objects that ignore the light (Levi 14.12, hummus soaking bowl)
+- Symptom: the chickpeas in the bowl looked evenly, fully lit with no dark side and no shadow, while the bowl looked lit, so the frame read as fake.
+- Root cause: the kitchen key light stood on the camera's side (front light) and every light was a large soft panel. With light from the lens direction nothing shows a lit side, a dark side or a contact shadow. Subsurface was NOT the cause (tested on/off, same look).
+- Fix (hummus/hfilm.py studio_rig): lights are placed relative to the camera at render time. Key 60-100 deg off the camera axis, raised ~45 deg, small (0.55) so shadows have edges; fill on the other side at about 1/7 of the key; warm rim from behind; night light from the window side, never from the camera.
+- Gate (lightcheck, runs before every render, LCHK=strict makes it fatal): fails if the strongest light is under 40 deg or over 150 deg from the camera axis, if a used material glows without being a flame/sky/sun, if a used material is near-white (>0.92), or if a mesh doesn't cast shadows (glass/water/sky excepted).
+- Also: light pale food (cooked chickpeas) needs a mid albedo (~0.55-0.8), not 0.9+, or AgX turns it into flat white.

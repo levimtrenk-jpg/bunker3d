@@ -43,7 +43,21 @@
 | מגבת | swab/sfilm.py: terry | v1 | 6 | בלי לולאות בד | swab/סרטון מלא - פריימים.jpg |
 | חיידקים | swab/sfilm.py: germ | v1 | 6 | צורה פשוטה מדי | swab/סרטון מלא - פריימים.jpg |
 
+| גרגר חומוס (יבש, מושרה, מבושל, ירוק) | hummus/hfilm.py: pea_mesh, pea, pile, seed_mat | v1 | 7 | קמטים עדינים מדי בגרגר המבושל; אין קליפה שנפרדת | hummus/סטילס - סבב 2 |
+| שיח חומוס עם עלים מנוצים, פרחים ותרמילים | hummus/hfilm.py: chickpea_plant, compound_leaf, leaflet_bm, pod_bm | v1 | 7 | בלי שערות על העלים והגבעולים | hummus/סטילס - סבב 2 |
+| צמח שומשום ותרמיל שנפתח | hummus/hfilm.py: sesame_plant, capsule_bm (+ solidify, hair, septum ב-SC13) | v2 | 7 | v1 נראה כמו קליפה: דופן דקה, פתיחה גדולה. v2: דופן עבה, שערות, מחיצות, פתיחה קטנה בקצה | hummus/סטילס - סבב 2 |
+| זרע שומשום | hummus/hfilm.py: sesame_seed_bm | v1 | 7 | - | hummus/סטילס - סבב 2 |
+| מטבח עם תאורה יחסית למצלמה | hummus/hfilm.py: studio_rig, lightcheck (+ onion kitchen, decor) | v1 | 8 | - | hummus/סטילס - סבב 2 |
+| קערת זכוכית עם מים | hummus/hfilm.py: bowl_glass + water (בלי צל) | v1 | 6 | בועות קטנות יצאו פסים שחורים, הוסרו | hummus/סטילס - סבב 2 |
+| סיר רותח עם כיריים ולהבה | hummus/hfilm.py: pot, burner (SC6) | v1 | 7 | בועות נראות ככדורים | hummus/סטילס - סבב 2 |
+| רחיים וטחינה נשפכת | hummus/hfilm.py: SC14 | v1 | 6 | הזרם חלק מדי, בלי קפלים | hummus/סטילס - סבב 2 |
+| מעבד מזון ועיסה | hummus/hfilm.py: SC9 | v2 | 7 | v1 עיסה חלקה מדי; v2 עם גרגיריות, מערבולת ופירורים | hummus/סטילס - סבב 2 |
+| צלחת חומוס ופיתה | hummus/hfilm.py: SC10 | v1 | 7 | הפיתה שטוחה מדי, בלי קצה קרוע | hummus/סטילס - סבב 2 |
+
 ## חלקים הכי חלשים מבין הנפוצים (לשיפור השבועי)
 1. עננים (cloud): בשימוש בכל סצנת חוץ.
 2. ים וקצף: ocean_surface ו-whitewater.
 3. יד (hand): כל סרטון על הגוף צריך יד.
+
+## בדיקת תאורה (חובה לכל חלק)
+כל חלק חדש נבדק עם lightcheck (hummus/hfilm.py): אור ראשי 40-150 מעלות מציר המצלמה, בלי חומר זוהר שלא אמור לזהור, בלי לבן מעל 0.92, וכל חפץ מטיל צל (חוץ מזכוכית ומים).

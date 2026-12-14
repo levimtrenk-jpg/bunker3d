@@ -41,10 +41,10 @@ def seed_mat(name,dark,mid,lite,sss=0.15,rough=0.55,wr=150.0,wb=0.55):
     bm=N(nt,"ShaderNodeBump",Strength=wb,Distance=0.002); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
     return m
 DRYPEA=seed_mat("drypea",(0.42,0.27,0.12),(0.62,0.44,0.24),(0.74,0.58,0.36))
-SOAKPEA=seed_mat("soakpea",(0.52,0.36,0.16),(0.72,0.52,0.26),(0.84,0.66,0.40),sss=0.3,rough=0.45,wb=0.25)
-COOKPEA=seed_mat("cookpea",(0.72,0.54,0.26),(0.86,0.70,0.40),(0.95,0.84,0.58),sss=0.45,rough=0.42,wb=0.18)
+SOAKPEA=seed_mat("soakpea",(0.42,0.28,0.12),(0.62,0.44,0.22),(0.74,0.56,0.32),sss=0.15,rough=0.45,wb=0.45)
+COOKPEA=seed_mat("cookpea",(0.55,0.38,0.15),(0.70,0.52,0.26),(0.80,0.64,0.36),sss=0.2,rough=0.42,wb=0.35)
 GREENPEA=seed_mat("greenpea",(0.20,0.40,0.06),(0.38,0.58,0.14),(0.55,0.72,0.26),sss=0.4,rough=0.4,wb=0.12)
-SESAME=seed_mat("sesame",(0.70,0.58,0.40),(0.86,0.76,0.58),(0.94,0.88,0.74),sss=0.25,rough=0.45,wr=400.0,wb=0.3)
+SESAME=seed_mat("sesame",(0.55,0.42,0.26),(0.72,0.60,0.42),(0.82,0.72,0.54),sss=0.25,rough=0.45,wr=400.0,wb=0.3)
 SESTOAST=seed_mat("sestoast",(0.42,0.22,0.06),(0.66,0.42,0.16),(0.82,0.60,0.28),sss=0.2,rough=0.4,wr=400.0,wb=0.3)
 def plant_mat(name,cols,sheen=0.0,trans=0.0):
     m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord")
@@ -62,11 +62,11 @@ PODIN=simple("podin",(0.78,0.86,0.58),0.6,0.4,90)                               
 LEAFD=plant_mat("leafd",[(0.2,(0.40,0.25,0.08)),(0.6,(0.62,0.44,0.16)),(0.9,(0.78,0.60,0.26))],sheen=0.3)            # dry, golden
 STEMD=plant_mat("stemd",[(0.2,(0.36,0.22,0.08)),(0.8,(0.56,0.38,0.14))],sheen=0.3)
 PODD=plant_mat("podd",[(0.2,(0.48,0.32,0.12)),(0.6,(0.70,0.52,0.24)),(0.9,(0.84,0.68,0.36))],sheen=0.8)
-FLOWER=simple("flower",(0.95,0.95,0.92),0.5,0.2,200); FLOWER.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value=0.5
+FLOWER=simple("flower",(0.86,0.86,0.82),0.5,0.2,200); FLOWER.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value=0.5
 SESLEAF=plant_mat("sesleaf",[(0.2,(0.06,0.22,0.03)),(0.6,(0.12,0.32,0.05)),(0.9,(0.20,0.40,0.08))],sheen=0.3,trans=0.2)
 SESCAP=plant_mat("sescap",[(0.2,(0.16,0.32,0.05)),(0.7,(0.28,0.44,0.10))],sheen=0.6)
 SESRIPE=plant_mat("sesripe",[(0.2,(0.16,0.10,0.04)),(0.6,(0.32,0.21,0.09)),(0.9,(0.46,0.34,0.16))],sheen=0.4)
-SESFLW=simple("sesflower",(0.96,0.86,0.90),0.5,0.2,200); SESFLW.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value=0.5
+SESFLW=simple("sesflower",(0.88,0.76,0.80),0.5,0.2,200); SESFLW.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value=0.5
 SOIL=soil_mat("soil",(0.05,0.03,0.018),(0.16,0.10,0.055)); SOILD=soil_mat("soild",(0.20,0.13,0.07),(0.42,0.30,0.17))   # dark wet garden soil, dry field soil
 CRUMB=[soil_mat("crumb%d"%i,(0.04+0.02*i,0.025+0.012*i,0.015),(0.14+0.03*i,0.09+0.02*i,0.05)) for i in range(3)]
 BURLAP=nmat("burlap",[(0.3,(0.36,0.25,0.12)),(0.7,(0.52,0.38,0.20))],scale=30.0,bump=0.0)
@@ -321,10 +321,52 @@ def burner(loc,R):
         a=2*math.pi*k/28; g=bmesh.ops.create_cone(bm,cap_ends=True,segments=8,radius1=0.022,radius2=0.0,depth=0.09)
         for v in g["verts"]: v.co=Vector((x+math.cos(a)*(R*0.36+v.co.z*0.4),y+math.sin(a)*(R*0.36+v.co.z*0.4),z+0.08+0.045+v.co.z))+Vector((v.co.x,v.co.y,0))
     from_bm(bm,"flame",[FLAME])
+RIG=None
 def counter_light(warm=1.0,cool=1.0,night=0.0):
-    lights(warm*(1-0.85*night),cool)
-    if night>0:
-        aim(light('AREA',(2.5,-2.5,3.0),420*night,(0.45,0.6,1.0),2.0),(0,0,0))
+    """kitchen lights are placed relative to the camera at the end (studio_rig), so the key always rakes across the subject"""
+    global RIG; RIG=(warm,cool,night)
+def studio_rig(cam,tgt,warm=1.0,cool=1.0,night=0.0):
+    # ROOT CAUSE of the flat 'unlit' look (Levi 14.12, soaking bowl): the key came from the camera's side and every light was a huge
+    # soft panel, so nothing had a lit side, a dark side or a contact shadow. Rule: key 60-100 deg off the camera axis, raised ~45 deg,
+    # small enough to cast a defined shadow; fill <= 1/4 of the key on the other side; warm rim from behind; wall wash only on the tiles.
+    cam=Vector(cam); tgt=Vector(tgt); d=(tgt-cam); d.z=0; d.normalize(); side=Vector((-d.y,d.x,0))
+    D=max(2.5,(cam-tgt).length*1.1)
+    def put_(az_side,back,up,dist,e,col,size):
+        p=tgt+(side*az_side+d*back).normalized()*dist*math.cos(math.radians(up))+Vector((0,0,dist*math.sin(math.radians(up))))
+        aim(light('AREA',tuple(p),e*dist*dist/9.0,col,size),tgt)
+    k=(1-0.85*night)*warm
+    put_(-1.0,0.35,48,D,300*k,(1.0,0.80,0.58),0.55)             # key: warm, from the left, slightly behind the subject
+    put_(1.0,-0.4,25,D,45*cool,(0.60,0.78,1.0),2.0)              # fill: cool, weak, other side
+    put_(0.5,1.0,35,D,220,(1.0,0.72,0.42),0.8)                   # rim from behind
+    if night>0: put_(1.0,0.6,40,D,260*night,(0.45,0.6,1.0),0.7)  # moonlight from the window side (not from the camera)
+    aim(light('AREA',(0,0.6,3.4),22,(0.6,0.9,1.0),4.0),(0,2.3,1.2))   # wall wash so the tiles glow
+def lightcheck(cam,tgt):
+    """pre-render gate: every object must be able to take light and shadow. Prints FAIL lines; LCHK=strict makes them fatal."""
+    bpy.context.view_layer.update()
+    fails=[]; cam=Vector(cam); tgt=Vector(tgt); v=(cam-tgt).normalized()
+    glow=("flame","sky","sun","bokeh","steam","smoke")
+    used=set(sl.material.name for o in bpy.data.objects if o.type=='MESH' for sl in o.material_slots if sl.material)
+    for o in bpy.data.objects:
+        for ps in getattr(o,'particle_systems',[]): pass
+    for m in bpy.data.materials:
+        if not m.use_nodes or m.name not in used: continue
+        b=m.node_tree.nodes.get("Principled BSDF")
+        if b is None: continue
+        es=b.inputs["Emission Strength"].default_value
+        if es>0 and any(c>0 for c in b.inputs["Emission Color"].default_value[:3]) and not m.name.startswith(glow): fails.append("emission on "+m.name)
+        if b.inputs["Base Color"].default_value[:3]!=(0,0,0) and max(b.inputs["Base Color"].default_value[:3])>0.92 and not b.inputs["Base Color"].is_linked and not m.name.startswith(GLOSS_OK): fails.append("near-white albedo "+m.name)
+    noshadow=("glass","water","sky","bokeh","flame","smoke","steam","sundisc","oilolive")
+    for o in bpy.data.objects:
+        if o.type=='MESH' and not o.visible_shadow and not any((sl.material and sl.material.name.startswith(noshadow)) for sl in o.material_slots): fails.append("no shadow "+o.name)
+    keys=[o for o in bpy.data.objects if o.type=='LIGHT']
+    best=max(keys,key=lambda o:o.data.energy/max(1.0,(o.location-tgt).length**2) if o.data.type!='SUN' else 1e9,default=None)
+    if best:
+        ld=(Vector((0,0,1)) if best.data.type=='SUN' else (best.location-tgt)).normalized()
+        if best.data.type=='SUN': ld=best.matrix_world.to_3x3()@Vector((0,0,1))
+        ang=math.degrees(v.angle(ld)); print("LIGHTCHECK key %s %.0f deg off the camera axis"%(best.name,ang))
+        if ang<40 or ang>150: fails.append("key light only %.0f deg from the camera: flat front light"%ang)
+    for f in fails: print("LIGHTCHECK FAIL",f)
+    if fails and os.environ.get("LCHK")=="strict": raise SystemExit("lightcheck failed")
 
 # ============================ SCENES ============================
 SUNSET=[(0.0,(1.0,0.62,0.30)),(0.12,(1.0,0.72,0.42)),(0.45,(0.55,0.62,0.78)),(1.0,(0.18,0.30,0.62))]
@@ -355,7 +397,7 @@ def garden(hole=(0,0,0.16),seed=1,sprout=None):
 if SC==1:   # hook: a dry chickpea falls into the hole; the camera dives after it
     zf=garden()
     sky_grad(DAY,1.2)
-    sun=light('SUN',(0,0,10),4.0,(1.0,0.92,0.80)); sun.rotation_euler=(math.radians(42),0,math.radians(-35)); sun.data.angle=math.radians(3)
+    sun=light('SUN',(0,0,10),4.0,(1.0,0.92,0.80)); sun.rotation_euler=(math.radians(62),0,math.radians(95)); sun.data.angle=math.radians(3)
     aim(light('AREA',(-1.5,-1.2,1.2),40,(0.7,0.82,1.0),1.5),(0,0,0))
     # the seed: falls from above the frame, lands, one small bounce, settles in the hole
     u=T
@@ -378,7 +420,7 @@ if SC==1:   # hook: a dry chickpea falls into the hole; the camera dives after i
 elif SC==2:   # time-lapse: sprout -> bush with flowers
     zf=garden()
     sky_grad(DAY,1.2)
-    sun=light('SUN',(0,0,10),4.0,(1.0,0.93,0.82)); sun.rotation_euler=(math.radians(48),0,math.radians(-30+40*T)); sun.data.angle=math.radians(3)  # the sun swings across: time passing
+    sun=light('SUN',(0,0,10),4.0,(1.0,0.93,0.82)); sun.rotation_euler=(math.radians(58),0,math.radians(110-30*T)); sun.data.angle=math.radians(3)  # the sun swings across: time passing
     aim(light('AREA',(-2,-2,2),60,(0.7,0.82,1.0),2.0),(0,0,0.6))
     g=0.03+0.97*sm(T/0.92)
     if g<0.12:                                 # the seedling: a hooked shoot pushing up, two first leaves
@@ -576,8 +618,15 @@ elif SC in (5,6,12,8,14,9,10):   # kitchen counter (onion set: tiles, shelf with
         smooth_=sm((T-0.3)/0.6)
         # paste: lumpy at first, smooth and creamy at the end; it climbs the wall as it spins
         prof=[(0.0,0.0),(R*0.98,0.0),(R*0.98,0.45+0.18*smooth_),(R*0.7,0.40),(0.3,0.35+0.05*smooth_),(0.0,0.34)]
-        p=lathe("paste",prof,HUMMUS if smooth_>0.6 else MASH,loc=(0,0,0.46),seg=96)
-        tx=bpy.data.textures.new("lumps","CLOUDS"); tx.noise_scale=0.08+0.2*smooth_; dp=p.modifiers.new("d","DISPLACE"); dp.texture=tx; dp.strength=0.08*(1-smooth_)+0.01
+        p=lathe("paste",prof,MASH if smooth_<0.6 else HUMMUS,loc=(0,0,0.46),seg=128)
+        sb_=p.modifiers.new("sb","SUBSURF"); sb_.subdivision_type='SIMPLE'; sb_.levels=3; sb_.render_levels=3
+        tx=bpy.data.textures.new("lumps","CLOUDS"); tx.noise_scale=0.06+0.12*smooth_; dp=p.modifiers.new("d","DISPLACE"); dp.texture=tx; dp.strength=0.09*(1-smooth_)+0.025
+        tw=bpy.data.textures.new("swirl","WOOD"); tw.wood_type='RINGNOISE'; tw.noise_scale=0.35; tw.turbulence=8.0; dp2=p.modifiers.new("d2","DISPLACE"); dp2.texture=tw; dp2.strength=0.03*smooth_; dp2.texture_coords='GLOBAL'
+        rrb=random.Random(4); bmB=bmesh.new()
+        for i in range(int(160*(1-0.6*smooth_))):   # crumbs of chickpea and skin in the paste
+            a_=rrb.uniform(0,6.28); d_=0.68*math.sqrt(rrb.random()); g_=bmesh.ops.create_icosphere(bmB,subdivisions=1,radius=rrb.uniform(0.012,0.03))
+            for v in g_["verts"]: v.co=Vector((v.co.x,v.co.y,v.co.z*0.6))+Vector((d_*math.cos(a_),d_*math.sin(a_),0.46+0.35+0.05*smooth_+0.012+0.18*(d_/0.7)**4*smooth_))
+        from_bm(bmB,"crumbs",[COOKPEA])
         if smooth_<0.8:
             for i in range(int(60*(1-smooth_))): pea(((0.6*math.sqrt((i*0.618)%1))*math.cos(i*2.4+ang*0.1),(0.6*math.sqrt((i*0.618)%1))*math.sin(i*2.4+ang*0.1),0.86+0.04*(i%3)),1.35,i,COOKPEA,cooked=True)
         if T<0.35:                              # lemon squeezed in, garlic and tahini drop
@@ -660,7 +709,12 @@ elif SC in (7,13):   # sesame field (7) and the bursting capsule (13)
         C=(Vector((2.2,-7.0,2.0)).lerp(Vector((1.4,-4.2,10.0)),e),Vector((0,0,2.5)).lerp(Vector((0,0,10.0)),e),34); FST=4.0
     else:
         op=sm((T-0.12)/0.35)
-        bmC=bmesh.new(); capsule_bm(bmC,Vector((0,0,0)),Vector((0,0,1)),2.6,1.0,op*0.55); cp=from_bm(bmC,"capsule",[SESRIPE]); cp.location=(0,0,4.0)
+        bmC=bmesh.new(); capsule_bm(bmC,Vector((0,0,0)),Vector((0,0,1)),2.6,1.0,op*0.28); cp=from_bm(bmC,"capsule",[SESRIPE]); cp.location=(0,0,4.0)
+        sd_=cp.modifiers.new("th","SOLIDIFY"); sd_.thickness=0.07; sd_.offset=-1
+        ps=cp.modifiers.new("hair",'PARTICLE_SYSTEM'); pt=ps.particle_system.settings; pt.type='HAIR'; pt.count=2500; pt.hair_length=0.09
+        pt.root_radius=0.006; pt.tip_radius=0.001; pt.child_type='NONE'; cp.data.materials.append(simple("caphair",(0.62,0.52,0.36),0.6,0.0)); pt.material=2
+        for k in range(2):                       # the papery walls between the 4 chambers
+            box("septum",(0,0,4.0+1.0),(0.80 if k==0 else 0.035,0.035 if k==0 else 0.80,1.9),simple("septum",(0.70,0.58,0.40),0.8,0.3),0.01)
         bm=bmesh.new(); tube_bm(bm,[Vector((0,0.0,0.0)),Vector((0.0,0.1,4.0))],0.35,10); from_bm(bm,"cstem",[SESRIPE])
         bm=bmesh.new()
         for i in range(70):                     # seeds flung out in slow motion along curving paths
@@ -679,10 +733,12 @@ elif SC in (7,13):   # sesame field (7) and the bursting capsule (13)
         for i in range(10): pass
         for k in range(5): sesame_plant((-8+4*k,12+3*(k%2),-4),14.0,5+k,ripe=True)
         aim(light('AREA',(2,-8,8),450,(1.0,0.85,0.65),4.0),(0,0,5))
-        C=(Vector((0.8,-7.0+0.6*T,7.4)),Vector((0,0,6.0)),55); FST=2.2
+        C=(Vector((0.9,-4.6+0.4*T,7.3)),Vector((0,0,6.2)),58); FST=2.4
 
 # ============================ camera, render ============================
 finish()
+if RIG: studio_rig(C[0],C[1],*RIG)
+lightcheck(C[0],C[1])
 _cam=camera(Vector(C[0]),Vector(C[1]),lens=C[2],fstop=FST)
 S.camera.data.clip_start=0.002; S.camera.data.clip_end=3000
 for o in bpy.data.objects:
