@@ -44,7 +44,7 @@ if __name__=='__main__':
     print('end %.2f s, frames %d, follow %.2f-%.2f'%(VEND,NFR,F0,F0+FOLLOW))
     for st,s,t0,t1,en in shots: print('%6.2f %6.2f %4.2fs  S%s T %.2f->%.2f'%(st,en,en-st,s,t0,t1))
     LAB=[["שעווה",wt('השעווה',1),wt('השעווה',1)+1.8,560,760],["עור התוף",wt('עור',0),wt('עור',0)+1.8,720,620],
-         ["מפרק הלסת",fin(53.38)+0.5,fin(53.38)+2.6,600,1180],["שמן מינרלי",wt('שמן'),wt('שמן')+1.6,620,520]]
+         ["מפרק הלסת",wt('לועס')-1.4,wt('לועס')+0.75,540,930],["שמן מינרלי",wt('שמן'),wt('שמן')+1.6,620,520]]
     json.dump(LAB,open(os.path.join(D,'labels.json'),'w'),ensure_ascii=False)
     json.dump({'tempo':TEMPO,'cuts':cuts,'head':HEAD,'follow_raw':RF,'follow_at':F0,'follow_len':FOLLOW,'pad':PAD,'end':VEND,'fps':FPS,'nfr':NFR,
                'shots':shots,'words':[[fin(a),fin(b),w] for a,b,w in W]},open(os.path.join(D,'edit.json'),'w'),ensure_ascii=False,indent=0)
