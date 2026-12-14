@@ -187,3 +187,11 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 ## Cover image for every finished video (14.12)
 - `python3 common/cover.py frame.png out.jpg "line1|line2" keyword [center_y]`: strongest clean frame (from clean.mp4, no captions), 3-5 hook words, white with dark outline, key word yellow, inside the safe zone (y 384-1440), no channel name, JPG under 1 MB.
 - The Hebrew font has no ? ! digits or gershayim: those runs are drawn in the Latin font (same in labels: dig/dcompose.py runs_img).
+
+## Faster line (Levi approved 14.12)
+- Render: 20 samples, max 4 bounces, adaptive threshold 0.03 (dfilm defaults; measured 40% faster on the heaviest shot, no visible difference). Shards ordered heaviest first (costs.json per video), pip cache keeps the Blender download between jobs.
+- Script, stills and 10 s sample go to Levi together in one message; the sample renders right after the script, parallel to the stills, and is thrown away if the stills change.
+- Every still is self-checked against real reference photos and fixed before he sees it.
+- A fix re-renders only the changed shots (gl list + prev_run).
+- While a video renders, write the next videos' scripts ahead.
+- Parts library: lib3d/INDEX.md (score 1-10 + what's missing). Below 7 is improved before use; each use saves an improved version back; every Friday before Shabbat improve the 3 weakest of the most used.
