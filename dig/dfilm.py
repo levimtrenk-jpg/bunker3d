@@ -649,10 +649,32 @@ def lights_out(tg,d=6.0,sun=3.0):
     aim(light('AREA',tuple(Vector(tg)+Vector((1.2,-1.4,0.6))*d),60*d*d/16,(0.75,0.85,1.0),d*0.8),Vector(tg))
 if SC in (1,9.5):   # the yard: the shovel bites in, clods fly; camera low at grass level, pushing in with a small orbit
     hole=0.10+0.18*sm(T)
-    yard(hole); dig=math.sin(T*math.pi*3)
-    ang=math.radians(20+14*max(0,dig)); tip=(0.02,-0.05,-0.10-0.08*max(0,dig))
-    shovel(tip,ang)
-    dirt_spray((0,0,0.0),T,50)
+    yard(hole)
+    SANDS=soil_mat("sandsoil",(0.30,0.19,0.10),(0.58,0.42,0.25))
+    # three real dig strokes: push in, lift a heap of soil on the blade, flick it onto a growing pile
+    cyc=T*3.0; n_done=int(cyc); c=cyc-n_done; PILE=Vector((0.27,0.20,0.0))
+    if c<0.4: e=sm(c/0.4); tip=Vector((0.02,-0.05,0.04-0.16*e)); ang=math.radians(26-6*e); load=0.0
+    elif c<0.7: e=sm((c-0.4)/0.3); tip=Vector((0.02,-0.05,-0.12)).lerp(PILE*0.55+Vector((0,-0.05,0.26)),e); ang=math.radians(20+22*e); load=1.0
+    else: e=sm((c-0.7)/0.3); tip=(PILE*0.55+Vector((0,-0.05,0.26))).lerp(Vector((0.02,-0.05,0.04)),e); ang=math.radians(42-16*e); load=0.0
+    shovel(tuple(tip),ang)
+    up_=Vector((0,-math.sin(ang),math.cos(ang)))
+    if load>0:      # the heap riding on the blade: lumpy soil with crumbs falling off its edges
+        roughen(blob(tip+up_*0.11+Vector((0,-0.035,0.0)),(0.085,0.05,0.05),SANDS,7+n_done,0.4,24),0.006,0.02,2)
+        rr=random.Random(30+n_done)
+        for k in range(14): stone(tip+up_*rr.uniform(0.0,0.18)+Vector((rr.uniform(-0.09,0.09),-0.05,-rr.uniform(0,0.12))),rr.uniform(0.003,0.009),k,SANDS)
+    if c>=0.7:      # the flick: the heap breaks into clods and sand grains flying onto the pile
+        rr=random.Random(50+n_done); f=(c-0.7)/0.3; o=PILE*0.55+Vector((0,-0.05,0.32))
+        for k in range(70):
+            v=Vector((rr.uniform(0.2,0.9),rr.uniform(0.1,0.7),rr.uniform(0.6,1.5))); tt=f*0.45*rr.uniform(0.8,1.2)
+            q_=o+v*tt+Vector((0,0,-4.9*tt*tt))
+            if q_.z>0.005: stone(q_,rr.uniform(0.003,0.016) if k%4 else rr.uniform(0.012,0.025),k,SANDS if k%3 else TOPSOIL)
+    pg=min(1.0,(n_done+(1.0 if c>0.8 else 0.0))/3.0)     # the pile grows with every stroke
+    if pg>0:
+        roughen(blob(PILE+Vector((0,0,0.0)),(0.20*(0.5+0.5*pg),0.16*(0.5+0.5*pg),0.09*pg),SANDS,11,0.35,32),0.01,0.03,2)
+        rr=random.Random(77)
+        for k in range(int(40*pg)):
+            a_=rr.uniform(0,6.28); r_=rr.uniform(0.05,0.26)*(0.5+0.5*pg); stone(PILE+Vector((math.cos(a_)*r_,math.sin(a_)*r_*0.8,0.01+0.05*pg*max(0,1-r_/0.22))),rr.uniform(0.006,0.02),300+k,TOPSOIL if k%2 else SANDS)
+    dirt_spray((0,0,0.0),T,30)
     lights_out((0,0,0.3),4.0,3.5)
     a=math.radians(-35+35*sm(T)); d=1.45-0.45*sm(T)
     C=((math.sin(a)*d,-math.cos(a)*d,0.22+0.08*sm(T)),(0.0,0.05,0.22),30)
