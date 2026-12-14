@@ -514,10 +514,19 @@ if SC in (1,10,11,12):  # outside: the side of the head and the ear
         for mn in ("earskin","headskin"):
             bb=bpy.data.materials[mn].node_tree.nodes["Principled BSDF"]; bb.inputs["Coat Weight"].default_value=0.55; bb.inputs["Coat Roughness"].default_value=0.12
     if SC==1:
-        u=sm(T/0.75); d=Vector((-0.22,1.0,0.12)).normalized(); rub=0.14*math.sin(T*26.0)*sm((T-0.62)/0.15)   # it keeps scrubbing in and out once it is in
-        tip=hp+Vector((0,-0.05,0))-d*(2.4*(1-u))+d*(0.45*u+rub)
-        swab(tip,d,spin=T*18.0)
-        p_,tg=frm((0.1,-0.3,-0.2),(hp.x*0.6,-0.3,hp.z*0.7),12.5,9.0,sm(T),(-0.35,-1.0,0.10)); C=(tuple(p_),tuple(tg),42)
+        # the swab darts in fast, then scrubs hard and twists; two angles: a fast push-in and orbit, then a hard cut to a macro close-up
+        u=sm(T/0.40); d=Vector((-0.22,1.0,0.12)).normalized(); rub=0.20*math.sin(T*34.0)*sm((T-0.36)/0.10)
+        wob=Vector((0.10*math.sin(T*21.0),0,0.08*math.cos(T*17.0)))*sm((T-0.36)/0.10)
+        tip=hp+Vector((0,-0.05,0))-d*(3.2*(1-u))+d*(0.45*u+rub)+wob
+        swab(tip,d,spin=T*40.0)
+        if T<0.52:
+            v=sm(T/0.52); a=math.radians(-38+30*v)
+            dv=(math.sin(a)*1.0,-math.cos(a)*1.0,0.30-0.18*v)
+            p_,tg=frm((0.0,-0.3,0.2),(hp.x*0.7,-0.3,hp.z*0.8),15.0,8.0,v,dv); C=(tuple(p_),tuple(tg),42)
+        else:
+            v=sm((T-0.52)/0.48); a=math.radians(-34+16*v)
+            dv=(math.sin(a)*1.0,-math.cos(a)*1.0,0.22+0.10*v)
+            p_,tg=frm((hp.x+0.1,hp.y-0.3,hp.z+0.1),(hp.x,hp.y-0.3,hp.z),5.2,3.9,v,dv); C=(tuple(p_),tuple(tg),45)
     elif SC==10:   # "a few drops of mineral oil": dropper squeezes, drops fall into the canal opening, a little pool shines
         tp=hp+Vector((0.30,-1.05,2.1)); sq=0.5+0.5*math.sin(T*9.0)
         dropper(tp,sq)
@@ -579,7 +588,9 @@ else:                  # the cut-away canal
             k=i%3; s0=rr.uniform(0.0,0.45); start=Vector((-2.2-rr.uniform(0,1.4),rr.uniform(-0.6,0.2),rr.uniform(-0.6,0.6)))
             p,t=along(CAN,s0); end=p+Vector((0,0.18,rr.uniform(-0.2,0.2)))
             u=sm((T-rr.uniform(0,0.4))/0.45); germ(start.lerp(end,u),(1,0,0.2),k,1.0)
-        p_,tg=frm((-0.9,0,0.0),(0.3,0,0.05),5.0,3.6,sm(T),VC); C=(tuple(p_),tuple(tg),42)
+        if T<0.5: p_,tg=frm((-0.9,0,0.0),(0.0,0,0.05),5.6,3.4,sm(T/0.5),VC); C=(tuple(p_),tuple(tg),42)
+        else:      # a cut to a low close angle near the drum, where the germs get stuck
+            p_,tg=frm((0.9,0,-0.05),(0.4,0,0.0),3.2,2.6,sm((T-0.5)/0.5),(-0.25,-1.0,-0.15)); C=(tuple(p_),tuple(tg),38)
     elif SC==5:    # line 5: too much wax builds up
         wax_lining(0.6+1.4*sm(T/0.8)); drum()
         p_,tg=frm((0.4,0,0.05),(0.3,0,0.05),4.6,3.8,sm(T),VC); C=(tuple(p_),tuple(tg),42)
@@ -648,6 +659,11 @@ else:                  # the cut-away canal
     studio(C[1],6.0)
 
 # ============================ camera, render ============================
+ORB=float(os.environ.get("ORB","24"))       # every shot also orbits around its subject while it pushes in (no flat drifts)
+if SC!=1 and ORB:
+    _t=Vector(C[1]); _v=Vector(C[0])-_t; _k=sm(T)-0.5
+    _v=Matrix.Rotation(math.radians(ORB)*_k*(1 if SC%2 else -1),3,'Z')@_v
+    _v.z+=_v.length*0.07*_k; C=(tuple(_t+_v),C[1],C[2])
 _cam=camera(Vector(C[0]),Vector(C[1]),lens=C[2],fstop=FST)
 S.camera.data.clip_start=0.01
 if ROLL and SC not in (1,9):

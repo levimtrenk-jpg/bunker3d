@@ -11,15 +11,15 @@ TMP='/tmp/fcomp'; os.makedirs(TMP,exist_ok=True)
 PD=os.path.join(R,'popcorn'); FHE=os.path.join(PD,'rubik-he.ttf'); FLA=os.path.join(PD,'rubik-la.ttf')
 def fnt(txt,s): return ImageFont.truetype(FLA if re.match(r'^[\d,.°]+$',txt) else FHE,s)
 # ---------------- audio ----------------
-VO=os.path.join(D,os.environ.get('VO','voice_v1.mp3')); FOL=os.path.join(R,'common',os.environ.get('FOLA','follow3s_v4.mp3'))
+VO=os.path.join(D,os.environ.get('VO','voice_v2.mp3')); FOL=os.path.join(R,'common',os.environ.get('FOLA','follow3s_v4.mp3'))
 vd=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',VO]))
 kept=[]; s0=0.0
 for a,b in E['cuts']: kept.append((s0,a)); s0=b
 kept.append((s0,vd)); RF=E['follow_raw']
 A=[(a,min(b,RF)) for a,b in kept if a<RF]; B_=[(max(a,RF),b) for a,b in kept if b>RF]
 fc=''; la=[]; lb=[]
-for i,(a,b) in enumerate(A): fc+=f'[0:a]atrim={a:.4f}:{b:.4f},asetpts=PTS-STARTPTS[a{i}];'; la.append(f'[a{i}]')
-for i,(a,b) in enumerate(B_): fc+=f'[0:a]atrim={a:.4f}:{b:.4f},asetpts=PTS-STARTPTS[b{i}];'; lb.append(f'[b{i}]')
+for i,(a,b) in enumerate(A): fc+=f'[0:a]atrim={a:.4f}:{b:.4f},asetpts=PTS-STARTPTS,afade=t=in:d=0.008,areverse,afade=t=in:d=0.012,areverse[a{i}];'; la.append(f'[a{i}]')
+for i,(a,b) in enumerate(B_): fc+=f'[0:a]atrim={a:.4f}:{b:.4f},asetpts=PTS-STARTPTS,afade=t=in:d=0.008,areverse,afade=t=in:d=0.012,areverse[b{i}];'; lb.append(f'[b{i}]')
 T=E['tempo']
 fc+=''.join(la)+f'concat=n={len(la)}:v=0:a=1,atempo={T}[A];'+''.join(lb)+f'concat=n={len(lb)}:v=0:a=1,atempo={T}[B];'
 FS=3.55/E['follow_len']

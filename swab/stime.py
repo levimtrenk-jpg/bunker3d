@@ -4,7 +4,7 @@ import json, os
 D=os.path.dirname(os.path.abspath(__file__))
 W=[[w["s"],w["e"],w["w"]] for w in json.load(open(os.path.join(D,'words.json')))]
 SIL=json.load(open(os.path.join(D,'sil.json')))
-TEMPO=float(os.environ.get('TEMPO','1.2')); FPS=15; FOLLOW=3.2; PAD=0.10; HEAD=0.08; TAIL=0.5
+TEMPO=float(os.environ.get('TEMPO','1.0')); FPS=15; FOLLOW=3.2; PAD=0.10; HEAD=0.08; TAIL=0.5
 cuts=[(a+0.11,b-0.11) for a,b in SIL if b-a>0.30]
 def cutt(r):
     s=r
@@ -12,7 +12,7 @@ def cutt(r):
         if r>=b: s-=(b-a)
         elif r>a: s-=(r-a)
     return s
-RF=28.56                                     # the measured pause after "מדלקות."
+RF=21.25                                     # the measured pause after "מדלקות." (voice_v2)
 def fin(r):
     t=HEAD+cutt(r)/TEMPO
     if r>=RF: t+=FOLLOW+2*PAD
@@ -20,8 +20,8 @@ def fin(r):
 F0=HEAD+cutt(RF)/TEMPO+PAD
 VEND=fin(W[-1][1])+TAIL
 # raw shot starts (narration time), scene, T from, T to
-SH=[(0.0,1,0.0,1.0),(7.5,2,0.0,1.0),(13.15,11,0.05,0.45),(15.96,3,0.0,1.0),(19.2,4,0.0,1.0),('F',None,0,0),
-    (28.9,5,0.0,1.0),(35.06,6,0.0,1.0),(40.17,7,0.0,1.0),(46.82,8,0.0,1.0),(53.38,9,0.0,1.0),(58.58,10,0.0,1.0),(65.06,11,0.3,1.0),(67.38,12,0.0,1.0)]
+SH=[(0.0,1,0.0,1.0),(4.62,2,0.0,1.0),(8.67,11,0.05,0.45),(10.96,3,0.0,1.0),(13.5,4,0.0,1.0),('F',None,0,0),
+    (21.44,5,0.0,1.0),(26.52,6,0.0,1.0),(30.85,7,0.0,1.0),(35.8,8,0.0,1.0),(40.9,9,0.0,1.0),(44.9,10,0.0,1.0),(50.16,11,0.3,1.0),(52.08,12,0.0,1.0)]
 shots=[]
 for k,(r,s,t0,t1) in enumerate(SH):
     st=F0-PAD if r=='F' else (0.0 if k==0 else fin(r))
