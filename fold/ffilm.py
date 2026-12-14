@@ -1,0 +1,263 @@
+# Fold a sheet of paper 42 times and it reaches the Moon (line A, adapted from the viral short, 15.12).
+# Desk/room/city shots: 1 unit = 10 cm. Space shots use their own scale. SCN picks the shot, CT (0..1) its time.
+#  1 hook: an A4 sheet on a desk folds itself in half, then again        2 the stack at 7 folds next to a notebook
+#  3 10 folds next to a coffee mug                                          4 14 folds: as tall as a person (wooden mannequin)
+#  5 20 folds: a paper tower beside a 30-storey block                     6 23 folds: taller than the tallest tower in the desert city
+#  7 32 folds: passing the space station, an astronaut toy turns his head  8 42 folds: the tip touches the Moon, dust puffs up
+#  9 51 folds: past the Sun                                               10 103 folds: longer than the whole visible universe
+import bpy, bmesh, math, os, random, re
+from mathutils import Vector, Matrix, Euler, Quaternion, noise
+here=os.path.dirname(os.path.abspath(__file__))
+_h=open(os.path.join(here,'..','hummus','hfilm.py')).read()
+_h=_h.replace("here=os.path.dirname(os.path.abspath(__file__))","here=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','hummus')")
+exec(_h[:_h.index("\nif SC==1:")])
+here=os.path.dirname(os.path.abspath(__file__))
+_d=open(os.path.join(here,'..','dig','dfilm.py')).read()
+_pl=_d[_d.index("# ============================ the planet"):_d.index("CRUSTCUT=")]
+_pl=_pl.replace('os.path.join(here,"assets"','os.path.join(here,"..","dig","assets"')
+exec(_pl)
+for _n in ("sunmat","corona"):
+    exec(re.search(r"^def %s\(.*?(?=^\S)"%_n,_d,re.S|re.M).group(0))
+GLOSS_OK=GLOSS_OK+("star","galaxy","visor","moon","corona","sunsurf","atm","clouds")
+T=CT; SC=SCN; C=None; FST=float(os.environ.get("FST","3.0"))
+
+# ============================ paper ============================
+def paper_mat(name="paper"):
+    """office paper: off-white, fine fibres, faint grain, matte"""
+    m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord")
+    mp=N(nt,"ShaderNodeMapping"); mp.inputs["Scale"].default_value=(1.0,8.0,1.0); L(nt,tc.outputs["Object"],mp.inputs["Vector"])
+    f=N(nt,"ShaderNodeTexNoise",Scale=420.0,Detail=6.0,Roughness=0.7); L(nt,mp.outputs[0],f.inputs["Vector"])
+    n=N(nt,"ShaderNodeTexNoise",Scale=30.0,Detail=4.0); L(nt,tc.outputs["Object"],n.inputs["Vector"])
+    cr=ramp(nt,[(0.3,(0.74,0.74,0.72)),(0.7,(0.84,0.84,0.82))]); L(nt,n.outputs["Fac"],cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value=0.8; b.inputs["Subsurface Weight"].default_value=0.15; b.inputs["Subsurface Scale"].default_value=0.002
+    bm=N(nt,"ShaderNodeBump",Strength=0.25,Distance=0.0015); L(nt,f.outputs["Fac"],bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    return m
+PAPER2=paper_mat()
+def edge_mat(name,layers_per_unit):
+    """the side of a folded stack: many thin sheets, slightly uneven, with darker gaps"""
+    m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord")
+    w=N(nt,"ShaderNodeTexWave",Scale=layers_per_unit,Distortion=0.6,Detail=2.0); w.bands_direction='Z'; L(nt,tc.outputs["Object"],w.inputs["Vector"])
+    cr=ramp(nt,[(0.0,(0.42,0.41,0.39)),(0.25,(0.80,0.80,0.78)),(1.0,(0.84,0.84,0.82))]); L(nt,w.outputs["Fac"],cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value=0.85
+    bm=N(nt,"ShaderNodeBump",Strength=0.5,Distance=0.002); L(nt,w.outputs["Fac"],bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    return m
+def stack(base,h,w,d,bands=300.0,name="stack"):
+    if h<50: w=max(w,h/16); d=max(d,h/22)      # desk/room scale only: keep the stack readable
+    """a folded block of paper: white top with a crease, sheet lines on the sides, soft rounded fold edges"""
+    bm=bmesh.new(); bmesh.ops.create_cube(bm,size=1.0)
+    for v in bm.verts: v.co=Vector((v.co.x*w,v.co.y*d,(v.co.z+0.5)*h))
+    for f in bm.faces: f.material_index=0 if abs(f.normal.z)>0.5 else 1
+    o=from_bm(bm,name,[PAPER2,edge_mat(name+"edge",bands)],False); o.location=base
+    bv=o.modifiers.new("bv","BEVEL"); bv.width=min(w,d,h)*0.06; bv.segments=4; bv.limit_method='ANGLE'
+    return o
+def fold_sheet(W_,H_,a1,a2,r=0.012,loc=(0,0,0),n=60):
+    """A4 sheet that folds over itself: first the far half over the near half (crease along x), then the right half over the left"""
+    bm=bmesh.new(); bmesh.ops.create_grid(bm,x_segments=n,y_segments=int(n*H_/W_),size=0.5)
+    def roll(s,a):     # point at arc length s along a sheet bent by angle a with crease radius r: (along, up)
+        if s<r*a: return r*math.sin(s/r), r*(1-math.cos(s/r))
+        ex,ez=r*math.sin(a),r*(1-math.cos(a)); return ex+math.cos(a)*(s-r*a), ez+math.sin(a)*(s-r*a)
+    for v in bm.verts:
+        x=v.co.x*W_; y=v.co.y*H_; z=0.0
+        if y>0: y,z=roll(y,a1)
+        if x>0:
+            s_=x; ax,az=roll(s_,a2)
+            # bending the already-folded double layer: its height adds to the radius
+            x=ax*(1+z/(r*4+1e-6)*0.0); z=az+z*math.cos(min(a2,math.pi))
+        v.co=Vector((x,y,z))
+    for f in bm.faces: f.smooth=True
+    o=from_bm(bm,"sheet",[PAPER2]); o.location=loc
+    sd=o.modifiers.new("t","SOLIDIFY"); sd.thickness=0.0012; sd.offset=0
+    return o
+def desk():
+    """a wooden desk with a few everyday things (pencil, eraser, a mug) out of focus"""
+    box("desk",(0,0,-0.2),(30,20,0.4),WOOD,0.05)
+    box("wall",(0,9.0,8),(30,0.4,16),simple("wallp",(0.55,0.52,0.47),0.85,0.3,40),0.0)
+    sweep([Vector((-4.2,2.6,0.04)),Vector((-1.6,3.2,0.04))],0.04,0,8,False,"pencil",(simple("pencilb",(0.80,0.55,0.08),0.5,0.2),None))
+    bpy.ops.mesh.primitive_cone_add(radius1=0.04,radius2=0.0,depth=0.14,location=(-1.53,3.22,0.04),rotation=(0,math.pi/2,math.atan2(0.6,2.6))); put(smooth(bpy.context.object),WOOD)
+    box("eraser",(3.6,3.4,0.07),(0.55,0.25,0.14),simple("eraser",(0.78,0.36,0.34),0.7,0.3),0.03,rot=(0,0,0.4))
+    lathe("lamp",[(0.0,0.0),(0.9,0.0),(0.9,0.08),(0.12,0.12),(0.08,4.0),(0.0,4.0)],simple("lampm",(0.10,0.10,0.11),0.35,0.1,metal=0.8),loc=(5.5,6.0,0.0))
+def mug(loc,s=1.0):
+    lathe("mug",[(0.0,0.0),(0.42*s,0.0),(0.45*s,0.05*s),(0.45*s,1.0*s),(0.40*s,1.0*s),(0.40*s,0.08*s),(0.0,0.08*s)],CERAM,loc=loc,seg=64)
+    sweep([Vector(loc)+Vector((0.44*s,0,0.8*s)),Vector(loc)+Vector((0.75*s,0,0.6*s)),Vector(loc)+Vector((0.44*s,0,0.25*s))],0.05*s,0,10,False,"mugh",(CERAM,None))
+def notebook(loc,rz=0.0):
+    o=box("nbcover",loc,(2.1,2.97,0.13),simple("nbcov",(0.10,0.22,0.48),0.6,0.4,40),0.01,rot=(0,0,rz))
+    box("nbpages",(loc[0],loc[1],loc[2]),(2.05,2.92,0.12),PAPER2,0.0,rot=(0,0,rz))
+    for k in range(24):     # spiral binding along the left edge
+        a=(k-11.5)*0.12; c=Vector(loc)+Vector((-1.06*math.cos(rz)-a*math.sin(rz),-1.06*math.sin(rz)+a*math.cos(rz),0))
+        bm=bmesh.new(); tube_bm(bm,[c+Vector((0,0,-0.08)),c+Vector((-0.06,0,0)),c+Vector((0,0,0.08))],0.008,6); from_bm(bm,"spiral",[simple("spiralm",(0.6,0.6,0.62),0.3,0.1,metal=1.0)])
+def mannequin(base,h=17.5,pose=0.0):
+    """a wooden artist's mannequin (toy-like person), standing; pose 0..1 turns the head up toward the stack"""
+    s=h/17.5; B=Vector(base); WD=wood_mat("mannequin",(0.30,0.17,0.07),(0.58,0.38,0.18),(0.74,0.52,0.28))
+    def seg_(a,b,r): sweep([B+Vector(a)*s,B+Vector(b)*s],r*s,0,16,True,"limb",(WD,None))
+    def ball(p,r,sc=(1,1,1)): sph(tuple(B+Vector(p)*s),r*s,WD,sc,24)
+    for sg in (1,-1):
+        seg_((0.9*sg,0,0.5),(0.9*sg,0,4.3),0.42); ball((0.9*sg,0,4.5),0.42); seg_((0.9*sg,0,4.6),(0.9*sg,0,8.4),0.5)    # legs
+        ball((0.9*sg,-0.4,0.25),0.4,(1,1.8,0.6)); ball((0.9*sg,0,8.6),0.5)
+        seg_((2.0*sg,0,13.3),(2.4*sg,-0.3,10.6),0.33); ball((2.4*sg,-0.3,10.4),0.33); seg_((2.4*sg,-0.3,10.3),(2.5*sg,-0.6,7.9),0.28); ball((2.5*sg,-0.6,7.6),0.32,(1,0.7,1.4))
+    ball((0,0,9.4),1.25,(1.2,0.8,0.7)); ball((0,0,12.0),1.5,(1.3,0.85,1.2)); seg_((0,0,10.0),(0,0,11.0),0.7)
+    ball((0,0,13.9),0.35); hd=sph(tuple(B+Vector((0,0,15.6))*s),1.25*s,WD,(0.9,0.95,1.25),32); hd.rotation_euler=(math.radians(-25*pose),0,0)
+
+# ============================ space ============================
+def moon_mat():
+    m,nt,b=NM("moon"); tc=N(nt,"ShaderNodeTexCoord")
+    v=N(nt,"ShaderNodeTexVoronoi",Scale=6.0); L(nt,tc.outputs["Object"],v.inputs["Vector"])
+    v2=N(nt,"ShaderNodeTexVoronoi",Scale=22.0); L(nt,tc.outputs["Object"],v2.inputs["Vector"])
+    n=N(nt,"ShaderNodeTexNoise",Scale=2.0,Detail=10.0); L(nt,tc.outputs["Object"],n.inputs["Vector"])
+    cr=ramp(nt,[(0.3,(0.20,0.20,0.20)),(0.55,(0.42,0.41,0.40)),(0.8,(0.58,0.57,0.55))]); L(nt,n.outputs["Fac"],cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"])
+    rim=ramp(nt,[(0.0,(1,1,1)),(0.25,(0,0,0))]); L(nt,v.outputs["Distance"],rim.inputs["Fac"])
+    h=math_(nt,'ADD',math_(nt,'MULTIPLY',v.outputs["Distance"],vb=1.0),math_(nt,'ADD',math_(nt,'MULTIPLY',v2.outputs["Distance"],vb=0.5),math_(nt,'MULTIPLY',n.outputs["Fac"],vb=0.4)))
+    bm=N(nt,"ShaderNodeBump",Strength=0.9,Distance=0.08); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"]); b.inputs["Roughness"].default_value=0.95
+    return m
+def starfield(n=900,R=900,seed=2):
+    SP=simple("star",(1,1,1),0.5,0.0,emit=(1,0.97,0.92),es=8.0); rr=random.Random(seed); bm=bmesh.new()
+    for k in range(n):
+        d=Vector((rr.gauss(0,1),rr.gauss(0,1),rr.gauss(0,1))).normalized(); g=bmesh.ops.create_icosphere(bm,subdivisions=1,radius=rr.uniform(0.3,1.2)*R/600)
+        for v in g["verts"]: v.co+=d*R
+    from_bm(bm,"stars",[SP])
+    W.node_tree.nodes["Background"].inputs[0].default_value=(0.002,0.003,0.008,1); W.node_tree.nodes["Background"].inputs[1].default_value=1.0
+def galaxy(c,R,seed,tilt):
+    """spiral galaxy: thousands of glowing specks on two log-spiral arms + a bright core"""
+    rr=random.Random(seed); bm=bmesh.new(); bmc=bmesh.new()
+    for i in range(5000):
+        arm=i%2; t=rr.random()**0.7; th=arm*math.pi+t*4.2; r=R*t
+        p=Vector((r*math.cos(th)+rr.gauss(0,R*0.06),r*math.sin(th)+rr.gauss(0,R*0.06),rr.gauss(0,R*0.02)))
+        g=bmesh.ops.create_icosphere(bm if rr.random()<0.85 else bmc,subdivisions=1,radius=R*rr.uniform(0.002,0.006))
+        for v in g["verts"]: v.co+=p
+    q=Euler(tilt).to_matrix()
+    a=from_bm(bm,"galaxyarm",[simple("galaxyb",(0.6,0.7,1),0.5,0.0,emit=(0.55,0.68,1.0),es=2.5)]); b=from_bm(bmc,"galaxyp",[simple("galaxyp",(1,0.7,0.8),0.5,0.0,emit=(1.0,0.55,0.75),es=3.0)])
+    core=sph((0,0,0),R*0.12,simple("galaxyc",(1,0.9,0.7),0.5,0.0,emit=(1.0,0.85,0.6),es=10.0),(1,1,0.45),24)
+    for o in (a,b,core): o.location=c; o.rotation_euler=tilt
+def iss(c,s=1.0,rz=0.0):
+    """space station: a long truss, 8 dark-blue solar wings with gold frames, white modules and radiators"""
+    E=bpy.data.objects.new("iss",None); link(E); E.location=c; E.rotation_euler=(0,0,rz)
+    TR=simple("truss",(0.62,0.62,0.64),0.45,0.3,metal=0.6); MOD=simple("module",(0.78,0.78,0.76),0.55,0.3,60)
+    SOL=simple("solar",(0.04,0.07,0.20),0.25,0.2,metal=0.3); GOLD=simple("goldf",(0.75,0.55,0.18),0.3,0.1,metal=1.0)
+    parts=[box("truss",(0,0,0),(10*s,0.35*s,0.35*s),TR,0.02)]
+    for sg in (1,-1):
+        for k in (1,2):
+            for up in (1,-1):
+                x=sg*(3.0+1.3*k)*s; parts.append(box("wing",(x,0,up*2.4*s),(1.0*s,0.04*s,4.0*s),SOL,0.01)); parts.append(box("wingf",(x,0.03*s,up*2.4*s),(1.06*s,0.02*s,4.06*s),GOLD,0.005))
+    for k,(x,y) in enumerate(((0,0.6),(0,1.8),(0,-0.6),(0.9,0.6))):
+        o=sweep([Vector((x*s,y*s,0)),Vector((x*s,y*s+1.1*s,0))],0.45*s,0,24,False,"mod%d"%k,(MOD,None)); parts.append(o)
+    for sg in (1,-1): parts.append(box("rad",(sg*1.6*s,-1.2*s,0),(0.9*s,1.6*s,0.03*s),MOD,0.01))
+    for o in parts: o.parent=E
+    return E
+def astronaut(c,s=1.0,turn=0.0):
+    """a toy astronaut: chunky white suit, backpack, round helmet with a gold visor; turn 0..1 turns the head"""
+    E=bpy.data.objects.new("astro",None); link(E); E.location=c
+    SUIT=simple("suit",(0.80,0.80,0.78),0.7,0.5,80); VIS=simple("visor",(0.9,0.62,0.18),0.06,0.0,metal=1.0)
+    ps=[sph((0,0,0),0.9*s,SUIT,(1.0,0.75,1.1),32),box("pack",(0,0.75*s,0.1*s),(1.3*s,0.6*s,1.6*s),SUIT,0.15*s)]
+    for sg in (1,-1):
+        ps.append(sweep([Vector((sg*0.9*s,0,0.4*s)),Vector((sg*1.4*s,-0.3*s,-0.3*s)),Vector((sg*1.5*s,-0.4*s,-0.9*s))],0.32*s,0,16,True,"arm",(SUIT,None)))
+        ps.append(sweep([Vector((sg*0.4*s,0,-0.8*s)),Vector((sg*0.5*s,-0.2*s,-1.7*s)),Vector((sg*0.5*s,0,-2.4*s))],0.36*s,0,16,True,"leg",(SUIT,None)))
+    H=bpy.data.objects.new("head",None); link(H); H.parent=E; H.location=(0,0,1.25*s); H.rotation_euler=(0,0,math.radians(-70*turn)+0.0)
+    hs=sph((0,0,0),0.72*s,SUIT,(1,1,1),40); hs.parent=H
+    v=sph((0,-0.32*s,0.02*s),0.56*s,VIS,(1.0,0.6,0.75),40); v.parent=H
+    for o in ps: o.parent=E
+    return E
+
+# ============================ SCENES ============================
+SKYD=[(0.0,(0.85,0.88,0.92)),(0.2,(0.62,0.76,0.95)),(1.0,(0.20,0.40,0.85))]
+DUSK=[(0.0,(1.0,0.70,0.42)),(0.15,(0.95,0.72,0.50)),(0.5,(0.50,0.58,0.76)),(1.0,(0.16,0.26,0.55))]
+if SC in (1,2,3,4,11):
+    desk(); counter_light()
+    if SC in (1,11):   # the sheet folds itself: far half over (T 0-.45), then right half over (T .5-.95)
+        a1=math.pi*sm(T/0.42); a2=math.pi*sm((T-0.5)/0.42)
+        fold_sheet(2.1,2.97,a1,a2,0.01,(0,0,0.002))
+        e=sm(T)
+        C=(Vector((0.9,-4.4,4.2)).lerp(Vector((0.6,-3.2,3.0)),e),Vector((0,0.0,0.1)),38); FST=5.0
+    elif SC==2:        # 7 folds = 12.8 mm, about a notebook's thickness
+        notebook((-0.9,0.5,0.065),0.2)
+        stack((0.6,0.1,0),0.128,0.26,0.19,900,"stack7")
+        C=(Vector((1.6-0.3*T,-1.9,0.55)),Vector((0.4,0.2,0.07)),50); FST=3.2
+    elif SC==3:        # 10 folds = 10 cm, a mug's height
+        mug((-0.8,0.4,0.0),1.0); notebook((-1.8,-1.2,0.065),0.3)
+        stack((0.6,0.2,0),1.02,0.26,0.19,140,"stack10")
+        C=(Vector((1.7,-4.0+0.5*T,1.2)),Vector((0.0,0.2,0.5)),45); FST=3.5
+    elif SC==4:        # 14 folds = 1.64 m: as tall as a person (on the floor of a room)
+        bpy.data.objects.remove(bpy.data.objects["desk"]); box("floor",(0,0,-0.1),(80,60,0.2),wood_mat("floorw"),0.0)
+        mannequin((-2.4,0.6,0),17.5,sm(T))
+        stack((2.0,0.6,0),16.4,0.26,0.19,40,"stack14")
+        C=(Vector((1.0,-22+3*T,7.5+2*T)),Vector((0,0.6,8.5)),32); FST=6.0
+
+elif SC in (5,6):   # city: a paper tower beside buildings (1 unit = 1 m here)
+    sky_grad(SKYD if SC==5 else DUSK,1.3,4000)
+    sun=light('SUN',(0,0,10),4.0,(1.0,0.90,0.75) if SC==5 else (1.0,0.70,0.42)); sun.rotation_euler=(math.radians(55 if SC==5 else 72),0,math.radians(100)); sun.data.angle=math.radians(2)
+    aim(light('AREA',(-200,-300,300),3e6,(0.6,0.72,1.0),200),(0,0,50))
+    ground(6000,SOILD if SC==6 else simple("asphalt",(0.18,0.18,0.19),0.8,0.4,4),0.0,1.0,(0,0,0),1)
+    rr=random.Random(3)
+    def tower(x,y,w,d,h,col):
+        m_,nt,b_=NM("bld%d"%rr.randrange(99999)); tc=N(nt,"ShaderNodeTexCoord"); br=N(nt,"ShaderNodeTexBrick",Scale=0.32)
+        br.inputs["Color1"].default_value=(*col,1); br.inputs["Color2"].default_value=(*(c*0.9 for c in col),1); br.inputs["Mortar"].default_value=(0.04,0.06,0.09,1)
+        br.inputs["Mortar Size"].default_value=0.12; br.inputs["Brick Width"].default_value=1.0; br.inputs["Row Height"].default_value=0.6; br.offset=0.0
+        L(nt,tc.outputs["Object"],br.inputs["Vector"]); L(nt,br.outputs["Color"],b_.inputs["Base Color"]); b_.inputs["Roughness"].default_value=0.6
+        return box("bld",(x,y,h/2),(w,d,h),m_,0.3)
+    if SC==5:   # 20 folds = 105 m next to a 30-storey block
+        for i in range(70):
+            x=rr.uniform(-400,400); y=rr.uniform(60,900)
+            if abs(x)<40 and y<200: continue
+            tower(x,y,rr.uniform(20,40),rr.uniform(20,40),rr.uniform(20,90),(rr.uniform(0.45,0.7),)*2+(rr.uniform(0.42,0.6),))
+        tower(-38,40,30,30,102,(0.62,0.58,0.52))
+        stack((10,30,0),105,3.0,2.2,0.4,"stack20")
+        e=sm(T); C=(Vector((70,-120,6+30*e)),Vector((-8,30,45+20*e)),28); FST=16.0
+    else:       # 23 folds = 839 m beside a stepped desert skyscraper (828 m)
+        bm=bmesh.new()
+        for k in range(9):
+            h0=k*85.0; r_=36*(1-k/9)**0.8+3; g=bmesh.ops.create_cone(bm,cap_ends=True,segments=3,radius1=r_,radius2=r_*0.92,depth=85)
+            for v in g["verts"]: v.co+=Vector((0,0,h0+42.5))
+        g=bmesh.ops.create_cone(bm,cap_ends=True,segments=8,radius1=3,radius2=0.2,depth=110)
+        for v in g["verts"]: v.co+=Vector((0,0,9*85+55))
+        sp=from_bm(bm,"spire",[simple("glassblue",(0.25,0.35,0.45),0.15,0.2,metal=0.6)]); sp.location=(-90,120,0)
+        for i in range(60): tower(rr.uniform(-700,700),rr.uniform(100,1400),rr.uniform(20,50),rr.uniform(20,50),rr.uniform(30,220),(0.70,0.62,0.50))
+        stack((40,80,0),839,9,6.5,0.05,"stack23")
+        e=sm(T); C=(Vector((420,-900,120+300*e)),Vector((-20,100,330+250*e)),30); FST=60.0
+
+elif SC in (7,8,9,10):   # space
+    starfield()
+    if SC==7:   # 32 folds: the paper column rushes up past the space station; the astronaut turns to look
+        sun=light('SUN',(0,0,10),5.0,(1.0,0.96,0.90)); sun.rotation_euler=(math.radians(70),0,math.radians(120)); sun.data.angle=math.radians(1)
+        aim(light('AREA',(-30,-40,10),6000,(0.5,0.62,1.0),20),(0,0,0))
+        E=globe(face_quat(25,40),{},False,True); E.scale=(30,30,30); E.location=(0,0,-306)
+        iss((6,4,0),1.0,0.4)
+        astronaut((-2.2,-4.0,1.6),0.9,sm((T-0.3)/0.4))
+        stack((2.5,-2.0,-30),60,0.9,0.7,6,"stack32")
+        C=(Vector((-6.0,-14.0,3.0+1.0*T)),Vector((1.5,0,0.5)),35); FST=6.0
+    elif SC==8:   # 42 folds: the tip touches the Moon, a puff of dust
+        sun=light('SUN',(0,0,10),5.0,(1.0,0.96,0.90)); sun.rotation_euler=(math.radians(80),0,math.radians(80)); sun.data.angle=math.radians(1)
+        mo=sph((0,0,0),60,moon_mat(),(1,1,1),180); mo.location=(0,0,-60)
+        tip=max(0.0,14-14*sm(T/0.55))           # the column comes down from above and lands on the Moon
+        stack((0,0,tip),300,1.2,0.9,2,"stack42")
+        if T>0.5:
+            rr=random.Random(4); bm=bmesh.new(); k_=sm((T-0.5)/0.5)
+            for i in range(120):
+                a=rr.uniform(0,6.28); r_=0.8+6*k_*rr.uniform(0.3,1.0); g=bmesh.ops.create_icosphere(bm,subdivisions=1,radius=rr.uniform(0.05,0.18))
+                for v in g["verts"]: v.co+=Vector((r_*math.cos(a),r_*math.sin(a),2.5*math.sin(math.pi*min(1,k_*1.3))*rr.random()))
+            from_bm(bm,"dust",[simple("dustm",(0.45,0.44,0.42),0.9,0.3)])
+        C=(Vector((16,-30,3)),Vector((0,0,6)),32); FST=12.0
+    elif SC==9:   # 51 folds: the column runs past the Sun
+        su=sph((0,0,0),40,sunmat(),(1,1,1),128); su.location=(70,120,0)
+        light('POINT',(70,120,0),5e7,(1.0,0.75,0.45)); aim(light('AREA',(80,-40,10),40000,(1.0,0.8,0.6),20),(0,0,0))
+        stack((0,0,-400+300*T),800,2.0,1.5,1,"stack51")
+        C=(Vector((-30,-90,10)),Vector((20,40,0)),30); FST=20.0
+    else:         # 103 folds: longer than all the galaxies we can see
+        rr=random.Random(7)
+        for k in range(14): galaxy((rr.uniform(-300,300),rr.uniform(100,600),rr.uniform(-200,200)),rr.uniform(20,60),k,(rr.uniform(0,3),rr.uniform(0,3),0))
+        aim(light('AREA',(300,-100,100),3e6,(0.8,0.85,1.0),80),(0,250,0))
+        stack((0,250,-2000),4000,6,4.5,0.002,"stack103")
+        e=sm(T); C=(Vector((40,-120-500*e,20+120*e)),Vector((0,250,0)),30); FST=200.0
+
+# ============================ camera, render ============================
+finish()
+if RIG: studio_rig(C[0],C[1],*RIG)
+lightcheck(C[0],C[1])
+_cam=camera(Vector(C[0]),Vector(C[1]),lens=C[2],fstop=FST)
+S.camera.data.clip_start=0.002 if SC in (1,2,3,11) else 0.05; S.camera.data.clip_end=100000
+for o in bpy.data.objects:
+    if o.type=='LIGHT': o.visible_camera=False
+b_=int(os.environ.get("BNC","4")); S.cycles.max_bounces=b_; S.cycles.diffuse_bounces=min(4,b_); S.cycles.glossy_bounces=min(4,b_); S.cycles.transmission_bounces=max(6,b_); S.cycles.transparent_max_bounces=16
+S.cycles.adaptive_threshold=float(os.environ.get("ADT","0.03"))
+import time as _t; _T0=_t.time()
+S.view_settings.exposure=float(os.environ.get("EXP","0.0"))
+if os.environ.get("NORENDER"): print("BUILD OK",len(bpy.data.objects))
+else:
+    _T1=_t.time(); bpy.ops.render.render(write_still=True); post(); print("TIMING build->render %.1fs, render %.1fs"%(_T1-_T0,_t.time()-_T1))

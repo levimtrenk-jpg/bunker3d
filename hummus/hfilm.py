@@ -344,7 +344,7 @@ def lightcheck(cam,tgt):
     """pre-render gate: every object must be able to take light and shadow. Prints FAIL lines; LCHK=strict makes them fatal."""
     bpy.context.view_layer.update()
     fails=[]; cam=Vector(cam); tgt=Vector(tgt); v=(cam-tgt).normalized()
-    glow=("flame","sky","sun","bokeh","steam","smoke")
+    glow=("flame","sky","sun","bokeh","steam","smoke","star","galaxy")
     used=set(sl.material.name for o in bpy.data.objects if o.type=='MESH' for sl in o.material_slots if sl.material)
     for o in bpy.data.objects:
         for ps in getattr(o,'particle_systems',[]): pass
