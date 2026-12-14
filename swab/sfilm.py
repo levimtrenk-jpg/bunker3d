@@ -170,7 +170,7 @@ def ear(loc=(0,0,0),res=150):
     bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
     for f in bm.faces:
         if f.normal.y>0: f.normal_flip()
-    o=from_bm(bm,"ear",[SKIN],True,1); o.location=loc
+    o=from_bm(bm,"ear",[earskin()],True,1); o.location=loc
     s=o.modifiers.new("t","SOLIDIFY"); s.thickness=0.3; s.offset=1.0
     return o
 def headmat():
@@ -191,6 +191,15 @@ def headmat():
     L(nt,math_(nt,'ADD',math_(nt,'MULTIPLY',mr.outputs[0],vb=-0.05),vb=0.45),b.inputs["Roughness"])
     hb=N(nt,"ShaderNodeBump",Strength=0.6,Distance=0.05); L(nt,math_(nt,'MULTIPLY',hn.outputs["Fac"],mr.outputs[0]),hb.inputs["Height"]); L(nt,hb.outputs["Normal"],b.inputs["Normal"])
     L(nt,math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',vb=1.0,b=mr.outputs[0]),vb=0.35),b.inputs["Subsurface Weight"])
+    return m
+def earskin():
+    """ear: thin cartilage glows red where light passes, redder rim and bowl, fine pores and a few vellus hairs' sheen"""
+    m=skin("earskin",(0.84,0.48,0.37),0.65,70.0,0.36); nt=m.node_tree; b=nt.nodes["Principled BSDF"]
+    b.inputs["Subsurface Scale"].default_value=0.35; b.inputs["Subsurface Radius"].default_value=(1.0,0.3,0.15)
+    cr=[n for n in nt.nodes if n.bl_idname=="ShaderNodeValToRGB"][0].color_ramp
+    cr.elements[0].color=(0.78,0.34,0.27,1); cr.elements[1].color=(0.86,0.52,0.40,1)
+    try: b.inputs["Sheen Weight"].default_value=0.25; b.inputs["Sheen Roughness"].default_value=0.4
+    except Exception: pass
     return m
 def head_side():
     """side of the head behind the ear: skin plane bulging gently, hair at the top/back"""
@@ -330,19 +339,25 @@ if SC in (1,9):        # outside: the side of the head and the ear
         swab(tip,d,spin=T*18.0)
         p_,tg=frm((0.1,-0.3,-0.2),(hp.x*0.6,-0.3,hp.z*0.7),12.5,9.0,sm(T),(-0.35,-1.0,0.10)); C=(tuple(p_),tuple(tg),42)
     else:
-        # the elbow: a forearm + upper arm meeting at a big bony elbow, gliding in from the right
+        # the elbow joke: a whole bent arm in an L, one smooth metaball body, the pointed elbow bone nearest the ear
         ARM=skin("arm",(0.80,0.50,0.38))
-        u=sm(T/0.55); bob=0.25*math.sin(max(0.0,T-0.55)*30)*(1-sm((T-0.8)/0.2))
-        el=Vector((hp.x+3.2+8.0*(1-u)+bob,-3.2,hp.z+0.2))
-        sph(el,2.0,ARM,(1.0,0.95,1.0),64); sph(el+Vector((-1.25,-0.1,0.0)),0.75,ARM,(1.3,1.0,1.0),32)        # the bony point of the elbow
-        sweep(catmull([el,el+Vector((3.0,0.3,-2.0)),el+Vector((7.5,0.6,-4.2))],6),1.6,0,48,False,"fore",(ARM,None),rfun=lambda j,k:1.0-0.25*j/12)
-        wd=el+Vector((6.2,0.5,-3.5)); WT=simple("watch",(0.02,0.02,0.025),0.3,0.2,40.0,coat=0.5); FC=simple("face",(0.6,0.62,0.66),0.15,0.0,metal=1.0)
-        sweep(catmull([wd+Vector((-0.28,0,-0.42)),wd,wd+Vector((0.28,0,0.42))],3),1.33,0,40,False,"strap",(WT,None))
-        sph(wd+Vector((0,-1.32,0)),0.55,FC,(1.0,0.25,1.0),32)
-        sweep(catmull([el,el+Vector((3.2,0.2,2.4)),el+Vector((7.5,0.4,5.0))],6),2.05,0,48,False,"upper",(ARM,None))
+        u=sm(T/0.55); bob=0.3*math.sin(max(0.0,T-0.55)*26)*(1-sm((T-0.85)/0.15))
+        J=hp+Vector((5.4+12.0*(1-u)+bob,-4.0,2.2))
+        UA=Vector((0.22,0,1)).normalized(); FA=Vector((1,0,-0.12)).normalized(); OUT=-(UA+FA).normalized()
+        mb=bpy.data.metaballs.new("arm"); mb.resolution=0.35; mb.render_resolution=0.18; mb.threshold=0.6
+        def ball(c,r):
+            e=mb.elements.new(); e.co=c; e.radius=r; e.stiffness=2.0
+        for k in range(30):
+            t=k/29.0; ball(J+UA*(1.2+26*t),3.9+0.5*math.sin(min(1,t*1.4)*math.pi))     # upper arm, a little biceps belly
+        for k in range(28):
+            t=k/27.0; ball(J+FA*(1.2+25*t),(3.7-1.2*t)+0.35*math.sin(min(1,t*1.8)*math.pi))  # forearm tapering to the wrist
+        ball(J,3.7); ball(J+OUT*1.9,2.2); ball(J+OUT*2.8,1.25)                                # the elbow and its bony point
+        o=bpy.data.objects.new("armb",mb); bpy.context.collection.objects.link(o); mb.materials.append(ARM)
         TEE=simple("tee",(0.05,0.09,0.18),0.85,0.5,25.0)
-        sweep(catmull([el+Vector((2.6,0.16,1.95)),el+Vector((4.6,0.3,3.4)),el+Vector((9.0,0.5,6.0))],5),2.45,0,48,False,"sleeve",(TEE,None))
-        p_,tg=frm((3.6,-0.8,0.0),(3.4,-0.8,0.0),27.0,25.0,sm(T),(-0.30,-1.0,0.10)); C=(tuple(p_),tuple(tg),40)
+        sweep([J+UA*(8.5+1.2*k) for k in range(16)],3.25*1.35,0,48,False,"sleeve",(TEE,None),rfun=lambda j_,k_:1.0+0.04*math.sin(k_*0.9+j_))
+        wd=J+FA*21.5; WT=simple("watch",(0.02,0.02,0.025),0.3,0.2,40.0,coat=0.5); FC=simple("face",(0.6,0.62,0.66),0.15,0.0,metal=1.0)
+        sweep([wd-FA*0.7,wd,wd+FA*0.7],2.05*1.27,0,40,False,"strap",(WT,None)); sph(wd+Vector((0,-2.55,0)),0.9,FC,(1.0,0.3,1.0),32)
+        p_,tg=frm((hp.x+5.0,-1.0,hp.z+3.0),(hp.x+4.5,-1.0,hp.z+3.0),48.0,44.0,sm(T),(-0.12,-1.0,0.06)); C=(tuple(p_),tuple(tg),50)
     studio(C[1],8.0 if SC==1 else 15.0)
 else:                  # the cut-away canal
     canal_block(); hairs()
