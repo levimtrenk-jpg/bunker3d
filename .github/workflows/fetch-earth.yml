@@ -1,0 +1,23 @@
+name: fetch-earth
+on: workflow_dispatch
+jobs:
+  f:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p /tmp/e && cd /tmp/e
+          curl -fsSL -o color.jpg "https://eoimages.gsfc.nasa.gov/images/imagerecords/73000/73909/world.topo.bathy.200412.3x5400x2700.jpg"
+          curl -fsSL -o elev.png "https://eoimages.gsfc.nasa.gov/images/imagerecords/73000/73934/gebco_08_rev_elev_21600x10800.png"
+          ls -la
+          pip install -q pillow
+          python3 -c "
+          from PIL import Image; Image.MAX_IMAGE_PIXELS=None
+          Image.open('color.jpg').convert('RGB').resize((4096,2048)).save('$GITHUB_WORKSPACE/dig/assets/earth_color.jpg',quality=90)
+          Image.open('elev.png').convert('L').resize((4096,2048)).save('$GITHUB_WORKSPACE/dig/assets/earth_elev.png')
+          "
+          cd $GITHUB_WORKSPACE && ls -la dig/assets
+          git config user.name film-bot && git config user.email bot@users.noreply.github.com
+          git add dig/assets && git commit -qm "earth maps (NASA Blue Marble, public domain)" && git pull -q --rebase origin main && git push -q origin HEAD:main

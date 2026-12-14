@@ -304,6 +304,36 @@ def drill(tip,spin,L_=1.4):
 def steam(c,w,h,seed=0.0):
     smoke(c,w,h,col=(0.9,0.9,0.92),dens=8.0,es=0.0,seed=seed)
 
+
+def molten(name,t=0.0):
+    """molten rock: dark cooled crust plates with glowing cracks between them, slowly drifting (convection)"""
+    m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord")
+    mp=N(nt,"ShaderNodeMapping"); mp.inputs["Location"].default_value=(t*0.15,0,-t*0.25); L(nt,tc.outputs["Object"],mp.inputs["Vector"])
+    wn=N(nt,"ShaderNodeTexNoise",Scale=1.5,Detail=6.0,Distortion=1.5); L(nt,mp.outputs[0],wn.inputs["Vector"])
+    mx=N(nt,"ShaderNodeMix",data_type='VECTOR'); mx.inputs[0].default_value=0.35; L(nt,mp.outputs[0],mx.inputs[4]); L(nt,wn.outputs["Color"],mx.inputs[5])
+    v=N(nt,"ShaderNodeTexVoronoi",Scale=3.0); v.feature='DISTANCE_TO_EDGE'; L(nt,mx.outputs[1],v.inputs["Vector"])
+    v2=N(nt,"ShaderNodeTexVoronoi",Scale=11.0); v2.feature='DISTANCE_TO_EDGE'; L(nt,mx.outputs[1],v2.inputs["Vector"])
+    crack=math_(nt,'MINIMUM',v.outputs["Distance"],math_(nt,'MULTIPLY',v2.outputs["Distance"],vb=2.2))
+    hot=ramp(nt,[(0.0,(1.0,0.85,0.45)),(0.025,(1.0,0.45,0.05)),(0.07,(0.35,0.05,0.01)),(0.12,(0.0,0.0,0.0))]); L(nt,crack,hot.inputs["Fac"])
+    n=N(nt,"ShaderNodeTexNoise",Scale=6.0,Detail=12.0); L(nt,mp.outputs[0],n.inputs["Vector"])
+    cr=ramp(nt,[(0.3,(0.04,0.025,0.02)),(0.7,(0.13,0.07,0.04))]); L(nt,n.outputs["Fac"],cr.inputs["Fac"])
+    L(nt,cr.outputs["Color"],b.inputs["Base Color"]); L(nt,hot.outputs["Color"],b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value=7.0
+    h=math_(nt,'ADD',math_(nt,'MINIMUM',crack,vb=0.1),math_(nt,'MULTIPLY',n.outputs["Fac"],vb=0.05))
+    bm=N(nt,"ShaderNodeBump",Strength=1.0,Distance=0.06); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    b.inputs["Roughness"].default_value=0.9; return m
+def mantle_block(hw,depth,t,squeeze=0.0):
+    """cut-away slab of molten rock with a vertical shaft (half-width hw) down to `depth`"""
+    M=molten("molten",t)
+    for s_ in (-1,1):
+        cx=s_*(hw+2.0); roughen(box("mside",(cx,0.8,-1.5),(4.0,1.6,7.0),M,0.0),0.05,0.25,5)
+    roughen(box("mbot",(0,0.8,depth-2.0),(2*hw+0.02,1.6,4.0),M,0.0),0.05,0.25,4)
+    roughen(box("mback",(0,1.4,-1.5),(2*hw,0.4,7.0),M,0.0),0.04,0.2,4)
+def embers(c,t,n=40,seed=3):
+    EM=simple("ember",(1.0,0.5,0.1),0.5,0.0,emit=(1.0,0.45,0.08),es=30.0); rr=random.Random(seed)
+    for k in range(n):
+        ph=(t*1.5+rr.random())%1.0; p=Vector(c)+Vector((rr.uniform(-0.25,0.25),rr.uniform(-0.3,0.1),ph*1.6))
+        sph(p,rr.uniform(0.004,0.01),EM,(1,1,1),8)
+
 # ============================ the planet (shots 5-8, 10, 11) ============================
 RG=10.0
 CONT={
@@ -542,34 +572,22 @@ elif SC==5:    # planet cut-away: start close on the crust where a hair-thin hol
     aim(light('AREA',tuple(p0+Vector((3,-1,1))),40,(1.0,0.95,0.9),2.0),p0)
     u=sm(T); tg=p0.lerp(Vector((0,0,0)),u)
     C=(tuple(tg+Vector((1.0,-0.55,0.35)).normalized()*(0.8+42*u**1.6)),tuple(tg),40)
-elif SC==6:    # the mantle: thick glowing rock flowing slowly like caramel, the drill pushes in
-    MAN=nmat("mantleflow",[(0.1,(0.18,0.02,0.005)),(0.45,(0.55,0.10,0.01)),(0.75,(0.90,0.30,0.03)),(0.95,(1.0,0.60,0.12))],scale=1.2,detail=14.0,bump=0.6,emit=(1.0,0.30,0.03),es=0.35,dist=0.05)
-    bm_=bmesh.new(); n=90; G={}
-    for i in range(n+1):
-        for j in range(n+1):
-            x=-4+8*i/n; z=-4+8*j/n; y=0.25*noise.noise(Vector((x*0.5+T*0.6,z*0.5,T*0.3)))
-            G[(i,j)]=bm_.verts.new((x,y,z))
-    for i in range(n):
-        for j in range(n): bm_.faces.new((G[(i,j)],G[(i,j+1)],G[(i+1,j+1)],G[(i+1,j)]))
-    fl=from_bm(bm_,"mantleface",[MAN],True)
-    MAN.node_tree.nodes["Noise Texture"].inputs["Distortion"].default_value=2.5
-    rr=random.Random(4)
-    for k in range(40):     # lumps of cooler rock drifting in the flow
-        p=Vector((rr.uniform(-3.5,3.5)+0.8*T,-0.1,rr.uniform(-3.5,3.5)+0.3*math.sin(T*3+k))); stone(p,rr.uniform(0.05,0.22),k,ROCK)
-    drill((0.0,-0.45,0.3-0.7*sm(T)),T*30,2.2)
-    aim(light('AREA',(3.5,-1.2,2.5),400,(1.0,0.75,0.5),1.5),(0,0,0))
-    C=((-0.5+0.8*T,-2.2,0.7-0.3*T),(0,-0.4,0.2-0.5*T),30)
-    W.node_tree.nodes["Background"].inputs[0].default_value=(0.15,0.03,0.01,1)
-elif SC==7:    # pressure: the drill head is squeezed flat
+elif SC==6:    # the mantle: a cut-away block of molten rock under a dark crust that cracks and flows; the drill goes down a shaft
+    mantle_block(0.22,0.3-0.7*sm(T),T)
+    drill((0.0,0.25,0.3-0.7*sm(T)),T*30,3.0)
+    embers((0,0.0,0.6-0.7*sm(T)),T)
+    aim(light('AREA',(3.0,-3.0,2.5),500,(1.0,0.8,0.6),2.0),(0,0,0))
+    C=((-0.9+1.1*T,-3.2,1.1-0.5*T),(0,0.25,0.0-0.6*T),30)
+    W.node_tree.nodes["Background"].inputs[0].default_value=(0.04,0.01,0.005,1)
+elif SC==7:    # pressure: the two sides of the shaft close in and squeeze the drill head flat
     sq=sm((T-0.15)/0.7)
-    MAN=nmat("mantleflow",[(0.1,(0.18,0.02,0.005)),(0.45,(0.55,0.10,0.01)),(0.75,(0.90,0.30,0.03))],scale=1.2,bump=0.6,emit=(1.0,0.30,0.03),es=0.35)
-    box("mbg",(0,2.0,0),(14,0.5,14),MAN,0.0)
-    objs=drill((0,0,-0.7),T*10,1.6)
-    for o in objs: o.scale=(1+0.9*sq,1-0.75*sq,1-0.35*sq)
-    for s_ in (-1,1):     # two walls of glowing rock close in from the sides
-        roughen(blob((s_*(1.6-1.05*sq),0.3,0.2),(0.9,0.8,2.2),hotrock('wall%d'%s_,0.7,((0.30,0.08,0.02),(0.50,0.15,0.04))),3+s_,0.25,48),0.06,0.15,2)
-    light('POINT',(1.0,-2.0,1.5),120,(1.0,0.6,0.3),2.0)
-    C=((0.4-0.3*T,-3.3+0.3*T,0.4),(0,0,0.0),35)
+    mantle_block(0.22+0.5*(1-sq)-0.18*sq,-0.4,T,squeeze=sq)
+    objs=drill((0,0.25,-0.7),T*10,2.0)
+    for o in objs: o.scale=(1-0.55*sq,1+0.4*sq,1-0.25*sq)
+    embers((0,0.0,-0.3),T)
+    aim(light('AREA',(3.0,-3.0,2.0),500,(1.0,0.8,0.6),2.0),(0,0,0))
+    C=((0.4-0.3*T,-2.6+0.3*T,0.2),(0,0.25,-0.4),32)
+    W.node_tree.nodes["Background"].inputs[0].default_value=(0.04,0.01,0.005,1)
 elif SC==11:   # the core glowing next to the sun's surface for scale of heat
     space(); planet_cut()
     SUN=nmat("sunsurf",[(0.2,(1.0,0.55,0.08)),(0.8,(1.0,0.85,0.4))],scale=2.0,emit=(1.0,0.75,0.3),es=8.0)
