@@ -84,7 +84,7 @@ VIR=simple("vir",(0.55,0.15,0.62),0.3,0.3,60.0,coat=0.4,emit=(0.7,0.2,0.9),es=0.
 DUST=simple("dust",(0.36,0.33,0.30),0.85,0.8,40.0)
 RING=simple("ring",(0.2,0.7,1.0),0.2,0.0,emit=(0.15,0.65,1.0),es=1.6)
 JAW=bone("jaw",(0.98,0.93,0.86)); JAW.node_tree.nodes["Voronoi Texture"].inputs["Scale"].default_value=14.0
-OIL=simple("oil",(0.95,0.78,0.30),0.02,0.0,trans=1.0,ior=1.47); WATER=simple("water",(0.85,0.93,1.0),0.0,0.0,trans=1.0,ior=1.33,emit=(0.75,0.88,1.0),es=0.05)
+OIL=simple("oil",(0.95,0.78,0.30),0.02,0.0,trans=1.0,ior=1.47); WATER=simple("water",(0.90,0.95,1.0),0.0,0.0,trans=1.0,ior=1.33)
 GLASS=simple("glass",(0.95,0.97,1.0),0.02,0.0,trans=1.0,ior=1.5); RUBBER=simple("rubber",(0.35,0.06,0.05),0.6,0.4,80.0)
 REDF=simple("redf",(0.75,0.04,0.03),0.3,0.1,emit=(1.0,0.05,0.02),es=0.0)
 TISS=[]
@@ -210,7 +210,26 @@ def earskin():
     cr.elements[0].color=(0.78,0.34,0.27,1); cr.elements[1].color=(0.86,0.52,0.40,1)
     try: b.inputs["Sheen Weight"].default_value=0.25; b.inputs["Sheen Roughness"].default_value=0.4
     except Exception: pass
+    crn=[n for n in nt.nodes if n.bl_idname=="ShaderNodeValToRGB"][0]
+    geo=N(nt,"ShaderNodeNewGeometry"); pr=ramp(nt,[(0.44,(0.62,0.30,0.26)),(0.5,(1,1,1)),(0.56,(1.08,1.04,1.0))]); L(nt,geo.outputs["Pointiness"],pr.inputs["Fac"])
+    ao=N(nt,"ShaderNodeAmbientOcclusion"); ao.inputs["Distance"].default_value=0.6; ar=ramp(nt,[(0.0,(0.45,0.22,0.20)),(1.0,(1,1,1))]); L(nt,ao.outputs["AO"],ar.inputs["Fac"])
+    m1=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); m1.inputs["Factor"].default_value=1.0; L(nt,crn.outputs["Color"],m1.inputs["A"]); L(nt,pr.outputs["Color"],m1.inputs["B"])
+    m2=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); m2.inputs["Factor"].default_value=0.8; L(nt,m1.outputs[2],m2.inputs["A"]); L(nt,ar.outputs["Color"],m2.inputs["B"]); L(nt,m2.outputs[2],b.inputs["Base Color"])
     return m
+def ear_hairs(n=160,seed=6):
+    """fine pale vellus hairs on the lobe, rim and in front of the ear, and a few darker ones on the tragus"""
+    rr=random.Random(seed); VH=simple("vh",(0.75,0.60,0.48),0.5,0.0,coat=0.2); TH=simple("th",(0.10,0.07,0.05),0.5,0.0)
+    for i in range(n):
+        x=rr.uniform(-2.3,2.0); z=rr.uniform(-3.4,3.2); h=ear_h(x,z)
+        if h is None or h<0.2: continue
+        y=-h
+        base=Vector((x,y,z)); d=Vector((rr.uniform(-0.6,0.6),-0.35,rr.uniform(-1.0,-0.2))).normalized()
+        sweep([base+Vector((0,0.01,0)),base+d*0.06+Vector((0,0,-0.02)),base+d*0.11+Vector((0.01,0,-0.05))],0.0035,0,4,False,"vh",(VH,None))
+    for i in range(10):
+        c=Vector((-1.35*math.cos(0.22)+0.48*math.sin(0.22)*0,0,-0.48))
+        x=-1.27+rr.uniform(-0.15,0.15); z=-0.42+rr.uniform(-0.2,0.2); h=ear_h(x,z) or 0.4; base=Vector((x,-h,z))
+        d=Vector((0.5,-0.6,rr.uniform(-0.2,0.4))).normalized()
+        sweep([base,base+d*0.12,base+d*0.22+Vector((0.04,0,0))],0.005,0,4,False,"th",(TH,None))
 def terry(name="towel",col=(0.68,0.80,0.90)):
     """towel: dense terry loops (voronoi bumps), soft sheen, slightly uneven colour"""
     m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord")
@@ -269,6 +288,22 @@ def canal_block(cut_drum=True):
         hc=sweep([Vector((-1.2,0,0.02)),Vector((-0.3,0,0.02))],CR+0.06,0,48,False,"h2",(FLESH,None))
         md=b_.modifiers.new("d","BOOLEAN"); md.operation='DIFFERENCE'; md.object=hc; md.solver='EXACT'
         bpy.context.view_layer.objects.active=b_; bpy.ops.object.modifier_apply(modifier="d"); bpy.data.objects.remove(hc); objs.append(b_)
+    # the outer ear funnel (concha + tragus) flaring out of the opening, cut in half like the rest
+    bm=bmesh.new(); seg=56; prof=[]
+    for k in range(19):
+        t_=k/18.0; x=-0.84-1.9*t_; r=CR+0.06+2.0*t_**1.7; prof.append((x,r))
+    rings=[]
+    for (x,r) in prof:
+        rings.append(([bm.verts.new((x,r*math.cos(2*math.pi*q/seg),0.02+r*math.sin(2*math.pi*q/seg))) for q in range(seg)],
+                      [bm.verts.new((x+0.10,(r+0.24)*math.cos(2*math.pi*q/seg),0.02+(r+0.24)*math.sin(2*math.pi*q/seg))) for q in range(seg)]))
+    for a in range(len(rings)-1):
+        for q in range(seg):
+            q2=(q+1)%seg
+            bm.faces.new((rings[a][0][q],rings[a][0][q2],rings[a+1][0][q2],rings[a+1][0][q]))
+            bm.faces.new((rings[a][1][q],rings[a+1][1][q],rings[a+1][1][q2],rings[a][1][q2]))
+    for q in range(seg):
+        q2=(q+1)%seg; bm.faces.new((rings[-1][0][q],rings[-1][1][q],rings[-1][1][q2],rings[-1][0][q2]))
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]); cutbm(bm,True,1,"funnel"); objs.append(from_bm(bm,"funnel",[SKIN,CART],True,1))
     # vessels and a nerve running through the section (their cut ends show on the face)
     VEIN=simple("vein",(0.12,0.10,0.45),0.3,0.1,coat=0.6); ART=simple("art",(0.62,0.03,0.03),0.3,0.1,coat=0.6); NRV=simple("nrv",(0.95,0.80,0.25),0.4,0.2,coat=0.4)
     for nm,m_,off,r_ in (("art",ART,0.80,0.045),("vein",VEIN,-0.85,0.05),("nrv",NRV,1.25,0.035)):
@@ -361,13 +396,14 @@ def canal_open_outer():
     xr,zr=-0.85,-0.45; a=0.22
     return Vector((xr*math.cos(a)-zr*math.sin(a),-0.1,xr*math.sin(a)+zr*math.cos(a)))
 if SC in (1,10,11,12):  # outside: the side of the head and the ear
-    head_side(); E=ear(res=200); hp=canal_open_outer()
+    head_side(); E=ear(res=200); hp=canal_open_outer(); ear_hairs()
+    sph(hp+Vector((0.0,0.55,0.0)),0.42,simple("canal",(0.12,0.03,0.02),0.5,0.3,60.0),(1.0,1.6,1.0),32)   # the dark canal going in
     if SC in (11,12):                                                  # wet skin after the shower
         for mn in ("earskin","headskin"):
             bb=bpy.data.materials[mn].node_tree.nodes["Principled BSDF"]; bb.inputs["Coat Weight"].default_value=0.55; bb.inputs["Coat Roughness"].default_value=0.12
     if SC==1:
-        u=sm(T/0.6); d=Vector((-0.75,0.55,0.32)).normalized()
-        tip=hp+Vector((0,-0.10,0))-d*(1.9*(1-u))+d*0.30*u
+        u=sm(T/0.6); d=Vector((-0.22,1.0,0.12)).normalized()
+        tip=hp+Vector((0,-0.05,0))-d*(2.4*(1-u))+d*0.45*u
         swab(tip,d,spin=T*18.0)
         p_,tg=frm((0.1,-0.3,-0.2),(hp.x*0.6,-0.3,hp.z*0.7),12.5,9.0,sm(T),(-0.35,-1.0,0.10)); C=(tuple(p_),tuple(tg),42)
     elif SC==10:   # "a few drops of mineral oil": dropper squeezes, drops fall into the canal opening, a little pool shines
@@ -380,13 +416,16 @@ if SC in (1,10,11,12):  # outside: the side of the head and the ear
         p_,tg=frm((hp.x+0.3,-0.6,hp.z+1.6),(hp.x+0.1,-0.6,hp.z+1.3),12.0,10.0,sm(T),(-0.30,-1.0,0.25)); C=(tuple(p_),tuple(tg),45)
     elif SC==11:   # "rinse in the shower with warm water": streams pour over the ear, a soft wax crumb slides out
         rr=random.Random(4)
-        for k in range(60):
-            x0=rr.uniform(-2.6,2.8); y0=rr.uniform(-2.2,-0.9); ph=rr.random(); spd=rr.uniform(0.9,1.3)
-            f=(T*2.2*spd+ph)%1.0; z=hp.z+5.0-9.0*f
-            ln=rr.uniform(0.35,0.8)
-            sweep([Vector((x0,y0,z+ln)),Vector((x0+0.02,y0,z))],rr.uniform(0.018,0.035),0,8,False,"wst",(WATER,None))
-        for k in range(14):                                            # splash beads on the skin
-            sph(Vector((rr.uniform(-2.0,2.2),-1.05+rr.uniform(-0.1,0.1),hp.z+rr.uniform(-2.8,3.0))),rr.uniform(0.05,0.11),WATER,(1,0.6,1),16)
+        for k in range(70):                                               # falling water: chains of stretched clear drops
+            x0=rr.uniform(-2.6,2.8); y0=rr.uniform(-2.4,-1.0); ph=rr.random(); spd=rr.uniform(0.9,1.3); r0=rr.uniform(0.025,0.05)
+            for m_ in range(rr.randint(2,5)):
+                f=(T*2.2*spd+ph+m_*0.035)%1.0; z=hp.z+5.0-9.5*f
+                sph(Vector((x0+0.01*m_,y0,z)),r0*rr.uniform(0.7,1.1),WATER,(1.0,1.0,rr.uniform(2.5,5.0)),16)
+        for k in range(70):                                               # beads sitting on the wet ear
+            x=rr.uniform(-2.0,1.9); z=rr.uniform(-3.2,3.0); h=ear_h(x,z)
+            if h is None or h<0.1: continue
+            sph(Vector((x,-h-0.03,z)),rr.uniform(0.03,0.08),WATER,(1,0.55,1.15),16)
+        light('AREA',(hp.x-3.0,-6.0,hp.z+6.0),60.0,(1.0,0.97,0.92),3.0)   # a bright window light so the water catches highlights
         cu=sm((T-0.2)/0.7); wax_blob(hp+Vector((0.1*cu,-0.35-0.9*cu,-0.6*cu)),0.16,(1.3,1.0,0.9),WAX,False,4)
         p_,tg=frm((hp.x+0.6,-0.6,hp.z+0.8),(hp.x+0.4,-0.6,hp.z+0.6),11.0,9.0,sm(T),(-0.35,-1.0,0.30)); C=(tuple(p_),tuple(tg),42)
     elif SC==12:   # "and wipe the outside with a towel": a folded towel sweeps across the ear, the skin behind it clean and dry
@@ -394,16 +433,20 @@ if SC in (1,10,11,12):  # outside: the side of the head and the ear
         bm=bmesh.new(); G={}; nu,nv=28,40
         for i in range(nu+1):
             for j in range(nv+1):
-                a=-1.25+2.5*i/nu; z=-4.2+8.4*j/nv
-                x=x0+1.25*math.sin(a)*1.6; y=-1.15-1.0*math.cos(a)+0.08*math.sin(z*3.1+a*4)+0.05*math.sin(z*7.0)
+                a=-1.25+2.5*i/nu; z=-3.0+6.6*j/nv
+                kn=sum(0.22*math.exp(-((z-(0.4-0.55*kk))/0.22)**2) for kk in range(4))*math.exp(-(a/0.5)**2)
+                hang=0.35*sm((-z-1.6)/1.4)
+                x=x0+1.25*math.sin(a)*1.6+0.3*hang*math.sin(a*3+z); y=-1.15-1.0*math.cos(a)-kn-hang*0.6+0.08*math.sin(z*3.1+a*4)+0.05*math.sin(z*7.0)
                 G[(i,j)]=bm.verts.new((x,y,hp.z+0.6+z))
         for i in range(nu):
             for j in range(nv): bm.faces.new((G[(i,j)],G[(i+1,j)],G[(i+1,j+1)],G[(i,j+1)]))
         o=from_bm(bm,"towel",[TW],True,1); sl=o.modifiers.new("t","SOLIDIFY"); sl.thickness=0.35
         ST=terry("stripe",(0.92,0.92,0.90))
-        for zz in (3.2,3.55):
+        TEE=simple("tee",(0.05,0.09,0.18),0.85,0.5,25.0)
+        sweep([Vector((x0+0.5+1.2*t_,-2.2-1.5*t_,hp.z+0.6-2.6-7.0*t_)) for t_ in [k/12.0 for k in range(13)]],1.5,0,40,False,"sleeve",(TEE,None),rfun=lambda j_,k_:1.0+0.06*math.sin(k_*0.8+j_*1.3)+0.04*j_/12)
+        for zz in (2.7,3.05):
             sweep([Vector((x0+1.25*math.sin(-1.25+2.5*k/12)*1.6,-1.17-1.0*math.cos(-1.25+2.5*k/12),hp.z+0.6+zz)) for k in range(13)],0.09,0,12,False,"strp",(ST,None))
-        p_,tg=frm((0.3,-0.4,0.2),(0.2,-0.4,0.3),12.0,10.0,sm(T),(-0.25,-1.0,0.12)); C=(tuple(p_),tuple(tg),42)
+        p_,tg=frm((0.3,-0.6,-0.6),(0.2,-0.6,-0.4),14.0,12.5,sm(T),(-0.25,-1.0,0.12)); C=(tuple(p_),tuple(tg),42)
     studio(C[1],8.0)
 else:                  # the cut-away canal
     canal_block(); hairs()
@@ -442,18 +485,17 @@ else:                  # the cut-away canal
         p_,tg=frm((1.2,0,0.0),(2.1,0,-0.02),4.4,3.2,sm(T),VC); C=(tuple(p_),tuple(tg),42)
     elif SC==9:    # line 9: "the ear cleans itself when you chew": the jaw joint pumps, wax flakes walk out of the canal
         chew=0.5-0.5*math.cos(T*2*math.pi*4); step=(math.floor(T*4)+sm((T*4)%1.0))/4.0
-        bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=40,v_segments=24,radius=1.0)
-        for v in bm.verts: q=v.co.copy(); v.co=Vector((q.x*0.70,q.y*0.55,q.z*0.42))+Vector((0.35,0.0,-1.15-0.28*chew))
-        cutbm(bm,True,1,"cond"); oc=from_bm(bm,"cond",[JAW,JAW],True,1); oc.location.y=-0.004
-        bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=40,v_segments=24,radius=1.0)      # the joint gap around it
-        for v in bm.verts: q=v.co.copy(); v.co=Vector((q.x*0.80,q.y*0.62,q.z*0.52))+Vector((0.35,0.0,-1.15-0.28*chew))
-        cutbm(bm,True,1,"gap"); og=from_bm(bm,"gap",[FLESH,FLESH],True,1); og.location.y=-0.002
-        bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=40,v_segments=24,radius=1.0)      # the jaw bone running down from the joint
-        for v in bm.verts: q=v.co.copy(); v.co=Vector((q.x*0.55,q.y*0.45,q.z*1.9))+Vector((0.55,0.0,-3.0-0.28*chew))
-        cutbm(bm,True,1,"ramus"); orm=from_bm(bm,"ramus",[JAW,JAW],True,1); orm.location.y=-0.004
-        bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=40,v_segments=24,radius=1.0)
-        for v in bm.verts: q=v.co.copy(); v.co=Vector((q.x*0.66,q.y*0.52,q.z*2.0))+Vector((0.55,0.0,-3.0-0.28*chew))
-        cutbm(bm,True,1,"gap2"); og=from_bm(bm,"gap2",[FLESH,FLESH],True,1); og.location.y=-0.002
+        gx,gz=-0.18*chew,-0.22*chew                                      # the joint glides forward and down as the mouth opens
+        def jprof(j_,k_,n_=24):
+            t_=j_/(n_-1.0)
+            return (0.58 if t_<0.10 else (0.58-0.30*sm((t_-0.10)/0.14) if t_<0.30 else 0.28+0.52*sm((t_-0.30)/0.70)))/0.58
+        jp=[Vector((0.35+gx+0.10*k/23.0,0.0,-1.05+gz-5.2*k/23.0)) for k in range(24)]
+        oj=sweep(jp,0.58,0,48,True,"jaw",(JAW,JAW),rfun=jprof); oj.location.y=-0.004
+        og=sweep(jp,0.66,0,48,True,"jawgap",(FLESH,FLESH),rfun=jprof); og.location.y=-0.002
+        sph(Vector((0.35+gx,-0.006,-1.05+gz)),0.58,JAW,(1.25,0.02,0.95),32)   # rounded top of the condyle on the cut face
+        # the socket in the skull above it, and the soft disc between them
+        sweep([Vector((0.35+0.92*math.cos(a),-0.003,-1.02+0.50*math.sin(a))) for a in [math.pi*(0.02+0.96*k/18) for k in range(19)]],0.06,0,12,False,"fossa",(simple("fos",(0.50,0.26,0.20),0.5,0.3,60.0),None))
+        sph(Vector((0.35+gx*0.5,-0.008,-0.60+gz*0.4)),0.66,simple("disc",(0.66,0.22,0.17),0.35,0.3,80.0,coat=0.4),(1.15,0.02,0.18),32)
         rr=random.Random(9)
         for k in range(9):
             s0=rr.uniform(0.12,0.62); sk=max(0.0,s0-0.30*step); pp,tt=along(CAN,sk)
