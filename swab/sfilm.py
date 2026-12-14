@@ -20,7 +20,7 @@ SC=SCN
 W.node_tree.nodes["Background"].inputs[0].default_value=(0.02,0.06,0.04,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.35
 
 # ============================ materials ============================
-def skin(name,col=(0.82,0.48,0.36),sss=0.35,pores=900.0,rough=0.45,cells=0.0):
+def skin(name,col=(0.82,0.48,0.36),sss=0.45,pores=55.0,rough=0.40,cells=0.0):
     m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord")
     mo=N(nt,"ShaderNodeTexNoise",Scale=3.0,Detail=4.0); L(nt,tc.outputs["Object"],mo.inputs["Vector"])
     cr=ramp(nt,[(0.3,(col[0]*0.92,col[1]*0.80,col[2]*0.78)),(0.75,col)]); L(nt,mo.outputs["Fac"],cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"])
@@ -31,7 +31,9 @@ def skin(name,col=(0.82,0.48,0.36),sss=0.35,pores=900.0,rough=0.45,cells=0.0):
     n=N(nt,"ShaderNodeTexNoise",Scale=pores,Detail=6.0); L(nt,tc.outputs["Object"],n.inputs["Vector"])
     v=N(nt,"ShaderNodeTexVoronoi",Scale=pores*0.35); v.feature='DISTANCE_TO_EDGE'; L(nt,tc.outputs["Object"],v.inputs["Vector"])
     h=math_(nt,'ADD',n.outputs["Fac"],math_(nt,'MULTIPLY',v.outputs["Distance"],vb=0.8))
-    bm=N(nt,"ShaderNodeBump",Strength=0.18,Distance=0.004); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    un=N(nt,"ShaderNodeTexNoise",Scale=6.0,Detail=5.0); L(nt,tc.outputs["Object"],un.inputs["Vector"])
+    h=math_(nt,'ADD',h,math_(nt,'MULTIPLY',un.outputs["Fac"],vb=3.0))
+    bm=N(nt,"ShaderNodeBump",Strength=0.35,Distance=0.006); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
     return m
 def tissue(name,col,cell=60.0,rough=0.5,coat=0.3,sss=0.0,bump=0.25):
     """cut-face tissue, painted like a museum section: cells + faint fibres"""
@@ -44,7 +46,8 @@ def tissue(name,col,cell=60.0,rough=0.5,coat=0.3,sss=0.0,bump=0.25):
     b.inputs["Roughness"].default_value=rough; b.inputs["Coat Weight"].default_value=coat; b.inputs["Coat Roughness"].default_value=0.25
     if sss:
         b.inputs["Subsurface Weight"].default_value=sss; b.inputs["Subsurface Radius"].default_value=(1.0,0.4,0.25); b.inputs["Subsurface Scale"].default_value=0.05
-    bm=N(nt,"ShaderNodeBump",Strength=bump,Distance=0.003); L(nt,v.outputs["Distance"],bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    hh=math_(nt,'ADD',math_(nt,'POWER',v.outputs["Distance"],vb=0.45),math_(nt,'MULTIPLY',n.outputs["Fac"],vb=0.6))
+    bm=N(nt,"ShaderNodeBump",Strength=min(1.0,bump*2.6),Distance=0.02); L(nt,hh,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
     return m
 def bone(name,col=(0.86,0.78,0.62)):
     m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord")
@@ -69,7 +72,7 @@ def cotton():
     b.inputs["Subsurface Weight"].default_value=0.4; b.inputs["Subsurface Radius"].default_value=(1,1,1); b.inputs["Subsurface Scale"].default_value=0.05
     bm=N(nt,"ShaderNodeBump",Strength=0.9,Distance=0.02); L(nt,n.outputs["Fac"],bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
     return m
-SKIN=skin("skin"); LINING=skin("lining",(0.80,0.40,0.34),0.25,1400.0,0.42)
+SKIN=skin("skin"); LINING=skin("lining",(0.80,0.40,0.34),0.25,70.0,0.42)
 CART=tissue("cart",(0.95,0.72,0.66),14.0,0.45,0.35,0.2); FLESH=tissue("flesh",(0.62,0.16,0.12),70.0,0.4,0.4,0.0,0.15)
 FAT=tissue("fat",(0.92,0.70,0.32),9.0,0.35,0.5,0.0,0.4); BONE=bone("bone",(0.93,0.84,0.66)); BONE.node_tree.nodes["Voronoi Texture"].inputs["Scale"].default_value=7.0
 WAX=wax_mat("wax",gl=float(os.environ.get("WAXG","0.0"))); WAXH=wax_mat("waxh",gl=0.6*max(0.0,math.sin(math.pi*min(1.0,T*1.6))))
@@ -322,8 +325,8 @@ def canal_open_outer():
 if SC in (1,9):        # outside: the side of the head and the ear
     head_side(); E=ear(res=200); hp=canal_open_outer()
     if SC==1:
-        u=sm(T/0.75); d=Vector((-0.75,0.55,0.32)).normalized()
-        tip=hp+Vector((0,-0.10,0))-d*(4.2*(1-u))+d*0.30*u
+        u=sm(T/0.6); d=Vector((-0.75,0.55,0.32)).normalized()
+        tip=hp+Vector((0,-0.10,0))-d*(1.9*(1-u))+d*0.30*u
         swab(tip,d,spin=T*18.0)
         p_,tg=frm((0.1,-0.3,-0.2),(hp.x*0.6,-0.3,hp.z*0.7),12.5,9.0,sm(T),(-0.35,-1.0,0.10)); C=(tuple(p_),tuple(tg),42)
     else:
@@ -332,14 +335,18 @@ if SC in (1,9):        # outside: the side of the head and the ear
         u=sm(T/0.55); bob=0.25*math.sin(max(0.0,T-0.55)*30)*(1-sm((T-0.8)/0.2))
         el=Vector((hp.x+3.2+8.0*(1-u)+bob,-3.2,hp.z+0.2))
         sph(el,2.0,ARM,(1.0,0.95,1.0),64); sph(el+Vector((-1.25,-0.1,0.0)),0.75,ARM,(1.3,1.0,1.0),32)        # the bony point of the elbow
-        for k in range(3): sweep(catmull([el+Vector((-0.9+0.25*k,-1.75,0.9)),el+Vector((-1.05+0.25*k,-1.95,0.0)),el+Vector((-0.9+0.25*k,-1.75,-0.9))],4),0.03,0,6,False,"crease",(simple("cr%d"%k,(0.45,0.22,0.16),0.6,0.2),None))
-        sweep(catmull([el,el+Vector((3.0,0.3,-2.0)),el+Vector((7.5,0.6,-4.2))],6),1.75,0,48,False,"fore",(ARM,None),rfun=lambda j,k:1.0-0.18*j/12)
-        sweep(catmull([el,el+Vector((3.2,0.2,2.4)),el+Vector((7.5,0.4,5.0))],6),2.0,0,48,False,"upper",(ARM,None))
+        sweep(catmull([el,el+Vector((3.0,0.3,-2.0)),el+Vector((7.5,0.6,-4.2))],6),1.6,0,48,False,"fore",(ARM,None),rfun=lambda j,k:1.0-0.25*j/12)
+        wd=el+Vector((6.2,0.5,-3.5)); WT=simple("watch",(0.02,0.02,0.025),0.3,0.2,40.0,coat=0.5); FC=simple("face",(0.6,0.62,0.66),0.15,0.0,metal=1.0)
+        sweep(catmull([wd+Vector((-0.28,0,-0.42)),wd,wd+Vector((0.28,0,0.42))],3),1.33,0,40,False,"strap",(WT,None))
+        sph(wd+Vector((0,-1.32,0)),0.55,FC,(1.0,0.25,1.0),32)
+        sweep(catmull([el,el+Vector((3.2,0.2,2.4)),el+Vector((7.5,0.4,5.0))],6),2.05,0,48,False,"upper",(ARM,None))
+        TEE=simple("tee",(0.05,0.09,0.18),0.85,0.5,25.0)
+        sweep(catmull([el+Vector((2.6,0.16,1.95)),el+Vector((4.6,0.3,3.4)),el+Vector((9.0,0.5,6.0))],5),2.45,0,48,False,"sleeve",(TEE,None))
         p_,tg=frm((3.6,-0.8,0.0),(3.4,-0.8,0.0),27.0,25.0,sm(T),(-0.30,-1.0,0.10)); C=(tuple(p_),tuple(tg),40)
     studio(C[1],8.0 if SC==1 else 15.0)
 else:                  # the cut-away canal
     canal_block(); hairs()
-    VC=(0.0,-1.0,0.18)
+    VC=(0.12,-1.0,0.32)
     if SC==2:      # line 2: the swab pushes the wax in (quick preview)
         wl=wax_lining(0.8); push=sm((T-0.15)/0.7)
         x=-0.9+2.0*push; wax_blob(Vector((x+0.35,0,0.02)),0.26,(1.3,1.0,1.0),WAX,True,1)
@@ -379,6 +386,7 @@ else:                  # the cut-away canal
         REDF.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value=3.0*max(0.0,1-abs(T-0.5)/0.12)
         p_,tg=frm((DRX-0.15,0,0.0),(DRX-0.02,0,-0.02),2.4,1.7,sm(T),(-0.30,-1.0,0.30)); C=(tuple(p_),tuple(tg),38); ROLL=0.0
     if SC==8:
+        light('POINT',(DRX+0.7,0.2,0.1),18.0,(1.0,0.75,0.6),0.4)
         for o in bpy.data.objects:
             if o.name.startswith(("art","vein","nrv","cavw")): o.hide_render=True
     studio(C[1],6.0)
