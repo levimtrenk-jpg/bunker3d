@@ -167,3 +167,14 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - 14.12 skill update saved by Levi: research/skill-fixes-14.12.md (2 s scrub gate, camera-only moment max 1.5 s, cuts on motion; how-it-works 35-45 s, builds up to 60; audience adult men; one copy per network; post 10:00 or 17:00-18:00; no engagement asks in IG/YouTube captions).
 
 - 14.12 round B saved by Levi: research/skill-fixes-14.12-b.md (12-year-old thinking level for everyone; a new motion starts every 2-4 s; per-metric script gate: skip, completion, comments, sends, saves, reposts, follows; every script passes it before Levi sees it).
+
+## 14.12 swab video: how to build organic anatomy that reads (took 6 still rounds; start here next time)
+- Heightfield + Gaussian ridges = "clay/sausage" ear. Symmetric bumps on a flat plate never read as cartilage.
+- What worked (ear2 in swab/sfilm.py): plate (heightfield with only the bowls: concha, cymba, fossa, canal) + real tubes for the rim (helix, starting as the crus inside the bowl) and the Y fold (antihelix + crura), spheres for tragus/antitragus/lobe, each sunk partly into the plate; join, VOXEL remesh 0.028, SMOOTH 0.8 x22, subsurf 1. Solidify the plate BACKWARD (offset -1) or it buries the tubes.
+- Skin realism: Geometry > Pointiness and Ambient Occlusion multiplied into base colour (creases dark-red, rims light), pores at noise scale ~55-70 in cm units (900 is invisible), SSS 0.6 scale 0.35, a few vellus hairs and dark tragus hairs, a dark plug inside the canal opening (no orange see-through).
+- Swab direction: insert almost perpendicular to the head into the canal opening behind the tragus; a shallow angle passes through the pinna.
+- Cut-away: add the outer-ear funnel + plate at the opening (revolved, cut, cartilage cap) so no backdrop shows at the block edge.
+- Jaw in a section: a side-view mandible OUTLINE (condyle in a socket, neck, notch, coronoid) filled with a point-in-polygon grid + a thin flesh outline; a tube with a round end reads as a bottle/finger.
+- Hands: bare metaball arms/elbows read as fingers or worse. Show fingers only with nails and creases, and only where they hold something (fingertips over the towel edge).
+- Water: clear stretched drops (transmission, no emission) plus beads on the skin and a bright area light for highlights; emissive streaks look drawn.
+- Ready-made models: the sandbox and the runner route to download them were blocked; ask Levi before trying again.
