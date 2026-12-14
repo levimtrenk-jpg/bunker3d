@@ -107,7 +107,8 @@ FT=ImageFont.truetype(FHE,96)
 def tl(t,col,s=96,ff=None):
     f=ImageFont.truetype(ff or FHE,s); d0=ImageDraw.Draw(Image.new('RGBA',(8,8))); bb=d0.textbbox((0,0),t,font=f,stroke_width=10)
     im=Image.new('RGBA',(bb[2]-bb[0]+40,bb[3]-bb[1]+40),(0,0,0,0)); ImageDraw.Draw(im).text((20-bb[0],20-bb[1]),t,font=f,fill=col,stroke_width=10,stroke_fill=(12,12,12,255)); return im
-H1=tl('איפה',WH,110); H2=tl('תצא?',YEL,120)
+H1=tl('איפה',WH,110)
+_w=tl('תצא',YEL,120); _q=tl('?',YEL,120,FLA); H2=Image.new('RGBA',(_w.width+_q.width-30,max(_w.height,_q.height)),(0,0,0,0)); H2.alpha_composite(_q,(0,H2.height-_q.height)); H2.alpha_composite(_w,(_q.width-30,H2.height-_w.height))   # the Hebrew font has no '?': draw it in the Latin font, on the left (RTL)
 CHANNEL=os.environ.get('CHANNEL','the.dan.studio')
 TAGT=tl(CHANNEL,WH,58,FLA if re.match(r'^[\x00-\x7f]+$',CHANNEL) else None)
 def tag():
