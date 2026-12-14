@@ -659,14 +659,15 @@ if SC in (1,9.5):   # the yard: the shovel bites in, clods fly; camera low at gr
 elif SC==10:   # the guess: whip-spin to China, Australia, USA; each fills with its flag
     space()
     tg=[("china",35,104),("australia",-25,134),("usa",39,-98)]
-    k=min(2,int(T*3)); u=T*3-k
+    SEG=[(0.0,0.126),(0.235,0.314),(0.523,0.603)]     # spin windows in T: each country lands just before its name is said (shot ~2.8 s)
+    k=max(i for i in range(3) if T>=SEG[i][0]); a0,b0=SEG[k]; u=min(1.0,max(0.0,(T-a0)/(b0-a0)))
     prev=face_quat(*tg[k-1][1:]) if k>0 else face_quat(20,60)
-    q=prev.slerp(face_quat(*tg[k][1:]),sm(min(1.0,u/0.35)))
-    fills={tg[i][0]:(1.0 if i<k else sm((u-0.30)/0.45)) for i in range(k+1)}
+    q=prev.slerp(face_quat(*tg[k][1:]),sm(u))
+    fills={tg[i][0]:(1.0 if i<k else sm((T-b0)/0.12)) for i in range(k+1)}
     globe(q,fills)
     sun=light('SUN',(0,0,0),4.0,(1.0,0.96,0.9)); sun.rotation_euler=(math.radians(60),math.radians(-30),math.radians(-40))
     aim(light('AREA',(-25,-18,10),9000,(0.6,0.75,1.0),20),(0,0,0))
-    bounce=0.6*math.sin(min(1,u/0.35)*math.pi)
+    bounce=0.6*math.sin(u*math.pi)
     C=((0,-33+bounce,4.0),(0,0,0.8),38)
 elif SC in (2,3,4):    # ground cut-away: the hole deepens; 3 = shovel stops on rock; 4 = drill and heat
     if SC==2:
