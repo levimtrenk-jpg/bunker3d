@@ -178,3 +178,8 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - Hands: bare metaball arms/elbows read as fingers or worse. Show fingers only with nails and creases, and only where they hold something (fingertips over the towel edge).
 - Water: clear stretched drops (transmission, no emission) plus beads on the skin and a bright area light for highlights; emissive streaks look drawn.
 - Ready-made models: the sandbox and the runner route to download them were blocked; ask Levi before trying again.
+
+## No glossy CG look (Levi 14.12, dig video)
+- Cause: flat single-colour materials, roughness 0.25-0.4 + coat, bump in absolute units (invisible on big objects), no real relief.
+- Fix: run finish() before every render (dig/dfilm.py): roughness floor 0.62 (metal 0.38), no coat, specular 0.28, roughness variation + grime + micro bump in Generated coords (scales with object size). roughen() = SUBSURF simple + DISPLACE clouds on cut faces and rock walls. Gloss only for water, glass, sparks, glowing lines.
+- Globe: densify + jitter coastlines, height relief, colour by height/latitude, matte ocean, soft cloud deck.
