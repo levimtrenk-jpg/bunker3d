@@ -1,0 +1,19 @@
+name: humans-fetch
+on: workflow_dispatch
+jobs:
+  f:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e; mkdir -p humans/vendor
+          U="https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip"
+          curl -fsSL --max-time 300 "$U" -o humans/vendor/mpfb-2.0.18.zip
+          echo "c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad  humans/vendor/mpfb-2.0.18.zip" | sha256sum -c
+          unzip -l humans/vendor/mpfb-2.0.18.zip | tail -3 > humans/vendor/mpfb-contents.txt
+          unzip -l humans/vendor/mpfb-2.0.18.zip | awk '{print $4}' | grep -E "data/(skins|clothes|hair|eyes|eyebrows|eyelashes|rigs|poses|expressions|targets)/" | cut -d/ -f1-4 | sort -u | head -200 >> humans/vendor/mpfb-contents.txt
+          curl -fsSL --max-time 60 https://static.makehumancommunity.org/assets/assetpacks.html | grep -oE '(https?:)?//[^"'"'"' ]+\.zip' | sort -u > humans/vendor/packs.txt || true
+          curl -fsSL --max-time 60 https://static.makehumancommunity.org/assets/assetpacks.html | grep -oiE 'href="[^"]+"' | grep -iE 'pack|asset|zip|download' | sort -u >> humans/vendor/packs.txt || true
+          git config user.name film-bot && git config user.email bot@users.noreply.github.com
+          git add humans/vendor && git commit -qm "humans: MPFB 2.0.18 (official Blender extensions, sha256 checked)" && git pull -q --rebase origin main && git push -q origin HEAD:main
