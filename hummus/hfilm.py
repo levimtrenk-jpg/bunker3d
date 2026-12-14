@@ -41,7 +41,7 @@ def seed_mat(name,dark,mid,lite,sss=0.15,rough=0.55,wr=150.0,wb=0.55):
     bm=N(nt,"ShaderNodeBump",Strength=wb,Distance=0.002); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
     return m
 DRYPEA=seed_mat("drypea",(0.42,0.27,0.12),(0.62,0.44,0.24),(0.74,0.58,0.36))
-SOAKPEA=seed_mat("soakpea",(0.62,0.46,0.24),(0.80,0.64,0.40),(0.90,0.76,0.52),sss=0.3,rough=0.45,wb=0.25)
+SOAKPEA=seed_mat("soakpea",(0.52,0.36,0.16),(0.72,0.52,0.26),(0.84,0.66,0.40),sss=0.3,rough=0.45,wb=0.25)
 COOKPEA=seed_mat("cookpea",(0.72,0.54,0.26),(0.86,0.70,0.40),(0.95,0.84,0.58),sss=0.45,rough=0.42,wb=0.18)
 GREENPEA=seed_mat("greenpea",(0.20,0.40,0.06),(0.38,0.58,0.14),(0.55,0.72,0.26),sss=0.4,rough=0.4,wb=0.12)
 SESAME=seed_mat("sesame",(0.70,0.58,0.40),(0.86,0.76,0.58),(0.94,0.88,0.74),sss=0.25,rough=0.45,wr=400.0,wb=0.3)
@@ -211,10 +211,10 @@ def compound_leaf(bm,base,u,up,L_,nl,lw,mi_leaf,rach,ls=1.0,droop=0.25,rr=None):
 def chickpea_plant(base,g,seed,dry=False,flowers=0.0,pods=0,hero_pod=None,scale=1.0):
     """bushy chickpea plant ~40 cm (4 units) when g=1. Returns the object list."""
     rr=random.Random(seed); bmS=bmesh.new(); bmL=bmesh.new(); bmF=bmesh.new(); bmP=bmesh.new(); rach=[]
-    H=4.0*scale*max(0.02,g); base=Vector(base); stems=[]
+    H=3.4*scale*max(0.02,g); base=Vector(base); stems=[]
     nb=max(1,int(1+9*min(1,g*1.4)))
     for b in range(nb):
-        a=rr.uniform(0,6.283)+b*2.4; lean=(0.15 if b==0 else rr.uniform(0.35,0.7))*min(1,g*1.5)
+        a=rr.uniform(0,6.283)+b*2.4; lean=(0.25 if b==0 else rr.uniform(0.6,1.1))*min(1,g*1.5)
         hb=H*(1.0 if b==0 else rr.uniform(0.6,0.95)); s0=base+Vector((0,0,H*0.06*(b>0)))
         ctrl=[s0,s0+Vector((math.cos(a)*lean*hb*0.25,math.sin(a)*lean*hb*0.25,hb*0.35)),s0+Vector((math.cos(a)*lean*hb*0.55,math.sin(a)*lean*hb*0.55,hb*0.7)),s0+Vector((math.cos(a)*lean*hb*0.7,math.sin(a)*lean*hb*0.7,hb))]
         pts=catmull(ctrl,6); stems.append(pts)
@@ -476,16 +476,18 @@ elif SC in (5,6,12,8,14,9,10):   # kitchen counter (onion set: tiles, shelf with
         night=math.sin(math.pi*min(1,max(0,(T-0.1)/0.8)))
         counter_light(1.0,1.0,night)
         R=0.85; bowl_glass((0,0,-0.12),R,0.8)
-        lathe("water",[(0.0,0.0),(R*0.53,0.0),(R*0.83,0.12),(R*0.97,0.6),(R*0.97,0.62),(0.0,0.62)],WATER,loc=(0,0,-0.12+0.026),seg=96)
+        wo=lathe("water",[(0.0,0.0),(R*0.50,0.0),(R*0.79,0.12),(R*0.93,0.6),(R*0.93,0.62),(0.0,0.62)],WATER,loc=(0,0,-0.12+0.03),seg=96); wo.visible_shadow=False
+        for o_ in bpy.data.objects:
+            if o_.name.startswith('glassbowl'): o_.visible_shadow=False
         sw=1.0+1.0*sm((T-0.05)/0.85)
         pile((0,0),R*0.7,46,sw,3,SOAKPEA if T>0.5 else DRYPEA,-0.12+0.03,dome=0.9)
         rr=random.Random(9); bm=bmesh.new()                # tiny air bubbles clinging to the seeds and the glass
         for i in range(90):
             a=rr.uniform(0,6.28); d=rr.uniform(0,R*0.9); g=bmesh.ops.create_uvsphere(bm,u_segments=8,v_segments=6,radius=rr.uniform(0.006,0.014))
             for v in g["verts"]: v.co+=Vector((d*math.cos(a),d*math.sin(a),-0.06+rr.uniform(0,0.5)))
-        from_bm(bm,"bubbles",[BUBBLE])
+        bm.free()    # tiny refracting bubbles rendered as black streaks: left out
         a=math.radians(-12+24*T)
-        C=(Vector((math.sin(a)*1.9,-math.cos(a)*1.9,1.55)),Vector((0,0,0.08)),44); FST=2.6
+        C=(Vector((math.sin(a)*1.5,-math.cos(a)*1.5,2.0)),Vector((0,0,0.05)),42); FST=2.6
     elif SC==6:   # boiling pot
         counter_light()
         box("stove",(0,0,-0.15),(5,4,0.06),IRON,0.02)
@@ -519,13 +521,13 @@ elif SC in (5,6,12,8,14,9,10):   # kitchen counter (onion set: tiles, shelf with
             o=pea((0,0,-0.1+PR*1.4*(1-0.7*sq)),1.4,2,COOKPEA,rot=(0.3,0.0,0.4),cooked=True); o.scale=(PR*1.4*(1+0.7*sq),PR*1.4*(1+0.6*sq),PR*1.4*(1-0.72*sq))
         if sq>0.3:                              # the mash: a flat lumpy paste with split skin pieces
             mb=blob((0,0,-0.1+0.01),(PR*2.4*sq,PR*2.1*sq,PR*0.45*sq),MASH,4,0.35,40,4.0)
-        zs=-0.1+PR*2.7*(1-0.72*sq)+0.015+0.5*(1-sm(T/0.25))
+        zs=-0.1+PR*2.7*(1-0.72*sq)+0.015+0.5*(1-sm(T/0.25))+0.35*sm((T-0.75)/0.25)
         # spoon: oval bowl (back down) + long handle going out of frame
         bm=bmesh.new(); g=bmesh.ops.create_uvsphere(bm,u_segments=40,v_segments=20,radius=1.0)
         for v in g["verts"]: v.co=Vector((v.co.x*0.17,v.co.y*0.12,min(0.25,v.co.z)*0.07))
         sp=from_bm(bm,"spoonbowl",[SPOON]); sp.location=(0,0,zs+0.01)
         sweep([Vector((0.18,0,zs+0.02)),Vector((0.6,0.1,zs+0.18)),Vector((1.6,0.35,zs+0.7))],0.028,0,16,False,"spoonh",(SPOON,None))
-        C=(Vector((0.45,-1.05+0.1*T,0.22)),Vector((0,0,-0.07)),55); FST=2.8
+        C=(Vector((0.35,-0.95+0.1*T,0.45)),Vector((0,0,-0.08)),55); FST=3.2
     elif SC==8:   # sesame toasting in a black pan, wooden spatula stirring
         counter_light(); box("stove",(0,0,-0.15),(5,4,0.06),IRON,0.02); burner((0,0,-0.12),0.85)
         R=1.1; lathe("pan",[(0.0,0.0),(R-0.15,0.0),(R,0.18),(R+0.02,0.2),(R-0.02,0.2),(R-0.17,0.025),(0.0,0.025)],IRON,loc=(0,0,0.05),seg=96)
