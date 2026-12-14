@@ -288,18 +288,18 @@ def earskin():
     return m
 def ear_hairs(n=160,seed=6):
     """fine pale vellus hairs on the lobe, rim and in front of the ear, and a few darker ones on the tragus"""
-    rr=random.Random(seed); VH=simple("vh",(0.75,0.60,0.48),0.5,0.0,coat=0.2); TH=simple("th",(0.10,0.07,0.05),0.5,0.0)
+    rr=random.Random(seed); VH=simple("vh",(0.75,0.60,0.48),0.5,0.0,coat=0.2); TH=simple("th",(0.32,0.22,0.14),0.5,0.0,coat=0.2)
     for i in range(n):
         x=rr.uniform(-2.3,2.0); z=rr.uniform(-3.4,3.2); h=ear_h(x,z)
         if h is None or h<0.2: continue
         y=-h
         base=Vector((x,y,z)); d=Vector((rr.uniform(-0.6,0.6),-0.35,rr.uniform(-1.0,-0.2))).normalized()
         sweep([base+Vector((0,0.01,0)),base+d*0.06+Vector((0,0,-0.02)),base+d*0.11+Vector((0.01,0,-0.05))],0.0035,0,4,False,"vh",(VH,None))
-    for i in range(10):
+    for i in range(6):
         c=Vector((-1.35*math.cos(0.22)+0.48*math.sin(0.22)*0,0,-0.48))
         x=-1.27+rr.uniform(-0.15,0.15); z=-0.42+rr.uniform(-0.2,0.2); h=ear_h(x,z) or 0.4; base=Vector((x,-h,z))
         d=Vector((0.5,-0.6,rr.uniform(-0.2,0.4))).normalized()
-        sweep([base,base+d*0.12,base+d*0.22+Vector((0.04,0,0))],0.005,0,4,False,"th",(TH,None))
+        sweep([base,base+d*0.07,base+d*0.13+Vector((0.03,0,-0.02))],0.0025,0,4,False,"th",(TH,None))
 def terry(name="towel",col=(0.68,0.80,0.90)):
     """towel: dense terry loops (voronoi bumps), soft sheen, slightly uneven colour"""
     m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord")
@@ -526,7 +526,7 @@ if SC in (1,10,11,12):  # outside: the side of the head and the ear
         else:
             v=sm((T-0.52)/0.48); a=math.radians(-34+16*v)
             dv=(math.sin(a)*1.0,-math.cos(a)*1.0,0.22+0.10*v)
-            p_,tg=frm((hp.x+0.1,hp.y-0.3,hp.z+0.1),(hp.x,hp.y-0.3,hp.z),5.2,3.9,v,dv); C=(tuple(p_),tuple(tg),45)
+            p_,tg=frm((hp.x+0.1,hp.y-0.3,hp.z+0.1),(hp.x,hp.y-0.3,hp.z),6.4,5.0,v,dv); C=(tuple(p_),tuple(tg),45); FST=max(FST,4.5)
     elif SC==10:   # "a few drops of mineral oil": dropper squeezes, drops fall into the canal opening, a little pool shines
         tp=hp+Vector((0.30,-1.05,2.1)); sq=0.5+0.5*math.sin(T*9.0)
         dropper(tp,sq)
