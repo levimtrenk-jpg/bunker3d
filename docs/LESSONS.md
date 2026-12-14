@@ -202,3 +202,6 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - Fix (hummus/hfilm.py studio_rig): lights are placed relative to the camera at render time. Key 60-100 deg off the camera axis, raised ~45 deg, small (0.55) so shadows have edges; fill on the other side at about 1/7 of the key; warm rim from behind; night light from the window side, never from the camera.
 - Gate (lightcheck, runs before every render, LCHK=strict makes it fatal): fails if the strongest light is under 40 deg or over 150 deg from the camera axis, if a used material glows without being a flame/sky/sun, if a used material is near-white (>0.92), or if a mesh doesn't cast shadows (glass/water/sky excepted).
 - Also: light pale food (cooked chickpeas) needs a mid albedo (~0.55-0.8), not 0.9+, or AgX turns it into flat white.
+
+## Delivery times in Israel time (14.12, said 00:50 when it was already 00:50)
+- Before giving an ETA: run `TZ=Asia/Jerusalem date +%H:%M` and add the measured shard time x waves. Runner times are UTC; Israel is UTC+2. Never convert in your head.
