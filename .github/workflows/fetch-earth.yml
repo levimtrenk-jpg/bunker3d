@@ -9,15 +9,23 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           mkdir -p /tmp/e && cd /tmp/e
-          curl -fsSL -o color.jpg "https://eoimages.gsfc.nasa.gov/images/imagerecords/73000/73909/world.topo.bathy.200412.3x5400x2700.jpg"
-          curl -fsSL -o elev.png "https://eoimages.gsfc.nasa.gov/images/imagerecords/73000/73934/gebco_08_rev_elev_21600x10800.png"
-          ls -la
           pip install -q pillow
+          # NASA Blue Marble first; if NASA's server can't be reached, Natural Earth rasters (both public domain)
+          if curl -fsSL --max-time 90 -o color.jpg "https://eoimages.gsfc.nasa.gov/images/imagerecords/73000/73909/world.topo.bathy.200412.3x5400x2700.jpg"; then
+            echo "NASA colour ok"
+          else
+            curl -fsSL --max-time 300 -o ne1.zip "https://naciscdn.org/naturalearth/50m/raster/NE1_50M_SR_W.zip" && unzip -q -o ne1.zip && ls
+            python3 -c "
+          from PIL import Image; import glob; Image.MAX_IMAGE_PIXELS=None
+          f=[x for x in glob.glob('**/*.tif',recursive=True) if 'NE1' in x][0]; Image.open(f).convert('RGB').save('color.jpg',quality=95)"
+          fi
+          curl -fsSL --max-time 300 -o sr.zip "https://naciscdn.org/naturalearth/50m/raster/SR_50M.zip" && unzip -q -o sr.zip && ls
           python3 -c "
-          from PIL import Image; Image.MAX_IMAGE_PIXELS=None
-          Image.open('color.jpg').convert('RGB').resize((4096,2048)).save('$GITHUB_WORKSPACE/dig/assets/earth_color.jpg',quality=90)
-          Image.open('elev.png').convert('L').resize((4096,2048)).save('$GITHUB_WORKSPACE/dig/assets/earth_elev.png')
-          "
+          from PIL import Image; import glob,os; Image.MAX_IMAGE_PIXELS=None
+          ws=os.environ['GITHUB_WORKSPACE']
+          Image.open('color.jpg').convert('RGB').resize((4096,2048)).save(ws+'/dig/assets/earth_color.jpg',quality=90)
+          f=[x for x in glob.glob('**/*.tif',recursive=True) if 'SR_50M' in x][0]
+          Image.open(f).convert('L').resize((4096,2048)).save(ws+'/dig/assets/earth_elev.png')"
           cd $GITHUB_WORKSPACE && ls -la dig/assets
           git config user.name film-bot && git config user.email bot@users.noreply.github.com
-          git add dig/assets && git commit -qm "earth maps (NASA Blue Marble, public domain)" && git pull -q --rebase origin main && git push -q origin HEAD:main
+          git add dig/assets && git commit -qm "earth maps (public domain: NASA Blue Marble or Natural Earth)" && git pull -q --rebase origin main && git push -q origin HEAD:main
