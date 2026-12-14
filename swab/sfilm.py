@@ -84,6 +84,7 @@ VIR=simple("vir",(0.55,0.15,0.62),0.3,0.3,60.0,coat=0.4,emit=(0.7,0.2,0.9),es=0.
 DUST=simple("dust",(0.36,0.33,0.30),0.85,0.8,40.0)
 RING=simple("ring",(0.2,0.7,1.0),0.2,0.0,emit=(0.15,0.65,1.0),es=1.6)
 JAW=bone("jaw",(1.0,0.98,0.95)); JAW.node_tree.nodes["Voronoi Texture"].inputs["Scale"].default_value=14.0
+SPONGE=tissue("sponge",(0.86,0.42,0.38),26.0,0.45,0.35,0.0,0.6)    # cut jaw: spongy bone with red marrow inside a white cortical rim
 OIL=simple("oil",(0.95,0.78,0.30),0.02,0.0,trans=1.0,ior=1.47); WATER=simple("water",(0.90,0.95,1.0),0.0,0.0,trans=1.0,ior=1.33)
 GLASS=simple("glass",(0.95,0.97,1.0),0.02,0.0,trans=1.0,ior=1.5); RUBBER=simple("rubber",(0.35,0.06,0.05),0.6,0.4,80.0)
 REDF=simple("redf",(0.75,0.04,0.03),0.3,0.1,emit=(1.0,0.05,0.02),es=0.0)
@@ -513,8 +514,8 @@ if SC in (1,10,11,12):  # outside: the side of the head and the ear
         for mn in ("earskin","headskin"):
             bb=bpy.data.materials[mn].node_tree.nodes["Principled BSDF"]; bb.inputs["Coat Weight"].default_value=0.55; bb.inputs["Coat Roughness"].default_value=0.12
     if SC==1:
-        u=sm(T/0.6); d=Vector((-0.22,1.0,0.12)).normalized()
-        tip=hp+Vector((0,-0.05,0))-d*(2.4*(1-u))+d*0.45*u
+        u=sm(T/0.75); d=Vector((-0.22,1.0,0.12)).normalized(); rub=0.14*math.sin(T*26.0)*sm((T-0.62)/0.15)   # it keeps scrubbing in and out once it is in
+        tip=hp+Vector((0,-0.05,0))-d*(2.4*(1-u))+d*(0.45*u+rub)
         swab(tip,d,spin=T*18.0)
         p_,tg=frm((0.1,-0.3,-0.2),(hp.x*0.6,-0.3,hp.z*0.7),12.5,9.0,sm(T),(-0.35,-1.0,0.10)); C=(tuple(p_),tuple(tg),42)
     elif SC==10:   # "a few drops of mineral oil": dropper squeezes, drops fall into the canal opening, a little pool shines
@@ -607,18 +608,23 @@ else:                  # the cut-away canal
                 x1,z1=outline[k]; x2,z2=outline[k-1]
                 if (z1>pz)!=(z2>pz) and px<(x2-x1)*(pz-z1)/(z2-z1)+x1: c=not c
             return c
-        ox,oz=0.35+gx,-1.05+gz; st_=0.03; bm=bmesh.new(); G={}
-        xs_=[-0.6+st_*i_ for i_ in range(int(3.5/st_))]; zs_=[-6.1+st_*j_ for j_ in range(int(6.5/st_))]
-        for i_,x_ in enumerate(xs_):
-            for j_,z_ in enumerate(zs_):
-                if inside(x_,z_): G[(i_,j_)]=bm.verts.new((ox+x_,-0.006,oz+z_))
-        for (i_,j_) in list(G.keys()):
-            q=[(i_,j_),(i_+1,j_),(i_+1,j_+1),(i_,j_+1)]
-            if all(k in G for k in q): bm.faces.new([G[k] for k in q])
-        for f in bm.faces:
-            if f.normal.y>0: f.normal_flip()
-        from_bm(bm,"jawf",[JAW],False,0)
-        sweep([Vector((ox+x_,-0.008,oz+z_)) for (x_,z_) in outline+[outline[0]]],0.045,0,10,False,"jawrim",(FLESH,None))
+        ox,oz=0.35+gx,-1.05+gz; st_=0.03
+        def edged(px,pz):
+            return min(_dseg((px,pz),outline[k-1],outline[k])[0] for k in range(len(outline)))
+        def grid(mat,yy,inset):
+            bm=bmesh.new(); G={}
+            xs_=[-0.6+st_*i_ for i_ in range(int(3.5/st_))]; zs_=[-6.1+st_*j_ for j_ in range(int(6.5/st_))]
+            for i_,x_ in enumerate(xs_):
+                for j_,z_ in enumerate(zs_):
+                    if inside(x_,z_) and (inset<=0 or edged(x_,z_)>inset): G[(i_,j_)]=bm.verts.new((ox+x_,yy,oz+z_))
+            for (i_,j_) in list(G.keys()):
+                q=[(i_,j_),(i_+1,j_),(i_+1,j_+1),(i_,j_+1)]
+                if all(k in G for k in q): bm.faces.new([G[k] for k in q])
+            for f in bm.faces:
+                if f.normal.y>0: f.normal_flip()
+            return from_bm(bm,"jawf",[mat],False,0)
+        grid(JAW,-0.006,0.0); grid(SPONGE,-0.008,0.13)                     # white cortical rim, spongy marrow inside
+        sweep([Vector((ox+x_,0.02,oz+z_)) for (x_,z_) in outline+[outline[0]]],0.06,0,12,False,"jawrim",(FLESH,None))
         # the socket in the skull above it, and the soft disc between them
         sweep([Vector((0.35+0.70*math.cos(a),-0.008,-1.02+0.50*math.sin(a))) for a in [math.pi*(0.02+0.96*k/18) for k in range(19)]],0.06,0,12,False,"fossa",(simple("fos",(0.50,0.26,0.20),0.5,0.3,60.0),None))
         sph(Vector((0.35+gx*0.5,-0.009,-0.62+gz*0.4)),0.55,simple("disc",(0.66,0.22,0.17),0.35,0.3,80.0,coat=0.4),(1.15,0.02,0.18),32)
