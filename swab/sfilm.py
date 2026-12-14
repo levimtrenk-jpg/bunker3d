@@ -170,6 +170,25 @@ def ear(loc=(0,0,0),res=150):
     o=from_bm(bm,"ear",[SKIN],True,1); o.location=loc
     s=o.modifiers.new("t","SOLIDIFY"); s.thickness=0.3; s.offset=1.0
     return o
+def headmat():
+    """skin with the hairline painted on the same mesh: a soft, uneven edge, never a stepped one"""
+    m=skin("headskin"); nt=m.node_tree; b=nt.nodes["Principled BSDF"]
+    tc=[n for n in nt.nodes if n.bl_idname=="ShaderNodeTexCoord"][0]
+    cr=[n for n in nt.nodes if n.bl_idname=="ShaderNodeValToRGB"][0]
+    sx=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["Object"],sx.inputs[0])
+    f1=math_(nt,'ADD',math_(nt,'SUBTRACT',sx.outputs[2],vb=3.6),math_(nt,'MULTIPLY',sx.outputs[0],vb=0.25))
+    f2=math_(nt,'SUBTRACT',math_(nt,'SUBTRACT',sx.outputs[0],vb=4.2),math_(nt,'MULTIPLY',math_(nt,'MAXIMUM',math_(nt,'SUBTRACT',vb=-2.5,b=sx.outputs[2]),vb=0.0),vb=1.6))   # hair behind the ear, the neck below stays skin
+    wn=N(nt,"ShaderNodeTexNoise",Scale=0.9,Detail=3.0); L(nt,tc.outputs["Object"],wn.inputs["Vector"])
+    f=math_(nt,'ADD',math_(nt,'MAXIMUM',f1,f2),math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',wn.outputs["Fac"],vb=0.5),vb=1.2))
+    mr=N(nt,"ShaderNodeMapRange"); mr.inputs[1].default_value=-0.12; mr.inputs[2].default_value=0.12; L(nt,f,mr.inputs[0])
+    mp=N(nt,"ShaderNodeMapping"); mp.inputs["Rotation"].default_value=(0.0,0.35,0.0); mp.inputs["Scale"].default_value=(60.0,60.0,4.0); L(nt,tc.outputs["Object"],mp.inputs["Vector"])
+    hn=N(nt,"ShaderNodeTexNoise",Scale=3.0,Detail=8.0); L(nt,mp.outputs[0],hn.inputs["Vector"])
+    hc=ramp(nt,[(0.3,(0.045,0.028,0.017)),(0.75,(0.22,0.14,0.08))]); L(nt,hn.outputs["Fac"],hc.inputs["Fac"])
+    mx=N(nt,"ShaderNodeMix"); mx.data_type='RGBA'; L(nt,mr.outputs[0],mx.inputs[0]); L(nt,cr.outputs["Color"],mx.inputs[6]); L(nt,hc.outputs["Color"],mx.inputs[7]); L(nt,mx.outputs[2],b.inputs["Base Color"])
+    L(nt,math_(nt,'ADD',math_(nt,'MULTIPLY',mr.outputs[0],vb=-0.05),vb=0.45),b.inputs["Roughness"])
+    hb=N(nt,"ShaderNodeBump",Strength=0.6,Distance=0.05); L(nt,math_(nt,'MULTIPLY',hn.outputs["Fac"],mr.outputs[0]),hb.inputs["Height"]); L(nt,hb.outputs["Normal"],b.inputs["Normal"])
+    L(nt,math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',vb=1.0,b=mr.outputs[0]),vb=0.35),b.inputs["Subsurface Weight"])
+    return m
 def head_side():
     """side of the head behind the ear: skin plane bulging gently, hair at the top/back"""
     bm=bmesh.new(); G={}; n=110
@@ -180,20 +199,7 @@ def head_side():
             G[(i,j)]=bm.verts.new((x,y,z))
     for i in range(n):
         for j in range(n): bm.faces.new((G[(i,j)],G[(i,j+1)],G[(i+1,j+1)],G[(i+1,j)]))
-    o=from_bm(bm,"head",[SKIN],True,1)
-    # hair: a dark furry cap over the upper back
-    hm=simple("hairc",(0.035,0.022,0.015),0.7,1.2,320.0)
-    bm=bmesh.new(); G={}
-    for i in range(n+1):
-        for j in range(n+1):
-            x=-20+40*i/n; z=-20+40*j/n
-            y=0.02*(x*x+z*z)*0.35+0.15-0.18
-            G[(i,j)]=bm.verts.new((x,y,z))
-    for i in range(n):
-        for j in range(n):
-            cx=-20+40*(i+0.5)/n; cz=-20+40*(j+0.5)/n
-            if cz>3.6-0.25*cx+0.25*math.sin(cx*2.1) or cx>4.2+0.2*math.sin(cz*1.7): bm.faces.new((G[(i,j)],G[(i,j+1)],G[(i+1,j+1)],G[(i+1,j)]))
-    from_bm(bm,"hair",[hm],True,1)
+    o=from_bm(bm,"head",[headmat()],True,1)
     return o
 
 # ============================ the cut-away ear canal ============================
@@ -330,7 +336,7 @@ if SC in (1,9):        # outside: the side of the head and the ear
         sweep(catmull([el,el+Vector((3.0,0.3,-2.0)),el+Vector((7.5,0.6,-4.2))],6),1.75,0,48,False,"fore",(ARM,None),rfun=lambda j,k:1.0-0.18*j/12)
         sweep(catmull([el,el+Vector((3.2,0.2,2.4)),el+Vector((7.5,0.4,5.0))],6),2.0,0,48,False,"upper",(ARM,None))
         p_,tg=frm((3.6,-0.8,0.0),(3.4,-0.8,0.0),27.0,25.0,sm(T),(-0.30,-1.0,0.10)); C=(tuple(p_),tuple(tg),40)
-    studio(C[1],8.0)
+    studio(C[1],8.0 if SC==1 else 15.0)
 else:                  # the cut-away canal
     canal_block(); hairs()
     VC=(0.0,-1.0,0.18)
