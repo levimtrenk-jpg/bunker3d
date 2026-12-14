@@ -154,3 +154,12 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - 14.12 (skill 8b): pinned comment = extra sourced fact + easy guess question (2-3 options), no engagement asks anywhere, YouTube audience "not made for kids". Template: /mnt/project-files/research/תבנית-תגובה-נעוצה-ותיאורים.md, checklist items 21-25.
 
 - 14.12 (Levi, solar heater and others): NO shot where the picture stays static while the narrator talks and the camera only drifts slowly one way, maybe zooms, then cuts. He calls it unprofessional, odd and boring. Every shot needs real motion of the SUBJECT (parts working, things flowing, something changing) plus a purposeful camera move or a cut to a new angle every ~1.5-3 s. If nothing in the scene moves, the shot is not allowed.
+
+## Data review 14.12 (Metricool, 42 IG reels + 31 TikToks) - full doc: /mnt/project-files/research/ניתוח נתונים 14.12 - מה לתקן.md
+- 5 videos = 62% of IG views; all were about the VIEWER (danger to you, your body, your home, shared memory) or a from-scratch build. Pure "how device X works" videos all stalled at 1.3-3.9K.
+- Hooks that won: second-person situation ("the elevator falls. what do you do?"), not "how does X work?".
+- Avg watch time fell from 22 s to 16 s in the newest videos (fuel 12.5 s of 35). Builds hold best (31-33 s).
+- Sends per reach (the key IG signal for non-followers) near 0 on device explainers; highest on mold (1.14%) and eye rubbing.
+- Comments ~0.02%. Caption asks got 0. Comments came only from a real choice inside the video.
+- IG audience: 83% men, mostly 25-44; under 18 about 2%. Keep simple language, aim topics at adult men.
+- Each new video went up twice on IG: splits likes/sends. One copy per network unless it is a deliberate test.
