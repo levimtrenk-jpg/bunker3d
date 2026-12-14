@@ -83,7 +83,7 @@ GERM=simple("germ",(0.12,0.55,0.18),0.3,0.3,60.0,coat=0.6,emit=(0.2,0.9,0.3),es=
 VIR=simple("vir",(0.55,0.15,0.62),0.3,0.3,60.0,coat=0.4,emit=(0.7,0.2,0.9),es=0.25)
 DUST=simple("dust",(0.36,0.33,0.30),0.85,0.8,40.0)
 RING=simple("ring",(0.2,0.7,1.0),0.2,0.0,emit=(0.15,0.65,1.0),es=1.6)
-JAW=bone("jaw",(0.98,0.93,0.86)); JAW.node_tree.nodes["Voronoi Texture"].inputs["Scale"].default_value=14.0
+JAW=bone("jaw",(1.0,0.98,0.95)); JAW.node_tree.nodes["Voronoi Texture"].inputs["Scale"].default_value=14.0
 OIL=simple("oil",(0.95,0.78,0.30),0.02,0.0,trans=1.0,ior=1.47); WATER=simple("water",(0.90,0.95,1.0),0.0,0.0,trans=1.0,ior=1.33)
 GLASS=simple("glass",(0.95,0.97,1.0),0.02,0.0,trans=1.0,ior=1.5); RUBBER=simple("rubber",(0.35,0.06,0.05),0.6,0.4,80.0)
 REDF=simple("redf",(0.75,0.04,0.03),0.3,0.1,emit=(1.0,0.05,0.02),es=0.0)
@@ -139,6 +139,15 @@ AH=[(0.10,-1.30),(0.55,-0.65),(0.82,0.15),(0.78,0.85)]
 AHS=[(0.78,0.85),(0.62,1.55),(0.30,2.20)]
 AHI=[(0.78,0.85),(0.20,1.10),(-0.45,1.20)]
 HCR=[(-1.05,0.55),(-0.60,0.18),(-0.15,0.10)]
+def ridge2(p,pts,w,h,ctr=(-0.30,-0.45)):
+    """fold with a gentle outer slope and a steep wall toward the concha (like real cartilage), not a round sausage"""
+    best=(9.0,0,None)
+    for i in range(len(pts)-1):
+        d,t=_dseg(p,pts[i],pts[i+1])
+        if d<best[0]: best=(d,t,(pts[i][0]+t*(pts[i+1][0]-pts[i][0]),pts[i][1]+t*(pts[i+1][1]-pts[i][1])))
+    d,t,c=best; dp=math.hypot(p[0]-ctr[0],p[1]-ctr[1]); dc=math.hypot(c[0]-ctr[0],c[1]-ctr[1])
+    ww=w*1.7 if dp>dc else w*0.55
+    return h*math.exp(-(d/ww)**2.4)
 def ridge(p,pts,w,h):
     d,t=_dpoly(p,pts); return h*math.exp(-(d/w)**2)
 def bowl(p,c,rx,rz,depth):
@@ -153,18 +162,78 @@ def ear_h(x,z):
     ang=math.atan2(zr,xr)                                             # front-lower = helix fades into the face
     hw=1.0-0.85*sm((-ang-1.2)/0.9)*sm((-xr)/0.6) if zr<0.6 else 1.0
     base=0.30+0.55*sm((xr+EA)/(2*EA))
-    helix=0.48*hw*math.exp(-((rho-0.91)/0.065)**2)
-    scapha=-0.26*math.exp(-((rho-0.77)/0.055)**2)*sm((zr+1.2)/0.8)
-    h=base+helix+scapha
-    h+=max(ridge(p,AH,0.34,0.24),ridge(p,AHS,0.26,0.19),ridge(p,AHI,0.22,0.16))
+    helix=0.50*hw*math.exp(-((rho-0.915)/(0.05 if rho>0.915 else 0.085))**2)          # rim: steep outside, rolls inward
+    scapha=-0.34*math.exp(-((rho-0.79)/0.05)**2)*sm((zr+1.2)/0.8)                     # the groove just inside the rim
+    darwin=0.08*math.exp(-(((xr-1.55)/0.18)**2+((zr-1.35)/0.22)**2))
+    h=base+helix+scapha+darwin
+    h+=max(ridge2(p,AH,0.30,0.30),ridge2(p,AHS,0.24,0.22),ridge2(p,AHI,0.18,0.20))
     h+=bowl(p,(0.20,1.45),0.36,0.34,0.25)                             # triangular fossa
     h+=ridge(p,HCR,0.20,0.12)                                         # helix crus
     h=h*edge
-    h+=bowl(p,(-0.30,-0.45),0.80,0.95,1.05)+bowl(p,(-0.05,0.55),0.55,0.32,0.55)   # concha + cymba
+    h+=bowl(p,(-0.30,-0.45),0.80,0.95,1.15)+bowl(p,(-0.05,0.55),0.55,0.32,0.60)   # concha + cymba
+    h+=bowl(p,(-0.62,-1.15),0.22,0.16,0.35)                           # intertragic notch
     h+=bowl(p,(-0.85,-0.45),0.26,0.30,1.4)                            # ear-canal opening
     h+=bump(p,(-1.35,-0.48),0.30,0.42,0.48)+bump(p,(0.15,-1.50),0.32,0.25,0.32)   # tragus, antitragus
     h+=bump(p,(0.10,-2.55),0.70,0.45,0.10)                            # lobe
     return h
+def ear_base(x,z):
+    """the ear's plate only: tilt away from the head, the deep bowls, no folds (folds are added as real tubes)"""
+    xr=x*math.cos(0.22)+z*math.sin(0.22); zr=-x*math.sin(0.22)+z*math.cos(0.22); p=(xr,zr)
+    rho=math.sqrt((xr/EA)**2+(zr/EB)**2)
+    if rho>1.0: return None
+    edge=sm((1.0-rho)/0.10)
+    h=(0.30+0.55*sm((xr+EA)/(2*EA)))*edge
+    h+=-0.16*math.exp(-((rho-0.80)/0.07)**2)*sm((zr+1.2)/0.8)
+    h+=bowl(p,(0.20,1.45),0.42,0.40,0.16)
+    h+=bowl(p,(-0.30,-0.55),0.85,0.90,1.05)+bowl(p,(-0.05,0.55),0.60,0.36,0.32)
+    h+=bowl(p,(-0.85,-0.45),0.26,0.30,1.4)
+    return h
+def ear2(loc=(0,0,0),res=150):
+    """sculpted ear: plate + helix rim + Y-shaped antihelix + tragus, antitragus, lobe, fused into one skin by voxel remesh"""
+    a=0.22
+    def W(xr,zr,d): return Vector((xr*math.cos(a)-zr*math.sin(a),-d,xr*math.sin(a)+zr*math.cos(a)))
+    def hb(xr,zr):
+        h=ear_base(xr*math.cos(a)-zr*math.sin(a),xr*math.sin(a)+zr*math.cos(a)); return 0.3 if h is None else max(h,-0.5)
+    bm=bmesh.new(); G={}
+    xs=[-2.0+4.0*i/res for i in range(res+1)]; zs=[-3.3+6.6*j/(res*1.6) for j in range(int(res*1.6)+1)]
+    for i,x in enumerate(xs):
+        for j,z in enumerate(zs):
+            h=ear_base(x,z)
+            if h is not None: G[(i,j)]=bm.verts.new((x,-max(h,-1.6),z))
+    for i in range(len(xs)-1):
+        for j in range(len(zs)-1):
+            q=[(i,j),(i+1,j),(i+1,j+1),(i,j+1)]
+            if all(k in G for k in q): bm.faces.new([G[k] for k in q])
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
+    for f in bm.faces:
+        if f.normal.y>0: f.normal_flip()
+    plate=from_bm(bm,"earplate",[SKIN],True,0); so=plate.modifiers.new("t","SOLIDIFY"); so.thickness=0.35; so.offset=-1.0
+    parts=[plate]
+    # helix: starts as the crus inside the bowl, climbs out, runs round the top and back, thins toward the lobe
+    hp_=[(-0.55,0.12),(-0.95,0.55),(-1.30,1.15)]+[(0.90*EA*math.cos(t),0.90*EB*math.sin(t)) for t in [math.radians(a_) for a_ in range(148,-62,-8)]]
+    hpts=[W(x_,z_,hb(x_,z_)+0.02+0.06*min(1,k/3)) for k,(x_,z_) in enumerate(hp_)]
+    nh=len(hpts); parts.append(sweep(catmull(hpts,4),0.25,0,24,False,"helix",(SKIN,None),rfun=lambda j_,k_:0.55+0.45*sm(j_/8.0)-0.35*sm((j_-(nh*4-14))/12.0)))
+    # antihelix Y: body + upper and lower crura, lower and broader than the rim
+    for pts_,r_,dd in (([(0.20,-1.55)]+AH,0.26,-0.06),(AHS,0.20,-0.05),(AHI,0.15,-0.04)):
+        pp=[W(x_,z_,hb(x_,z_)+dd) for (x_,z_) in pts_]
+        parts.append(sweep(catmull(pp,6),r_,0,24,False,"ah",(SKIN,None)))
+    for (x_,z_,r_,sc,dd) in ((-1.35,-0.50,0.34,(0.75,0.55,1.15),-0.02),(0.20,-1.48,0.30,(1.15,0.6,0.85),-0.04),(0.05,-2.50,0.62,(1.15,0.40,0.85),-0.16)):
+        parts.append(sph(W(x_,z_,hb(x_,z_)+dd),r_,SKIN,sc,32))       # tragus, antitragus, lobe
+    bpy.ops.object.select_all(action='DESELECT')
+    for o_ in parts: o_.select_set(True)
+    bpy.context.view_layer.objects.active=plate
+    for o_ in parts:
+        bpy.context.view_layer.objects.active=o_
+        for md in list(o_.modifiers): bpy.ops.object.modifier_apply(modifier=md.name)
+    bpy.context.view_layer.objects.active=plate; bpy.ops.object.join()
+    rm=plate.modifiers.new("r","REMESH"); rm.mode='VOXEL'; rm.voxel_size=0.028
+    bpy.ops.object.modifier_apply(modifier="r")
+    smd=plate.modifiers.new("s","SMOOTH"); smd.factor=0.8; smd.iterations=22; bpy.ops.object.modifier_apply(modifier="s")
+    plate.data.materials.clear(); plate.data.materials.append(earskin())
+    for p_ in plate.data.polygons: p_.use_smooth=True
+    sd=plate.modifiers.new("ss","SUBSURF"); sd.levels=1; sd.render_levels=1
+    plate.name="ear"; plate.location=loc
+    return plate
 def ear(loc=(0,0,0),res=150):
     bm=bmesh.new(); G={}
     xs=[-2.3+4.6*i/res for i in range(res+1)]; zs=[-3.6+7.2*j/(res*1.6) for j in range(int(res*1.6)+1)]
@@ -292,6 +361,7 @@ def canal_block(cut_drum=True):
     bm=bmesh.new(); seg=56; prof=[]
     for k in range(19):
         t_=k/18.0; x=-0.84-1.9*t_; r=CR+0.06+2.0*t_**1.7; prof.append((x,r))
+    for k in range(1,9): prof.append((-2.74-0.05*k,2.36+0.7*k))                        # the flat plate of the outer ear running out of frame
     rings=[]
     for (x,r) in prof:
         rings.append(([bm.verts.new((x,r*math.cos(2*math.pi*q/seg),0.02+r*math.sin(2*math.pi*q/seg))) for q in range(seg)],
@@ -396,7 +466,7 @@ def canal_open_outer():
     xr,zr=-0.85,-0.45; a=0.22
     return Vector((xr*math.cos(a)-zr*math.sin(a),-0.1,xr*math.sin(a)+zr*math.cos(a)))
 if SC in (1,10,11,12):  # outside: the side of the head and the ear
-    head_side(); E=ear(res=200); hp=canal_open_outer(); ear_hairs()
+    head_side(); E=(ear2() if os.environ.get('EAR','2')=='2' else ear(res=200)); hp=canal_open_outer(); ear_hairs()
     sph(hp+Vector((0.0,0.55,0.0)),0.42,simple("canal",(0.12,0.03,0.02),0.5,0.3,60.0),(1.0,1.6,1.0),32)   # the dark canal going in
     if SC in (11,12):                                                  # wet skin after the shower
         for mn in ("earskin","headskin"):
@@ -444,9 +514,18 @@ if SC in (1,10,11,12):  # outside: the side of the head and the ear
         ST=terry("stripe",(0.92,0.92,0.90))
         TEE=simple("tee",(0.05,0.09,0.18),0.85,0.5,25.0)
         sweep([Vector((x0+0.5+1.2*t_,-2.2-1.5*t_,hp.z+0.6-2.6-7.0*t_)) for t_ in [k/12.0 for k in range(13)]],1.5,0,40,False,"sleeve",(TEE,None),rfun=lambda j_,k_:1.0+0.06*math.sin(k_*0.8+j_*1.3)+0.04*j_/12)
+        FS=skin("fing",(0.82,0.52,0.40)); NAIL=simple("nail",(0.93,0.70,0.64),0.15,0.1,200.0,coat=0.8)
+        for k in range(4):                                                # fingertips over the towel's top edge, nails toward us
+            fx=x0-0.95+0.62*k; top=hp.z+0.6+3.6; ln=[0.55,0.75,0.70,0.45][k]; fr=[0.27,0.30,0.29,0.25][k]
+            base=Vector((fx,-1.55,top-0.6)); tipc=Vector((fx+0.05,-1.62,top+ln))
+            sweep([base,(base+tipc)/2,tipc],fr,0,32,False,"fng",(FS,None))
+            sph(tipc,fr,FS,(1,1,1),32)
+            nl=sph(tipc+Vector((0,-fr*0.82,-0.12)),fr*0.82,NAIL,(0.95,0.28,1.25),32)
+            for c_ in range(2):                                           # knuckle creases across the finger
+                zc=top+0.05+0.12*c_; sweep([Vector((fx-fr*0.75,-1.55-fr*0.65,zc)),Vector((fx,-1.55-fr*1.0,zc+0.02)),Vector((fx+fr*0.75,-1.55-fr*0.65,zc))],0.008,0,6,False,"cr",(simple("crs",(0.45,0.22,0.17),0.6,0.0),None))
         for zz in (2.7,3.05):
             sweep([Vector((x0+1.25*math.sin(-1.25+2.5*k/12)*1.6,-1.17-1.0*math.cos(-1.25+2.5*k/12),hp.z+0.6+zz)) for k in range(13)],0.09,0,12,False,"strp",(ST,None))
-        p_,tg=frm((0.3,-0.6,-0.6),(0.2,-0.6,-0.4),14.0,12.5,sm(T),(-0.25,-1.0,0.12)); C=(tuple(p_),tuple(tg),42)
+        p_,tg=frm((0.3,-0.6,0.7),(0.2,-0.6,0.9),15.5,14.0,sm(T),(-0.25,-1.0,0.12)); C=(tuple(p_),tuple(tg),42)
     studio(C[1],8.0)
 else:                  # the cut-away canal
     canal_block(); hairs()
@@ -486,16 +565,31 @@ else:                  # the cut-away canal
     elif SC==9:    # line 9: "the ear cleans itself when you chew": the jaw joint pumps, wax flakes walk out of the canal
         chew=0.5-0.5*math.cos(T*2*math.pi*4); step=(math.floor(T*4)+sm((T*4)%1.0))/4.0
         gx,gz=-0.18*chew,-0.22*chew                                      # the joint glides forward and down as the mouth opens
-        def jprof(j_,k_,n_=24):
-            t_=j_/(n_-1.0)
-            return (0.58 if t_<0.10 else (0.58-0.30*sm((t_-0.10)/0.14) if t_<0.30 else 0.28+0.52*sm((t_-0.30)/0.70)))/0.58
-        jp=[Vector((0.35+gx+0.10*k/23.0,0.0,-1.05+gz-5.2*k/23.0)) for k in range(24)]
-        oj=sweep(jp,0.58,0,48,True,"jaw",(JAW,JAW),rfun=jprof); oj.location.y=-0.004
-        og=sweep(jp,0.66,0,48,True,"jawgap",(FLESH,FLESH),rfun=jprof); og.location.y=-0.002
-        sph(Vector((0.35+gx,-0.006,-1.05+gz)),0.58,JAW,(1.25,0.02,0.95),32)   # rounded top of the condyle on the cut face
+        # the lower jaw seen from the side: round head in its socket, neck, the notch and the pointed coronoid tip, the wide branch below
+        arc=[(0.50*math.cos(t),0.32*math.sin(t)) for t in [math.radians(a_) for a_ in range(-15,196,15)]]
+        outline=arc+[(-0.30,-0.40),(-0.32,-1.4),(-0.38,-3.0),(-0.45,-6.0),(2.70,-6.0),(2.35,-3.0),(2.10,-1.6),(2.00,-0.95),(1.88,-0.62),
+                     (1.70,-0.85),(1.45,-1.25),(1.05,-1.45),(0.65,-1.25),(0.42,-0.75),(0.36,-0.40)]
+        def inside(px,pz):
+            c=False; n_=len(outline)
+            for k in range(n_):
+                x1,z1=outline[k]; x2,z2=outline[k-1]
+                if (z1>pz)!=(z2>pz) and px<(x2-x1)*(pz-z1)/(z2-z1)+x1: c=not c
+            return c
+        ox,oz=0.35+gx,-1.05+gz; st_=0.03; bm=bmesh.new(); G={}
+        xs_=[-0.6+st_*i_ for i_ in range(int(3.5/st_))]; zs_=[-6.1+st_*j_ for j_ in range(int(6.5/st_))]
+        for i_,x_ in enumerate(xs_):
+            for j_,z_ in enumerate(zs_):
+                if inside(x_,z_): G[(i_,j_)]=bm.verts.new((ox+x_,-0.006,oz+z_))
+        for (i_,j_) in list(G.keys()):
+            q=[(i_,j_),(i_+1,j_),(i_+1,j_+1),(i_,j_+1)]
+            if all(k in G for k in q): bm.faces.new([G[k] for k in q])
+        for f in bm.faces:
+            if f.normal.y>0: f.normal_flip()
+        from_bm(bm,"jawf",[JAW],False,0)
+        sweep([Vector((ox+x_,-0.008,oz+z_)) for (x_,z_) in outline+[outline[0]]],0.045,0,10,False,"jawrim",(FLESH,None))
         # the socket in the skull above it, and the soft disc between them
-        sweep([Vector((0.35+0.92*math.cos(a),-0.003,-1.02+0.50*math.sin(a))) for a in [math.pi*(0.02+0.96*k/18) for k in range(19)]],0.06,0,12,False,"fossa",(simple("fos",(0.50,0.26,0.20),0.5,0.3,60.0),None))
-        sph(Vector((0.35+gx*0.5,-0.008,-0.60+gz*0.4)),0.66,simple("disc",(0.66,0.22,0.17),0.35,0.3,80.0,coat=0.4),(1.15,0.02,0.18),32)
+        sweep([Vector((0.35+0.70*math.cos(a),-0.008,-1.02+0.50*math.sin(a))) for a in [math.pi*(0.02+0.96*k/18) for k in range(19)]],0.06,0,12,False,"fossa",(simple("fos",(0.50,0.26,0.20),0.5,0.3,60.0),None))
+        sph(Vector((0.35+gx*0.5,-0.009,-0.62+gz*0.4)),0.55,simple("disc",(0.66,0.22,0.17),0.35,0.3,80.0,coat=0.4),(1.15,0.02,0.18),32)
         rr=random.Random(9)
         for k in range(9):
             s0=rr.uniform(0.12,0.62); sk=max(0.0,s0-0.30*step); pp,tt=along(CAN,sk)
