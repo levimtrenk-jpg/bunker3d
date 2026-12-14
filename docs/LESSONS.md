@@ -152,3 +152,5 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - 13.12 (Levi): ONE final file for all platforms (TikTok, Instagram, YouTube). The follow card has no arrow precisely so no per-platform versions are needed. Never deliver separate TikTok/Instagram cuts.
 
 - 14.12 (skill 8b): pinned comment = extra sourced fact + easy guess question (2-3 options), no engagement asks anywhere, YouTube audience "not made for kids". Template: /mnt/project-files/research/תבנית-תגובה-נעוצה-ותיאורים.md, checklist items 21-25.
+
+- 14.12 (Levi, solar heater and others): NO shot where the picture stays static while the narrator talks and the camera only drifts slowly one way, maybe zooms, then cuts. He calls it unprofessional, odd and boring. Every shot needs real motion of the SUBJECT (parts working, things flowing, something changing) plus a purposeful camera move or a cut to a new angle every ~1.5-3 s. If nothing in the scene moves, the shot is not allowed.
