@@ -438,6 +438,9 @@ def flag_mat(kind,fill,box_):
     mx=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MIX'); L(nt,lt.outputs[0],mx.inputs[0]); L(nt,cr.outputs["Color"],mx.inputs[6]); L(nt,img.outputs["Color"],mx.inputs[7])
     L(nt,mx.outputs[2],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=0.5; b.inputs["Coat Weight"].default_value=0.3
     L(nt,img.outputs["Color"],b.inputs["Emission Color"]); em=math_(nt,'MULTIPLY',lt.outputs[0],vb=0.35); L(nt,em,b.inputs["Emission Strength"])
+    if HAVE_TEX:     # outside the spreading flag the patch is invisible, so the real map shows through
+        tr=N(nt,"ShaderNodeBsdfTransparent"); ms=N(nt,"ShaderNodeMixShader"); L(nt,lt.outputs[0],ms.inputs[0]); L(nt,tr.outputs[0],ms.inputs[1]); L(nt,b.outputs[0],ms.inputs[2])
+        L(nt,ms.outputs[0],nt.nodes["Material Output"].inputs["Surface"])
     return m
 CLIPW=False; JITTER0=False
 def poly_patch(name,pts,m,lift=0.02,sub=3,box_=None):
@@ -486,7 +489,14 @@ def earth_mat(name="earthtex"):
     u=math_(nt,'ADD',math_(nt,'DIVIDE',lon,vb=2*math.pi),vb=0.5); v=math_(nt,'ADD',math_(nt,'DIVIDE',lat,vb=math.pi),vb=0.5)
     cm=N(nt,"ShaderNodeCombineXYZ"); L(nt,u,cm.inputs[0]); L(nt,v,cm.inputs[1])
     ic=N(nt,"ShaderNodeTexImage"); ic.image=bpy.data.images.load(EARTH_TEX); ic.interpolation='Cubic'; L(nt,cm.outputs[0],ic.inputs["Vector"])
-    L(nt,ic.outputs["Color"],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=0.7
+    # the Natural Earth map is pastel: turn its light-blue water into deep ocean and give land natural, darker colours
+    sc=N(nt,"ShaderNodeSeparateColor"); L(nt,ic.outputs["Color"],sc.inputs[0])
+    wmask=N(nt,"ShaderNodeMapRange"); wmask.inputs["From Min"].default_value=0.05; wmask.inputs["From Max"].default_value=0.16
+    L(nt,math_(nt,'SUBTRACT',sc.outputs["Blue"],sc.outputs["Red"]),wmask.inputs["Value"])
+    deep=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); deep.inputs[0].default_value=1.0; deep.inputs[7].default_value=(0.06,0.16,0.34,1); L(nt,ic.outputs["Color"],deep.inputs[6])
+    land=N(nt,"ShaderNodeHueSaturation"); land.inputs["Saturation"].default_value=1.5; land.inputs["Value"].default_value=0.42; L(nt,ic.outputs["Color"],land.inputs["Color"])
+    mx=N(nt,"ShaderNodeMix",data_type='RGBA'); L(nt,wmask.outputs["Result"],mx.inputs[0]); L(nt,land.outputs["Color"],mx.inputs[6]); L(nt,deep.outputs[2],mx.inputs[7])
+    L(nt,mx.outputs[2],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=0.7
     if os.path.exists(EARTH_ELEV):
         ie=N(nt,"ShaderNodeTexImage"); ie.image=bpy.data.images.load(EARTH_ELEV); ie.image.colorspace_settings.name='Non-Color'; L(nt,cm.outputs[0],ie.inputs["Vector"])
         bm=N(nt,"ShaderNodeBump",Strength=0.9,Distance=0.06); L(nt,ie.outputs["Color"],bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
@@ -561,7 +571,7 @@ def mantlex():
 MANTLEX=mantlex()
 def planet_cut(wedge=True):
     """layered Earth with a quarter cut out, facing -y: crust, mantle, outer core, inner core"""
-    rs=[(RG,"crust",nmat("crustc",[(0.2,(0.006,0.035,0.12)),(0.55,(0.012,0.075,0.22)),(0.9,(0.03,0.15,0.32))],scale=1.6,detail=12.0,bump=0.25,rough=0.55)),
+    rs=[(RG,"crust",earth_mat("earthcut") if HAVE_TEX else nmat("crustc",[(0.2,(0.006,0.035,0.12)),(0.55,(0.012,0.075,0.22)),(0.9,(0.03,0.15,0.32))],scale=1.6,detail=12.0,bump=0.25,rough=0.55)),
         (RG*0.993,"mantle",MANTLEX),
         (RG*0.545,"outer",nmat("outer",[(0.25,(0.85,0.32,0.03)),(0.55,(1.0,0.55,0.10)),(0.85,(1.0,0.78,0.30))],scale=1.1,detail=14.0,bump=0.3,emit=(1.0,0.5,0.08),es=0.6)),
         (RG*0.19,"inner",simple("inner",(1.0,0.9,0.6),0.3,0.0,emit=(1.0,0.88,0.5),es=4.0))]
@@ -575,7 +585,7 @@ def planet_cut(wedge=True):
             if nm=="crust":
                 cb.data.materials.clear(); cb.data.materials.append(CRUSTCUT); bo.material_mode='TRANSFER'; CB0=cb
         out.append(o)
-    if wedge:      # real continents on the outside, clipped along the same wedge
+    if wedge and not HAVE_TEX:      # hand-drawn continents only when there is no real map
         global CLIPW; CLIPW=True; LM=land_mat("landp")
         for k,pts in CONT.items():
             if k=="antarctica": continue
