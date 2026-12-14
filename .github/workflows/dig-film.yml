@@ -5,7 +5,7 @@ on:
       g0: { default: '0' }       # first shard (10 frames each, 15 fps)
       g1: { default: '16' }      # last shard
       res: { default: '60' }
-      smp: { default: '32' }
+      smp: { default: '20' }
       branch: { default: 'dig-sample' }
       gl: { default: '' }        # optional JSON list of shards, overrides g0..g1 for rendering
       prev_run: { default: '' }  # optional run id whose frames are reused for shards not rendered here
@@ -16,10 +16,21 @@ jobs:
     runs-on: ubuntu-latest
     outputs: { m: '${{ steps.p.outputs.m }}' }
     steps:
+      - uses: actions/checkout@v4
       - id: p
         run: |
           if [ -n '${{ inputs.gl }}' ]; then echo 'm=${{ inputs.gl }}' >> $GITHUB_OUTPUT
-          else python3 -c "print('m=['+','.join(str(i) for i in range(${{ inputs.g0 }},${{ inputs.g1 }}+1))+']')" >> $GITHUB_OUTPUT; fi
+          else cd dig && python3 -c "
+          import json,subprocess
+          C=json.load(open('costs.json')); gs=list(range(${{ inputs.g0 }},${{ inputs.g1 }}+1))
+          def cost(g):
+              t=0
+              for f in range(g*${{ inputs.per }},g*${{ inputs.per }}+${{ inputs.per }}):
+                  r=subprocess.run(['python3','dshot.py',str(f)],capture_output=True,text=True).stdout.split()
+                  if r and r[0] not in ('end','none'): t+=C.get('S'+r[0],60)
+              return t
+          gs.sort(key=cost,reverse=True)   # heaviest shards start first so the last wave is short
+          print('m='+json.dumps(gs))" >> $GITHUB_OUTPUT; fi
   render:
     needs: plan
     runs-on: ubuntu-latest
@@ -31,6 +42,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.13' }
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/pip, key: pip-bpy-5.3.0-py313 }
       - run: |
           for i in 1 2 3 4 5; do sudo apt-get update -qq && break || sleep 20; done
           for i in 1 2 3 4 5; do sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0 fonts-dejavu-core && break || sleep 20; done

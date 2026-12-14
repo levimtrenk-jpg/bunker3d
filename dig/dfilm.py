@@ -913,7 +913,13 @@ S.camera.data.clip_start=0.005; S.camera.data.clip_end=2000
 for o in bpy.data.objects:
     if o.type=='LIGHT': o.visible_camera=False
 S.cycles.max_bounces=8; S.cycles.transparent_max_bounces=16
+# speed knobs for tests (unset = the approved quality settings)
+# approved speed settings (Levi 14.12): 4 bounces + adaptive threshold 0.03 + 20 samples = ~40% faster, no visible difference (measured on S7 and S1)
+b_=int(os.environ.get("BNC","4")); S.cycles.max_bounces=b_; S.cycles.diffuse_bounces=min(4,b_); S.cycles.glossy_bounces=min(4,b_); S.cycles.transmission_bounces=b_
+S.cycles.adaptive_threshold=float(os.environ.get("ADT","0.03"))
+if os.environ.get("CLAMPI"): S.cycles.sample_clamp_indirect=float(os.environ["CLAMPI"])
+import time as _t; _T0=_t.time()
 S.view_settings.exposure=float(os.environ.get("EXP","0.0"))
 if os.environ.get("NORENDER"): print("BUILD OK",len(bpy.data.objects))
 else:
-    bpy.ops.render.render(write_still=True); post()
+    _T1=_t.time(); bpy.ops.render.render(write_still=True); post(); print("TIMING build->render %.1fs, render %.1fs"%(_T1-_T0,_t.time()-_T1))
