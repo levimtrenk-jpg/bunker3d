@@ -165,3 +165,5 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - Each new video went up twice on IG: splits likes/sends. One copy per network unless it is a deliberate test.
 
 - 14.12 skill update saved by Levi: research/skill-fixes-14.12.md (2 s scrub gate, camera-only moment max 1.5 s, cuts on motion; how-it-works 35-45 s, builds up to 60; audience adult men; one copy per network; post 10:00 or 17:00-18:00; no engagement asks in IG/YouTube captions).
+
+- 14.12 round B saved by Levi: research/skill-fixes-14.12-b.md (12-year-old thinking level for everyone; a new motion starts every 2-4 s; per-metric script gate: skip, completion, comments, sends, saves, reposts, follows; every script passes it before Levi sees it).
