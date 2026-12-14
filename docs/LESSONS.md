@@ -183,3 +183,7 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - Cause: flat single-colour materials, roughness 0.25-0.4 + coat, bump in absolute units (invisible on big objects), no real relief.
 - Fix: run finish() before every render (dig/dfilm.py): roughness floor 0.62 (metal 0.38), no coat, specular 0.28, roughness variation + grime + micro bump in Generated coords (scales with object size). roughen() = SUBSURF simple + DISPLACE clouds on cut faces and rock walls. Gloss only for water, glass, sparks, glowing lines.
 - Globe: densify + jitter coastlines, height relief, colour by height/latitude, matte ocean, soft cloud deck.
+
+## Cover image for every finished video (14.12)
+- `python3 common/cover.py frame.png out.jpg "line1|line2" keyword [center_y]`: strongest clean frame (from clean.mp4, no captions), 3-5 hook words, white with dark outline, key word yellow, inside the safe zone (y 384-1440), no channel name, JPG under 1 MB.
+- The Hebrew font has no ? ! digits or gershayim: those runs are drawn in the Latin font (same in labels: dig/dcompose.py runs_img).
