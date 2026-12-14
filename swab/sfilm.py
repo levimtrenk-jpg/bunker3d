@@ -318,6 +318,47 @@ def dropper(tip,squeeze=0.0):
     sweep([tip+up*2.4,tip+up*2.6],0.32,0,32,False,"collar",(RUBBER,None))
 def drop(p,r=0.09,stretch=1.6,m=None):
     o=sph(p,r,m or OIL,(1.0,1.0,stretch),24); return o
+def hand(origin,ang=0.0):
+    """right hand seen from the back, pressing flat: palm, four fingers in three segments with real knuckle bumps, thumb; fused into one skin"""
+    O=Vector(origin); ca,sa=math.cos(ang),math.sin(ang)
+    def P(x,y,z): return O+Vector((x*ca-z*sa,y,x*sa+z*ca))
+    parts=[]
+    HS=skin("handsk",(0.80,0.52,0.40),0.40,55.0,0.45); HS.node_tree.nodes["Bump"].inputs["Strength"].default_value=0.12
+    bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=48,v_segments=32,radius=1.0)
+    for v in bm.verts:
+        q=v.co.copy(); sg=lambda a_,e_: math.copysign(abs(a_)**e_,a_)
+        v.co=Vector((sg(q.x,0.6)*3.7*(1+0.09*q.z),q.y*0.95*(1.0-0.30*max(0,q.y)),sg(q.z,0.75)*4.3))
+    pa=from_bm(bm,"palm",[HS],True,0); pa.location=P(0,0,0); pa.rotation_euler=(0,-ang,0); parts.append(pa)
+    fx=[-2.55,-0.85,0.85,2.45]; fl=[(2.6,2.0,1.6),(2.9,2.2,1.7),(2.8,2.1,1.65),(2.2,1.6,1.4)]; fr=[0.92,0.98,0.94,0.82]
+    tips=[]
+    for k in range(4):
+        x0=fx[k]; z=4.0; r=fr[k]; pts=[P(x0,-0.15,z)]; y=-0.15; cz=z
+        for sgi,ln in enumerate(fl[k]):
+            y+=0.28*(sgi+1)*0.45; cz+=ln; pts.append(P(x0+0.10*k-0.15,y,cz))
+        parts.append(sweep(catmull(pts,6),r,0,32,False,"fng",(HS,None),rfun=lambda j_,k_:1.0-0.28*j_/18))
+        for kk in range(1,3): parts.append(sph(pts[kk]+Vector((0,-0.55*r,0)),r*0.62,HS,(1.15,0.7,0.9),24))      # knuckle bumps at the finger joints
+        parts.append(sph(P(x0,-0.85,3.8),r*0.75,HS,(1.0,0.75,0.95),24))                                       # the big knuckles where finger meets hand
+        parts.append(sph(pts[-1],r*0.72,HS,(1,1,1),24)); tips.append((pts[-1],pts[-2],r*0.72))
+    th=[P(-3.4,-0.2,-1.6),P(-5.0,-0.3,0.2),P(-5.9,0.1,2.0),P(-6.3,0.4,3.4)]
+    parts.append(sweep(catmull(th,6),1.15,0,32,False,"thumb",(HS,None),rfun=lambda j_,k_:1.0-0.35*j_/18)); parts.append(sph(th[-1],0.78,HS,(1,1,1),24))
+    tips.append((th[-1],th[-2],0.78))
+    wr=[P(0.2,0.0,-2.8),P(0.5,0.1,-7.5),P(0.9,0.2,-14.0)]
+    for kz in range(10):
+        zz=-3.0-1.25*kz; parts.append(sph(P(0.25+0.05*kz,0.05,zz),1.0,HS,(2.40+0.05*kz,0.95+0.05*kz,2.6),32))   # flat wrist widening into the forearm
+    for o_ in parts:
+        bpy.context.view_layer.objects.active=o_
+        for md in list(o_.modifiers): bpy.ops.object.modifier_apply(modifier=md.name)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o_ in parts: o_.select_set(True)
+    bpy.context.view_layer.objects.active=pa; bpy.ops.object.join()
+    rm=pa.modifiers.new("r","REMESH"); rm.mode='VOXEL'; rm.voxel_size=0.07; bpy.ops.object.modifier_apply(modifier="r")
+    smd=pa.modifiers.new("s","SMOOTH"); smd.factor=0.8; smd.iterations=14; bpy.ops.object.modifier_apply(modifier="s")
+    for p_ in pa.data.polygons: p_.use_smooth=True
+    sd=pa.modifiers.new("ss","SUBSURF"); sd.levels=1; sd.render_levels=1
+    NAIL=simple("nail2",(0.90,0.68,0.62),0.18,0.05,200.0,coat=0.6)
+    for (tp,pv,r) in tips:                                             # nails on the back of each fingertip, facing us
+        d=(tp-pv).normalized(); nl=sph(tp-d*r*0.35+Vector((0,-r*0.80,0)),r*0.78,NAIL,(0.95,0.22,1.25),32); nl.rotation_euler=(0,-ang,0)
+    return pa
 def head_side():
     """side of the head behind the ear: skin plane bulging gently, hair at the top/back"""
     bm=bmesh.new(); G={}; n=200
@@ -498,34 +539,25 @@ if SC in (1,10,11,12):  # outside: the side of the head and the ear
         light('AREA',(hp.x-3.0,-6.0,hp.z+6.0),60.0,(1.0,0.97,0.92),3.0)   # a bright window light so the water catches highlights
         cu=sm((T-0.2)/0.7); wax_blob(hp+Vector((0.1*cu,-0.35-0.9*cu,-0.6*cu)),0.16,(1.3,1.0,0.9),WAX,False,4)
         p_,tg=frm((hp.x+0.6,-0.6,hp.z+0.8),(hp.x+0.4,-0.6,hp.z+0.6),11.0,9.0,sm(T),(-0.35,-1.0,0.30)); C=(tuple(p_),tuple(tg),42)
-    elif SC==12:   # "and wipe the outside with a towel": a folded towel sweeps across the ear, the skin behind it clean and dry
-        TW=terry(); x0=-3.6+6.5*sm(T)
-        bm=bmesh.new(); G={}; nu,nv=28,40
+    elif SC==12:   # "and wipe the outside with a towel": a hand presses an open towel to the ear and wipes across
+        TW=terry(); sx=-9.0+12.0*sm(T); bob=0.25*math.sin(T*14)
+        bm=bmesh.new(); G={}; nu,nv=46,56
         for i in range(nu+1):
             for j in range(nv+1):
-                a=-1.25+2.5*i/nu; z=-3.0+6.6*j/nv
-                kn=sum(0.22*math.exp(-((z-(0.4-0.55*kk))/0.22)**2) for kk in range(4))*math.exp(-(a/0.5)**2)
-                hang=0.35*sm((-z-1.6)/1.4)
-                x=x0+1.25*math.sin(a)*1.6+0.3*hang*math.sin(a*3+z); y=-1.15-1.0*math.cos(a)-kn-hang*0.6+0.08*math.sin(z*3.1+a*4)+0.05*math.sin(z*7.0)
-                G[(i,j)]=bm.verts.new((x,y,hp.z+0.6+z))
+                u_=i/nu; v_=j/nv; x=sx-4.6+9.2*u_; z=hp.z-9.0+13.5*v_
+                under=math.exp(-(((x-sx)/4.2)**2+((z-hp.z-0.8)/5.2)**2))          # pressed against the ear under the palm
+                y=-1.25-0.9*under-1.6*(1-under)*sm((hp.z-1.5-z)/6.0)+0.18*math.sin(x*1.3+z*0.6)+0.10*math.sin(z*2.2)
+                G[(i,j)]=bm.verts.new((x,y,z))
         for i in range(nu):
             for j in range(nv): bm.faces.new((G[(i,j)],G[(i+1,j)],G[(i+1,j+1)],G[(i,j+1)]))
         o=from_bm(bm,"towel",[TW],True,1); sl=o.modifiers.new("t","SOLIDIFY"); sl.thickness=0.35
         ST=terry("stripe",(0.92,0.92,0.90))
+        for zz in (-7.6,-7.1):
+            sweep([Vector((sx-4.6+9.2*k/24,-1.25-1.6*sm((hp.z-1.5-(hp.z+zz))/6.0)+0.18*math.sin((sx-4.6+9.2*k/24)*1.3+(hp.z+zz)*0.6)-0.2,hp.z+zz)) for k in range(25)],0.10,0,10,False,"strp",(ST,None))
+        hand((sx+0.4,-3.5+bob*0.2,hp.z-0.6),-0.15)
         TEE=simple("tee",(0.05,0.09,0.18),0.85,0.5,25.0)
-        sweep([Vector((x0+0.5+1.2*t_,-2.2-1.5*t_,hp.z+0.6-2.6-7.0*t_)) for t_ in [k/12.0 for k in range(13)]],1.5,0,40,False,"sleeve",(TEE,None),rfun=lambda j_,k_:1.0+0.06*math.sin(k_*0.8+j_*1.3)+0.04*j_/12)
-        FS=skin("fing",(0.82,0.52,0.40)); NAIL=simple("nail",(0.93,0.70,0.64),0.15,0.1,200.0,coat=0.8)
-        for k in range(4):                                                # fingertips over the towel's top edge, nails toward us
-            fx=x0-0.95+0.62*k; top=hp.z+0.6+3.6; ln=[0.55,0.75,0.70,0.45][k]; fr=[0.27,0.30,0.29,0.25][k]
-            base=Vector((fx,-1.55,top-0.6)); tipc=Vector((fx+0.05,-1.62,top+ln))
-            sweep([base,(base+tipc)/2,tipc],fr,0,32,False,"fng",(FS,None))
-            sph(tipc,fr,FS,(1,1,1),32)
-            nl=sph(tipc+Vector((0,-fr*0.82,-0.12)),fr*0.82,NAIL,(0.95,0.28,1.25),32)
-            for c_ in range(2):                                           # knuckle creases across the finger
-                zc=top+0.05+0.12*c_; sweep([Vector((fx-fr*0.75,-1.55-fr*0.65,zc)),Vector((fx,-1.55-fr*1.0,zc+0.02)),Vector((fx+fr*0.75,-1.55-fr*0.65,zc))],0.008,0,6,False,"cr",(simple("crs",(0.45,0.22,0.17),0.6,0.0),None))
-        for zz in (2.7,3.05):
-            sweep([Vector((x0+1.25*math.sin(-1.25+2.5*k/12)*1.6,-1.17-1.0*math.cos(-1.25+2.5*k/12),hp.z+0.6+zz)) for k in range(13)],0.09,0,12,False,"strp",(ST,None))
-        p_,tg=frm((0.3,-0.6,0.7),(0.2,-0.6,0.9),15.5,14.0,sm(T),(-0.25,-1.0,0.12)); C=(tuple(p_),tuple(tg),42)
+        sweep([Vector((sx+0.95,-3.3,hp.z-8.5)),Vector((sx+1.4,-3.2,hp.z-16.0))],3.45,0,40,False,"sleeve",(TEE,None))
+        p_,tg=frm((0.5,-0.8,0.5),(0.5,-0.8,0.7),33.0,31.0,sm(T),(-0.20,-1.0,0.10)); C=(tuple(p_),tuple(tg),42)
     studio(C[1],8.0)
 else:                  # the cut-away canal
     canal_block(); hairs()
