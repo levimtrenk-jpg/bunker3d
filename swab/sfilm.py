@@ -1,0 +1,386 @@
+# Cotton swabs and earwax (Levi chose the translated original script, 14.12).
+# SCN picks the shot, CT (0..1) its time. 1 unit = 1 cm. Pine-green studio backdrop (body topic).
+# MOTION LAW (Levi 14.12): every shot has an object that moves (swab, wax, germs, sound rings, drum), not only the camera.
+#  1 hook: side of the head, swab spins into the ear          2 dive: swab pushes wax inside (cut-away)
+#  3 the wax in the canal, glistening, camera glides in        4 germs/dust fly in and stick to the wax
+#  5 too much wax builds up                                    6 swab packs the wax deeper
+#  7 sound rings stop at the plug, the drum stays still        8 swab tip tears the eardrum (close)
+#  9 the elbow joke: an elbow next to the ear
+import bpy, bmesh, math, os, random, re
+from mathutils import Vector, Matrix, noise
+here=os.path.dirname(os.path.abspath(__file__))
+_o=open(os.path.join(here,'..','onion','oscene3.py')).read()
+exec(_o.split("# ============================ materials ============================")[0])
+for _n in ("simple","post"):
+    exec(re.search(r"^def %s\(.*?(?=^\S)"%_n,_o,re.S|re.M).group(0).replace("p*0.42","p*0.72"))
+_f=open(os.path.join(here,'..','fuel','ffilm.py')).read()
+exec(_f[_f.index("def link(o):"):_f.index("def drop_along")])
+T=CT; R=random.Random(7)
+SC=SCN
+W.node_tree.nodes["Background"].inputs[0].default_value=(0.02,0.06,0.04,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.35
+
+# ============================ materials ============================
+def skin(name,col=(0.82,0.48,0.36),sss=0.35,pores=900.0,rough=0.45,cells=0.0):
+    m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord")
+    mo=N(nt,"ShaderNodeTexNoise",Scale=3.0,Detail=4.0); L(nt,tc.outputs["Object"],mo.inputs["Vector"])
+    cr=ramp(nt,[(0.3,(col[0]*0.92,col[1]*0.80,col[2]*0.78)),(0.75,col)]); L(nt,mo.outputs["Fac"],cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value=rough
+    try:
+        b.inputs["Subsurface Weight"].default_value=sss; b.inputs["Subsurface Radius"].default_value=(1.0,0.35,0.2); b.inputs["Subsurface Scale"].default_value=0.15
+    except Exception as e: print("sss",e)
+    n=N(nt,"ShaderNodeTexNoise",Scale=pores,Detail=6.0); L(nt,tc.outputs["Object"],n.inputs["Vector"])
+    v=N(nt,"ShaderNodeTexVoronoi",Scale=pores*0.35); v.feature='DISTANCE_TO_EDGE'; L(nt,tc.outputs["Object"],v.inputs["Vector"])
+    h=math_(nt,'ADD',n.outputs["Fac"],math_(nt,'MULTIPLY',v.outputs["Distance"],vb=0.8))
+    bm=N(nt,"ShaderNodeBump",Strength=0.18,Distance=0.004); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    return m
+def tissue(name,col,cell=60.0,rough=0.5,coat=0.3,sss=0.0,bump=0.25):
+    """cut-face tissue, painted like a museum section: cells + faint fibres"""
+    m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord")
+    v=N(nt,"ShaderNodeTexVoronoi",Scale=cell); v.feature='DISTANCE_TO_EDGE'; L(nt,tc.outputs["Object"],v.inputs["Vector"])
+    n=N(nt,"ShaderNodeTexNoise",Scale=cell*0.2,Detail=6.0); L(nt,tc.outputs["Object"],n.inputs["Vector"])
+    cr=ramp(nt,[(0.0,tuple(c*0.62 for c in col)),(0.08,col),(1.0,tuple(min(1,c*1.08) for c in col))]); L(nt,v.outputs["Distance"],cr.inputs["Fac"])
+    mx=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); mx.inputs["Factor"].default_value=0.25
+    L(nt,cr.outputs["Color"],mx.inputs["A"]); L(nt,n.outputs["Color"],mx.inputs["B"]); L(nt,mx.outputs[2],b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value=rough; b.inputs["Coat Weight"].default_value=coat; b.inputs["Coat Roughness"].default_value=0.25
+    if sss:
+        b.inputs["Subsurface Weight"].default_value=sss; b.inputs["Subsurface Radius"].default_value=(1.0,0.4,0.25); b.inputs["Subsurface Scale"].default_value=0.05
+    bm=N(nt,"ShaderNodeBump",Strength=bump,Distance=0.003); L(nt,v.outputs["Distance"],bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    return m
+def bone(name,col=(0.86,0.78,0.62)):
+    m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord")
+    v=N(nt,"ShaderNodeTexVoronoi",Scale=34.0); L(nt,tc.outputs["Object"],v.inputs["Vector"])
+    cr=ramp(nt,[(0.08,(col[0]*0.55,col[1]*0.45,col[2]*0.35)),(0.22,col)]); L(nt,v.outputs["Distance"],cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value=0.62
+    bm=N(nt,"ShaderNodeBump",Strength=0.45,Distance=0.004); L(nt,v.outputs["Distance"],bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    return m
+def wax_mat(name,col=(0.62,0.36,0.06),gl=0.0):
+    m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord")
+    n=N(nt,"ShaderNodeTexNoise",Scale=18.0,Detail=6.0); L(nt,tc.outputs["Object"],n.inputs["Vector"])
+    cr=ramp(nt,[(0.3,(col[0]*0.55,col[1]*0.45,col[2]*0.5)),(0.7,col)]); L(nt,n.outputs["Fac"],cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value=0.16; b.inputs["Coat Weight"].default_value=0.8; b.inputs["Coat Roughness"].default_value=0.08
+    b.inputs["Subsurface Weight"].default_value=0.5; b.inputs["Subsurface Radius"].default_value=(1.0,0.6,0.2); b.inputs["Subsurface Scale"].default_value=0.06
+    b.inputs["Emission Color"].default_value=(1.0,0.62,0.12,1); b.inputs["Emission Strength"].default_value=gl
+    bm=N(nt,"ShaderNodeBump",Strength=0.35,Distance=0.006); L(nt,n.outputs["Fac"],bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    return m
+def cotton():
+    m,nt,b=NM("cotton"); tc=N(nt,"ShaderNodeTexCoord")
+    n=N(nt,"ShaderNodeTexNoise",Scale=140.0,Detail=14.0,Distortion=2.0); L(nt,tc.outputs["Object"],n.inputs["Vector"])
+    b.inputs["Base Color"].default_value=(0.93,0.92,0.89,1); b.inputs["Roughness"].default_value=0.9; b.inputs["Sheen Weight"].default_value=0.8
+    b.inputs["Subsurface Weight"].default_value=0.4; b.inputs["Subsurface Radius"].default_value=(1,1,1); b.inputs["Subsurface Scale"].default_value=0.05
+    bm=N(nt,"ShaderNodeBump",Strength=0.9,Distance=0.02); L(nt,n.outputs["Fac"],bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    return m
+SKIN=skin("skin"); LINING=skin("lining",(0.80,0.40,0.34),0.25,1400.0,0.42)
+CART=tissue("cart",(0.95,0.72,0.66),14.0,0.45,0.35,0.2); FLESH=tissue("flesh",(0.62,0.16,0.12),70.0,0.4,0.4,0.0,0.15)
+FAT=tissue("fat",(0.92,0.70,0.32),9.0,0.35,0.5,0.0,0.4); BONE=bone("bone",(0.93,0.84,0.66)); BONE.node_tree.nodes["Voronoi Texture"].inputs["Scale"].default_value=7.0
+WAX=wax_mat("wax",gl=float(os.environ.get("WAXG","0.0"))); WAXH=wax_mat("waxh",gl=0.6*max(0.0,math.sin(math.pi*min(1.0,T*1.6))))
+COT=cotton(); STICK=simple("stick",(0.92,0.93,0.95),0.25,0.05,coat=0.6)
+DRUM=simple("drum",(0.80,0.74,0.70),0.25,0.05,coat=0.5,trans=0.35,ior=1.4)
+HAIR=simple("hair",(0.03,0.018,0.012),0.55,0.6,400.0)
+GERM=simple("germ",(0.12,0.55,0.18),0.3,0.3,60.0,coat=0.6,emit=(0.2,0.9,0.3),es=0.25)
+VIR=simple("vir",(0.55,0.15,0.62),0.3,0.3,60.0,coat=0.4,emit=(0.7,0.2,0.9),es=0.25)
+DUST=simple("dust",(0.36,0.33,0.30),0.85,0.8,40.0)
+RING=simple("ring",(0.2,0.7,1.0),0.2,0.0,emit=(0.15,0.65,1.0),es=1.6)
+REDF=simple("redf",(0.75,0.04,0.03),0.3,0.1,emit=(1.0,0.05,0.02),es=0.0)
+TISS=[]
+
+# ============================ shared pieces ============================
+def backdrop(dark=(0.004,0.035,0.022),lite=(0.03,0.16,0.10)):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=400,location=(0,0,0)); o=bpy.context.object
+    m,nt,b=NM("bd"); tc=N(nt,"ShaderNodeTexCoord"); sp=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["Object"],sp.inputs[0])
+    mr=N(nt,"ShaderNodeMapRange"); mr.inputs["From Min"].default_value=-200; mr.inputs["From Max"].default_value=200; L(nt,sp.outputs["Z"],mr.inputs["Value"])
+    cr=ramp(nt,[(0.0,dark),(1.0,lite)]); L(nt,mr.outputs["Result"],cr.inputs["Fac"])
+    em=N(nt,"ShaderNodeEmission"); em.inputs["Strength"].default_value=1.0; L(nt,cr.outputs["Color"],em.inputs["Color"]); L(nt,em.outputs[0],nt.nodes["Material Output"].inputs["Surface"])
+    o.data.materials.append(m); o.visible_diffuse=False; o.visible_glossy=False; o.visible_shadow=False; o.visible_transmission=False
+    for p in o.data.polygons: p.use_smooth=True
+def studio(tgt,d=8.0,key=1.6):
+    tg=Vector(tgt)
+    aim(light('AREA',tuple(tg+Vector((-0.8,-0.9,1.1))*d),300*key*d*d/64,(1.0,0.88,0.74),d*0.9),tg)
+    aim(light('AREA',tuple(tg+Vector((1.0,-0.7,0.2))*d),70*d*d/64,(0.70,0.82,1.0),d*0.8),tg)
+    aim(light('AREA',tuple(tg+Vector((0.4,1.0,0.6))*d),200*d*d/64,(1.0,0.78,0.55),d*0.6),tg)
+def swab(tip,dirv,spin=0.0,L_=7.0):
+    """cotton bud: tip at 'tip', the stick runs back along -dirv"""
+    d=Vector(dirv).normalized(); tip=Vector(tip); objs=[]
+    hc=tip-d*0.42
+    bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=40,v_segments=24,radius=1.0)
+    for v in bm.verts:
+        p=v.co.copy(); n_=noise.noise(p*3.2+Vector((spin,0,0)))*0.10+noise.noise(p*9.0)*0.04
+        v.co=Vector((p.x*0.30,p.y*0.30,p.z*0.50))*(1+n_)
+    o=from_bm(bm,"cot",[COT],True,1); o.location=hc; o.rotation_euler=d.to_track_quat('Z','Y').to_euler(); o.rotation_euler.rotate_axis('Z',spin); objs.append(o)
+    st=sweep([hc-d*0.25,hc-d*L_],0.11,0,24,False,"stick",(STICK,None)); objs.append(st)
+    return objs
+def ring_at(c,dirv,r,th=0.03,m=None):
+    bpy.ops.mesh.primitive_torus_add(location=c,major_radius=r,minor_radius=th,major_segments=48,minor_segments=8)
+    o=bpy.context.object; o.rotation_euler=Vector(dirv).to_track_quat('Z','Y').to_euler(); o.data.materials.append(m or RING); o.visible_shadow=False; return o
+
+# ============================ the outer ear (heightfield relief) ============================
+EA,EB=1.75,3.1                     # half width / half height of the pinna outline
+def _dseg(p,a,b):
+    ax,az=a; bx,bz=b; px,pz=p; vx,vz=bx-ax,bz-az; wx,wz=px-ax,pz-az
+    t=max(0.0,min(1.0,(wx*vx+wz*vz)/max(1e-9,vx*vx+vz*vz))); dx,dz=px-(ax+t*vx),pz-(az+t*vz); return math.sqrt(dx*dx+dz*dz),t
+def _dpoly(p,pts):
+    best=(9.0,0.0)
+    for i in range(len(pts)-1):
+        d,t=_dseg(p,pts[i],pts[i+1])
+        if d<best[0]: best=(d,(i+t)/(len(pts)-1))
+    return best
+AH=[(0.10,-1.30),(0.55,-0.65),(0.82,0.15),(0.78,0.85)]
+AHS=[(0.78,0.85),(0.62,1.55),(0.30,2.20)]
+AHI=[(0.78,0.85),(0.20,1.10),(-0.45,1.20)]
+HCR=[(-1.05,0.55),(-0.60,0.18),(-0.15,0.10)]
+def ridge(p,pts,w,h):
+    d,t=_dpoly(p,pts); return h*math.exp(-(d/w)**2)
+def bowl(p,c,rx,rz,depth):
+    d=math.sqrt(((p[0]-c[0])/rx)**2+((p[1]-c[1])/rz)**2); return -depth*sm(1.0-d) if d<1.0 else 0.0
+def bump(p,c,rx,rz,h): return h*math.exp(-(((p[0]-c[0])/rx)**2+((p[1]-c[1])/rz)**2))
+def ear_h(x,z):
+    """height of the pinna relief toward the viewer (-y). x: front(-)..back(+), z: up"""
+    xr=x*math.cos(0.22)+z*math.sin(0.22); zr=-x*math.sin(0.22)+z*math.cos(0.22); p=(xr,zr)
+    rho=math.sqrt((xr/EA)**2+(zr/EB)**2)
+    if rho>1.04: return None
+    edge=sm((1.04-rho)/0.08)
+    ang=math.atan2(zr,xr)                                             # front-lower = helix fades into the face
+    hw=1.0-0.85*sm((-ang-1.2)/0.9)*sm((-xr)/0.6) if zr<0.6 else 1.0
+    base=0.30+0.55*sm((xr+EA)/(2*EA))
+    helix=0.48*hw*math.exp(-((rho-0.91)/0.065)**2)
+    scapha=-0.26*math.exp(-((rho-0.77)/0.055)**2)*sm((zr+1.2)/0.8)
+    h=base+helix+scapha
+    h+=max(ridge(p,AH,0.22,0.30),ridge(p,AHS,0.17,0.24),ridge(p,AHI,0.15,0.22))
+    h+=bowl(p,(0.20,1.45),0.36,0.34,0.25)                             # triangular fossa
+    h+=ridge(p,HCR,0.13,0.18)                                         # helix crus
+    h=h*edge
+    h+=bowl(p,(-0.30,-0.45),0.80,0.95,1.05)+bowl(p,(-0.05,0.55),0.55,0.32,0.55)   # concha + cymba
+    h+=bowl(p,(-0.85,-0.45),0.26,0.30,1.4)                            # ear-canal opening
+    h+=bump(p,(-1.35,-0.48),0.30,0.42,0.48)+bump(p,(0.15,-1.50),0.32,0.25,0.32)   # tragus, antitragus
+    h+=bump(p,(0.10,-2.55),0.70,0.45,0.10)                            # lobe
+    return h
+def ear(loc=(0,0,0),res=150):
+    bm=bmesh.new(); G={}
+    xs=[-2.3+4.6*i/res for i in range(res+1)]; zs=[-3.6+7.2*j/(res*1.6) for j in range(int(res*1.6)+1)]
+    for i,x in enumerate(xs):
+        for j,z in enumerate(zs):
+            h=ear_h(x,z)
+            if h is not None: G[(i,j)]=bm.verts.new((x,-max(h,-1.6),z))
+    for i in range(len(xs)-1):
+        for j in range(len(zs)-1):
+            q=[(i,j),(i+1,j),(i+1,j+1),(i,j+1)]
+            if all(k in G for k in q): bm.faces.new([G[k] for k in q])
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
+    for f in bm.faces:
+        if f.normal.y>0: f.normal_flip()
+    o=from_bm(bm,"ear",[SKIN],True,1); o.location=loc
+    s=o.modifiers.new("t","SOLIDIFY"); s.thickness=0.3; s.offset=1.0
+    return o
+def head_side():
+    """side of the head behind the ear: skin plane bulging gently, hair at the top/back"""
+    bm=bmesh.new(); G={}; n=60
+    for i in range(n+1):
+        for j in range(n+1):
+            x=-9+18*i/n; z=-9+18*j/n
+            y=0.02*(x*x+z*z)*0.35+0.15
+            G[(i,j)]=bm.verts.new((x,y,z))
+    for i in range(n):
+        for j in range(n): bm.faces.new((G[(i,j)],G[(i,j+1)],G[(i+1,j+1)],G[(i+1,j)]))
+    o=from_bm(bm,"head",[SKIN],True,1)
+    # hair: a dark furry cap over the upper back
+    hm=simple("hairc",(0.035,0.022,0.015),0.7,1.2,320.0)
+    bm=bmesh.new(); G={}
+    for i in range(n+1):
+        for j in range(n+1):
+            x=-9+18*i/n; z=-9+18*j/n
+            y=0.02*(x*x+z*z)*0.35+0.15-0.18
+            G[(i,j)]=bm.verts.new((x,y,z))
+    for i in range(n):
+        for j in range(n):
+            cx=-9+18*(i+0.5)/n; cz=-9+18*(j+0.5)/n
+            if cz>3.6-0.25*cx or cx>4.2: bm.faces.new((G[(i,j)],G[(i,j+1)],G[(i+1,j+1)],G[(i+1,j)]))
+    from_bm(bm,"hair",[hm],True,1)
+    return o
+
+# ============================ the cut-away ear canal ============================
+CAN=catmull([(-0.6,0,0.02),(0.0,0,0.0),(0.6,0,0.14),(1.3,0,0.06),(1.9,0,-0.08),(2.5,0,-0.02)],10)
+CR=0.33
+DRX=2.5
+def canal_block(cut_drum=True):
+    """tissue block cut at y=0: cartilage outer third, bone inner part, skin lining, fat, middle ear cavity, a snail-shell cochlea"""
+    objs=[]
+    def block(name,x0,x1,m):
+        bpy.ops.mesh.primitive_cube_add(location=((x0+x1)/2,1.5,0)); o=bpy.context.object; o.name=name; o.scale=((x1-x0)/2,1.5,7.0); bpy.ops.object.transform_apply(scale=True)
+        o.data.materials.append(m); return o
+    outer=block("cartb",-0.5,0.85,CART); inner=block("boneb",0.85,9.0,BONE)
+    hole=sweep(CAN+[Vector((2.7,0,-0.02))],CR+0.06,0,48,False,"canhole",(FLESH,None))
+    bpy.ops.mesh.primitive_uv_sphere_add(location=(2.95,0,0.05),radius=1.0); cav=bpy.context.object; cav.scale=(0.45,0.55,0.85)
+    for b_ in (outer,inner):
+        for cutter in (hole,cav):
+            md=b_.modifiers.new("d","BOOLEAN"); md.operation='DIFFERENCE'; md.object=cutter; md.solver='EXACT'
+            bpy.context.view_layer.objects.active=b_; bpy.ops.object.modifier_apply(modifier="d")
+        for p in b_.data.polygons: p.use_smooth=False
+        objs.append(b_)
+    bpy.data.objects.remove(hole); bpy.data.objects.remove(cav)
+    # fat + skin layer on the outer face (the head's surface around the opening)
+    fat=block("fatb",-0.75,-0.5,FAT); sk=block("skinb",-0.85,-0.75,SKIN)
+    for b_ in (fat,sk):
+        hc=sweep([Vector((-1.2,0,0.02)),Vector((-0.3,0,0.02))],CR+0.06,0,48,False,"h2",(FLESH,None))
+        md=b_.modifiers.new("d","BOOLEAN"); md.operation='DIFFERENCE'; md.object=hc; md.solver='EXACT'
+        bpy.context.view_layer.objects.active=b_; bpy.ops.object.modifier_apply(modifier="d"); bpy.data.objects.remove(hc); objs.append(b_)
+    # vessels and a nerve running through the section (their cut ends show on the face)
+    VEIN=simple("vein",(0.12,0.10,0.45),0.3,0.1,coat=0.6); ART=simple("art",(0.62,0.03,0.03),0.3,0.1,coat=0.6); NRV=simple("nrv",(0.95,0.80,0.25),0.4,0.2,coat=0.4)
+    for nm,m_,off,r_ in (("art",ART,0.80,0.045),("vein",VEIN,-0.85,0.05),("nrv",NRV,1.25,0.035)):
+        pts=[Vector((x_, 0.0, off+0.15*math.sin(x_*1.3+off))) for x_ in [ -0.4+0.25*i for i in range(26)]]
+        objs.append(sweep(pts,r_,0,16,True,nm,(m_,m_)))
+    # skin lining (half tube, back half only)
+    lin=sweep(CAN,CR+0.06,CR,48,True,"lining",(LINING,FLESH)); objs.append(lin)
+    # the cavity wall (dark red mucosa) + ossicles
+    MUC=tissue("muc",(0.45,0.08,0.07),50.0,0.3,0.6)
+    bpy.ops.mesh.primitive_uv_sphere_add(location=(2.95,0.02,0.05),radius=1.0,segments=48,ring_count=24); cw=bpy.context.object; cw.scale=(0.44,0.54,0.84)
+    bm=bmesh.new(); bm.from_mesh(cw.data); bmesh.ops.transform(bm,matrix=Matrix.Diagonal((0.44,0.54,0.84,1)),verts=bm.verts[:])
+    bmesh.ops.translate(bm,vec=Vector((2.95,0.02,0.05)),verts=bm.verts[:]); bmesh.ops.reverse_faces(bm,faces=bm.faces[:]); cutbm(bm,True,0,"cav")
+    bpy.data.objects.remove(cw); objs.append(from_bm(bm,"cavw",[MUC],True,0))
+    OSS=simple("oss",(0.92,0.86,0.72),0.4,0.3,80.0,coat=0.3)
+    objs.append(sweep(catmull([(DRX+0.12,0.05,-0.15),(DRX+0.2,0.05,0.25),(DRX+0.32,0.05,0.48)],6),0.05,0,16,False,"malleus",(OSS,None)))
+    objs.append(sph((DRX+0.36,0.06,0.55),0.11,OSS,(1,1,1.2)))
+    objs.append(sweep(catmull([(DRX+0.44,0.06,0.5),(DRX+0.56,0.06,0.25),(DRX+0.62,0.06,0.1)],6),0.04,0,16,False,"incus",(OSS,None)))
+    # cochlea: a snail shell beyond
+    COC=tissue("coc",(0.80,0.62,0.55),60.0,0.35,0.5,0.2)
+    pts=[Vector((3.9+0.5*math.exp(-0.18*a)*math.cos(a),0.12,-0.3+0.5*math.exp(-0.18*a)*math.sin(a))) for a in [i*0.2 for i in range(60)]]
+    objs.append(sweep(pts,0.12,0,20,True,"coch",(COC,COC),rfun=lambda j,k:1.0-0.6*j/60))
+    return objs
+def drum(open_=0.0,vib=0.0,full=False):
+    """eardrum: a thin cone across the canal end, tilted; open_ tears a hole; vib = small in/out motion"""
+    c=Vector((DRX,0,-0.02)); nrm=Vector((-0.75,0,0.45)).normalized()
+    bm=bmesh.new(); rings=12; seg=64; V=[]
+    up=Vector((0,1,0)); a1=nrm.cross(up).normalized(); a2=nrm.cross(a1).normalized()
+    for i in range(rings+1):
+        r=(CR+0.05)*i/rings; row=[]
+        for k in range(seg):
+            ang=2*math.pi*k/seg; jag=1.0
+            depth=0.10*(1-(i/rings))**1.5+vib*0.05*math.sin(math.pi*i/rings)
+            row.append(bm.verts.new(c+(a1*math.cos(ang)+a2*math.sin(ang))*r*1.25+nrm*(-depth)))
+        V.append(row)
+    hr=open_*0.65
+    for i in range(rings):
+        for k in range(seg):
+            k2=(k+1)%seg; rr=(i+0.5)/rings
+            ang=2*math.pi*(k+0.5)/seg; jag=0.75+0.25*noise.noise(Vector((math.cos(ang)*3,math.sin(ang)*3,0.5)))
+            if rr<hr*jag: continue
+            bm.faces.new((V[i][k],V[i][k2],V[i+1][k2],V[i+1][k]))
+    o=from_bm(bm,"drum",[DRUM],True,0)
+    s=o.modifiers.new("t","SOLIDIFY"); s.thickness=0.02
+    if not full:
+        bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier="t")
+        bm=bmesh.new(); bm.from_mesh(o.data); cutbm(bm,True,0,"drum"); bm.to_mesh(o.data); bm.free()
+    return o
+def wax_blob(p,r,sc=(1,1,1),m=None,half=True,seed=0):
+    bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=32,v_segments=16,radius=1.0)
+    for v in bm.verts:
+        q=v.co.copy(); v.co=Vector((q.x*sc[0],q.y*sc[1],q.z*sc[2]))*r*(1+0.18*noise.noise(q*2.0+Vector((seed,0,0))))+Vector(p)
+    if half: cutbm(bm,True,1,"wax")
+    return from_bm(bm,"wax",[m or WAX,FLESH if False else (m or WAX)],True,1)
+def wax_lining(amount=1.0,seed=3,m=None):
+    """flakes of wax stuck to the canal wall in the outer (cartilage) part, back half only"""
+    rr=random.Random(seed); out=[]
+    for i in range(int(9*amount)):
+        s=rr.uniform(0.04,0.55); p,t=along(CAN,s)
+        ang=rr.uniform(math.radians(40),math.radians(320)); off=Vector((0,math.sin(ang)*0.0+max(0.02,abs(math.sin(ang))),math.cos(ang)))
+        off=Vector((0,abs(math.sin(ang)),math.cos(ang))).normalized()
+        out.append(wax_blob(p+off*(CR-0.02),rr.uniform(0.05,0.09)*(0.8+0.5*amount),(1.6,0.55,1.0),m,True,rr.random()*9))
+    return out
+def hairs(n=40,seed=2):
+    rr=random.Random(seed)
+    for i in range(n):
+        s=rr.uniform(0.0,0.30); p,t=along(CAN,s); ang=rr.uniform(0.3,2.8)
+        off=Vector((0,math.sin(ang),math.cos(ang))); base=p+off*(CR+0.01); tipp=base-off*rr.uniform(0.12,0.22)+t*rr.uniform(0.02,0.08)
+        sweep([base,(base+tipp)/2+t*0.02,tipp],0.006,0,6,False,"hr",(HAIR,None),True)
+def germ(p,rot,kind=0,s=1.0):
+    if kind==0:
+        o=sweep([Vector(p)-Vector(rot)*0.06*s,Vector(p)+Vector(rot)*0.06*s],0.035*s,0,16,False,"germ",(GERM,None))
+        for k in range(6):
+            a=k*1.05; q=Vector(p)+Vector((0,0.03*math.cos(a),0.03*math.sin(a)))*s
+            sweep([q,q+Vector((0,0.05*math.cos(a),0.05*math.sin(a)))*s],0.004*s,0,5,False,"cil",(GERM,None))
+    elif kind==1:
+        sph(p,0.05*s,VIR,(1,1,1),16)
+        for k in range(10):
+            d=Vector((math.sin(k*2.4),math.cos(k*1.7),math.sin(k*0.9))).normalized(); sph(Vector(p)+d*0.06*s,0.012*s,VIR,(1,1,1),8)
+    else:
+        o=sph(p,0.035*s,DUST,(1.3,0.8,1.0),8); o.rotation_euler=(k_:=R.random()*3,R.random()*3,R.random()*3)
+
+# ============================ SCENES ============================
+backdrop()
+C=None; FST=float(os.environ.get("FST","2.0")); ROLL=float(os.environ.get("ROLL","-20"))
+def frm(t0,t1,d0,d1,u,dirv):
+    t=Vector(t0).lerp(Vector(t1),u); d=d0+(d1-d0)*u; return t+Vector(dirv).normalized()*d,t
+CANOPEN=Vector((-0.72*math.cos(0.22)-(-0.62)*math.sin(0.22)*0,0,-0.62))   # placeholder, recomputed below
+def canal_open_outer():
+    # the hole centre in ear_h is given in the rotated frame (xr,zr)=(-0.72,-0.62): rotate back
+    xr,zr=-0.85,-0.45; a=0.22
+    return Vector((xr*math.cos(a)-zr*math.sin(a),-0.1,xr*math.sin(a)+zr*math.cos(a)))
+if SC in (1,9):        # outside: the side of the head and the ear
+    head_side(); E=ear(); hp=canal_open_outer()
+    if SC==1:
+        u=sm(T/0.75); d=Vector((-0.75,0.55,0.32)).normalized()
+        tip=hp+Vector((0,-0.10,0))-d*(4.2*(1-u))+d*0.30*u
+        swab(tip,d,spin=T*18.0)
+        p_,tg=frm((0.1,-0.3,-0.2),(hp.x*0.6,-0.3,hp.z*0.7),12.5,9.0,sm(T),(-0.35,-1.0,0.10)); C=(tuple(p_),tuple(tg),42)
+    else:
+        # the elbow: a forearm + upper arm meeting at a big bony elbow, gliding in from the right
+        ARM=skin("arm",(0.80,0.50,0.38))
+        u=sm(T/0.6); off=Vector((7.5*(1-u)+1.4,-2.2,-0.6))
+        el=off; sph(el,1.15,ARM,(1.0,1.0,1.05),48)
+        sweep([el,el+Vector((5,0.4,-3.2))],1.0,0,40,False,"fore",(ARM,None))
+        sweep([el,el+Vector((5,0.2,3.6))],1.15,0,40,False,"upper",(ARM,None))
+        p_,tg=frm((0.6,0,-0.3),(0.9,0,-0.4),12.0,11.0,sm(T),(-0.30,-1.0,0.10)); C=(tuple(p_),tuple(tg),40)
+    studio(C[1],8.0)
+else:                  # the cut-away canal
+    canal_block(); hairs()
+    VC=(0.0,-1.0,0.18)
+    if SC==2:      # line 2: the swab pushes the wax in (quick preview)
+        wl=wax_lining(0.8); push=sm((T-0.15)/0.7)
+        x=-0.9+2.0*push; wax_blob(Vector((x+0.35,0,0.02)),0.26,(1.3,1.0,1.0),WAX,True,1)
+        tip=Vector((x,0,0.02)); swab(tip,(1,0,0),T*10)
+        p_,tg=frm((-0.2,0,0.1),(0.8,0,0.05),6.0,4.2,sm(T),VC); C=(tuple(p_),tuple(tg),40)
+        drum()
+    elif SC==3:    # line 3: "this is the earwax" - glide along the canal, wax glows once
+        wax_lining(1.0,3,WAXH); drum(vib=math.sin(T*40)*0.4)
+        p_,tg=frm((1.0,0,0.2),(0.6,0,0.05),8.5,5.5,sm(T),VC); C=(tuple(p_),tuple(tg),40); ROLL=-32.0
+    elif SC==4:    # line 4: germs, viruses and dust fly in and stick
+        wax_lining(1.0); drum()
+        rr=random.Random(11)
+        for i in range(22):
+            k=i%3; s0=rr.uniform(0.0,0.45); start=Vector((-2.2-rr.uniform(0,1.4),rr.uniform(-0.6,0.2),rr.uniform(-0.6,0.6)))
+            p,t=along(CAN,s0); end=p+Vector((0,0.18,rr.uniform(-0.2,0.2)))
+            u=sm((T-rr.uniform(0,0.4))/0.45); germ(start.lerp(end,u),(1,0,0.2),k,1.0)
+        p_,tg=frm((-0.9,0,0.0),(0.3,0,0.05),5.0,3.6,sm(T),VC); C=(tuple(p_),tuple(tg),42)
+    elif SC==5:    # line 5: too much wax builds up
+        wax_lining(0.6+1.4*sm(T/0.8)); drum()
+        p_,tg=frm((0.4,0,0.05),(0.3,0,0.05),4.6,3.8,sm(T),VC); C=(tuple(p_),tuple(tg),42)
+    elif SC==6:    # line 6: the swab packs it deeper
+        push=sm((T-0.1)/0.75); x=-0.9+2.6*push
+        wax_blob(Vector((x+0.45+0.2*push,0,0.0)),0.30,(1.3-0.4*push,1.0,1.0),WAX,True,2)
+        swab(Vector((x,0,0.02)),(1,0,0),T*12); drum()
+        p_,tg=frm((0.0,0,0.05),(1.4,0,0.0),5.0,4.0,sm(T),VC); C=(tuple(p_),tuple(tg),42)
+    elif SC==7:    # line 7: sound rings arrive and stop at the plug; the drum stays still
+        wax_blob(Vector((2.15,0,-0.05)),0.31,(0.9,1.0,1.0),WAX,True,2); drum()
+        for k in range(4):
+            f=(T*1.6+k/4)%1.0; s=0.05+0.75*f
+            if s<0.80:
+                p,t=along(CAN,s); ring_at(p,t,CR*0.85,0.014)
+        p_,tg=frm((1.2,0,0.0),(2.1,0,-0.02),4.4,3.2,sm(T),VC); C=(tuple(p_),tuple(tg),42)
+    elif SC==8:    # line 8: the swab tip tears the eardrum (close)
+        hit=sm((T-0.25)/0.25); op=sm((T-0.42)/0.25)
+        drum(open_=op,full=True)
+        tip=Vector((DRX-1.6+1.55*hit,0,-0.02)); swab(tip,(1,0,0),T*8)
+        REDF.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value=3.0*max(0.0,1-abs(T-0.5)/0.12)
+        p_,tg=frm((DRX-0.15,0,0.0),(DRX-0.02,0,-0.02),2.4,1.7,sm(T),(-0.30,-1.0,0.30)); C=(tuple(p_),tuple(tg),38); ROLL=0.0
+    studio(C[1],6.0)
+
+# ============================ camera, render ============================
+_cam=camera(Vector(C[0]),Vector(C[1]),lens=C[2],fstop=FST)
+S.camera.data.clip_start=0.01
+if ROLL and SC not in (1,9):
+    bpy.context.view_layer.update(); _cam.matrix_world=_cam.matrix_world@Matrix.Rotation(math.radians(ROLL),4,'Z')
+for o in bpy.data.objects:
+    if o.type=='LIGHT': o.visible_camera=False
+S.cycles.max_bounces=12; S.cycles.transparent_max_bounces=16
+S.view_settings.exposure=float(os.environ.get("EXP","0.3"))
+if os.environ.get("NORENDER"): print("BUILD OK",len(bpy.data.objects))
+else:
+    bpy.ops.render.render(write_still=True); post()
