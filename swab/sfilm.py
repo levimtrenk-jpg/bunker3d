@@ -74,7 +74,7 @@ CART=tissue("cart",(0.95,0.72,0.66),14.0,0.45,0.35,0.2); FLESH=tissue("flesh",(0
 FAT=tissue("fat",(0.92,0.70,0.32),9.0,0.35,0.5,0.0,0.4); BONE=bone("bone",(0.93,0.84,0.66)); BONE.node_tree.nodes["Voronoi Texture"].inputs["Scale"].default_value=7.0
 WAX=wax_mat("wax",gl=float(os.environ.get("WAXG","0.0"))); WAXH=wax_mat("waxh",gl=0.6*max(0.0,math.sin(math.pi*min(1.0,T*1.6))))
 COT=cotton(); STICK=simple("stick",(0.92,0.93,0.95),0.25,0.05,coat=0.6)
-DRUM=simple("drum",(0.80,0.74,0.70),0.25,0.05,coat=0.5,trans=0.35,ior=1.4)
+DRUM=simple("drum",(0.86,0.66,0.60),0.22,0.25,300.0,coat=0.7,trans=0.25,ior=1.4); DRUM.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value=0.6
 HAIR=simple("hair",(0.03,0.018,0.012),0.55,0.6,400.0)
 GERM=simple("germ",(0.12,0.55,0.18),0.3,0.3,60.0,coat=0.6,emit=(0.2,0.9,0.3),es=0.25)
 VIR=simple("vir",(0.55,0.15,0.62),0.3,0.3,60.0,coat=0.4,emit=(0.7,0.2,0.9),es=0.25)
@@ -172,10 +172,10 @@ def ear(loc=(0,0,0),res=150):
     return o
 def head_side():
     """side of the head behind the ear: skin plane bulging gently, hair at the top/back"""
-    bm=bmesh.new(); G={}; n=60
+    bm=bmesh.new(); G={}; n=110
     for i in range(n+1):
         for j in range(n+1):
-            x=-9+18*i/n; z=-9+18*j/n
+            x=-20+40*i/n; z=-20+40*j/n
             y=0.02*(x*x+z*z)*0.35+0.15
             G[(i,j)]=bm.verts.new((x,y,z))
     for i in range(n):
@@ -186,13 +186,13 @@ def head_side():
     bm=bmesh.new(); G={}
     for i in range(n+1):
         for j in range(n+1):
-            x=-9+18*i/n; z=-9+18*j/n
+            x=-20+40*i/n; z=-20+40*j/n
             y=0.02*(x*x+z*z)*0.35+0.15-0.18
             G[(i,j)]=bm.verts.new((x,y,z))
     for i in range(n):
         for j in range(n):
-            cx=-9+18*(i+0.5)/n; cz=-9+18*(j+0.5)/n
-            if cz>3.6-0.25*cx or cx>4.2: bm.faces.new((G[(i,j)],G[(i,j+1)],G[(i+1,j+1)],G[(i+1,j)]))
+            cx=-20+40*(i+0.5)/n; cz=-20+40*(j+0.5)/n
+            if cz>3.6-0.25*cx+0.25*math.sin(cx*2.1) or cx>4.2+0.2*math.sin(cz*1.7): bm.faces.new((G[(i,j)],G[(i,j+1)],G[(i+1,j+1)],G[(i+1,j)]))
     from_bm(bm,"hair",[hm],True,1)
     return o
 
@@ -314,7 +314,7 @@ def canal_open_outer():
     xr,zr=-0.85,-0.45; a=0.22
     return Vector((xr*math.cos(a)-zr*math.sin(a),-0.1,xr*math.sin(a)+zr*math.cos(a)))
 if SC in (1,9):        # outside: the side of the head and the ear
-    head_side(); E=ear(); hp=canal_open_outer()
+    head_side(); E=ear(res=200); hp=canal_open_outer()
     if SC==1:
         u=sm(T/0.75); d=Vector((-0.75,0.55,0.32)).normalized()
         tip=hp+Vector((0,-0.10,0))-d*(4.2*(1-u))+d*0.30*u
@@ -323,11 +323,13 @@ if SC in (1,9):        # outside: the side of the head and the ear
     else:
         # the elbow: a forearm + upper arm meeting at a big bony elbow, gliding in from the right
         ARM=skin("arm",(0.80,0.50,0.38))
-        u=sm(T/0.6); off=Vector((7.5*(1-u)+1.4,-2.2,-0.6))
-        el=off; sph(el,1.15,ARM,(1.0,1.0,1.05),48)
-        sweep([el,el+Vector((5,0.4,-3.2))],1.0,0,40,False,"fore",(ARM,None))
-        sweep([el,el+Vector((5,0.2,3.6))],1.15,0,40,False,"upper",(ARM,None))
-        p_,tg=frm((0.6,0,-0.3),(0.9,0,-0.4),12.0,11.0,sm(T),(-0.30,-1.0,0.10)); C=(tuple(p_),tuple(tg),40)
+        u=sm(T/0.55); bob=0.25*math.sin(max(0.0,T-0.55)*30)*(1-sm((T-0.8)/0.2))
+        el=Vector((hp.x+3.2+8.0*(1-u)+bob,-3.2,hp.z+0.2))
+        sph(el,2.0,ARM,(1.0,0.95,1.0),64); sph(el+Vector((-1.25,-0.1,0.0)),0.75,ARM,(1.3,1.0,1.0),32)        # the bony point of the elbow
+        for k in range(3): sweep(catmull([el+Vector((-0.9+0.25*k,-1.75,0.9)),el+Vector((-1.05+0.25*k,-1.95,0.0)),el+Vector((-0.9+0.25*k,-1.75,-0.9))],4),0.03,0,6,False,"crease",(simple("cr%d"%k,(0.45,0.22,0.16),0.6,0.2),None))
+        sweep(catmull([el,el+Vector((3.0,0.3,-2.0)),el+Vector((7.5,0.6,-4.2))],6),1.75,0,48,False,"fore",(ARM,None),rfun=lambda j,k:1.0-0.18*j/12)
+        sweep(catmull([el,el+Vector((3.2,0.2,2.4)),el+Vector((7.5,0.4,5.0))],6),2.0,0,48,False,"upper",(ARM,None))
+        p_,tg=frm((3.6,-0.8,0.0),(3.4,-0.8,0.0),27.0,25.0,sm(T),(-0.30,-1.0,0.10)); C=(tuple(p_),tuple(tg),40)
     studio(C[1],8.0)
 else:                  # the cut-away canal
     canal_block(); hairs()
@@ -370,6 +372,9 @@ else:                  # the cut-away canal
         tip=Vector((DRX-1.6+1.55*hit,0,-0.02)); swab(tip,(1,0,0),T*8)
         REDF.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value=3.0*max(0.0,1-abs(T-0.5)/0.12)
         p_,tg=frm((DRX-0.15,0,0.0),(DRX-0.02,0,-0.02),2.4,1.7,sm(T),(-0.30,-1.0,0.30)); C=(tuple(p_),tuple(tg),38); ROLL=0.0
+    if SC==8:
+        for o in bpy.data.objects:
+            if o.name.startswith(("art","vein","nrv","cavw")): o.hide_render=True
     studio(C[1],6.0)
 
 # ============================ camera, render ============================
