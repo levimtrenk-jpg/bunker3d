@@ -171,6 +171,7 @@ def ear(loc=(0,0,0),res=150):
     for f in bm.faces:
         if f.normal.y>0: f.normal_flip()
     o=from_bm(bm,"ear",[earskin()],True,1); o.location=loc
+    sm_=o.modifiers.new("sm","SMOOTH"); sm_.factor=0.6; sm_.iterations=4      # melts the kinks where ridges meet (they showed as seams)
     s=o.modifiers.new("t","SOLIDIFY"); s.thickness=0.3; s.offset=1.0
     return o
 def headmat():
@@ -203,10 +204,10 @@ def earskin():
     return m
 def head_side():
     """side of the head behind the ear: skin plane bulging gently, hair at the top/back"""
-    bm=bmesh.new(); G={}; n=110
+    bm=bmesh.new(); G={}; n=200
     for i in range(n+1):
         for j in range(n+1):
-            x=-20+40*i/n; z=-20+40*j/n
+            x=-45+90*i/n; z=-45+90*j/n
             y=0.02*(x*x+z*z)*0.35+0.15
             G[(i,j)]=bm.verts.new((x,y,z))
     for i in range(n):
