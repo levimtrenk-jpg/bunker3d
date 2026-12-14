@@ -118,12 +118,23 @@ def tag():
     im.alpha_composite(TAGT,(18,60-TAGT.height//2)); return im
 TAG=tag()
 LAB=json.load(open(os.path.join(D,os.environ.get('LABELS','labels.json'))))
+def runs_img(t_,size,col):
+    """mixed Hebrew + numbers: the Hebrew font has no digits, so each run gets its own font, laid out right to left"""
+    parts=[r for r in re.findall(r'[\d,.°+"]+|[^\d,.°+"]+',t_) if r]
+    ims=[]
+    for r in parts:
+        f=ImageFont.truetype(FLA if re.match(r'^[\d,.°+"]+$',r) else FHE,size); d0=ImageDraw.Draw(Image.new('RGBA',(8,8)))
+        bb=d0.textbbox((0,0),r,font=f); asc,desc=f.getmetrics(); im=Image.new('RGBA',(max(1,bb[2]-bb[0])+(int(size*0.28) if r.endswith(' ') or r.startswith(' ') else 0),asc+desc),(0,0,0,0))
+        ImageDraw.Draw(im).text((-bb[0]+(int(size*0.28) if r.endswith(' ') else 0),0),r.strip(),font=f,fill=col); ims.append(im)
+    W_=sum(i.width for i in ims)+3*(len(ims)-1); H_=max(i.height for i in ims); out=Image.new('RGBA',(W_,H_),(0,0,0,0)); x=W_
+    for i in ims: x-=i.width; out.alpha_composite(i,(x,H_-i.height)); x-=3
+    return out
 def label(t_,col=YEL):
-    f=ImageFont.truetype(FHE,74); d0=ImageDraw.Draw(Image.new('RGBA',(8,8))); bb=d0.textbbox((0,0),t_,font=f)
-    w_,h_=bb[2]-bb[0]+64,bb[3]-bb[1]+44; im=Image.new('RGBA',(w_,h_+34),(0,0,0,0)); d=ImageDraw.Draw(im)
+    ti=runs_img(t_,74,col); bb=ti.getbbox() or (0,0,ti.width,ti.height); ti=ti.crop(bb)
+    w_,h_=ti.width+64,ti.height+44; im=Image.new('RGBA',(w_,h_+34),(0,0,0,0)); d=ImageDraw.Draw(im)
     d.rounded_rectangle((0,0,w_-1,h_),26,fill=(12,12,12,215),outline=col,width=5)
     d.polygon([(w_//2-20,h_-2),(w_//2+20,h_-2),(w_//2,h_+30)],fill=col)
-    d.text((32-bb[0],22-bb[1]),t_,font=f,fill=col); return im
+    im.alpha_composite(ti,(32,22)); return im
 LABI={}
 def overlay(fr,t,raw):
     # follow card window: blurred, darker freeze under the approved card
