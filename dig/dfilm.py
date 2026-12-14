@@ -1,0 +1,508 @@
+# Dig straight down from the yard: where do you come out? (Levi approved 14.12, hook 1 + his additions).
+# SCN picks the shot, CT (0..1) its time. Units: metres in the yard/ground shots, globe radius 10 in planet shots.
+# Levi 14.12: detail everywhere down to the smallest stone; globe spins fast to each guess and the country fills with its flag.
+#  1 hook: a shovel bites into a backyard lawn, dirt flies          10 guess: globe whips to China / Australia / USA, each fills with its flag
+#  2 cut-away: the hole goes down, each spadeful lifts less         3 the shovel hits packed rock: sparks, the handle shakes
+#  4 a drill bit spins down, the rock reddens, steam rises          5 planet cut-away: the 12 km hole is a scratch in the crust (pull out)
+#  6 the mantle: thick glowing rock flowing slowly like caramel     7 the drill head is squeezed flat; the core glows behind
+#  8 a straight line through the globe from Israel exits in the Pacific; the 3 guesses get crossed out
+#  9 the shovel pops out of the open ocean, a tiny island far off   11 the core next to the sun (for "almost like the sun")
+import bpy, bmesh, math, os, random, re
+from mathutils import Vector, Matrix, Quaternion, Euler, noise
+here=os.path.dirname(os.path.abspath(__file__))
+_o=open(os.path.join(here,'..','onion','oscene3.py')).read()
+exec(_o.split("# ============================ materials ============================")[0])
+for _n in ("simple","post","soil_mat","blob","smoke"):
+    exec(re.search(r"^def %s\(.*?(?=^\S)"%_n,_o,re.S|re.M).group(0).replace("p*0.42","p*0.72"))
+_f=open(os.path.join(here,'..','fuel','ffilm.py')).read()
+exec(_f[_f.index("def link(o):"):_f.index("def drop_along")])
+T=CT; SC=SCN; RR=random.Random(7)
+W.node_tree.nodes["Background"].inputs[0].default_value=(0.35,0.55,0.85,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.6
+C=None; FST=float(os.environ.get("FST","4.0")); TMP=os.environ.get("TMPD","/tmp")
+
+# ============================ materials ============================
+def nmat(name,cols,scale=6.0,detail=10.0,rough=0.6,bump=0.4,bscale=None,coord="Object",emit=None,es=0.0,coat=0.0,dist=0.02):
+    """noise-coloured material: cols = ramp stops; bump from the same noise plus fine grain"""
+    m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord")
+    n=N(nt,"ShaderNodeTexNoise",Scale=scale,Detail=detail,Roughness=0.7); L(nt,tc.outputs[coord],n.inputs["Vector"])
+    g=N(nt,"ShaderNodeTexNoise",Scale=(bscale or scale*12),Detail=6.0); L(nt,tc.outputs[coord],g.inputs["Vector"])
+    cr=ramp(nt,cols); L(nt,n.outputs["Fac"],cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value=rough; b.inputs["Coat Weight"].default_value=coat
+    if bump:
+        h=math_(nt,'ADD',n.outputs["Fac"],math_(nt,'MULTIPLY',g.outputs["Fac"],vb=0.5))
+        bm=N(nt,"ShaderNodeBump",Strength=bump,Distance=dist); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    if emit: b.inputs["Emission Color"].default_value=(*emit,1); b.inputs["Emission Strength"].default_value=es
+    return m
+def hotrock(name,heat,base=((0.18,0.16,0.15),(0.36,0.33,0.30))):
+    """rock that glows from its cracks as heat (0..1) rises"""
+    m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord")
+    v=N(nt,"ShaderNodeTexVoronoi",Scale=4.0); v.feature='DISTANCE_TO_EDGE'; L(nt,tc.outputs["Object"],v.inputs["Vector"])
+    n=N(nt,"ShaderNodeTexNoise",Scale=3.0,Detail=10.0); L(nt,tc.outputs["Object"],n.inputs["Vector"])
+    cr=ramp(nt,[(0.2,base[0]),(0.7,base[1])]); L(nt,n.outputs["Fac"],cr.inputs["Fac"])
+    hot=ramp(nt,[(0.0,(1.0,0.35,0.05)),(0.06*max(0.05,heat)+0.01,(0.0,0.0,0.0))]); L(nt,v.outputs["Distance"],hot.inputs["Fac"])
+    mix=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MIX'); mix.inputs[0].default_value=0.6*heat
+    L(nt,cr.outputs["Color"],mix.inputs[6]); L(nt,hot.outputs["Color"],mix.inputs[7]); L(nt,mix.outputs[2],b.inputs["Base Color"])
+    L(nt,hot.outputs["Color"],b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value=6.0*heat
+    bm=N(nt,"ShaderNodeBump",Strength=0.6,Distance=0.03); L(nt,v.outputs["Distance"],bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    b.inputs["Roughness"].default_value=0.85; return m
+GRASS=nmat("grass",[(0.2,(0.06,0.16,0.03)),(0.55,(0.16,0.32,0.06)),(0.85,(0.30,0.42,0.10))],scale=9.0,bump=0.5)
+BLADE=simple("blade",(0.12,0.30,0.05),0.55,0.0,coat=0.1)
+BLADE2=simple("blade2",(0.22,0.38,0.08),0.55,0.0,coat=0.1)
+TOPSOIL=soil_mat("topsoil",(0.06,0.035,0.02),(0.16,0.09,0.05))
+SUBSOIL=soil_mat("subsoil",(0.20,0.11,0.05),(0.40,0.24,0.12))
+CLAY=soil_mat("clay",(0.34,0.16,0.07),(0.55,0.30,0.15))
+GRAVEL=soil_mat("gravel",(0.22,0.20,0.17),(0.42,0.38,0.32))
+ROCK=nmat("rock",[(0.25,(0.16,0.15,0.15)),(0.6,(0.33,0.31,0.29)),(0.9,(0.48,0.45,0.41))],scale=2.5,bump=0.8,dist=0.05)
+ROOT=nmat("root",[(0.3,(0.20,0.12,0.06)),(0.8,(0.36,0.24,0.13))],scale=40.0,bump=0.6)
+STONES=[simple("st%d"%i,c,0.7,0.6,80.0) for i,c in enumerate(((0.32,0.30,0.27),(0.45,0.40,0.33),(0.24,0.22,0.21),(0.52,0.47,0.40),(0.38,0.28,0.20),(0.60,0.56,0.50)))]
+STEEL=simple("steel",(0.62,0.63,0.66),0.28,0.15,300.0,metal=1.0)
+WOOD=nmat("wood",[(0.2,(0.30,0.16,0.06)),(0.7,(0.50,0.30,0.14))],scale=3.0,bump=0.3,bscale=400.0)
+PAINT=simple("paint",(0.70,0.10,0.06),0.35,0.1,coat=0.4)
+
+def stone_mesh(seed,r=1.0):
+    bm_=bmesh.new(); bmesh.ops.create_icosphere(bm_,subdivisions=2,radius=r); off=Vector((seed*1.7,seed*0.3,seed*2.1))
+    for v in bm_.verts:
+        d=v.co.normalized(); k=1+0.28*noise.noise(d*1.6+off)+0.08*noise.noise(d*5+off); v.co=Vector((d.x*k,d.y*k*0.8,d.z*k*0.7))
+    me=bpy.data.meshes.new("stone%d"%seed); bm_.to_mesh(me); bm_.free()
+    for p in me.polygons: p.use_smooth=True
+    me.materials.append(STONES[0]); return me
+SMESH=[stone_mesh(i) for i in range(8)]
+def stone(loc,r,seed,m=None):
+    o=bpy.data.objects.new("st",SMESH[seed%8]); bpy.context.collection.objects.link(o); o.location=loc; o.scale=(r,r,r)
+    rr=random.Random(seed); o.rotation_euler=(rr.uniform(0,6.3),rr.uniform(0,6.3),rr.uniform(0,6.3))
+    o.material_slots[0].link='OBJECT'; o.material_slots[0].material=m or STONES[seed%len(STONES)]; return o
+
+# ============================ the yard (shot 1 and the loop at the end) ============================
+def sky():
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=300,location=(0,0,0)); o=bpy.context.object
+    m,nt,b=NM("sky"); tc=N(nt,"ShaderNodeTexCoord"); sp=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["Object"],sp.inputs[0])
+    mr=N(nt,"ShaderNodeMapRange"); mr.inputs["From Min"].default_value=0; mr.inputs["From Max"].default_value=200; L(nt,sp.outputs["Z"],mr.inputs["Value"])
+    cr=ramp(nt,[(0.0,(0.75,0.85,0.95)),(0.5,(0.30,0.52,0.86)),(1.0,(0.12,0.30,0.72))]); L(nt,mr.outputs["Result"],cr.inputs["Fac"])
+    em=N(nt,"ShaderNodeEmission"); em.inputs["Strength"].default_value=1.0; L(nt,cr.outputs["Color"],em.inputs["Color"]); L(nt,em.outputs[0],nt.nodes["Material Output"].inputs["Surface"])
+    o.data.materials.append(m); o.visible_diffuse=False; o.visible_glossy=False; o.visible_shadow=False
+def cloud(c,s,seed):
+    rr=random.Random(seed); CL=simple("cloud%d"%seed,(0.95,0.96,0.98),0.9,0.0)
+    for k in range(9):
+        p=Vector(c)+Vector((rr.uniform(-1.6,1.6)*s,rr.uniform(-0.4,0.4)*s,rr.uniform(-0.2,0.6)*s)); blob(p,(s*rr.uniform(0.7,1.1),s*0.7,s*rr.uniform(0.45,0.7)),CL,rr.randint(0,99),0.18,24)
+def tree(c,h,seed):
+    rr=random.Random(seed); BK=nmat("bark%d"%seed,[(0.2,(0.12,0.08,0.05)),(0.8,(0.28,0.19,0.11))],scale=8.0,bump=0.8)
+    sweep([Vector(c),Vector(c)+Vector((0.2,0,h*0.5)),Vector(c)+Vector((0.1,0.1,h*0.75))],0.18*h/5,0,16,False,"trunk",(BK,None))
+    for k in range(14):
+        p=Vector(c)+Vector((rr.uniform(-1.4,1.4),rr.uniform(-1.2,1.2),h*0.7+rr.uniform(-0.6,1.6)))*(h/5)
+        col=(0.06+rr.uniform(0,0.06),0.20+rr.uniform(0,0.12),0.04)
+        blob(p,(h/5*rr.uniform(0.9,1.4),)*3,simple("lf%d_%d"%(seed,k),col,0.7,0.6,30.0),rr.randint(0,99),0.25,24)
+def fence(x0,x1,y):
+    for i in range(int((x1-x0)/0.16)):
+        x=x0+i*0.16+0.07; box("pk",(x,y,0.65),(0.13,0.03,1.3),WOOD,0.01)
+    for z in (0.35,1.05): box("rail",((x0+x1)/2,y+0.03,z),(x1-x0,0.04,0.09),WOOD,0.01)
+def lawn(hole=0.0,size=14.0,nblades=5000,seed=3):
+    """lawn plane with a dark hole; thousands of grass blades near the camera side"""
+    bm_=bmesh.new(); n=80
+    G={}
+    for i in range(n+1):
+        for j in range(n+1):
+            x=-size/2+size*i/n; y=-size/2+size*j/n; z=0.03*noise.noise(Vector((x*0.6,y*0.6,0)))
+            r=math.hypot(x,y)
+            if hole>0 and r<hole: z=-0.45*hole*(1-(r/hole)**2)-0.02     # the pit, dark soil inside
+            G[(i,j)]=bm_.verts.new((x,y,z))
+    for i in range(n):
+        for j in range(n): bm_.faces.new((G[(i,j)],G[(i+1,j)],G[(i+1,j+1)],G[(i,j+1)]))
+    o=from_bm(bm_,"lawn",[GRASS,TOPSOIL],True)
+    for p in o.data.polygons:
+        c=p.center
+        if hole>0 and math.hypot(c.x,c.y)<hole*1.02: p.material_index=1
+    rr=random.Random(seed); bm2=bmesh.new()
+    for k in range(nblades):
+        x=rr.uniform(-3.0,3.0); y=rr.uniform(-3.2,2.5)
+        if hole>0 and math.hypot(x,y)<hole*1.05: continue
+        h=rr.uniform(0.05,0.11); a=rr.uniform(0,6.28); bend=rr.uniform(0.01,0.04); w=0.006
+        b0=Vector((x,y,0.0)); d=Vector((math.cos(a),math.sin(a),0))
+        v1=bm2.verts.new(b0-d.cross(Vector((0,0,1)))*w); v2=bm2.verts.new(b0+d.cross(Vector((0,0,1)))*w)
+        v3=bm2.verts.new(b0+Vector((0,0,h*0.6))+d*bend*0.4+d.cross(Vector((0,0,1)))*w*0.6); v4=bm2.verts.new(b0+Vector((0,0,h*0.6))+d*bend*0.4-d.cross(Vector((0,0,1)))*w*0.6)
+        v5=bm2.verts.new(b0+Vector((0,0,h))+d*bend)
+        bm2.faces.new((v1,v2,v3,v4)); bm2.faces.new((v4,v3,v5))
+    gb=from_bm(bm2,"blades",[BLADE,BLADE2],False)
+    for i,p in enumerate(gb.data.polygons): p.material_index=(i//7)%2
+    return o
+def shovel(tip,ang,dig=0.0):
+    """garden spade: blade tip at `tip`, handle leaning back by ang (radians); returns objects"""
+    up=Vector((0,-math.sin(ang),math.cos(ang))); side=Vector((1,0,0)); out=[]
+    bm_=bmesh.new(); W_,H_=0.19,0.28; nu,nv=10,8
+    G={}
+    for i in range(nu+1):
+        for j in range(nv+1):
+            u=i/nu-0.5; v=j/nv
+            p=Vector(tip)+side*(u*W_*(0.82+0.18*v))+up*(v*H_-0.02*math.cos(math.pi*u)*(1-v))+Vector((0,-0.025,0))*(4*u*u)
+            G[(i,j)]=bm_.verts.new(p)
+    for i in range(nu):
+        for j in range(nv): bm_.faces.new((G[(i,j)],G[(i+1,j)],G[(i+1,j+1)],G[(i,j+1)]))
+    bl=from_bm(bm_,"spade",[STEEL],True); s=bl.modifiers.new("t","SOLIDIFY"); s.thickness=0.006; out.append(bl)
+    top=Vector(tip)+up*H_
+    out.append(sweep([top-up*0.05,top+up*0.06],0.022,0,20,False,"collar",(STEEL,None)))
+    out.append(sweep([top+up*0.05,top+up*0.95],0.017,0,20,False,"shaft",(WOOD,None)))
+    hd=top+up*0.95
+    out.append(sweep([hd-side*0.08,hd+side*0.08],0.018,0,16,False,"grip",(PAINT,None)))
+    out.append(sweep([hd-side*0.07,hd-side*0.07+up*-0.12+Vector((0,0,0))],0.012,0,12,False,"yoke1",(PAINT,None)))
+    out.append(sweep([hd+side*0.07,hd+side*0.07+up*-0.12],0.012,0,12,False,"yoke2",(PAINT,None)))
+    return out
+def yard(hole,flying=0.0,seed=1):
+    sky(); lawn(hole)
+    fence(-7,7,4.5)
+    for c,h,s in (((-5.0,6.0,0),5.0,1),((4.2,7.0,0),6.0,2),((-1.5,9.0,0),4.0,3)): tree(c,h,s)
+    for x,s in ((-3.6,0.55),(2.8,0.7),(-1.0,0.45),(5.4,0.6)): blob((x,4.1,s*0.6),(s*1.3,s,s),simple("bush%.1f"%x,(0.07,0.22,0.05),0.7,0.6,40.0),int(x*10),0.22,28)
+    for p,s,sd in (((-30,140,60),9.0,1),((40,160,70),12.0,2),((5,180,85),10.0,3)): cloud(p,s,sd)
+    # house wall corner on the left, with a window
+    box("wall",(-6.5,2.5,1.6),(3.0,0.25,3.2),nmat("stucco",[(0.2,(0.80,0.74,0.64)),(0.8,(0.92,0.87,0.78))],scale=30.0,bump=0.3),0.02)
+    box("winf",(-6.2,2.36,1.7),(1.2,0.06,1.0),simple("frame",(0.92,0.92,0.90),0.4,0.0),0.02)
+    box("glass",(-6.2,2.33,1.7),(1.05,0.02,0.85),simple("glass",(0.15,0.22,0.30),0.05,0.0,coat=1.0),0.0)
+    # stray stones and a small bucket on the lawn
+    rr=random.Random(seed)
+    for k in range(30):
+        a=rr.uniform(0,6.28); r=hole*rr.uniform(1.1,2.2)+0.1; stone((math.cos(a)*r,math.sin(a)*r,0.01),rr.uniform(0.012,0.03),k)
+    lathe("bucket",[(0.0,0.0),(0.13,0.0),(0.16,0.25),(0.15,0.25),(0.12,0.01),(0.0,0.01)],simple("bkt",(0.15,0.35,0.70),0.35,0.1,coat=0.3),loc=(0.75,0.55,0))
+def lathe(name,prof,m,loc=(0,0,0),seg=48):
+    bm_=bmesh.new(); R_=[]
+    for r,z in prof: R_.append([bm_.verts.new((loc[0]+r*math.cos(2*math.pi*k/seg),loc[1]+r*math.sin(2*math.pi*k/seg),loc[2]+z)) for k in range(seg)])
+    for a in range(len(R_)-1):
+        for k in range(seg): bm_.faces.new((R_[a][k],R_[a][(k+1)%seg],R_[a+1][(k+1)%seg],R_[a+1][k]))
+    return from_bm(bm_,name,[m],True)
+def dirt_spray(c,u,n=40,seed=2,up=1.0):
+    """clods thrown out of the hole: ballistic arcs"""
+    rr=random.Random(seed)
+    for k in range(n):
+        ph=(u*1.4+rr.random())%1.0; v=Vector((rr.uniform(-1.2,1.2),rr.uniform(-1.4,0.2),rr.uniform(1.4,2.4)*up))
+        p=Vector(c)+v*ph*0.55+Vector((0,0,-4.9*(ph*0.55)**2))
+        if p.z<0.0: continue
+        stone(p,rr.uniform(0.006,0.022),k,TOPSOIL if k%3 else STONES[k%6])
+
+# ============================ the ground cut-away (shots 2-4) ============================
+LAY=[(0.00,0.30,TOPSOIL,"topsoil"),(0.30,1.10,SUBSOIL,"subsoil"),(1.10,2.0,CLAY,"clay"),(2.0,2.8,GRAVEL,"gravel"),(2.8,9.0,ROCK,"rock")]
+def ground_cut(depth,hw=0.35,x0=-3.0,x1=3.0,heat=0.0):
+    """layered slab cut at y=0, a shaft of half-width hw dug down to `depth` at x=0; stones of every size in every layer"""
+    rr=random.Random(5)
+    for top,bot,m,nm in LAY:
+        mm=m if nm!="rock" or heat<=0 else hotrock("hot",heat)
+        if depth>top:
+            d=min(depth,bot)
+            box(nm+"L",((x0-hw)/2,0.8,-(top+d)/2),(-x0-hw,1.6,d-top),mm,0.0); box(nm+"R",((x1+hw)/2,0.8,-(top+d)/2),(x1-hw,1.6,d-top),mm,0.0)
+            if d<bot: box(nm+"B",(0,0.8,-(d+bot)/2),(x1-x0,1.6,bot-d),mm,0.0)
+        else: box(nm,(0,0.8,-(top+bot)/2),(x1-x0,1.6,bot-top),mm,0.0)
+        # stones half sunk in the cut face, sized by layer
+        big={"topsoil":0.03,"subsoil":0.06,"clay":0.05,"gravel":0.09,"rock":0.25}[nm]; cnt={"topsoil":220,"subsoil":260,"clay":160,"gravel":420,"rock":60}[nm]
+        for k in range(cnt):
+            x=rr.uniform(x0,x1); z=-rr.uniform(top,bot)
+            if abs(x)<hw and -z<depth: continue
+            r=big*rr.uniform(0.08,1.0)**1.6; stone((x,rr.uniform(-0.3,0.3)*r,z),r,k+int(top*100))
+    # roots in the top layers
+    for k in range(18):
+        x=rr.uniform(x0,x1)
+        if abs(x)<hw+0.05: continue
+        pts=[Vector((x,0.01,0.0))]
+        for j in range(6): pts.append(pts[-1]+Vector((rr.uniform(-0.12,0.12),0,-rr.uniform(0.08,0.2))))
+        sweep(catmull(pts,4),rr.uniform(0.006,0.016),0,8,False,"root",(ROOT,None))
+    # lawn on top with blades along the cut edge
+    box("turf",(0,0.8,0.015),(x1-x0,1.6,0.03),GRASS,0.0)
+    if depth>0:
+        for s_ in (-1,1): box("turfcut",(s_*(hw+0.0),0.8,0.015),(0.001,1.6,0.03),TOPSOIL,0.0)
+    bm2=bmesh.new()
+    for k in range(1500):
+        x=rr.uniform(x0,x1); y=rr.uniform(0.0,0.6)
+        if abs(x)<hw: continue
+        h=rr.uniform(0.04,0.10); a=rr.uniform(0,6.28); d=Vector((math.cos(a),math.sin(a),0))*0.02
+        v1=bm2.verts.new((x-0.004,y,0.03)); v2=bm2.verts.new((x+0.004,y,0.03)); v3=bm2.verts.new(Vector((x,y,0.03+h))+d)
+        bm2.faces.new((v1,v2,v3))
+    from_bm(bm2,"cutblades",[BLADE],False)
+    # the back wall of the shaft so the hole reads as a hole
+    if depth>0: box("shaftback",(0,1.0,-depth/2),(2*hw,0.05,depth),TOPSOIL if depth<0.3 else SUBSOIL,0.0)
+def sparks(c,u,n=30,seed=4):
+    SP=simple("spark",(1.0,0.7,0.2),0.5,0.0,emit=(1.0,0.6,0.15),es=40.0); rr=random.Random(seed)
+    for k in range(n):
+        ph=(u*3+rr.random())%1.0; v=Vector((rr.uniform(-1,1),rr.uniform(-0.6,0.1),rr.uniform(0.3,1.2))).normalized()*0.6
+        p=Vector(c)+v*ph+Vector((0,0,-0.8*ph*ph)); sph(p,0.004,SP,(1,1,3),8)
+def drill(tip,spin,L_=1.4):
+    """drill bit: steel shaft with a two-start helical flute and a carbide tip"""
+    out=[sweep([Vector(tip)+Vector((0,0,0.05)),Vector(tip)+Vector((0,0,L_))],0.05,0,24,False,"core",(STEEL,None))]
+    for s_ in (0,math.pi):
+        pts=[Vector(tip)+Vector((0.065*math.cos(spin+s_+2*math.pi*i/14),0.065*math.sin(spin+s_+2*math.pi*i/14),0.05+i*0.02)) for i in range(int((L_-0.2)/0.02))]
+        out.append(sweep(pts,0.022,0,10,False,"flute",(STEEL,None)))
+    lathe("tip",[(0.0,0.0),(0.07,0.07),(0.07,0.10),(0.0,0.10)],simple("carbide",(0.25,0.25,0.28),0.3,0.1,metal=0.8),loc=tip)
+    return out
+def steam(c,w,h,seed=0.0):
+    smoke(c,w,h,col=(0.9,0.9,0.92),dens=8.0,es=0.0,seed=seed)
+
+# ============================ the planet (shots 5-8, 10, 11) ============================
+RG=10.0
+CONT={
+ "namerica":[(70,-165),(72,-140),(70,-100),(75,-85),(65,-65),(60,-64),(47,-53),(45,-66),(41,-70),(35,-75),(30,-81),(25,-80),(30,-85),(29,-95),(22,-97),(18,-95),(15,-88),(9,-80),(8,-77),(15,-92),(20,-105),(30,-115),(34,-120),(40,-124),(48,-125),(58,-137),(60,-150),(55,-165),(60,-165)],
+ "samerica":[(12,-72),(10,-62),(5,-52),(0,-50),(-5,-35),(-10,-37),(-23,-42),(-34,-53),(-39,-62),(-52,-68),(-55,-67),(-52,-75),(-40,-73),(-30,-71),(-18,-70),(-5,-81),(2,-79),(8,-77)],
+ "eurasia":[(36,-9),(43,-9),(48,-4),(51,2),(54,8),(57,8),(58,6),(63,5),(70,20),(71,28),(68,40),(70,60),(73,80),(76,100),(73,130),(70,160),(66,179),(62,165),(60,163),(55,160),(51,157),(59,142),(54,141),(47,140),(43,132),(39,128),(35,126),(39,121),(31,122),(23,117),(21,110),(19,106),(10,107),(9,105),(1,104),(7,100),(14,98),(16,95),(22,91),(20,86),(14,80),(8,77),(15,74),(21,72),(25,66),(25,57),(26,56),(24,52),(30,48),(29,48),(23,59),(16,52),(13,45),(21,39),(28,34),(31,32),(36,36),(37,28),(41,26),(38,22),(40,19),(45,13),(42,15),(38,16),(44,8),(43,3),(39,0),(36,-6)],
+ "africa":[(35,-6),(36,10),(32,20),(31,32),(22,37),(12,43),(11,51),(2,45),(-10,40),(-18,37),(-26,33),(-34,26),(-35,20),(-29,16),(-17,12),(-6,12),(5,9),(4,2),(5,-5),(4,-8),(10,-15),(15,-17),(21,-17),(28,-13)],
+ "australia":[(-11,142),(-16,146),(-25,153),(-33,152),(-38,148),(-39,146),(-38,140),(-35,137),(-32,133),(-35,117),(-32,115),(-22,114),(-20,119),(-14,126),(-12,131),(-12,136),(-15,135),(-18,140)],
+ "greenland":[(83,-35),(78,-18),(70,-22),(60,-43),(65,-52),(76,-70),(82,-60)],
+ "uk":[(50,-5),(51,1),(53,0),(58,-3),(58,-6),(55,-5)],
+ "japan":[(31,130),(35,136),(41,141),(45,142),(43,145),(39,141),(35,140),(34,132)],
+ "madagascar":[(-12,49),(-25,47),(-25,44),(-16,44)],
+ "borneo":[(7,117),(1,119),(-4,116),(-3,111),(2,109)],"sumatra":[(5,95),(-1,100),(-6,105),(-4,102),(2,97)],
+ "nz":[(-35,173),(-41,176),(-46,170),(-44,168),(-40,173)],"newguinea":[(-1,131),(-3,141),(-8,148),(-10,147),(-8,139),(-4,133)],
+ "antarctica":[(-70,lo) for lo in range(-180,181,20)]+[(-89,180),(-89,-180)],
+}
+COUNTRY={
+ "china":[(53,123),(48,135),(42,131),(40,124),(37,122),(35,119),(31,122),(25,119),(22,114),(21,110),(22,106),(23,101),(21,99),(28,97),(28,88),(31,79),(36,76),(40,74),(45,80),(47,83),(49,87),(45,90),(42,97),(42,105),(45,112),(47,119),(50,119)],
+ "australia":CONT["australia"],
+ "usa":[(49,-124),(49,-95),(46,-84),(43,-82),(42,-79),(45,-75),(45,-67),(41,-70),(35,-75),(30,-81),(25,-80),(30,-85),(29,-89),(29,-95),(26,-97),(29,-103),(32,-106),(32,-117),(34,-120),(40,-124)],
+}
+ISRAEL=(31.8,35.2); ANTI=(-31.8,-144.8); RAPA=(-27.6,-144.3)
+def ll(lat,lon,r=RG):
+    la,lo=math.radians(lat),math.radians(lon); return Vector((r*math.cos(la)*math.cos(lo),r*math.cos(la)*math.sin(lo),r*math.sin(la)))
+def flag_png(kind):
+    from PIL import Image, ImageDraw
+    w,h=600,400; im=Image.new('RGB',(w,h)); d=ImageDraw.Draw(im)
+    def star(cx,cy,r,col,rot=0):
+        pts=[]
+        for i in range(10):
+            a=rot-math.pi/2+i*math.pi/5; rr_=r if i%2==0 else r*0.4; pts.append((cx+rr_*math.cos(a),cy+rr_*math.sin(a)))
+        d.polygon(pts,fill=col)
+    if kind=="china":
+        d.rectangle((0,0,w,h),fill=(222,41,16)); star(100,100,60,(255,222,0))
+        for cx,cy in ((200,40),(240,80),(240,140),(200,180)): star(cx,cy,20,(255,222,0),0.5)
+    elif kind=="usa":
+        for i in range(13): d.rectangle((0,i*h/13,w,(i+1)*h/13),fill=(178,34,52) if i%2==0 else (255,255,255))
+        d.rectangle((0,0,w*0.4,h*7/13),fill=(60,59,110))
+        for i in range(9):
+            for j in range(6 if i%2==0 else 5):
+                star(20+j*40+(20 if i%2 else 0),15+i*24,8,(255,255,255))
+    else:   # australia
+        d.rectangle((0,0,w,h),fill=(0,0,139)); cw,ch=w/2,h/2
+        d.line((0,0,cw,ch),fill=(255,255,255),width=40); d.line((0,ch,cw,0),fill=(255,255,255),width=40)
+        d.line((0,0,cw,ch),fill=(228,0,43),width=14); d.line((0,ch,cw,0),fill=(228,0,43),width=14)
+        d.rectangle((cw/2-25,0,cw/2+25,ch),fill=(255,255,255)); d.rectangle((0,ch/2-25,cw,ch/2+25),fill=(255,255,255))
+        d.rectangle((cw/2-14,0,cw/2+14,ch),fill=(228,0,43)); d.rectangle((0,ch/2-14,cw,ch/2+14),fill=(228,0,43))
+        star(150,300,50,(255,255,255))
+        for cx,cy,r in ((450,320,30),(380,190,30),(450,70,30),(520,170,30),(490,230,15)): star(cx,cy,r,(255,255,255))
+    p=os.path.join(TMP,"flag_%s.png"%kind); im.save(p); return p
+def land_mat(name):
+    return nmat(name,[(0.15,(0.10,0.24,0.06)),(0.45,(0.22,0.33,0.10)),(0.62,(0.45,0.38,0.20)),(0.8,(0.58,0.50,0.32)),(0.95,(0.85,0.85,0.85))],scale=1.2,bump=0.6,dist=0.05)
+def flag_mat(kind,fill,box_):
+    """flag image mapped over the country's lat/lon box, mixed over land by `fill` (0..1) as a wipe"""
+    m,nt,b=NM("flag_"+kind); tc=N(nt,"ShaderNodeTexCoord"); at=N(nt,"ShaderNodeAttribute"); at.attribute_name="ll"
+    img=N(nt,"ShaderNodeTexImage"); img.image=bpy.data.images.load(flag_png(kind)); img.extension='EXTEND'
+    L(nt,at.outputs["Vector"],img.inputs["Vector"])
+    lm=land_mat(kind+"land"); lb=lm.node_tree.nodes["Principled BSDF"]
+    # wipe: the flag spreads from the country's centre outwards
+    sp=N(nt,"ShaderNodeSeparateXYZ"); L(nt,at.outputs["Vector"],sp.inputs[0])
+    dx=math_(nt,'SUBTRACT',sp.outputs["X"],vb=0.5); dy=math_(nt,'SUBTRACT',sp.outputs["Y"],vb=0.5)
+    r=math_(nt,'SQRT',math_(nt,'ADD',math_(nt,'MULTIPLY',dx,dx),math_(nt,'MULTIPLY',dy,dy)))
+    lt=N(nt,"ShaderNodeMath",operation='LESS_THAN'); L(nt,r,lt.inputs[0]); lt.inputs[1].default_value=0.75*fill
+    cr=ramp(nt,[(0.0,(0.22,0.33,0.10)),(1.0,(0.45,0.38,0.20))]); n=N(nt,"ShaderNodeTexNoise",Scale=3.0); L(nt,tc.outputs["Object"],n.inputs["Vector"]); L(nt,n.outputs["Fac"],cr.inputs["Fac"])
+    mx=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MIX'); L(nt,lt.outputs[0],mx.inputs[0]); L(nt,cr.outputs["Color"],mx.inputs[6]); L(nt,img.outputs["Color"],mx.inputs[7])
+    L(nt,mx.outputs[2],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=0.5; b.inputs["Coat Weight"].default_value=0.3
+    L(nt,img.outputs["Color"],b.inputs["Emission Color"]); em=math_(nt,'MULTIPLY',lt.outputs[0],vb=0.35); L(nt,em,b.inputs["Emission Strength"])
+    return m
+def poly_patch(name,pts,m,lift=0.02,sub=3,box_=None):
+    """fill a lat/lon outline, subdivide, wrap onto the sphere; store normalised lat/lon in attribute 'll' for flags"""
+    bm_=bmesh.new(); vs=[bm_.verts.new((lo,la,0)) for la,lo in pts]
+    try: bm_.faces.new(vs)
+    except ValueError: pass
+    bmesh.ops.triangulate(bm_,faces=bm_.faces[:])
+    for _ in range(sub): bmesh.ops.subdivide_edges(bm_,edges=bm_.edges[:],cuts=1,use_grid_fill=True)
+    las=[p[0] for p in pts]; los=[p[1] for p in pts]; bx=box_ or (min(las),max(las),min(los),max(los))
+    UV=[]
+    for v in bm_.verts:
+        lo,la=v.co.x,v.co.y; UV.append(((lo-bx[2])/max(1e-6,bx[3]-bx[2]),(la-bx[0])/max(1e-6,bx[1]-bx[0])))
+        h=lift+0.03*max(0.0,noise.noise(Vector((lo*0.2,la*0.2,0))))
+        v.co=ll(la,lo,RG+h)
+    me=bpy.data.meshes.new(name); bm_.to_mesh(me); bm_.free()
+    at=me.attributes.new("ll",'FLOAT_VECTOR','POINT')
+    for i,(u,v) in enumerate(UV): at.data[i].vector=(u,v,0)
+    for p in me.polygons: p.use_smooth=True
+    o=bpy.data.objects.new(name,me); bpy.context.collection.objects.link(o); me.materials.append(m)
+    s=o.modifiers.new("t","SOLIDIFY"); s.thickness=0.06; s.offset=-1
+    return o
+def globe(rot,fills={},cut=False,clouds=True,par=None):
+    """the Earth: deep ocean, rough continents, optional flag fills, thin cloud shell; all parented to an empty with `rot`"""
+    E=bpy.data.objects.new("earth",None); bpy.context.collection.objects.link(E)
+    OCEAN=nmat("ocean",[(0.2,(0.01,0.06,0.20)),(0.6,(0.02,0.14,0.38)),(0.9,(0.05,0.25,0.50))],scale=2.0,bump=0.15,coat=0.9,rough=0.25)
+    objs=[sph((0,0,0),RG,OCEAN,(1,1,1),96)]
+    LM=land_mat("land")
+    for k,pts in CONT.items():
+        if k=="australia" and "australia" in fills: continue
+        objs.append(poly_patch(k,pts,LM,0.02,3))
+    for k,f in fills.items(): objs.append(poly_patch("c_"+k,COUNTRY[k],flag_mat(k,f,None),0.05,4))
+    if clouds:
+        CLS=simple("cloudsh",(1,1,1),0.9,0.0); m,nt,b=NM("clouds"); tc=N(nt,"ShaderNodeTexCoord")
+        n=N(nt,"ShaderNodeTexNoise",Scale=1.4,Detail=12.0,Roughness=0.65); L(nt,tc.outputs["Object"],n.inputs["Vector"])
+        cr=ramp(nt,[(0.55,(0,0,0)),(0.70,(1,1,1))]); L(nt,n.outputs["Fac"],cr.inputs["Fac"])
+        tr=N(nt,"ShaderNodeBsdfTransparent"); pr=nt.nodes["Principled BSDF"]; mx=N(nt,"ShaderNodeMixShader")
+        L(nt,cr.outputs["Color"],mx.inputs[0]); L(nt,tr.outputs[0],mx.inputs[1]); L(nt,pr.outputs[0],mx.inputs[2]); L(nt,mx.outputs[0],nt.nodes["Material Output"].inputs["Surface"])
+        objs.append(sph((0,0,0),RG*1.012,m,(1,1,1),96))
+    atm=simple("atm",(0.4,0.65,1.0),0.5,0.0,trans=1.0,ior=1.0)
+    for o in objs: o.parent=E
+    E.rotation_mode='QUATERNION'; E.rotation_quaternion=rot
+    return E
+def face_quat(lat,lon):
+    """rotation that brings (lat,lon) to face the camera on -y"""
+    return Quaternion((1,0,0),math.radians(lat))@Quaternion((0,0,1),math.radians(-90-lon))
+def space():
+    W.node_tree.nodes["Background"].inputs[0].default_value=(0.002,0.004,0.012,1); W.node_tree.nodes["Background"].inputs[1].default_value=1.0
+    SP=simple("star",(1,1,1),0.5,0.0,emit=(1,1,1),es=6.0); rr=random.Random(2)
+    for k in range(260):
+        d=Vector((rr.uniform(-1,1),rr.uniform(0.2,1),rr.uniform(-1,1))).normalized(); sph(d*180,rr.uniform(0.08,0.25),SP,(1,1,1),6)
+def planet_cut(wedge=True):
+    """layered Earth with a quarter cut out, facing -y: crust, mantle, outer core, inner core"""
+    rs=[(RG,"crust",nmat("crustc",[(0.2,(0.36,0.24,0.14)),(0.8,(0.55,0.40,0.25))],scale=3.0,bump=0.5)),
+        (RG*0.993,"mantle",nmat("mantle",[(0.1,(0.55,0.10,0.02)),(0.5,(0.95,0.35,0.05)),(0.9,(1.0,0.65,0.15))],scale=0.9,bump=0.2,emit=(1.0,0.35,0.05),es=0.8)),
+        (RG*0.545,"outer",nmat("outer",[(0.2,(1.0,0.55,0.08)),(0.8,(1.0,0.80,0.25))],scale=1.5,bump=0.1,emit=(1.0,0.6,0.1),es=2.5)),
+        (RG*0.19,"inner",simple("inner",(1.0,0.95,0.75),0.3,0.0,emit=(1.0,0.92,0.6),es=12.0))]
+    out=[]
+    for r,nm,m in rs:
+        o=sph((0,0,0),r,m,(1,1,1),128)
+        if wedge:
+            cb=box("cutter",(r*0.5,-r*0.5,r*0.5),(r*1.02,r*1.02,r*1.02),m,0.0); cb.display_type='WIRE'
+            bo=o.modifiers.new("b","BOOLEAN"); bo.object=cb; bo.operation='DIFFERENCE'; cb.hide_render=True
+        out.append(o)
+    return out
+def ocean_surface(size=60,t=0.0):
+    bm_=bmesh.new(); n=160; G={}
+    for i in range(n+1):
+        for j in range(n+1):
+            x=-size/2+size*i/n; y=-size/2+size*j/n
+            z=0.15*math.sin(x*0.7+t*4)+0.10*math.sin(y*1.1-t*3+x*0.3)+0.08*noise.noise(Vector((x*0.5,y*0.5,t)))
+            G[(i,j)]=bm_.verts.new((x,y,z))
+    for i in range(n):
+        for j in range(n): bm_.faces.new((G[(i,j)],G[(i+1,j)],G[(i+1,j+1)],G[(i,j+1)]))
+    SEA=simple("sea",(0.02,0.18,0.30),0.06,0.15,40.0,trans=0.35,ior=1.33,coat=0.8)
+    return from_bm(bm_,"sea",[SEA],True)
+
+# ============================ SCENES ============================
+def lights_out(tg,d=6.0,sun=3.0):
+    S_=light('SUN',(0,0,10),sun,(1.0,0.95,0.85)); S_.rotation_euler=(math.radians(50),math.radians(-20),math.radians(35))
+    aim(light('AREA',tuple(Vector(tg)+Vector((1.2,-1.4,0.6))*d),60*d*d/16,(0.75,0.85,1.0),d*0.8),Vector(tg))
+if SC in (1,9.5):   # the yard: the shovel bites in, clods fly; camera low at grass level, pushing in with a small orbit
+    hole=0.10+0.18*sm(T)
+    yard(hole); dig=math.sin(T*math.pi*3)
+    ang=math.radians(20+14*max(0,dig)); tip=(0.02,-0.05,-0.10-0.08*max(0,dig))
+    shovel(tip,ang)
+    dirt_spray((0,0,0.0),T,50)
+    lights_out((0,0,0.3),4.0,3.5)
+    a=math.radians(-30+40*sm(T)); d=2.2-0.8*sm(T)
+    C=((math.sin(a)*d,-math.cos(a)*d,0.32+0.1*sm(T)),(0.0,0.1,0.30),26)
+elif SC==10:   # the guess: whip-spin to China, Australia, USA; each fills with its flag
+    space()
+    tg=[("china",35,104),("australia",-25,134),("usa",39,-98)]
+    k=min(2,int(T*3)); u=T*3-k
+    prev=face_quat(*tg[k-1][1:]) if k>0 else face_quat(20,60)
+    q=prev.slerp(face_quat(*tg[k][1:]),sm(min(1.0,u/0.35)))
+    fills={tg[i][0]:(1.0 if i<k else sm((u-0.30)/0.45)) for i in range(k+1)}
+    globe(q,fills)
+    sun=light('SUN',(0,0,0),4.0,(1.0,0.96,0.9)); sun.rotation_euler=(math.radians(60),math.radians(-30),math.radians(-40))
+    aim(light('AREA',(-25,-18,10),9000,(0.6,0.75,1.0),20),(0,0,0))
+    bounce=0.6*math.sin(min(1,u/0.35)*math.pi)
+    C=((0,-33+bounce,4.0),(0,0,0.8),38)
+elif SC in (2,3,4):    # ground cut-away: the hole deepens; 3 = shovel stops on rock; 4 = drill and heat
+    if SC==2:
+        depth=0.2+1.4*sm(T); ground_cut(depth)
+        lift=abs(math.sin(T*math.pi*4)); tip=(0.0,0.4,-depth+0.05+0.25*lift)
+        shovel(tip,math.radians(4))
+        rr=random.Random(3)
+        for k in range(12): stone((rr.uniform(-0.15,0.15),0.4+rr.uniform(-0.1,0.1),-depth+0.08+0.25*lift+rr.uniform(0,0.06)),rr.uniform(0.01,0.03),k,SUBSOIL if k%2 else STONES[k%6])
+        tg=Vector((0,0,-depth*0.6)); C=((0.7-0.5*T,-4.6+0.6*T,-depth*0.4+0.6),tuple(tg),34)
+    elif SC==3:
+        depth=2.82; ground_cut(depth)
+        hit=abs(math.sin(T*math.pi*5)); shake=0.012*math.sin(T*180)*(1-hit)
+        shovel((shake,0.4,-depth+0.02+0.15*hit),math.radians(4+3*math.sin(T*60)*(1-hit)))
+        sparks((0,0.3,-depth),T,40)
+        for k in range(6): stone((0.12*math.cos(k)+0.0,0.2,-depth+0.01),0.015,k,ROCK)
+        C=((0.55-0.3*T,-2.2+0.3*T,-depth+0.55),(0,0.3,-depth+0.15),34)
+    else:
+        heat=sm(T); depth=3.2+1.6*sm(T); ground_cut(depth,0.2,heat=heat)
+        drill((0,0.4,-depth),T*40)
+        steam((0,0.3,-depth+0.6),0.5,1.6*heat,seed=T)
+        light('POINT',(0,0.0,-depth+0.2),300*heat,(1.0,0.45,0.1),0.3)
+        C=((0.9-0.6*T,-3.8+0.8*T,-depth+1.0),(0,0.3,-depth+0.3),32)
+    sky() if SC==2 else None
+    lights_out(C[1],5.0,2.5 if SC==2 else 1.2)
+    W.node_tree.nodes["Background"].inputs[1].default_value=0.4
+elif SC==5:    # planet cut-away: start close on the crust where a hair-thin hole goes down a third of it, then pull out to the whole planet
+    space(); planet_cut()
+    HOLE=simple("hole",(1.0,0.9,0.3),0.4,0.0,emit=(1.0,0.85,0.3),es=20.0)
+    p0=ll(45,-90,RG)+Vector((0.012,0,0)); dn=-p0.normalized()
+    sweep([p0+(-dn)*0.05,p0+dn*RG*(12/6371)*6],0.006,0,8,False,"borehole",(HOLE,None))   # 6x exaggerated so it reads at all
+    sun=light('SUN',(0,0,0),3.5,(1.0,0.96,0.9)); sun.rotation_euler=(math.radians(55),math.radians(-35),math.radians(-30))
+    u=sm(T); tg=p0.lerp(Vector((0,0,0)),u)
+    C=(tuple(tg+Vector((1.0,-0.55,0.35)).normalized()*(0.8+42*u**1.6)),tuple(tg),40)
+elif SC==6:    # the mantle: thick glowing rock flowing slowly like caramel, the drill pushes in
+    MAN=nmat("mantleflow",[(0.1,(0.35,0.05,0.01)),(0.45,(0.85,0.28,0.04)),(0.75,(1.0,0.55,0.10)),(0.95,(1.0,0.82,0.35))],scale=1.2,detail=14.0,bump=0.4,emit=(1.0,0.4,0.06),es=1.5,dist=0.05)
+    bm_=bmesh.new(); n=90; G={}
+    for i in range(n+1):
+        for j in range(n+1):
+            x=-4+8*i/n; z=-4+8*j/n; y=0.25*noise.noise(Vector((x*0.5+T*0.6,z*0.5,T*0.3)))
+            G[(i,j)]=bm_.verts.new((x,y,z))
+    for i in range(n):
+        for j in range(n): bm_.faces.new((G[(i,j)],G[(i,j+1)],G[(i+1,j+1)],G[(i+1,j)]))
+    fl=from_bm(bm_,"mantleface",[MAN],True)
+    rr=random.Random(4)
+    for k in range(40):     # lumps of cooler rock drifting in the flow
+        p=Vector((rr.uniform(-3.5,3.5)+0.8*T,-0.1,rr.uniform(-3.5,3.5)+0.3*math.sin(T*3+k))); stone(p,rr.uniform(0.05,0.22),k,ROCK)
+    drill((0.0,-0.4,1.2-0.9*sm(T)),T*30,2.2)
+    light('POINT',(0,-1.5,0),800,(1.0,0.5,0.15),2.0)
+    C=((-1.2+1.6*T,-5.2,1.4-0.5*T),(0,0,0.6-0.5*T),32)
+    W.node_tree.nodes["Background"].inputs[0].default_value=(0.15,0.03,0.01,1)
+elif SC==7:    # pressure: the drill head is squeezed flat
+    sq=sm((T-0.15)/0.7)
+    MAN=nmat("mantleflow",[(0.1,(0.35,0.05,0.01)),(0.45,(0.85,0.28,0.04)),(0.75,(1.0,0.55,0.10))],scale=1.2,bump=0.4,emit=(1.0,0.4,0.06),es=1.5)
+    box("mbg",(0,1.2,0),(12,0.5,12),MAN,0.0)
+    objs=drill((0,0,-0.7),T*10,1.6)
+    for o in objs: o.scale=(1+0.9*sq,1-0.75*sq,1-0.35*sq)
+    ARW=simple("arrow",(1.0,0.95,0.85),0.4,0.0,emit=(1.0,0.9,0.7),es=4.0)
+    for s_ in (-1,1):
+        for z in (-0.3,0.4):
+            x=s_*(1.6-0.6*sq); sweep([Vector((x,0,z)),Vector((x-s_*0.4,0,z))],0.035,0,10,False,"arr",(ARW,None))
+    light('POINT',(0,-1.5,0.5),500,(1.0,0.5,0.15),2.0)
+    C=((0.6-0.4*T,-3.4+0.4*T,0.6),(0,0,0.1),35)
+elif SC==11:   # the core glowing next to the sun's surface for scale of heat
+    space(); planet_cut()
+    SUN=nmat("sunsurf",[(0.2,(1.0,0.55,0.08)),(0.8,(1.0,0.85,0.4))],scale=2.0,emit=(1.0,0.75,0.3),es=8.0)
+    sph((RG*2.6,6,1.5),5.0,SUN,(1,1,1),64)
+    C=((6.0-2*T,-24+3*T,3.5),(RG*0.4,0,0),36)
+elif SC==8:    # a straight line through the globe from Israel exits in the open Pacific; guesses get crossed out
+    space()
+    q=face_quat(0,-55)@Quaternion((0,0,1),math.radians(-40*sm(T)))
+    E=globe(q,{"china":1.0,"australia":1.0,"usa":1.0},clouds=False)
+    for o in E.children:
+        if o.name.startswith("ocean"): pass
+    LINE=simple("line",(1.0,0.85,0.2),0.4,0.0,emit=(1.0,0.8,0.2),es=15.0)
+    a=ll(*ISRAEL,RG+0.05); b=ll(*ANTI,RG+0.05); u=sm(T/0.7)
+    ln=sweep([a,a.lerp(b,max(0.02,u))],0.06,0,12,False,"through",(LINE,None)); ln.parent=E
+    for P_ in (ISRAEL,ANTI):
+        dot=sph(ll(*P_,RG+0.08),0.18,LINE,(1,1,1),24); dot.parent=E
+    sun=light('SUN',(0,0,0),4.0,(1.0,0.96,0.9)); sun.rotation_euler=(math.radians(60),math.radians(-30),math.radians(-40))
+    ATM=simple("glass2",(0.6,0.8,1.0),0.05,0.0,trans=1.0,ior=1.02)
+    C=((0,-36,6),(0,0,0),36)
+elif SC==9:    # the shovel pops out of the open ocean, a tiny island on the horizon
+    W.node_tree.nodes["Background"].inputs[0].default_value=(0.45,0.65,0.95,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.8
+    sky(); ocean_surface(80,T)
+    up=-0.4+1.1*sm(T/0.6)
+    shovel((0,0,up),math.radians(-10))
+    rr=random.Random(6)
+    SPR=simple("spray",(0.85,0.92,1.0),0.1,0.0,trans=0.8,ior=1.33)
+    for k in range(60):
+        ph=(T*2+rr.random())%1.0; v=Vector((rr.uniform(-1,1),rr.uniform(-1,1),rr.uniform(1.5,3.0)))
+        p=Vector((0,0,0.1))+v*ph*0.5+Vector((0,0,-4.9*(ph*0.5)**2))
+        if p.z>-0.1: sph(p,rr.uniform(0.01,0.03),SPR,(1,1,1),10)
+    ISL=nmat("island",[(0.2,(0.10,0.25,0.07)),(0.8,(0.25,0.40,0.12))],scale=3.0,bump=0.5)
+    blob((-14,60,0.2),(4.0,2.0,1.6),ISL,3,0.3,32); blob((-11,61,0.0),(2.5,1.5,0.6),simple("sand",(0.85,0.75,0.55),0.8,0.4),4,0.2,24)
+    for p,s,sd in (((-30,140,40),9.0,1),((40,160,50),12.0,2)): cloud(p,s,sd)
+    lights_out((0,0,0.5),5.0,4.0)
+    a=math.radians(25-30*sm(T)); d=3.4
+    C=((math.sin(a)*d,-math.cos(a)*d,0.9),(0,0.3,0.55+0.3*sm(T)),28)
+
+# ============================ camera, render ============================
+_cam=camera(Vector(C[0]),Vector(C[1]),lens=C[2],fstop=FST)
+S.camera.data.clip_start=0.005; S.camera.data.clip_end=2000
+for o in bpy.data.objects:
+    if o.type=='LIGHT': o.visible_camera=False
+S.cycles.max_bounces=8; S.cycles.transparent_max_bounces=16
+S.view_settings.exposure=float(os.environ.get("EXP","0.0"))
+if os.environ.get("NORENDER"): print("BUILD OK",len(bpy.data.objects))
+else:
+    bpy.ops.render.render(write_still=True); post()
