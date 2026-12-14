@@ -150,3 +150,5 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - 13.12 (Levi, fuel hook): when the narrator names a place ("the tank"), open on an establishing WIDE shot that shows it whole (full tank + the pipe rising from it), then glide in after the action. Never start inside a detail the viewer cannot place.
 
 - 13.12 (Levi): ONE final file for all platforms (TikTok, Instagram, YouTube). The follow card has no arrow precisely so no per-platform versions are needed. Never deliver separate TikTok/Instagram cuts.
+
+- 14.12 (skill 8b): pinned comment = extra sourced fact + easy guess question (2-3 options), no engagement asks anywhere, YouTube audience "not made for kids". Template: /mnt/project-files/research/תבנית-תגובה-נעוצה-ותיאורים.md, checklist items 21-25.
