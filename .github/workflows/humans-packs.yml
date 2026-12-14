@@ -1,0 +1,26 @@
+name: humans-packs
+on: workflow_dispatch
+jobs:
+  f:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          # MakeHuman community asset packs (CC0): list each pack page's download links and sizes; nothing is run
+          for p in makehuman_system_assets skins01 hair01 eyebrows01 eyelashes01 shirts01 pants01 shoes01; do
+            curl -fsS --max-time 60 "https://static.makehumancommunity.org/assets/assetpacks/$p.html" -o /tmp/$p.html || echo "$p page failed"
+            python3 - "$p" <<'PY' >> humans/vendor/packlinks.txt
+          import re,sys,subprocess
+          p=sys.argv[1]; h=open('/tmp/%s.html'%p,errors='ignore').read()
+          lic=re.findall(r'(CC0|CC-BY[^<"]*|AGPL[^<"]*|license[^<]{0,60})',h,re.I)[:3]
+          for m in sorted(set(re.findall(r'href="([^"]+\.zip)"',h))):
+              u=m if m.startswith('http') else 'https://static.makehumancommunity.org'+('' if m.startswith('/') else '/assets/assetpacks/')+m
+              sz=subprocess.run(['curl','-sIL','--max-time','30',u],capture_output=True,text=True).stdout
+              cl=[l for l in sz.splitlines() if l.lower().startswith('content-length')]
+              print(p,u,cl[-1].split()[-1] if cl else '?',lic)
+          PY
+          done
+          cat humans/vendor/packlinks.txt
+          git config user.name film-bot && git config user.email bot@users.noreply.github.com
+          git add humans/vendor/packlinks.txt && git commit -qm "humans: asset pack links" && git pull -q --rebase origin main && git push -q origin HEAD:main
