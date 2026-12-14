@@ -1,0 +1,26 @@
+name: humans-find
+on: workflow_dispatch
+jobs:
+  f:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p humans/vendor
+          # MPFB from the official Blender extensions registry (GPL add-on, CC0 core assets); list only, nothing is run
+          curl -fsS --max-time 60 "https://extensions.blender.org/api/v1/extensions/?format=json" -o /tmp/ext.json || true
+          python3 - <<'PY' > humans/vendor/sources.txt
+          import json,re,subprocess
+          try:
+              d=json.load(open('/tmp/ext.json')); items=d.get('data',{})
+              items=items.items() if isinstance(items,dict) else [(e.get('id'),e) for e in items]
+              for k,v in items:
+                  if 'mpfb' in str(k).lower(): print('MPFB',v.get('version'),v.get('archive_url'),v.get('archive_size'),v.get('blender_version_min'),v.get('license'))
+          except Exception as e: print('ext err',e)
+          h=subprocess.run(['curl','-fsS','--max-time','60','https://static.makehumancommunity.org/assets/assetpacks.html'],capture_output=True,text=True).stdout
+          for m in sorted(set(re.findall(r'href="([^"]+\.zip)"',h))): print('PACK',m)
+          PY
+          cat humans/vendor/sources.txt
+          git config user.name film-bot && git config user.email bot@users.noreply.github.com
+          git add humans/vendor/sources.txt && git commit -qm "humans: source list" && git pull -q --rebase origin main && git push -q origin HEAD:main
