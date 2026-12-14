@@ -42,8 +42,7 @@ def wt(prefix,k=0):
 if __name__=='__main__':
     print('end %.2f s, frames %d, follow %.2f-%.2f'%(VEND,NFR,F0,F0+FOLLOW))
     for st,s,t0,t1,en in shots: print('%6.2f %6.2f %4.2fs  S%s T %.2f->%.2f'%(st,en,en-st,s,t0,t1))
-    LAB=[["4 חודשים",wt('ארבעה')-0.1,wt('ונגמר')+0.1,540,560],["2 דקות",wt('בשתי')-0.1,wt('מתחילים')+0.2,540,760],
-         ["תרמיל",wt('תרמיל'),wt('תרמיל')+2.0,540,520],["לילה שלם",wt('לילה'),wt('לילה')+1.7,540,460],["שעתיים",wt('שעתיים'),wt('שעתיים')+1.5,540,420],
+    LAB=[["תרמיל",wt('תרמיל'),wt('תרמיל')+2.0,540,520],["לילה שלם",wt('לילה'),wt('לילה')+1.7,540,460],["שעתיים",wt('שעתיים'),wt('שעתיים')+1.5,540,420],
          ["טחינה",wt('לממרח'),wt('לממרח')+1.6,540,520]]
     json.dump(LAB,open(os.path.join(D,'labels.json'),'w'),ensure_ascii=False)
     json.dump({'tempo':TEMPO,'cuts':cuts,'head':HEAD,'follow_raw':RF,'follow_at':F0,'follow_len':FOLLOW,'pad':PAD,'end':VEND,'fps':FPS,'nfr':NFR,
