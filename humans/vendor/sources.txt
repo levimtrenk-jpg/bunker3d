@@ -1,0 +1,1 @@
+MPFB 2.0.18 https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip 45956992 4.2.0 ['SPDX:GPL-3.0-or-later']
