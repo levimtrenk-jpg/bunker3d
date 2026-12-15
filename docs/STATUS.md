@@ -68,3 +68,9 @@ Updated: 2026-12-11 (chat "monkey"). Each chat updates only its own section and 
 - Full video done (fp-film run 49054114613, res 60 smp 32, 1h26m): /mnt/project-files/fingerprint/טביעת אצבע - סרטון סופי.mp4, 61.98 s, -16.2 LUFS. Texts + pinned comment in טביעת אצבע - טקסטים לפרסום.md. Not uploaded.
 - Pipeline: fingerprint/fptime.py (edit plan), fpshot.py, fpcompose.py (CAPYS env for caption height per shot), .github/workflows/fp-film.yml, fp-still.yml.
 - Next for line A per the topic order: speaker build (parked v3 script), only after Levi says go.
+
+## 14-15.12.2026 hummus + fold (line A) — PAUSED 15.12 16:35 Israel (Levi needs this server free for an ad)
+- Hummus DONE: /mnt/project-files/hummus/בונים חומוס מאפס - סרטון מלא.mp4 (58.5 s, -16.3 LUFS, -1.9 dBTP), שער.jpg, texts "חומוס - טקסטים לפרסום.md". Frames: hummus-film run 49413028595 + 49409766678 -> branch hummus-final; compose hummus/hcompose.py. Not uploaded by this line.
+- Lighting rule + gate: hummus/hfilm.py studio_rig() + lightcheck() (LCHK=strict to make fatal). Lessons in docs/LESSONS.md.
+- Fold (paper folded 42 times reaches the Moon) NOT STARTED in the cloud: fold/ffilm.py has a first local build of 10 scenes (desk fold, notebook, mug, mannequin, city, desert tower, space station + astronaut, Moon, Sun, galaxies). Known fixes: S1 fold geometry, S5 window shader check, S8 Moon column, S10 galaxies, space-scene lighting fails lightcheck (S9 backlit, S10 front). Waiting for the final Hebrew script from research (/mnt/project-files/research, paper-fold final file; draft in ויראלי-להעתקה-15.12.md).
+- To resume: read this block + .task-notes working-notes; no workflow runs are in progress; do nothing on line A until Levi says the server is free.
