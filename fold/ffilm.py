@@ -156,35 +156,103 @@ def astronaut(c,s=1.0,turn=0.0):
     for o in ps: o.parent=E
     return E
 
-# ============================ SCENES ============================
+# ============================ SCENES (final script 15.12: 14 = a person, 23 = tallest tower, 42 = the Moon, 103 = edge of the universe) ============================
+#  1 hook: an A4 sheet hovers over a blue blueprint grid, turns and folds in half   2 14 folds: a figure beside a paper column as tall as he is
+#  3 the sheet folds again (other angle)          4 the sheet folds a third time (top angle)   6 23 folds: beside the tallest tower, camera rises
+#  7 42 folds: riding up the strip out of the atmosphere   8 the strip touches the Moon from below   9 103 folds: Jupiter and Saturn rush past
+# 10 the strip vanishes into a nebula among galaxies
 SKYD=[(0.0,(0.85,0.88,0.92)),(0.2,(0.62,0.76,0.95)),(1.0,(0.20,0.40,0.85))]
-DUSK=[(0.0,(1.0,0.70,0.42)),(0.15,(0.95,0.72,0.50)),(0.5,(0.50,0.58,0.76)),(1.0,(0.16,0.26,0.55))]
-if SC in (1,2,3,4,11):
-    desk(); counter_light()
-    if SC in (1,11):   # the sheet folds itself: far half over (T 0-.45), then right half over (T .5-.95)
-        a1=math.pi*sm(T/0.42); a2=math.pi*sm((T-0.5)/0.42)
-        fold_sheet(2.1,2.97,a1,a2,0.01,(0,0,0.002))
-        e=sm(T)
-        C=(Vector((0.9,-4.4,4.2)).lerp(Vector((0.6,-3.2,3.0)),e),Vector((0,0.0,0.1)),38); FST=5.0
-    elif SC==2:        # 7 folds = 12.8 mm, about a notebook's thickness
-        notebook((-0.9,0.5,0.065),0.2)
-        stack((0.6,0.1,0),0.128,0.26,0.19,900,"stack7")
-        C=(Vector((1.6-0.3*T,-1.9,0.55)),Vector((0.4,0.2,0.07)),50); FST=3.2
-    elif SC==3:        # 10 folds = 10 cm, a mug's height
-        mug((-0.8,0.4,0.0),1.0); notebook((-1.8,-1.2,0.065),0.3)
-        stack((0.6,0.2,0),1.02,0.26,0.19,140,"stack10")
-        C=(Vector((1.7,-4.0+0.5*T,1.2)),Vector((0.0,0.2,0.5)),45); FST=3.5
-    elif SC==4:        # 14 folds = 1.64 m: as tall as a person (on the floor of a room)
-        bpy.data.objects.remove(bpy.data.objects["desk"]); box("floor",(0,0,-0.1),(80,60,0.2),wood_mat("floorw"),0.0)
-        mannequin((-2.4,0.6,0),17.5,sm(T))
-        stack((2.0,0.6,0),16.4,0.26,0.19,40,"stack14")
-        C=(Vector((1.0,-22+3*T,7.5+2*T)),Vector((0,0.6,8.5)),32); FST=6.0
+BLUE=[(0.0,(0.10,0.30,0.70)),(0.3,(0.06,0.20,0.55)),(1.0,(0.02,0.08,0.28))]
+def grid_mat(name="gridfloor",cell=2.0):
+    """blueprint floor: deep blue, thin light-blue grid lines every `cell` units, a fainter sub-grid, slight gloss"""
+    m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord")
+    def lines(sc,mort):
+        br=N(nt,"ShaderNodeTexBrick",Scale=1.0/sc); br.offset=0.0; br.squash=1.0
+        br.inputs["Brick Width"].default_value=1.0; br.inputs["Row Height"].default_value=1.0; br.inputs["Mortar Size"].default_value=mort; br.inputs["Mortar Smooth"].default_value=0.3
+        br.inputs["Color1"].default_value=(0,0,0,1); br.inputs["Color2"].default_value=(0,0,0,1); br.inputs["Mortar"].default_value=(1,1,1,1)
+        L(nt,tc.outputs["Object"],br.inputs["Vector"]); return br.outputs["Color"]
+    g1=lines(cell,0.025); g2=lines(cell/5,0.03)
+    mx=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='LIGHTEN'); mx.inputs[0].default_value=1.0
+    sc=math_(nt,'MULTIPLY',N(nt,"ShaderNodeRGBToBW").outputs[0],vb=1.0)
+    bw1=N(nt,"ShaderNodeRGBToBW"); L(nt,g1,bw1.inputs[0]); bw2=N(nt,"ShaderNodeRGBToBW"); L(nt,g2,bw2.inputs[0])
+    f=math_(nt,'MAXIMUM',bw1.outputs[0],math_(nt,'MULTIPLY',bw2.outputs[0],vb=0.35))
+    n=N(nt,"ShaderNodeTexNoise",Scale=0.05,Detail=3.0); L(nt,tc.outputs["Object"],n.inputs["Vector"])
+    base=ramp(nt,[(0.3,(0.025,0.10,0.33)),(0.7,(0.035,0.13,0.40))]); L(nt,n.outputs["Fac"],base.inputs["Fac"])
+    mm=N(nt,"ShaderNodeMix",data_type='RGBA'); L(nt,f,mm.inputs[0]); L(nt,base.outputs["Color"],mm.inputs[6]); mm.inputs[7].default_value=(0.42,0.66,0.95,1)
+    L(nt,mm.outputs[2],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=0.32; b.inputs["Coat Weight"].default_value=0.2
+    return m
+def grid_studio(cell=2.0):
+    """endless blue blueprint floor fading into a blue haze; dust specks in the air"""
+    sky_grad(BLUE,0.9,900); W.node_tree.nodes["Background"].inputs[0].default_value=(0.02,0.07,0.2,1)
+    bpy.ops.mesh.primitive_plane_add(size=1200,location=(0,0,0)); fl=bpy.context.object; fl.name="gridfloor"; put(fl,grid_mat("gridfloor",cell))
+    rr=random.Random(9); bm=bmesh.new()
+    for i in range(160):
+        g=bmesh.ops.create_icosphere(bm,subdivisions=1,radius=rr.uniform(0.006,0.018))
+        p=Vector((rr.uniform(-8,8),rr.uniform(-6,14),rr.uniform(0.2,9)))
+        for v in g["verts"]: v.co+=p
+    from_bm(bm,"dust",[simple("dustspeck",(0.7,0.8,0.9),0.6,0.0)])
+def jupiter_mat():
+    m,nt,b=NM("jupiter"); tc=N(nt,"ShaderNodeTexCoord")
+    n=N(nt,"ShaderNodeTexNoise",Scale=3.0,Detail=8.0,Roughness=0.6); L(nt,tc.outputs["Object"],n.inputs["Vector"])
+    w=N(nt,"ShaderNodeTexWave",Scale=1.6,Distortion=6.0,Detail=6.0,**{"Detail Scale":2.0}); w.bands_direction='Z'; L(nt,tc.outputs["Object"],w.inputs["Vector"])
+    cr=ramp(nt,[(0.0,(0.42,0.22,0.10)),(0.3,(0.80,0.58,0.36)),(0.5,(0.92,0.84,0.70)),(0.7,(0.66,0.40,0.22)),(1.0,(0.86,0.76,0.62))]); L(nt,w.outputs["Fac"],cr.inputs["Fac"])
+    L(nt,cr.outputs["Color"],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=0.8; return m
+def saturn(c,R):
+    m,nt,b=NM("saturnb"); tc=N(nt,"ShaderNodeTexCoord"); w=N(nt,"ShaderNodeTexWave",Scale=1.2,Distortion=1.5,Detail=3.0); w.bands_direction='Z'
+    L(nt,tc.outputs["Object"],w.inputs["Vector"]); cr=ramp(nt,[(0.0,(0.70,0.58,0.36)),(0.5,(0.88,0.80,0.60)),(1.0,(0.76,0.64,0.42))]); L(nt,w.outputs["Fac"],cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"])
+    s=sph(c,R,m,(1,1,0.92),96)
+    rm,nt2,b2=NM("saturnring"); tc2=N(nt2,"ShaderNodeTexCoord"); gr=N(nt2,"ShaderNodeTexGradient"); gr.gradient_type='SPHERICAL'; L(nt2,tc2.outputs["Object"],gr.inputs["Vector"])
+    w2=N(nt2,"ShaderNodeTexWave",Scale=9.0,Distortion=0.5); w2.wave_type='RINGS'; L(nt2,tc2.outputs["Object"],w2.inputs["Vector"])
+    cr2=ramp(nt2,[(0.0,(0.35,0.30,0.22)),(0.5,(0.85,0.76,0.58)),(1.0,(0.60,0.52,0.38))]); L(nt2,w2.outputs["Fac"],cr2.inputs["Fac"]); L(nt2,cr2.outputs["Color"],b2.inputs["Base Color"])
+    b2.inputs["Roughness"].default_value=0.9
+    bm=bmesh.new(); n=180
+    for k in range(n):
+        a0=2*math.pi*k/n; a1=2*math.pi*(k+1)/n
+        vs=[bm.verts.new((R*r_*math.cos(a),R*r_*math.sin(a),0)) for r_,a in ((1.25,a0),(2.3,a0),(2.3,a1),(1.25,a1))]
+        bm.faces.new(vs)
+    r=from_bm(bm,"saturnring",[rm]); r.location=c; r.rotation_euler=(math.radians(64),math.radians(12),0)
+    return s
+def nebula(c,R,seed):
+    """glowing gas cloud: a few noisy volume blobs, pink and blue"""
+    rr=random.Random(seed)
+    for k,(col,ec) in enumerate((((1.0,0.35,0.65),(1.0,0.30,0.60)),((0.35,0.55,1.0),(0.30,0.50,1.0)),((1.0,0.55,0.35),(1.0,0.5,0.3)))):
+        m,nt,_=NM("galaxyneb%d"%k); out=nt.nodes["Material Output"]
+        for nd in list(nt.nodes):
+            if nd.type=='BSDF_PRINCIPLED': nt.nodes.remove(nd)
+        pv=N(nt,"ShaderNodeVolumePrincipled"); tc=N(nt,"ShaderNodeTexCoord"); no=N(nt,"ShaderNodeTexNoise",Scale=1.6/R*3,Detail=6.0)
+        L(nt,tc.outputs["Object"],no.inputs["Vector"]); gr=N(nt,"ShaderNodeTexGradient"); gr.gradient_type='SPHERICAL'
+        mp=N(nt,"ShaderNodeMapping"); mp.inputs["Scale"].default_value=(1/R,)*3; L(nt,tc.outputs["Object"],mp.inputs["Vector"]); L(nt,mp.outputs[0],gr.inputs["Vector"])
+        d=math_(nt,'MULTIPLY',math_(nt,'MAXIMUM',math_(nt,'SUBTRACT',no.outputs["Fac"],vb=0.45),vb=0.0),gr.outputs["Fac"])
+        L(nt,math_(nt,'MULTIPLY',d,vb=0.25/R),pv.inputs["Density"]); pv.inputs["Color"].default_value=(*col,1)
+        L(nt,math_(nt,'MULTIPLY',d,vb=40.0),pv.inputs["Emission Strength"]); pv.inputs["Emission Color"].default_value=(*ec,1)
+        L(nt,pv.outputs[0],out.inputs["Volume"])
+        o=sph((c[0]+rr.uniform(-R,R)*0.5,c[1]+rr.uniform(-R,R)*0.3,c[2]+rr.uniform(-R,R)*0.5),R*rr.uniform(0.7,1.0),m,(1.3,1.0,0.8),24)
+        o.visible_shadow=False
+def column(base,h,w=0.9,d=0.7,bands=6,name="strip"):
+    o=stack(base,h,w,d,bands,name); return o
 
-elif SC in (5,6):   # city: a paper tower beside buildings (1 unit = 1 m here)
-    sky_grad(SKYD if SC==5 else DUSK,1.3,4000)
-    sun=light('SUN',(0,0,10),4.0,(1.0,0.90,0.75) if SC==5 else (1.0,0.70,0.42)); sun.rotation_euler=(math.radians(55 if SC==5 else 72),0,math.radians(100)); sun.data.angle=math.radians(2)
-    aim(light('AREA',(-200,-300,300),3e6,(0.6,0.72,1.0),200),(0,0,50))
-    ground(6000,SOILD if SC==6 else simple("asphalt",(0.18,0.18,0.19),0.8,0.4,4),0.0,1.0,(0,0,0),1)
+if SC in (1,3,4):
+    grid_studio(2.0); counter_light()
+    sp=sm(T)
+    if SC==1:   # hook: the sheet turns in the air and the far half folds over
+        a1=math.pi*sm((T-0.15)/0.7); a2=0.0; rz=0.6-1.0*sp; C=(Vector((0.0,-6.4,4.4)).lerp(Vector((0.6,-4.6,3.6)),sp),Vector((0,0,2.4)),40)
+    elif SC==3: # second fold: right half over
+        a1=math.pi; a2=math.pi*sm((T-0.1)/0.7); rz=-0.4+0.8*sp; C=(Vector((-3.2,-4.4,2.2+0.8*sp)),Vector((0,0,2.4)),42)
+    else:       # third fold, seen from above, the sheet already doubled twice: fold the stack once more (roll the whole thing)
+        a1=math.pi; a2=math.pi*sm((T-0.05)/0.6); rz=1.2-0.9*sp; C=(Vector((1.0,-2.6,7.8-1.2*sp)),Vector((0,0,2.4)),38)
+    sh=fold_sheet(2.1,2.97,a1,a2,0.012,(0,0,0)); sh.location=(0,0,2.4+0.15*math.sin(T*3.0)); sh.rotation_euler=(math.radians(18),math.radians(-8),rz)
+    FST=6.0
+
+elif SC==2:     # 14 folds = 1.64 m: as tall as a person, on the grid floor (1 unit = 10 cm)
+    grid_studio(5.0); counter_light()
+    mannequin((-3.2,0.6,0),17.5,sm((T-0.25)/0.5))
+    column((3.0,0.6,0),16.4,2.6,1.9,60,"stack14")
+    e=sm(T); C=(Vector((0.8+1.0*e,-30+5*e,8.0)),Vector((0,0.6,8.4)),34); FST=7.0
+
+elif SC==6:     # 23 folds = 839 m beside a stepped desert skyscraper (828 m); the camera climbs to the top (1 unit = 1 m)
+    sky_grad(SKYD,1.3,6000)
+    sun=light('SUN',(0,0,10),4.5,(1.0,0.92,0.80)); sun.rotation_euler=(math.radians(58),0,math.radians(105)); sun.data.angle=math.radians(2)
+    ground(12000,SOILD,0.0,1.0,(0,0,0),1)
     rr=random.Random(3)
     def tower(x,y,w,d,h,col):
         m_,nt,b_=NM("bld%d"%rr.randrange(99999)); tc=N(nt,"ShaderNodeTexCoord"); br=N(nt,"ShaderNodeTexBrick",Scale=0.32)
@@ -192,66 +260,73 @@ elif SC in (5,6):   # city: a paper tower beside buildings (1 unit = 1 m here)
         br.inputs["Mortar Size"].default_value=0.12; br.inputs["Brick Width"].default_value=1.0; br.inputs["Row Height"].default_value=0.6; br.offset=0.0
         L(nt,tc.outputs["Object"],br.inputs["Vector"]); L(nt,br.outputs["Color"],b_.inputs["Base Color"]); b_.inputs["Roughness"].default_value=0.6
         return box("bld",(x,y,h/2),(w,d,h),m_,0.3)
-    if SC==5:   # 20 folds = 105 m next to a 30-storey block
-        for i in range(70):
-            x=rr.uniform(-400,400); y=rr.uniform(60,900)
-            if abs(x)<40 and y<200: continue
-            tower(x,y,rr.uniform(20,40),rr.uniform(20,40),rr.uniform(20,90),(rr.uniform(0.45,0.7),)*2+(rr.uniform(0.42,0.6),))
-        tower(-38,40,30,30,102,(0.62,0.58,0.52))
-        stack((10,30,0),105,3.0,2.2,0.4,"stack20")
-        e=sm(T); C=(Vector((70,-120,6+30*e)),Vector((-8,30,45+20*e)),28); FST=16.0
-    else:       # 23 folds = 839 m beside a stepped desert skyscraper (828 m)
-        bm=bmesh.new()
-        for k in range(9):
-            h0=k*85.0; r_=36*(1-k/9)**0.8+3; g=bmesh.ops.create_cone(bm,cap_ends=True,segments=3,radius1=r_,radius2=r_*0.92,depth=85)
-            for v in g["verts"]: v.co+=Vector((0,0,h0+42.5))
-        g=bmesh.ops.create_cone(bm,cap_ends=True,segments=8,radius1=3,radius2=0.2,depth=110)
-        for v in g["verts"]: v.co+=Vector((0,0,9*85+55))
-        sp=from_bm(bm,"spire",[simple("glassblue",(0.25,0.35,0.45),0.15,0.2,metal=0.6)]); sp.location=(-90,120,0)
-        for i in range(60): tower(rr.uniform(-700,700),rr.uniform(100,1400),rr.uniform(20,50),rr.uniform(20,50),rr.uniform(30,220),(0.70,0.62,0.50))
-        stack((40,80,0),839,9,6.5,0.05,"stack23")
-        e=sm(T); C=(Vector((420,-900,120+300*e)),Vector((-20,100,330+250*e)),30); FST=60.0
+    bm=bmesh.new()
+    for k in range(9):      # stepped Y-shaped tower: three wings that shrink with height, then a spire
+        h0=k*80.0; r_=34*(1-k/9)**0.8+4
+        for wa in (0,120,240):
+            g=bmesh.ops.create_cube(bm,size=1.0)
+            for v in g["verts"]:
+                v.co=Vector((v.co.x*r_*1.4,v.co.y*r_*0.42,(v.co.z+0.5)*80))
+                v.co.rotate(Euler((0,0,math.radians(wa)))); v.co+=Vector((math.cos(math.radians(wa))*r_*0.5,math.sin(math.radians(wa))*r_*0.5,h0))
+    g=bmesh.ops.create_cone(bm,cap_ends=True,segments=10,radius1=4,radius2=0.3,depth=110)
+    for v in g["verts"]: v.co+=Vector((0,0,9*80+55))
+    gm,nt,gb=NM("towerglass"); tc=N(nt,"ShaderNodeTexCoord"); br=N(nt,"ShaderNodeTexBrick",Scale=0.25); br.offset=0.0
+    br.inputs["Color1"].default_value=(0.30,0.42,0.52,1); br.inputs["Color2"].default_value=(0.24,0.34,0.44,1); br.inputs["Mortar"].default_value=(0.70,0.72,0.74,1); br.inputs["Mortar Size"].default_value=0.06
+    br.inputs["Brick Width"].default_value=0.5; br.inputs["Row Height"].default_value=1.0
+    L(nt,tc.outputs["Object"],br.inputs["Vector"]); L(nt,br.outputs["Color"],gb.inputs["Base Color"]); gb.inputs["Metallic"].default_value=0.5; gb.inputs["Roughness"].default_value=0.18
+    sp=from_bm(bm,"spire",[gm]); sp.location=(-70,120,0)
+    for i in range(90):
+        x,y=rr.uniform(-1200,1200),rr.uniform(-200,2400)
+        if abs(x+70)<110 and abs(y-120)<110 or abs(x-40)<60 and abs(y-80)<60: continue
+        tower(x,y,rr.uniform(20,50),rr.uniform(20,50),rr.uniform(30,260),(0.70,0.64,0.54))
+    for i in range(10):     # a few soft cumulus clouds high up (three layers: dark base, body, bright tops)
+        cx,cy,cz=rr.uniform(-1500,1500),rr.uniform(800,3500),rr.uniform(900,1300)
+        for j in range(9):
+            sph((cx+rr.uniform(-160,160),cy+rr.uniform(-60,60),cz+rr.uniform(0,70)),rr.uniform(60,120),simple("cloud",(0.86,0.87,0.90),0.9,0.0),(1.3,1.0,0.6),20)
+    column((40,80,0),839,9,6.5,0.05,"stack23")
+    e=sm(T); C=(Vector((330,-720,60+760*e)),Vector((-15,100,260+600*e)),30); FST=80.0
 
 elif SC in (7,8,9,10):   # space
     starfield()
-    if SC==7:   # 32 folds: the paper column rushes up past the space station; the astronaut turns to look
-        sun=light('SUN',(0,0,10),5.0,(1.0,0.96,0.90)); sun.rotation_euler=(math.radians(70),0,math.radians(120)); sun.data.angle=math.radians(1)
-        aim(light('AREA',(-30,-40,10),6000,(0.5,0.62,1.0),20),(0,0,0))
-        E=globe(face_quat(25,40),{},False,True); E.scale=(30,30,30); E.location=(0,0,-306)
-        iss((6,4,0),1.0,0.4)
-        astronaut((-2.2,-4.0,1.6),0.9,sm((T-0.3)/0.4))
-        stack((2.5,-2.0,-30),60,0.9,0.7,6,"stack32")
-        C=(Vector((-6.0,-14.0,3.0+1.0*T)),Vector((1.5,0,0.5)),35); FST=6.0
-    elif SC==8:   # 42 folds: the tip touches the Moon, a puff of dust
-        sun=light('SUN',(0,0,10),5.0,(1.0,0.96,0.90)); sun.rotation_euler=(math.radians(80),0,math.radians(80)); sun.data.angle=math.radians(1)
-        mo=sph((0,0,0),60,moon_mat(),(1,1,1),180); mo.location=(0,0,-60)
-        tip=max(0.0,14-14*sm(T/0.55))           # the column comes down from above and lands on the Moon
-        stack((0,0,tip),300,1.2,0.9,2,"stack42")
+    if SC==7:   # 42 folds: riding up the strip; the Earth falls away below, the blue rim of the atmosphere, the space station drifts by
+        sun=light('SUN',(0,0,10),5.0,(1.0,0.96,0.90)); sun.rotation_euler=(math.radians(40),0,math.radians(300)); sun.data.angle=math.radians(1)
+        E=globe(face_quat(25,40),{},False,True); E.scale=(60,60,60); E.location=(0,0,-60*1.0-8-60*sm(T))
+        iss((-9,8,6+2*T),1.0,0.4)
+        column((2.0,-1.0,-60),140,0.9,0.7,6,"stack42")
+        C=(Vector((-6.0,-13.0,-1.0+4.0*sm(T))),Vector((2.0,-1.0,8.0+5*sm(T))),30); FST=8.0
+    elif SC==8:   # the strip comes up from below and touches the Moon; a puff of dust; an astronaut on the rim looks down at it
+        sun=light('SUN',(0,0,10),5.0,(1.0,0.96,0.90)); sun.rotation_euler=(math.radians(115),0,math.radians(300)); sun.data.angle=math.radians(1)
+        mo=sph((0,0,0),60,moon_mat(),(1,1,1),180); mo.location=(0,0,60)
+        top=-6+6*sm(T/0.55)
+        column((0,0,top-400),400,1.2,0.9,2,"stack42")
+        a_=astronaut((7,-9,-5),1.0,sm((T-0.35)/0.4)); a_.rotation_euler=(0.3,0.2,0.5)
         if T>0.5:
             rr=random.Random(4); bm=bmesh.new(); k_=sm((T-0.5)/0.5)
-            for i in range(120):
-                a=rr.uniform(0,6.28); r_=0.8+6*k_*rr.uniform(0.3,1.0); g=bmesh.ops.create_icosphere(bm,subdivisions=1,radius=rr.uniform(0.05,0.18))
-                for v in g["verts"]: v.co+=Vector((r_*math.cos(a),r_*math.sin(a),2.5*math.sin(math.pi*min(1,k_*1.3))*rr.random()))
+            for i in range(140):
+                a=rr.uniform(0,6.28); r_=0.8+7*k_*rr.uniform(0.3,1.0); g=bmesh.ops.create_icosphere(bm,subdivisions=1,radius=rr.uniform(0.06,0.2))
+                for v in g["verts"]: v.co+=Vector((r_*math.cos(a),r_*math.sin(a),-2.5*math.sin(math.pi*min(1,k_*1.3))*rr.random()+0.2))
             from_bm(bm,"dust",[simple("dustm",(0.45,0.44,0.42),0.9,0.3)])
-        C=(Vector((16,-30,3)),Vector((0,0,6)),32); FST=12.0
-    elif SC==9:   # 51 folds: the column runs past the Sun
-        su=sph((0,0,0),40,sunmat(),(1,1,1),128); su.location=(70,120,0)
-        light('POINT',(70,120,0),5e7,(1.0,0.75,0.45)); aim(light('AREA',(80,-40,10),40000,(1.0,0.8,0.6),20),(0,0,0))
-        stack((0,0,-400+300*T),800,2.0,1.5,1,"stack51")
-        C=(Vector((-30,-90,10)),Vector((20,40,0)),30); FST=20.0
-    else:         # 103 folds: longer than all the galaxies we can see
+        C=(Vector((40,-62,-26)),Vector((0,0,6)),30); FST=20.0
+    elif SC==9:   # 103 folds: flying up the strip, Jupiter then Saturn rush past
+        sun=light('SUN',(0,0,10),5.0,(1.0,0.95,0.88)); sun.rotation_euler=(math.radians(80),0,math.radians(60)); sun.data.angle=math.radians(1)
+        sph((70,90,260),70,jupiter_mat(),(1,1,0.94),128)
+        saturn((-80,110,820),55)
+        column((0,0,-200),2000,2.0,1.5,1,"stack103")
+        z=-20+980*T; C=(Vector((-8,-26,z)),Vector((1,4,z+60)),26); FST=40.0
+    else:         # the strip runs on into a nebula among galaxies
         rr=random.Random(7)
-        for k in range(14): galaxy((rr.uniform(-300,300),rr.uniform(100,600),rr.uniform(-200,200)),rr.uniform(20,60),k,(rr.uniform(0,3),rr.uniform(0,3),0))
+        for k in range(12): galaxy((rr.uniform(-300,300),rr.uniform(200,700),rr.uniform(-200,250)),rr.uniform(25,65),k,(rr.uniform(0,3),rr.uniform(0,3),0))
+        nebula((0,300,60),110,3)
         aim(light('AREA',(300,-100,100),3e6,(0.8,0.85,1.0),80),(0,250,0))
-        stack((0,250,-2000),4000,6,4.5,0.002,"stack103")
-        e=sm(T); C=(Vector((40,-120-500*e,20+120*e)),Vector((0,250,0)),30); FST=200.0
+        column((0,0,-2000),2060,6,4.5,0.002,"stack103")
+        e=sm(T); C=(Vector((40-10*e,-140+60*e,-40+40*e)),Vector((0,120,50)),30); FST=200.0
 
 # ============================ camera, render ============================
 finish()
 if RIG: studio_rig(C[0],C[1],*RIG)
 lightcheck(C[0],C[1])
 _cam=camera(Vector(C[0]),Vector(C[1]),lens=C[2],fstop=FST)
-S.camera.data.clip_start=0.002 if SC in (1,2,3,11) else 0.05; S.camera.data.clip_end=100000
+S.camera.data.clip_start=0.002 if SC in (1,2,3,4,11) else 0.05; S.camera.data.clip_end=100000
 for o in bpy.data.objects:
     if o.type=='LIGHT': o.visible_camera=False
 b_=int(os.environ.get("BNC","4")); S.cycles.max_bounces=b_; S.cycles.diffuse_bounces=min(4,b_); S.cycles.glossy_bounces=min(4,b_); S.cycles.transmission_bounces=max(6,b_); S.cycles.transparent_max_bounces=16
