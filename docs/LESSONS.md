@@ -205,3 +205,12 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 
 ## Delivery times in Israel time (14.12, said 00:50 when it was already 00:50)
 - Before giving an ETA: run `TZ=Asia/Jerusalem date +%H:%M` and add the measured shard time x waves. Runner times are UTC; Israel is UTC+2. Never convert in your head.
+
+## Humans (Dec 15-16 2026, humans/README.md)
+- MPFB rest pose is not the CMU BVH T-pose: retarget in world space with the rig posed by MPFB's t-pose.json, swing-align limbs only (spine/clavicles keep their own rest, or shoulders hunch and legs cross).
+- Use the game_engine rig (fingers, better weights), not cmu_mb (no fingers, rigid flat hands).
+- The pelvis has a parent (Root): key its location too, or the body never travels. CMU frame 0 is a T-pose: start clips at source frame >= 10.
+- Lower the clavicles (~15 deg) INSIDE the retarget loop (applied to the clavicle world matrix) so the arms keep the mocap direction; rotating them afterwards swings the whole arm inward.
+- Shoulder bulge: shrinkwrap on tops tears sleeves; dropping the clavicles is what fixed "head pops out".
+- Hair: card meshes look like a plastic cap. Short hair = scalp tint + 150-250k short strands; long hair = clumped strands along the card UV flow over a darkened card. Keep the scalp tint well inside the hairline or the forehead gets dirty blotches.
+- Face shots: aim the camera from the eye meshes, not the head bone axis.
