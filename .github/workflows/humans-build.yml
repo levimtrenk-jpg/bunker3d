@@ -1,0 +1,29 @@
+name: humans-build
+on:
+  workflow_dispatch:
+    inputs:
+      chars: { default: 'man woman boy girl' }
+jobs:
+  b:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0 && break || sleep 10; done
+          pip install -q bpy==5.3.0
+      - run: |
+          set -e
+          python3 -c "import sys; sys.argv=['x','humans/vendor/mpfb-2.0.18.zip']; exec(open('humans/hinstall.py').read())"
+          git fetch -q --depth 1 origin humans-assets
+          mkdir -p /tmp/assets && git --work-tree=/tmp/assets checkout FETCH_HEAD -- . && git reset -q
+          D=$HOME/.config/blender/5.3/extensions/.user/user_default/mpfb/data; mkdir -p $D
+          for p in /tmp/assets/*/; do for s in $p*/; do n=$(basename $s); [ "$n" = packs ] && continue; mkdir -p $D/$n; cp -r $s* $D/$n/; done; done
+          mkdir -p lib
+          for c in ${{ inputs.chars }}; do python3 -I humans/hbuild.py $c lib 2>&1 | grep -E "BUILT|Error|Traceback" ; done
+          ls -la lib
+      - run: |
+          cd lib && git init -q -b humans-lib && git config user.name film-bot && git config user.email bot@users.noreply.github.com
+          git add *.blend && git commit -qm "humans: built characters" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" humans-lib
