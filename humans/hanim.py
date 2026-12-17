@@ -50,38 +50,9 @@ if prop == "stool":
         bpy.ops.mesh.primitive_cylinder_add(radius=0.018, depth=seat - 0.04, location=(lx, ly, (seat - 0.04) / 2), vertices=16)
         bpy.context.object.data.materials.append(wm)
 if prop == "pickup":
-    hn = [n for n in ("hand_r", "RightHand") if n in rig.pose.bones][0]
-    hl = [n for n in ("hand_l", "LeftHand") if n in rig.pose.bones][0]
-    best = None
-    for f in range(sc.frame_start, sc.frame_end + 1):
-        sc.frame_set(f)
-        pr = rig.matrix_world @ rig.pose.bones[hn].tail; pl = rig.matrix_world @ rig.pose.bones[hl].tail
-        z = (pr.z + pl.z) / 2
-        if best is None or z < best[0]: best = (z, f, (pr + pl) / 2)
-    gz, gf, gp = best
-    sz = 0.16
-    sc.frame_set(gf)
-    hp_ = rig.matrix_world @ rig.pose.bones[hn].tail
-    bc = Vector((hp_.x, hp_.y, hp_.z - sz * 0.45))
-    bpy.ops.mesh.primitive_cube_add(size=sz, location=bc)
-    box = bpy.context.object
-    tz = bc.z - sz / 2
-    if tz > 0.05:
-        bpy.ops.mesh.primitive_cube_add(size=1, location=(bc.x, bc.y, tz / 2)); tb = bpy.context.object
-        tb.scale = (0.45, 0.35, tz); bpy.ops.object.transform_apply(scale=True)
-        bv = tb.modifiers.new('bev', 'BEVEL'); bv.width = 0.01; bv.segments = 3
-        tm = bpy.data.materials.new("table"); tm.use_nodes = True
-        tm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.3, 0.17, 0.08, 1); tm.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.45
-        tb.data.materials.append(tm)
-    bv = box.modifiers.new('bev', 'BEVEL'); bv.width = 0.006; bv.segments = 2
-    cm = bpy.data.materials.new("card"); cm.use_nodes = True
-    cb = cm.node_tree.nodes["Principled BSDF"]; cb.inputs["Base Color"].default_value = (0.55, 0.38, 0.2, 1); cb.inputs["Roughness"].default_value = 0.85
-    box.data.materials.append(cm)
-    con = box.constraints.new('CHILD_OF'); con.target = rig; con.subtarget = hn
-    sc.frame_set(gf)
-    con.inverse_matrix = (rig.matrix_world @ rig.pose.bones[hn].matrix).inverted()
-    con.influence = 0.0; con.keyframe_insert("influence", frame=gf - 1)
-    con.influence = 1.0; con.keyframe_insert("influence", frame=gf)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import hacts
+    box, gf = hacts.auto_pickup(rig)
     print("PICKUP frame", gf)
 os.makedirs(outd, exist_ok=True)
 for f in range(sc.frame_start, sc.frame_end + 1, step):
