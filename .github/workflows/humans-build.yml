@@ -17,12 +17,12 @@ jobs:
       - run: |
           set -e
           python3 -c "import sys; sys.argv=['x','humans/vendor/mpfb-2.0.18.zip']; exec(open('humans/hinstall.py').read())"
-          git fetch -q --depth 1 origin humans-assets
-          mkdir -p /tmp/assets && git --work-tree=/tmp/assets checkout FETCH_HEAD -- . && git reset -q
+          mkdir -p /tmp/assets
+          for b in humans-assets humans-assets2 humans-assets3; do git fetch -q --depth 1 origin $b && git --work-tree=/tmp/assets checkout FETCH_HEAD -- . && git reset -q; done
           D=$HOME/.config/blender/5.3/extensions/.user/user_default/mpfb/data; mkdir -p $D
           for p in /tmp/assets/*/; do for s in $p*/; do n=$(basename $s); [ "$n" = packs ] && continue; mkdir -p $D/$n; cp -r $s* $D/$n/; done; done
           mkdir -p lib
-          for c in ${{ inputs.chars }}; do python3 -I humans/hbuild.py $c lib 2>&1 | grep -E "BUILT|Error|Traceback" ; done
+          for c in ${{ inputs.chars }}; do python3 -I humans/hbuild.py $c lib 2>&1 | grep -E "BUILT|FACE|Error|Traceback" ; done
           ls -la lib
       - run: |
           cd lib && git init -q -b humans-lib && git config user.name film-bot && git config user.email bot@users.noreply.github.com

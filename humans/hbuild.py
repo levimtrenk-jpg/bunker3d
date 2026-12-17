@@ -55,6 +55,11 @@ for cname, rgb in s.get("recolor", {}).items():
                 mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.0; mx.inputs[1].default_value = (*rgb, 1)
 if s.get("stubble"):
     hhair.stubble(bm, rig)
+from bl_ext.user_default.mpfb.services import FaceService
+if FaceService.is_faceunits01_installed(force_recheck=True):
+    FaceService.load_targets(bm, load_microsoft_visemes=False, load_meta_visemes=True, load_arkit_faceunits=True)
+    FaceService.interpolate_targets(bm)
+    print("FACE keys", len(bm.data.shape_keys.key_blocks))
 print("BUILT", name, "hidden", n, [o.name for o in bpy.data.objects])
 os.makedirs(outdir, exist_ok=True)
 bpy.ops.file.pack_all()

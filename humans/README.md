@@ -5,6 +5,7 @@ skeleton (fingers included) and real motion capture. Approved by Levi on Dec 16 
 
 ## Licenses (all allow commercial use)
 - MakeHuman asset packs: CC0 (body, skins, hair cards, clothes, eyes). Branch `humans-assets` holds them (textures max 2048).
+- Face keys: MakeHuman `faceunits01` (52 ARKit face units) and `visemes02` (mouth shapes), CC0, branch `humans-assets3`.
 - MPFB 2.0.18 add-on (GPL, tool only; the output is ours): `humans/vendor/mpfb-2.0.18.zip`.
 - CMU motion capture (mocap.cs.cmu.edu, free incl. commercial, do not resell the raw data): `humans/mocap/*.bvh`.
 
@@ -16,6 +17,8 @@ skeleton (fingers included) and real motion capture. Approved by Levi on Dec 16 
 | `hfinish.py` | hides body under clothes, trousers under tops, skin tuning, warm skin, eye colour |
 | `hhair.py` | real strand hair: `make_short_hair` (scalp tint + short strands) and `make_clumped` (long hair in locks along the card) |
 | `hmotion.py` | retargets CMU BVH onto the MPFB game_engine rig (world-space per bone, auto facing, ground fix, finger curl, lowered shoulders) |
+| `hacts.py` | acting on top of mocap: `point` (real index finger), `startle` (jump back, hands up, face to camera), `look_at`, `hold_object`/`auto_pickup` (prop stays in the hand) |
+| `hface.py` | face: `blinks`, `expression(rig, hface.SURPRISE / SMILE / SCARED / FOCUS, in, full, hold, out)`, `talk` (moving mouth) |
 | `hload.py` | drop a finished character into any scene |
 | `hpose.py`, `hlook.py`, `hanim.py` | still pose, look-dev render (full/face/bust), animated preview with props (`PROP=stool|pickup`) |
 | `mocap/` | 21 clips, see list below |
@@ -28,6 +31,11 @@ end = hmotion.apply_bvh(rig, "humans/mocap/16_15.bvh", frame_start=1, src_start=
 # or a still pose:
 hload.hold(rig, "humans/mocap/82_08.bvh", 30)
 # hand holding an object: hmotion.relax_fingers(rig, f0, f1, grip=1.0)
+import hacts, hface
+hacts.point(rig, 20, 32, 85, 100)                  # ease in, full, hold, ease out (frames)
+hface.ensure_targets(rig)                          # only for .blend files built before Dec 17
+hface.expression(rig, hface.SURPRISE, 30, 35, 95, 112)
+hface.talk(rig, 10, 110); hface.blinks(rig, 1, end)
 ```
 Rules:
 - Units are metres, the character stands on z=0 facing -Y. Several characters: give each its own `location`/`yaw` (and `suffix` if the same character appears twice).
@@ -50,11 +58,11 @@ Rules:
 | others in folder | 07_01 walk, 17_06 jaunty walk, 40_10 wait, 13_26 wave, 80_14 teaching, 79_69 happy, 79_70 laugh, 79_71 sad, 69_72 pick up and set down, 79_38 drink, 79_36 phone, 79_85 laptop, 74_12 thinker, 79_15 eat sandwich | find a window with `hmotion` + preview |
 Full CMU index: 2500+ clips (github meshula/cmu-mocap, data/0NN/NN_MM.bvh) — add more the same way.
 
-## Known limits (Dec 16)
-- Faces are smoother than Zack D. Films; no facial expressions or blink yet (needs MakeHuman faceunits01 pack).
+## Known limits (Dec 17)
+- Faces are smoother than Zack D. Films. Expressions and blinks work; talking mouth is generic (not synced to the voice).
 - Kids use adult gait clips.
 - Shoulder caps of tops are slightly full when arms hang down.
 
 ## Rebuild
-Workflow `humans-build` (GitHub Actions): installs bpy 5.3 + MPFB, copies branch `humans-assets` into MPFB's data dir,
+Workflow `humans-build` (GitHub Actions): installs bpy 5.3 + MPFB, copies branches `humans-assets`, `humans-assets2`, `humans-assets3` into MPFB's data dir,
 runs `hbuild.py` for all 4 and pushes the `.blend` files to branch `humans-lib`.

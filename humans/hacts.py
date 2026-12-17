@@ -32,6 +32,19 @@ def aim_arm(rig, side, elbow, hand, a, b, c, d, tag="act"):
         _key_influence(con, [(a, 0.0), (b, 1.0), (c, 1.0), (d, 0.0)])
     return eo, ho
 
+def look_at(rig, at, a, b, c, d, amount=0.9, tag="look"):
+    """Turn the head (face) toward a rig-local point, blended in and out; keeps the face readable over mocap."""
+    hb = "head" if "head" in rig.pose.bones else "Head"
+    sc = bpy.context.scene; sc.frame_set(a)
+    m = (rig.matrix_world @ rig.pose.bones[hb].matrix).to_3x3()
+    fwd = (rig.matrix_world.to_3x3() @ Vector((0, -1, 0))).normalized()
+    best = max((("TRACK_X", m.col[0]), ("TRACK_NEGATIVE_X", -m.col[0]), ("TRACK_Z", m.col[2]),
+                ("TRACK_NEGATIVE_Z", -m.col[2])), key=lambda t: t[1].normalized().dot(fwd))[0]
+    t = _empty(rig, "%s_%s_target" % (rig.name, tag), at)
+    con = rig.pose.bones[hb].constraints.new('DAMPED_TRACK'); con.target = t; con.track_axis = best; con.name = tag
+    _key_influence(con, [(a, 0.0), (b, amount), (c, amount), (d, 0.0)])
+    return con
+
 FING = ("index", "middle", "ring", "pinky")
 
 def fingers(rig, side, shape, a, b, c, d):
@@ -94,6 +107,7 @@ def startle(rig, a, b, c, d, f0, f1):
         fingers(rig, s, "open", a, b, c, d)
     add_rot(rig, "spine_03", "x", 10, a, b, c, d, f0, f1)
     add_rot(rig, "head", "x", 8, a, b, c, d, f0, f1)
+    look_at(rig, (0, -2.0, 1.55), a, b, c, d, tag="startle_look")
 
 def hold_object(rig, obj, side, grab_frame, release_frame=None):
     """From grab_frame the object rides in the hand (Child Of on the hand bone), fingers close around it."""

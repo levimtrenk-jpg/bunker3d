@@ -58,7 +58,7 @@ os.makedirs(outd, exist_ok=True)
 for f in range(sc.frame_start, sc.frame_end + 1, step):
     sc.frame_set(f)
     hp = rig.matrix_world @ rig.pose.bones[pel].head
-    tgt = Vector((hp.x, hp.y, 0.95))
+    tgt = Vector((hp.x, hp.y, float(os.environ.get("CAMZ", "0.95"))))
     cam.location = tgt + Vector((math.sin(ang) * camdist, -math.cos(ang) * camdist, 0.35))
     cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
     sc.render.filepath = os.path.join(outd, "f%04d.png" % f)

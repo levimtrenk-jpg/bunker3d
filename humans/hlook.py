@@ -16,6 +16,12 @@ def rot(b, x=0, y=0, z=0):
         pb[b].rotation_mode = 'XYZ'; pb[b].rotation_euler = (math.radians(x), math.radians(y), math.radians(z))
 import os
 pose = os.environ.get("POSE", "relaxed")
+# EXPR="jawOpen=0.5,eyeWideLeft=1" sets face shape keys (faceunits01) on every mesh that has them
+for kv in filter(None, os.environ.get("EXPR", "").split(",")):
+    k, v = kv.split("=")
+    for o in bpy.data.objects:
+        if o.type == 'MESH' and o.data.shape_keys and k in o.data.shape_keys.key_blocks:
+            o.data.shape_keys.key_blocks[k].value = float(v)
 if pose == "relaxed":
     rot("LeftArm", 0, 0, -68); rot("RightArm", 0, 0, 68)
     rot("LeftForeArm", 0, 0, -12); rot("RightForeArm", 0, 0, 12)
