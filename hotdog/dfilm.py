@@ -103,10 +103,14 @@ def sandwich(c,yaw=0.0,top=1.0,s=1.0,filling=True):
         zz+=0.9
     slice_(zz+0.35+5.0*(1-top)**2)
 def card(c,rz,face=True,suit=0):
+    """a playing card: white face with a big suit symbol and a corner rank (DejaVu font has the suit glyphs)"""
     box("card",c,(1.3,1.9,0.03),CARD,0.08,rot=(0,0,rz))
     if face:
-        m=REDM if suit%2 else INK; q=Matrix.Rotation(rz,3,'Z')
-        for dx,dy in ((-0.4,0.6),(0.4,-0.6),(0,0)): sph(tuple(Vector(c)+q@Vector((dx,dy,0.03))),0.12 if dx else 0.28,m,(1,1,0.2),12)
+        m=REDM if suit%2 else INK; q=Matrix.Rotation(rz,3,'Z'); sy="♠♥♣♦"[suit%4]; rk="AKQJ1098"[suit%8]
+        DJ='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+        for txt,dxy,sz in ((sy,(0,0),0.95),(rk,(-0.38,0.62),0.42),(rk,(0.38,-0.62),0.42)):
+            cu=bpy.data.curves.new("cardt",'FONT'); cu.body=txt; cu.font=bpy.data.fonts.load(DJ,check_existing=True); cu.align_x='CENTER'; cu.align_y='CENTER'; cu.size=sz; cu.extrude=0.005
+            t=bpy.data.objects.new("cardt",cu); link(t); t.location=Vector(c)+q@Vector((dxy[0],dxy[1],0.025)); t.rotation_euler=(0,0,rz); t.data.materials.append(m)
 def candle(c,h=5.0,t=0.0):
     bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=1.0,depth=0.4,location=(c[0],c[1],c[2]+0.2)); put(bpy.context.object,BRASS)
     sweep([Vector((c[0],c[1],c[2]+0.4)),Vector((c[0],c[1],c[2]+1.6))],0.18,0,12,False,"cstem",(BRASS,None))
@@ -218,8 +222,8 @@ elif SC==3:          # the Earl's card table: candles (wide) - a hand of cards f
     zp=plate((4,-1,zt),4.5)
     st=_spr((T-0.5)*2.5) if T>0.5 else 0.0
     sandwich((4,-1,zp),yaw=0.2,top=st,s=0.8,filling=False)
-    for k in range(3): blob((4-0.9+k*0.9,-1,zp+0.85+3*(1-_spr((T-0.4-0.05*k)*3)) if T>0.4 else zp+5),(1.3,1.6,0.16),HAM,70+k,0.15,24)
-    human("man",(1,9.0,0.0),yaw=0,frame=20,suffix="earl")
+    for k in range(3): blob((4-0.9+k*0.9,-1,zp+0.85+3*(1-_spr((T-0.4-0.05*k)*3)) if T>0.4 else zp+3.85),(1.3,1.6,0.16),HAM,70+k,0.15,24)
+    human("man",(-3.5,9.0,0.0),yaw=10,frame=20,suffix="earl")
     aim(light('AREA',(6,-12,16),900,(1.0,0.84,0.62),6),(0,0,2)); counter_light(0.6,0.8,0.3)
     if T<0.25: C=(Vector((9-6*e,-21,14)),Vector((0,3,7.0)),32); FST=6.0
     elif T<0.5: C=(Vector((-6,-11,9)),Vector((-6,-2,4.6)),40); FST=3.0

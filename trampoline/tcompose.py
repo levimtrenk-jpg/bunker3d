@@ -9,6 +9,7 @@ E=json.load(open(os.path.join(D,os.environ.get('FE','edit.json')))); FPS=30; W,H
 SRC,OUTF=sys.argv[1],sys.argv[2]; DUR=float(sys.argv[3]) if len(sys.argv)>3 else E['end']
 TMP='/tmp/fcomp'; os.makedirs(TMP,exist_ok=True)
 PD=os.path.join(R,'popcorn'); FHE=os.path.join(PD,'rubik-he.ttf'); FLA=os.path.join(PD,'rubik-la.ttf')
+def heb(t): return t.replace("'","\u05f3")   # the Hebrew font has geresh but no ASCII apostrophe
 def fnt(txt,s): return ImageFont.truetype(FLA if re.match(r'^[\d,.°]+$',txt) else FHE,s)
 # ---------------- audio ----------------
 VO=os.path.join(D,os.environ.get('VO','voice_v1.mp3')); FOL=os.path.join(R,'common',os.environ.get('FOLA','follow3s_v4.mp3'))
@@ -72,6 +73,7 @@ for i in range(len(caps)):
     caps[i][1]=min(nx,caps[i][1]+0.45)
 cache={}
 def word_layer(t,size=124):
+    t=heb(t)
     k=(t,size)
     if k in cache: return cache[k]
     f=fnt(t,size); d0=ImageDraw.Draw(Image.new('RGBA',(8,8))); bb=d0.textbbox((0,0),t,font=f,stroke_width=11)
@@ -95,6 +97,7 @@ def capy(t):
 # hook title + channel tag
 FT=ImageFont.truetype(FHE,96)
 def tl(t,col,s=96,ff=None):
+    t=heb(t)
     f=ImageFont.truetype(ff or FHE,s); d0=ImageDraw.Draw(Image.new('RGBA',(8,8))); bb=d0.textbbox((0,0),t,font=f,stroke_width=10)
     im=Image.new('RGBA',(bb[2]-bb[0]+40,bb[3]-bb[1]+40),(0,0,0,0)); ImageDraw.Draw(im).text((20-bb[0],20-bb[1]),t,font=f,fill=col,stroke_width=10,stroke_fill=(12,12,12,255)); return im
 def mixed(num,word,col,s):
@@ -114,6 +117,7 @@ TAG=tag()
 LAB=json.load(open(os.path.join(D,os.environ.get('LABELS','labels.json'))))
 def runs_img(t_,size,col):
     """mixed Hebrew + numbers: the Hebrew font has no digits, so each run gets its own font, laid out right to left"""
+    t_=heb(t_)
     parts=[r for r in re.findall(r'[\dA-Za-z,.°+":]+|[^\dA-Za-z,.°+":]+',t_) if r]
     ims=[]
     for r in parts:
