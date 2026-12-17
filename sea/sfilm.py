@@ -160,7 +160,7 @@ def world(t=0.0,riverflow=0.0,grains=0,trees=True):
     sky_grad([(0.0,(0.62,0.78,0.92)),(0.3,(0.32,0.55,0.86)),(1.0,(0.10,0.24,0.60))],1.0,900)
     terrain(); sea(t); river(t,riverflow,grains); lake(); rocks_by_river()
     if trees: jungle()
-    for k,(x,y) in enumerate(((-3.6,-6),(-3.2,-2.5),(-3.8,4.5),(-3.4,8.5),(-2.8,-10))): palm((x,y,land_h(x,y)-0.05),3.6+0.4*(k%2),k,(0.25,0.08*(k-2)))
+    for k,(x,y) in enumerate(((-4.2,-11),(-3.2,-2.0),(-3.8,4.5),(-3.4,8.5),(-2.6,-12.4))): palm((x,y,land_h(x,y)-0.05),3.6+0.4*(k%2),k,(0.25,0.08*(k-2)))
     sun=light('SUN',(0,0,10),4.0,(1.0,0.93,0.82)); sun.data.angle=math.radians(2)
     return sun
 def side_sun(sun,cam,tgt,elev=48):
@@ -201,7 +201,7 @@ if SC in (1,2,4,7,11):
         C=(Vector((p.x+1.0,p.y-6.5,9.5)),Vector((p.x-0.6,p.y,0.3)),34); FST=12.0
     else:          # 11: follow the river down to the sea
         p=RIVP[int((len(RIVP)-1)*(0.1+0.8*sm(T)))]
-        C=(Vector((p.x+3.5,p.y-5.0,2.6)),Vector((p.x-2.0,p.y,0.2)),30); FST=6.0
+        cx,cy=p.x+3.5,p.y-5.0; C=(Vector((cx,cy,max(land_h(cx,cy),land_h(p.x,p.y))+4.2)),Vector((p.x-2.0,p.y,land_h(p.x-2.0,p.y)+0.2)),30); FST=6.0
     side_sun(sun,C[0],C[1],46 if SC!=2 else 60)
 
 elif SC==3:      # sea surface close-up under the sun, warm vapour curls rising
