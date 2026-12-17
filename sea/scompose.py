@@ -96,7 +96,7 @@ def paste(fr,l,cx,cy,sc=1.0,al=1.0):
 def ease(x): x=max(0,min(1,x)); return 1-(1-x)**3
 def back(x): x=max(0,min(1,x)); c=1.4; return 1+(c+1)*(x-1)**3+c*(x-1)**2
 CAPY=1235
-CAPY_SHOT={1:1600,2:1600,3:1600,4:1640,5:1600,6:1600,7:1600,8:1600,9:1600,10:1600,11:1600}   # shots whose subject sits where the caption strip is: caption goes to the empty part of the frame
+CAPY_SHOT={s:1440 for s in range(1,12)}   # lowest safe spot (never below 1450; platform UI under ~1520)
 def capy(t):
     for st,s,t0,t1,en in E['shots']:
         if st<=t<en: return CAPY_SHOT.get(s,CAPY)
