@@ -382,7 +382,7 @@ if ONTABLE:
         C=(cam,Vector((rc.x-sd.x*0.3,rc.y-sd.y*0.3,zc+0.3)),40); FST=2.2
     elif SC==7:    # from above, following the river: grains ride the current, foam streaks, the bridge passes under
         p=RIVP[int((len(RIVP)-1)*(0.3+0.6*sm(T)))]
-        C=(Vector((p.x+1.2,p.y-6.0,land_h(p.x,p.y)+7.5)),Vector((p.x-0.6,p.y,land_h(p.x,p.y)+0.3)),34); FST=12.0
+        C=(Vector((p.x+1.0,p.y-3.2,land_h(p.x,p.y)+10.5)),Vector((p.x-0.6,p.y,land_h(p.x,p.y)+0.3)),34); FST=14.0
     else:          # 11: follow the river down past the waterfall to the sea
         p=RIVP[int((len(RIVP)-1)*(0.05+0.85*sm(T)))]
         cx,cy=p.x+3.5,p.y-5.0; C=(Vector((cx,cy,max(land_h(cx,cy),land_h(p.x,p.y))+4.2)),Vector((p.x-2.0,p.y,land_h(p.x-2.0,p.y)+0.2)),30); FST=8.0
