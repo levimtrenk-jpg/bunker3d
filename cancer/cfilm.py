@@ -230,7 +230,7 @@ elif SC==7:    # years pass: red tiles pile up; smoke drifts in from the left, a
     for k in range(12):
         a=k*math.pi/6+T*0.6; sweep([Vector((3.5+1.5*math.cos(a),5.5,6.0+1.5*math.sin(a))),Vector((3.5+2.3*math.cos(a),5.5,6.0+2.3*math.sin(a)))],0.16,0,10,True,"ray",(simple("toysunray",(1.0,0.7,0.2),0.5,0.3,emit=(1.0,0.6,0.15),es=4.0),None))
     aim(light('SPOT',(3.5,5.0,6.0),2500,(1.0,0.75,0.45)),(0,-1,1))
-    C=(Vector((-1,-17+2*e,9.5-1*e)),Vector((-0.5,-1.5,2.4)),30); FST=9.0
+    C=(Vector((-1,-17+2*e,9.5-1*e)),Vector((-0.5,-1.5,2.4)),30) if T<0.5 else (Vector((2.5,-8.5+1.5*e,7.5)),Vector((0.3,-0.5,1.2)),36); FST=9.0 if T<0.5 else 5.0   # cut in close at mid-shot
 
 elif SC==8:    # the "when to stop" page: a stop sign, red tiles creep over it
     page((0,0,1.0),8.0,10.5,13,9,8)
@@ -262,7 +262,7 @@ elif SC in (10,11):   # a clear glass figure on the table; organs light up in tu
         turn=0.0; lit={'skin':sm(T/0.12)*(1-sm((T-0.25)/0.08)),'lungs':sm((T-0.25)/0.08)*(1-sm((T-0.5)/0.08)),
                        'bones':sm((T-0.5)/0.08)*(1-sm((T-0.75)/0.08)),'blood':sm((T-0.75)/0.08)}
     glass_figure((0,0,0),8.0,turn,lit)
-    if SC==10: C=(Vector((-5+5*e,-32,9)),Vector((0,0,8.0)),34)
+    if SC==10: C=(Vector((-5+5*e,-32,9)),Vector((0,0,8.0)),34) if T<0.5 else (Vector((6-3*e,-17,11)),Vector((0,0,10.0)),36)
     else:
         foc=Vector((0,0,8.0)) if T<0.25 else (Vector((0,0,10.4)) if T<0.5 else (Vector((0,0,6.5)) if T<0.75 else Vector((0,0,8.5))))
         C=(Vector((2,-21,10)),foc,34)
@@ -288,7 +288,7 @@ else:          # 13: the cloud of tags swirls back into one cell with one red ti
         p=Vector((R_*math.cos(a),R_*0.5*math.sin(a),1.8+R_*0.55*(0.6+el)*(1-k_)+2.0*k_))
         tag(tuple(p),(rb.uniform(-0.5,0.5),rb.uniform(-0.5,0.5),rb.uniform(-1,1)),TAGC[j%7],(0.45+0.25*rb.random())*(1-0.7*k_))
     cell((0,0,0),2.6,1,red=1.0)
-    C=(Vector((0,-11-6*(1-e),5.0+3*(1-e))),Vector((0.3,0,2.2+1.5*(1-e))),36); FST=5.0
+    C=(Vector((0,-11-6*(1-e),5.0+3*(1-e))),Vector((0.3,0,2.2+1.5*(1-e))),36) if T<0.55 else (Vector((2.5,-7.0,4.2)),Vector((0.4,-0.2,2.6)),40); FST=5.0
 
 # ============================ camera, render ============================
 finish()
