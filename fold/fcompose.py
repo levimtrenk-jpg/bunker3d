@@ -113,7 +113,7 @@ def mixed(num,word,col,s):
     # RTL: the number is read first, so it sits on the right; digits come from the Latin font
     a=tl(num,col,s,FLA); b=tl(word,col,s); im=Image.new('RGBA',(a.width+b.width-10,max(a.height,b.height)),(0,0,0,0))
     im.alpha_composite(b,(0,im.height-b.height)); im.alpha_composite(a,(b.width-10,im.height-a.height-int(s*0.04))); return im
-H1=tl('דף נייר אחד',WH,104); H2=tl('עד הירח?',YEL,124)
+H1=tl('דף נייר אחד',WH,104); H2=tl('עד הירח',YEL,124)
 HA=[w for w in WD if w[2].startswith('דף')][0][0]-0.08; HB=[w for w in WD if w[2].startswith('לחצי')][0][0]-0.08
 CHANNEL=os.environ.get('CHANNEL','the.dan.studio')
 TAGT=tl(CHANNEL,WH,58,FLA if re.match(r'^[\x00-\x7f]+$',CHANNEL) else None)

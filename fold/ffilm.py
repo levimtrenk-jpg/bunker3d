@@ -288,10 +288,9 @@ elif SC==6:     # 23 folds = 839 m beside a stepped desert skyscraper (828 m); t
         x,y=rr.uniform(-1200,1200),rr.uniform(-200,2400)
         if abs(x+70)<110 and abs(y-120)<110 or abs(x-40)<60 and abs(y-80)<60: continue
         tower(x,y,rr.uniform(20,50),rr.uniform(20,50),rr.uniform(30,260),(0.70,0.64,0.54))
-    for i in range(10):     # a few soft cumulus clouds high up (three layers: dark base, body, bright tops)
-        cx,cy,cz=rr.uniform(-1500,1500),rr.uniform(800,3500),rr.uniform(900,1300)
-        for j in range(9):
-            sph((cx+rr.uniform(-160,160),cy+rr.uniform(-60,60),cz+rr.uniform(0,70)),rr.uniform(60,120),simple("cloud",(0.86,0.87,0.90),0.9,0.0),(1.3,1.0,0.6),20)
+    if "cloud" not in globals(): exec(re.search(r"^def cloud\(.*?(?=^\S)",_d,re.S|re.M).group(0),globals())
+    for i in range(7):      # soft cumulus clouds high up (dark base, bright tops)
+        cloud((rr.uniform(-1400,1400),rr.uniform(900,3200),rr.uniform(950,1250)),rr.uniform(110,170),i)
     column((40,80,0),839,9,6.5,0.05,"stack23")
     e=sm(T); C=(Vector((330,-720,60+760*e)),Vector((-15,100,260+600*e)),30); FST=80.0
 
