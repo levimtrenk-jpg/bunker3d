@@ -14,6 +14,7 @@ jobs:
       matrix: { s: '${{ fromJSON(inputs.scenes) }}' }
     steps:
       - uses: actions/checkout@v4
+      - run: git fetch -q --depth 1 origin humans-lib && mkdir -p humans/lib && git --work-tree=humans/lib checkout FETCH_HEAD -- . && git reset -q && ls humans/lib
       - uses: actions/setup-python@v5
         with: { python-version: '3.13' }
       - run: |

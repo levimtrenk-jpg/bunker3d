@@ -179,12 +179,12 @@ def grid_mat(name="gridfloor",cell=2.0):
     n=N(nt,"ShaderNodeTexNoise",Scale=0.05,Detail=3.0); L(nt,tc.outputs["Object"],n.inputs["Vector"])
     base=ramp(nt,[(0.3,(0.025,0.10,0.33)),(0.7,(0.035,0.13,0.40))]); L(nt,n.outputs["Fac"],base.inputs["Fac"])
     mm=N(nt,"ShaderNodeMix",data_type='RGBA'); L(nt,f,mm.inputs[0]); L(nt,base.outputs["Color"],mm.inputs[6]); mm.inputs[7].default_value=(0.42,0.66,0.95,1)
-    L(nt,mm.outputs[2],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=0.32; b.inputs["Coat Weight"].default_value=0.2
+    L(nt,mm.outputs[2],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=0.45
     return m
 def grid_studio(cell=2.0):
     """endless blue blueprint floor fading into a blue haze; dust specks in the air"""
-    sky_grad(BLUE,0.9,900); W.node_tree.nodes["Background"].inputs[0].default_value=(0.02,0.07,0.2,1)
-    bpy.ops.mesh.primitive_plane_add(size=1200,location=(0,0,0)); fl=bpy.context.object; fl.name="gridfloor"; put(fl,grid_mat("gridfloor",cell))
+    sky_grad(BLUE,0.9,900); W.node_tree.nodes["Background"].inputs[0].default_value=(0.06,0.20,0.50,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.6
+    bpy.ops.mesh.primitive_plane_add(size=1700,location=(0,0,0)); fl=bpy.context.object; fl.name="gridfloor"; put(fl,grid_mat("gridfloor",cell))
     rr=random.Random(9); bm=bmesh.new()
     for i in range(160):
         g=bmesh.ops.create_icosphere(bm,subdivisions=1,radius=rr.uniform(0.006,0.018))
@@ -245,9 +245,18 @@ if SC in (1,3,4):
 
 elif SC==2:     # 14 folds = 1.64 m: as tall as a person, on the grid floor (1 unit = 10 cm)
     grid_studio(5.0); counter_light()
-    mannequin((-3.2,0.6,0),17.5,sm((T-0.25)/0.5))
-    column((3.0,0.6,0),16.4,2.6,1.9,60,"stack14")
-    e=sm(T); C=(Vector((0.8+1.0*e,-30+5*e,8.0)),Vector((0,0.6,8.4)),34); FST=7.0
+    HL=os.path.join(here,'..','humans','lib')
+    if os.path.exists(os.path.join(HL,'man.blend')):      # the real man from the humans library (metres -> x10 here), looking up at the column, surprised
+        import sys; sys.path.insert(0,os.path.join(here,'..','humans')); import hload, hmotion
+        rig=hload.load_character("man",lib=HL,location=(0,0,0),yaw=float(os.environ.get("MYAW","55")),scale=1.0)
+        hmotion.apply_bvh(rig,os.path.join(here,'..','humans','mocap','79_73.bvh'),frame_start=1,src_start=250,src_end=250+4*120,in_place=True)
+        S.frame_set(1+int(T*(3.0*30)))
+        PE=bpy.data.objects.new("manroot",None); link(PE); PE.location=(-3.0,0.2,0); PE.scale=(10,10,10)
+        for o in list(rig.users_collection[0].objects):
+            if o.parent is None: o.parent=PE
+    else: mannequin((-3.2,0.6,0),17.5,sm((T-0.25)/0.5))
+    column((2.2,0.6,0),16.4,1.0,0.75,60,"stack14")
+    e=sm(T); C=(Vector((0.6+1.0*e,-34+5*e,7.0)),Vector((0,0.6,8.6)),30); FST=7.0
 
 elif SC==6:     # 23 folds = 839 m beside a stepped desert skyscraper (828 m); the camera climbs to the top (1 unit = 1 m)
     sky_grad(SKYD,1.3,6000)

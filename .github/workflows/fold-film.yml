@@ -40,6 +40,7 @@ jobs:
       matrix: { g: '${{ fromJSON(needs.plan.outputs.m) }}' }
     steps:
       - uses: actions/checkout@v4
+      - run: git fetch -q --depth 1 origin humans-lib && mkdir -p humans/lib && git --work-tree=humans/lib checkout FETCH_HEAD -- . && git reset -q && ls humans/lib
       - uses: actions/setup-python@v5
         with: { python-version: '3.13' }
       - uses: actions/cache@v4
