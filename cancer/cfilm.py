@@ -163,7 +163,7 @@ if SC==1:      # hook: five tags, then a burst into ~200
     k_=sm((T-0.35)/0.5)
     for i in range(5):
         x=(i-2)*2.6
-        tag((x,0,1.1+0.25*math.sin(T*6+i)*(1-k_)),(0,0,0.15*(i-2)),TAGC[i],1.0,os.environ.get('TAGW','').split(',')[i] if os.environ.get('TAGW') else None)
+        tag((x,0,1.1+0.25*math.sin(T*6+i)*(1-k_)),(0,0,0.15*(i-2)),TAGC[i],1.0,os.environ.get('TAGW','עור,ריאות,דם,עצמות,מוח').split(',')[i])
     rb=random.Random(9)
     for j in range(200):
         if k_<=0: break

@@ -112,8 +112,8 @@ def mixed(num,word,col,s):
     # RTL: the number is read first, so it sits on the right; digits come from the Latin font
     a=tl(num,col,s,FLA); b=tl(word,col,s); im=Image.new('RGBA',(a.width+b.width-10,max(a.height,b.height)),(0,0,0,0))
     im.alpha_composite(b,(0,im.height-b.height)); im.alpha_composite(a,(b.width-10,im.height-a.height-int(s*0.04))); return im
-H1=tl('חמישה סוגי סרטן',WH,100)
-HA=[w for w in WD if w[2].startswith('חמישה')][0][0]-0.08; HB=[w for w in WD if w[2].startswith('ממאתיים')][0][0]-0.08
+H1=tl('מחלת הסרטן',WH,110)
+HA=0.02; HB=[w for w in WD if w[2].startswith('ממאתיים')][0][0]-0.08
 CHANNEL=os.environ.get('CHANNEL','the.dan.studio')
 TAGT=tl(CHANNEL,WH,58,FLA if re.match(r'^[\x00-\x7f]+$',CHANNEL) else None)
 def tag():
@@ -141,7 +141,7 @@ def label(t_,col=YEL):
     d.polygon([(w_//2-20,h_-2),(w_//2+20,h_-2),(w_//2,h_+30)],fill=col)
     im.alpha_composite(ti,(32,22)); return im
 LABI={}
-H2=tl('יותר ממאתיים',YEL,124)
+H2=tl('יותר ממאתיים סוגים',YEL,100)
 def overlay(fr,t,raw):
     # follow card window: blurred, darker freeze under the approved card
     if FA<=t<FB:
