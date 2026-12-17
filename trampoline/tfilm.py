@@ -185,6 +185,9 @@ def circus_ring(net_sag=0.0,sag_at=(0,0),swing=None):
         an=k*2*math.pi/32; box("kerb",(15.2*math.cos(an),4+15.2*math.sin(an),0.7),(3.0,0.9,1.4),RED if k%2 else WHT,0.2,rot=(0,0,an+math.pi/2))
     for k in range(18):
         an=math.pi*(0.05+0.9*k/17); box("tentw",(22*math.cos(an),4+22*math.sin(an)*0.9,9),(4.1,0.3,18),RED if k%2 else WHT,0.1,rot=(0,0,an+math.pi/2))
+    bpy.ops.mesh.primitive_cone_add(vertices=96,radius1=23.0,radius2=0.6,depth=13.2,location=(0,6.5,24.4),end_fill_type='NOTHING')   # canvas just outside the ribs: no sky through the roof
+    rc=bpy.context.object; rc.scale=(1,0.92,1); rc.name="roofcanvas"; put(rc,RED)
+    import bmesh; bm=bmesh.new(); bm.from_mesh(rc.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.y*0.92+6.5<2.0],context='VERTS'); bm.to_mesh(rc.data); bm.free()   # back half only, so front cameras see in
     for k in range(16):                                                   # roof panels sloping in toward the king pole
         an=math.pi*(0.02+0.96*k/15); p0=Vector((22*math.cos(an),4+19.8*math.sin(an),18)); p1=Vector((0,10,30))
         sweep([p0,p1],0.6,0,6,False,"roofrib",(RED if k%2 else WHT,None))
@@ -225,7 +228,7 @@ elif SC in (2,3):  # 2: on the swinging trapeze (wide) - lets go and falls (low,
         net,bar=circus_ring(net_sag=sag,sag_at=(0,0),swing=0.3)
         human("man",(0,6,zt-sag+0.1),yaw=0,frame=20,suffix="acro",air=min(1,(zt-4.2)/6),tilt=(0.4*math.sin(t0*2),0,0))
         if SC==3: human("boy",(-3,-9,0.4),yaw=175,frame=10)
-        if SC==2 and T<0.62: C=(Vector((5,-6,1.8)),Vector((0,6,12)),24); FST=6.0
+        if SC==2 and T<0.62: C=(Vector((5,-6,1.8)),Vector((1.0,8,11.5)),24); FST=6.0
         elif SC==2: C=(Vector((14-6*e,-22,9)),Vector((0,6,8)),30); FST=5.0
         else: C=(Vector((-1.5,-15,5.5)),Vector((0,6,6+10*e)),30); FST=4.0
     _L=light('SPOT',(0,-4,34),2600,(1.0,0.90,0.72),0.6); aim(_L,(0,6,8)); _L.data.spot_size=0.9

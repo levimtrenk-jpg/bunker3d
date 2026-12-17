@@ -31,7 +31,7 @@ def wt(prefix,k=0):
 if __name__=='__main__':
     print('end %.2f s, frames %d, pop %.2f'%(VEND,NFR,POP))
     for st,s,t0,t1,en in shots: print('%6.2f %6.2f %4.2fs  S%s'%(st,en,en-st,s))
-    LAB=[["1930",wt('שנת'),wt('שנת')+1.6,540,560],["רשת ביטחון",wt('לרשת'),wt('לרשת')+1.5,540,560],["ג'ורג' ניסן",wt("ג'ורג'"),wt("ג'ורג'")+1.8,540,560],
+    LAB=[["1930",wt('שנת'),wt('שנת')+1.6,540,560],["רשת ביטחון",wt('לרשת'),wt('לרשת')+1.5,780,1250],["ג'ורג' ניסן",wt("ג'ורג'"),wt("ג'ורג'")+1.8,540,560],
          ["טייסים",wt('טייסים'),wt('טייסים')+1.3,540,560],["רופאי ילדים: לא בבית",wt('רופאי'),wt('רופאי')+2.2,540,560]]
     json.dump(LAB,open(os.path.join(D,'labels.json'),'w'),ensure_ascii=False)
     json.dump({'tempo':TEMPO,'cuts':cuts,'head':HEAD,'pop_at':POP,'end':VEND,'fps':FPS,'nfr':NFR,
