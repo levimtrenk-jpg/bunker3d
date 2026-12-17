@@ -63,6 +63,8 @@ Rules:
 | others in folder | 07_01 walk, 17_06 jaunty walk, 40_10 wait, 13_26 wave, 80_14 teaching, 79_69 happy, 79_70 laugh, 79_71 sad, 69_72 pick up and set down, 79_38 drink, 79_36 phone, 79_85 laptop, 74_12 thinker, 79_15 eat sandwich | find a window with `hmotion` + preview |
 Full CMU index: 2500+ clips (github meshula/cmu-mocap, data/0NN/NN_MM.bvh) — add more the same way.
 
+## Status: APPROVED by Levi Dec 17 (characters, motions, expressions, talking with lip sync). Both lines may use them.
+
 ## Known limits (Dec 17)
 - Faces are smoother than Zack D. Films. Expressions, blinks and lip sync from word timings work (Hebrew letters -> mouth shapes, vowels guessed since text has no niqqud).
 - Kids use adult gait clips.
