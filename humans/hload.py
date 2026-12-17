@@ -22,6 +22,17 @@ def load_character(name, lib, location=(0, 0, 0), yaw=0.0, scale=1.0, suffix=Non
     rig.scale = (scale, scale, scale)
     if rig.animation_data: rig.animation_data.action = None
     for pb in rig.pose.bones: pb.matrix_basis = Matrix()
+    # brand logos printed on some MakeHuman clothes textures: swap in the cleaned copies from humans/tex
+    tex = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tex")
+    for o in col.objects:
+        for ms in getattr(o, "material_slots", []):
+            m = ms.material
+            if not m or not m.node_tree: continue
+            for nd in m.node_tree.nodes:
+                if nd.type == 'TEX_IMAGE' and nd.image:
+                    base = nd.image.name.split(".png")[0]
+                    clean = os.path.join(tex, base + "_clean.png")
+                    if os.path.exists(clean): nd.image = bpy.data.images.load(clean, check_existing=True)
     bpy.context.view_layer.update()
     return rig
 

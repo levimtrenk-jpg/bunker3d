@@ -165,15 +165,15 @@ def stage_on():
 stage_on(); counter_light()
 rr=random.Random(SC*7+1); e=sm(T)
 
-def crowd(rows=3,seed=2):
+def crowd(rows=3,seed=2,a0=0.12,a1=0.88,r0=16.8):
     """toy spectators on benches behind the kerb: rounded bodies and heads in mixed colours, bobbing and clapping"""
     rd=random.Random(seed); cols=[(0.62,0.16,0.14),(0.16,0.32,0.56),(0.80,0.62,0.16),(0.20,0.46,0.26),(0.50,0.24,0.50),(0.70,0.40,0.20)]
     skins=[(0.86,0.64,0.50),(0.70,0.48,0.34),(0.50,0.33,0.22),(0.92,0.74,0.60)]
     for r in range(rows):
-        R_=16.8+r*1.9; z0=1.2+r*1.5
-        sweep([Vector((R_*math.cos(math.pi*(0.10+0.80*j/30)),4+R_*0.78*math.sin(math.pi*(0.10+0.80*j/30)),z0-0.4)) for j in range(31)],0.45,0,10,False,"benchr",(WOOD,None))
+        R_=r0+r*1.9; z0=1.2+r*1.5
+        sweep([Vector((R_*math.cos(math.pi*(a0-0.02+(a1-a0+0.04)*j/30)),4+R_*0.78*math.sin(math.pi*(a0-0.02+(a1-a0+0.04)*j/30)),z0-0.4)) for j in range(31)],0.45,0,10,False,"benchr",(WOOD,None))
         for k in range(26):
-            an=math.pi*(0.12+0.76*k/25)+rd.uniform(-0.03,0.03); x=R_*math.cos(an); y=4+R_*math.sin(an)*0.78
+            an=math.pi*(a0+(a1-a0)*k/25)+rd.uniform(-0.03,0.03); x=R_*math.cos(an); y=4+R_*math.sin(an)*0.78
             if abs(x)<11 and y>8: continue
             bob=0.25*abs(math.sin(T*9+k*1.7+r))
             blob((x,y,z0+0.9+bob),(0.55,0.45,0.85),simple("crowd%d"%(k%6),cols[(k+r)%6],0.8,0.1),k,0.05,14)
@@ -207,7 +207,9 @@ if SC==1:      # hook: the boy walks to the ring barrier (wide), then a low clos
         C=(Vector((6-4*e,-31+4*e,7)),Vector((0,-6+6*e,7+3*e)),30); FST=5.0
     else:
         human("boy",(0,-11.5,0.4),yaw=180,frame=20)
-        C=(Vector((1.5,-17.5,6.0)),Vector((0,-10,8.2)),38); FST=2.6
+        crowd(rows=3,seed=5,a0=1.12,a1=1.88,r0=21.5)
+        for k in range(14): an=math.pi*(1.06+0.88*k/13); box("tentw2",(28*math.cos(an),4+28*math.sin(an)*0.95,9),(6.4,0.3,18),RED if k%2 else WHT,0.1,rot=(0,0,an+math.pi/2))
+        C=(Vector((6.5-1.0*e,-8.0,5.2)),Vector((-0.5,-11.0,7.6)),42); FST=2.8
     _L=light('SPOT',(14*math.sin(T*2.5),-6,34),2600,(1.0,0.90,0.72),0.6); aim(_L,(0,6*math.cos(T*2),6)); _L.data.spot_size=0.7
 elif SC in (2,3):  # 2: on the swinging trapeze (wide) - lets go and falls (low, looking up) - thrown back up by the net; 3: the boy watches, the acrobat bouncing higher
     t=T*(7.0 if SC==2 else 3.4)
