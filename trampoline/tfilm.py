@@ -178,16 +178,16 @@ def crowd(rows=3,seed=2,a0=0.12,a1=0.88,r0=16.8):
             bob=0.25*abs(math.sin(T*9+k*1.7+r))
             blob((x,y,z0+0.9+bob),(0.55,0.45,0.85),simple("crowd%d"%(k%6),cols[(k+r)%6],0.8,0.1),k,0.05,14)
             sph((x,y,z0+2.05+bob),0.42,simple("skin%d"%(k%4),skins[(k*3+r)%4],0.7,0.1),(1,1,1.05),14)
-def circus_ring(net_sag=0.0,sag_at=(0,0),swing=None):
+def circus_ring(net_sag=0.0,sag_at=(0,0),swing=None,full_roof=False):
     """a toy circus on the table: sawdust ring with a red-white kerb, striped tent wall and roof, trapeze rig, the net, bunting"""
     bpy.ops.mesh.primitive_cylinder_add(vertices=96,radius=15,depth=0.4,location=(0,4,0.2)); put(bpy.context.object,SAWD)
     for k in range(32):
         an=k*2*math.pi/32; box("kerb",(15.2*math.cos(an),4+15.2*math.sin(an),0.7),(3.0,0.9,1.4),RED if k%2 else WHT,0.2,rot=(0,0,an+math.pi/2))
     for k in range(18):
         an=math.pi*(0.05+0.9*k/17); box("tentw",(22*math.cos(an),4+22*math.sin(an)*0.9,9),(4.1,0.3,18),RED if k%2 else WHT,0.1,rot=(0,0,an+math.pi/2))
-    bpy.ops.mesh.primitive_cone_add(vertices=96,radius1=23.0,radius2=0.6,depth=13.2,location=(0,6.5,24.4),end_fill_type='NOTHING')   # canvas just outside the ribs: no sky through the roof
+    bpy.ops.mesh.primitive_cone_add(vertices=96,radius1=23.0,radius2=0.02,depth=13.2,location=(0,6.5,24.4),end_fill_type='NOTHING')   # canvas just outside the ribs: no sky through the roof
     rc=bpy.context.object; rc.scale=(1,0.92,1); rc.name="roofcanvas"; put(rc,RED)
-    import bmesh; bm=bmesh.new(); bm.from_mesh(rc.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.y*0.92+6.5<2.0],context='VERTS'); bm.to_mesh(rc.data); bm.free()   # back half only, so front cameras see in
+    import bmesh; bm=bmesh.new(); bm.from_mesh(rc.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.y*0.92+6.5<(-99 if full_roof else 2.0)],context='VERTS'); bm.to_mesh(rc.data); bm.free()   # back half only, so front cameras see in
     for k in range(16):                                                   # roof panels sloping in toward the king pole
         an=math.pi*(0.02+0.96*k/15); p0=Vector((22*math.cos(an),4+19.8*math.sin(an),18)); p1=Vector((0,10,30))
         sweep([p0,p1],0.6,0,6,False,"roofrib",(RED if k%2 else WHT,None))
@@ -225,7 +225,7 @@ elif SC in (2,3):  # 2: on the swinging trapeze (wide) - lets go and falls (low,
         if SC==2 and t0<1.2: zt=22-17.8*(t0/1.2)**2
         else: zt=4.2+hop(t0-(1.2 if SC==2 else 0),1.6,11 if SC==2 else 14)
         sag=max(0,1.8-(zt-4.2)*0.6) if zt<7 else 0.0
-        net,bar=circus_ring(net_sag=sag,sag_at=(0,0),swing=0.3)
+        net,bar=circus_ring(net_sag=sag,sag_at=(0,0),swing=0.3,full_roof=(SC==2 and T<0.62))
         human("man",(0,6,zt-sag+0.1),yaw=0,frame=20,suffix="acro",air=min(1,(zt-4.2)/6),tilt=(0.4*math.sin(t0*2),0,0))
         if SC==3: human("boy",(-3,-9,0.4),yaw=175,frame=10)
         if SC==2 and T<0.62: C=(Vector((5,-6,1.8)),Vector((1.0,8,11.5)),24); FST=6.0
