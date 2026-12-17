@@ -116,17 +116,21 @@ def starfield(n=900,R=900,seed=2):
     from_bm(bm,"stars",[SP])
     W.node_tree.nodes["Background"].inputs[0].default_value=(0.002,0.003,0.008,1); W.node_tree.nodes["Background"].inputs[1].default_value=1.0
 def galaxy(c,R,seed,tilt):
-    """spiral galaxy: thousands of glowing specks on two log-spiral arms + a bright core"""
-    rr=random.Random(seed); bm=bmesh.new(); bmc=bmesh.new()
-    for i in range(5000):
+    """spiral galaxy: a warm yellow bulge, blue-white arms with pink star-forming knots and dark dust lanes, a soft glow disc"""
+    rr=random.Random(seed); bms=[bmesh.new() for _ in range(4)]   # 0 warm inner, 1 blue arms, 2 pink knots, 3 dust (not glowing)
+    for i in range(6000):
         arm=i%2; t=rr.random()**0.7; th=arm*math.pi+t*4.2; r=R*t
-        p=Vector((r*math.cos(th)+rr.gauss(0,R*0.06),r*math.sin(th)+rr.gauss(0,R*0.06),rr.gauss(0,R*0.02)))
-        g=bmesh.ops.create_icosphere(bm if rr.random()<0.85 else bmc,subdivisions=1,radius=R*rr.uniform(0.002,0.006))
+        dust=rr.random()<0.18; ph=th+(0.12 if dust else 0.0)
+        p=Vector((r*math.cos(ph)+rr.gauss(0,R*0.05),r*math.sin(ph)+rr.gauss(0,R*0.05),rr.gauss(0,R*0.02)))
+        k=3 if dust else (0 if t<0.32 else (2 if rr.random()<0.12 else 1))
+        g=bmesh.ops.create_icosphere(bms[k],subdivisions=1,radius=R*rr.uniform(0.002,0.006)*(1.6 if k==3 else 1.0))
         for v in g["verts"]: v.co+=p
-    q=Euler(tilt).to_matrix()
-    a=from_bm(bm,"galaxyarm",[simple("galaxyb",(0.6,0.7,1),0.5,0.0,emit=(0.55,0.68,1.0),es=2.5)]); b=from_bm(bmc,"galaxyp",[simple("galaxyp",(1,0.7,0.8),0.5,0.0,emit=(1.0,0.55,0.75),es=3.0)])
-    core=sph((0,0,0),R*0.12,simple("galaxyc",(1,0.9,0.7),0.5,0.0,emit=(1.0,0.85,0.6),es=10.0),(1,1,0.45),24)
-    for o in (a,b,core): o.location=c; o.rotation_euler=tilt
+    ms=[simple("galaxyw",(1,0.8,0.5),0.5,0.0,emit=(1.0,0.72,0.38),es=1.6),simple("galaxyb",(0.5,0.62,1),0.5,0.0,emit=(0.42,0.58,1.0),es=1.3),
+        simple("galaxyp",(1,0.5,0.7),0.5,0.0,emit=(1.0,0.35,0.6),es=2.0),simple("galaxydust",(0.12,0.07,0.04),0.9,0.3)]
+    obs=[from_bm(b_,"galaxypart",[m_]) for b_,m_ in zip(bms,ms)]
+    core=sph((0,0,0),R*0.12,simple("galaxyc",(1,0.85,0.55),0.5,0.0,emit=(1.0,0.78,0.45),es=4.0),(1,1,0.45),24)
+    halo=sph((0,0,0),R*0.55,simple("galaxyh",(0.6,0.65,1),0.5,0.0,emit=(0.35,0.4,0.7),es=0.08),(1,1,0.08),32)
+    for o in obs+[core,halo]: o.location=c; o.rotation_euler=tilt
 def iss(c,s=1.0,rz=0.0):
     """space station: a long truss, 8 dark-blue solar wings with gold frames, white modules and radiators"""
     E=bpy.data.objects.new("iss",None); link(E); E.location=c; E.rotation_euler=(0,0,rz)
@@ -261,7 +265,32 @@ def atmosphere(c,R):
     tr=N(nt,"ShaderNodeBsdfTransparent"); ad=N(nt,"ShaderNodeAddShader"); L(nt,tr.outputs[0],ad.inputs[0]); L(nt,em.outputs[0],ad.inputs[1]); L(nt,ad.outputs[0],out.inputs["Surface"])
     o=sph(c,R*1.025,m,(1,1,1),96); o.visible_shadow=False; return o
 def column(base,h,w=0.9,d=0.7,bands=6,name="strip"):
-    o=stack(base,h,w,d,bands,name); return o
+    """the folded strip in space: not a clean beam but a long paper block, slightly wavy along its length,
+    crumpled faces, torn sheet edges and loose sheets flapping off it here and there"""
+    bm=bmesh.new(); n=max(24,int(min(400,h/(w*2)))); rr=random.Random(len(name)+int(h))
+    rings=[]
+    for k in range(n+1):
+        z=h*k/n; wv=Vector((0.25*w*math.sin(z/(w*9)+0.7),0.2*d*math.sin(z/(w*13)),0))
+        ring=[]
+        for (x,y) in ((-0.5,-0.5),(0.5,-0.5),(0.5,0.5),(-0.5,0.5)):
+            j=Vector((rr.uniform(-0.04,0.04)*w,rr.uniform(-0.04,0.04)*d,0))
+            ring.append(bm.verts.new(Vector((x*w,y*d,z))+wv+j))
+        rings.append(ring)
+    for k in range(n):
+        for c in range(4):
+            f=bm.faces.new((rings[k][c],rings[k][(c+1)%4],rings[k+1][(c+1)%4],rings[k+1][c])); f.material_index=0 if c%2==0 else 1
+    bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
+    o=from_bm(bm,name,[PAPER2,edge_mat(name+"edge",max(bands,40.0/w))],False); o.location=base
+    bv=o.modifiers.new("bv","BEVEL"); bv.width=min(w,d)*0.05; bv.segments=2; bv.limit_method='ANGLE'
+    bmL=bmesh.new()
+    for i in range(int(min(60,h/(w*8)))):     # loose sheets peeling off the sides, bent in the airflow
+        z=rr.uniform(0.05,0.95)*h; sg=rr.choice((-1,1)); L_=w*rr.uniform(0.6,1.4); row=[]
+        for j in range(6):
+            a=j/5; x=sg*(0.5*w+L_*a); zz=z+L_*0.6*a*a; y0=-0.5*d+0.02
+            row.append((bmL.verts.new((x,y0,zz)),bmL.verts.new((x,y0+d*0.96,zz+0.05*w*math.sin(a*3)))))
+        for j in range(5): bmL.faces.new((row[j][0],row[j+1][0],row[j+1][1],row[j][1]))
+    if len(bmL.verts): ls=from_bm(bmL,name+"loose",[PAPER2],True); ls.location=base
+    return o
 
 TABLE_SC=(1,2,3,4,6)
 if SC in TABLE_SC:

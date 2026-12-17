@@ -166,24 +166,36 @@ def bridge(k):
         for i in range(6): ps.append(box("post",(-1.8+i*0.72,sg*0.45,0.2),(0.07,0.07,0.48),WD,0.01))
     for o in ps: o.parent=E
 def river(t,flow=0.0,grains=0):
-    pts=[Vector((p.x,p.y,max(land_h(p.x,p.y)+0.16,-0.02))) for p in RIVP]
-    bm=bmesh.new()
-    for k in range(len(pts)-1):
-        a,b=pts[k],pts[k+1]; dv=(b-a); dv.z=0; dv.normalize(); sd=Vector((-dv.y,dv.x,0))*0.95
-        v=[bm.verts.new(a+sd),bm.verts.new(b+sd),bm.verts.new(b-sd),bm.verts.new(a-sd)]; bm.faces.new(v)
+    cl=catmull([Vector((p.x,p.y,0)) for p in RIVP],3)          # denser, smoother centre line: no zigzag banks
+    pts=[Vector((p.x,p.y,max(land_h(p.x,p.y)+0.16,-0.02))) for p in cl]
+    def side(k):
+        a=pts[max(0,k-1)]; b=pts[min(len(pts)-1,k+1)]; dv=b-a; dv.z=0; dv.normalize(); return dv,Vector((-dv.y,dv.x,0))
+    bm=bmesh.new(); L_,R_=[],[]
+    for k,p in enumerate(pts):
+        dv,sd=side(k); w=0.95+0.08*noise.noise(Vector((p.x*0.4,p.y*0.4,3.0)))
+        L_.append(bm.verts.new(p+sd*w)); R_.append(bm.verts.new(p-sd*w))
+    for k in range(len(pts)-1): bm.faces.new((L_[k],L_[k+1],R_[k+1],R_[k]))
     rv=from_bm(bm,"river",[RIVW],True)
-    rr=random.Random(5); bmF=bmesh.new()
-    for i in range(170):        # foam streaks drifting with the current
-        u=(rr.random()+t*0.35)%1.0; k=min(len(pts)-2,int(u*(len(pts)-1))); f=u*(len(pts)-1)-k
-        p=pts[k].lerp(pts[k+1],f); dv=(pts[k+1]-pts[k]); dv.normalize(); sd=Vector((-dv.y,dv.x,0)); p=p+sd*rr.uniform(-0.75,0.75)+Vector((0,0,0.03))
-        L_=rr.uniform(0.25,0.7); w_=rr.uniform(0.02,0.05)
-        q=[bmF.verts.new(p-dv*L_/2-sd*w_),bmF.verts.new(p+dv*L_/2-sd*w_),bmF.verts.new(p+dv*L_/2+sd*w_),bmF.verts.new(p-dv*L_/2+sd*w_)]; bmF.faces.new(q)
-    from_bm(bmF,"foamstreak",[FOAM],False)
+    rr=random.Random(5); bmF=bmesh.new(); bmB=bmesh.new()
+    def at(u,off):
+        f=u*(len(pts)-1); k=min(len(pts)-2,int(f)); fr=f-k; p=pts[k].lerp(pts[k+1],fr); dv,sd=side(k); return p+sd*off,dv,sd
+    for i in range(150):        # foam streaks: thin curved ribbons that follow the current, fat in the middle, frayed at the ends
+        u0=(rr.random()+t*0.35)%0.97; off=rr.uniform(-0.72,0.72); ln=rr.uniform(0.012,0.035); w_=rr.uniform(0.018,0.045); n=7; row=[]
+        for j in range(n):
+            u=min(0.999,u0+ln*j/(n-1)); q,dv,sd=at(u,off+0.06*math.sin(j*0.9+i)); tw=w_*math.sin(math.pi*(0.08+0.84*j/(n-1)))
+            row.append((bmF.verts.new(q-sd*tw+Vector((0,0,0.025))),bmF.verts.new(q+Vector((0,0,0.025+tw*0.6))),bmF.verts.new(q+sd*tw+Vector((0,0,0.025)))))
+        for j in range(n-1):
+            for c in range(2): bmF.faces.new((row[j][c],row[j+1][c],row[j+1][c+1],row[j][c+1]))
+        if rr.random()<0.55:    # a clump of tiny bubbles riding with the streak
+            for b_ in range(rr.randint(3,8)):
+                q,dv,sd=at(min(0.999,u0+rr.uniform(0,ln)),off+rr.uniform(-0.06,0.06)); g=bmesh.ops.create_icosphere(bmB,subdivisions=1,radius=rr.uniform(0.008,0.022))
+                for v in g["verts"]: v.co+=q+Vector((0,0,0.03))
+    from_bm(bmF,"foamstreak",[FOAM],True); from_bm(bmB,"foambubble",[FOAM],True)
+    rr=random.Random(6)
     if grains:
         bmg=bmesh.new(); mi=[]
         for i in range(grains):
-            u=(rr.random()+flow)%1.0; k=min(len(pts)-2,int(u*(len(pts)-1))); f=u*(len(pts)-1)-k
-            p=pts[k].lerp(pts[k+1],f); dv=(pts[k+1]-pts[k]); dv.z=0; dv.normalize(); p+=Vector((-dv.y,dv.x,0))*rr.uniform(-0.7,0.7)+Vector((0,0,0.04))
+            u=(rr.random()+flow)%1.0; p,dv,sd=at(u,rr.uniform(-0.7,0.7)); p=p+Vector((0,0,0.04))
             g=bmesh.ops.create_icosphere(bmg,subdivisions=2,radius=rr.uniform(0.03,0.07))
             for v in g["verts"]: v.co+=p
             mi.append(rr.randrange(4))
@@ -397,10 +409,12 @@ elif SC in (8,9,10):  # underwater set: rippled sand, corals, shells, starfish, 
     bmp=N(nt,"ShaderNodeBump",Strength=0.6,Distance=0.15); L(nt,math_(nt,'ADD',wv.outputs["Fac"],math_(nt,'MULTIPLY',ns.outputs["Fac"],vb=0.3)),bmp.inputs["Height"]); L(nt,bmp.outputs["Normal"],b.inputs["Normal"])
     ground(80,sm_,0.15,0.6,(0,0,0),6)
     rr=random.Random(12); SW=[simple("weed%d"%i,c,0.5,0.3) for i,c in enumerate([(0.10,0.35,0.10),(0.25,0.45,0.08),(0.45,0.30,0.08)])]
-    for k in range(30):          # seaweed ribbons swaying
-        x,y=rr.uniform(-8,8),rr.uniform(1,12); hh=rr.uniform(1.5,4.0); ph=rr.uniform(0,6)
-        pts=[Vector((x+0.3*math.sin(ph+T*3+f*2)*f,y,hh*f)) for f in (0,0.25,0.5,0.75,1.0)]
-        o=sweep(catmull(pts,4),rr.uniform(0.07,0.12),0,6,False,"weed",(SW[k%3],None),rfun=lambda j,kk: 1.0-0.7*j/16); o.scale=(1,0.3,1)
+    for k in range(26):          # seaweed: clumps of thin flat blades swaying, each blade twisting a little
+        cx,cy=rr.uniform(-8,8),rr.uniform(1,12)
+        for bl in range(rr.randint(3,6)):
+            x,y=cx+rr.uniform(-0.25,0.25),cy+rr.uniform(-0.25,0.25); hh=rr.uniform(1.2,3.6); ph=rr.uniform(0,6); yw=rr.uniform(0,3.14)
+            pts=[Vector((x+0.35*math.sin(ph+T*3+f*2)*f,y+0.12*math.cos(ph+T*2+f*3)*f,hh*f)) for f in (0,0.2,0.4,0.6,0.8,1.0)]
+            o=sweep(catmull(pts,4),rr.uniform(0.045,0.07),0,6,False,"weed",(SW[(k+bl)%3],None),rfun=lambda j,kk: (0.5+0.5*math.sin(math.pi*min(1,j/20+0.15)))); o.scale=(1,0.12,1); o.rotation_euler=(0,0,yw)
     CORS=[simple("coral%d"%i,c,0.6,0.6,80.0) for i,c in enumerate([(0.85,0.30,0.35),(0.90,0.55,0.20),(0.60,0.25,0.70),(0.95,0.75,0.55)])]
     def branch_coral(c,s,seed):
         r2=random.Random(seed); m=CORS[seed%4]
@@ -468,6 +482,24 @@ elif SC in (8,9,10):  # underwater set: rippled sand, corals, shells, starfish, 
                 for l in range(n):
                     tgt=Vector((i-1.5,j-1.5+4,l+1.0))*0.38; rr2=random.Random(i*16+j*4+l); src=Vector((rr2.uniform(-4,4),rr2.uniform(1,7),rr2.uniform(0.3,4.5)))
                     p=src.lerp(tgt,k_); sph(p,0.11 if (i+j+l)%2 else 0.16,CL if (i+j+l)%2 else NA,(1,1,1),16)
+        kb=sm((T-0.45)/0.25)
+        if kb>0:                 # bonds snap in between neighbours once the ions have landed
+            ctr=Vector((0,4,0))*0.38+Vector((0,0,2.75*0.38-0.38*1.0+0.38))
+            for i in range(n):
+                for j in range(n):
+                    for l in range(n):
+                        a=Vector((i-1.5,j-1.5+4,l+1.0))*0.38
+                        for d_ in ((1,0,0),(0,1,0),(0,0,1)):
+                            if i+d_[0]<n and j+d_[1]<n and l+d_[2]<n:
+                                b=a+Vector(d_)*0.38; sweep([a,a.lerp(b,kb)],0.025,0,8,True,"bond",(simple("bondm",(0.85,0.85,0.88),0.5,0.2),None))
+        kc=sm((T-0.65)/0.35)
+        if kc>0:                 # the clear salt cube: a glassy shell with stepped faces, like a real halite crystal
+            cm=simple("crystal",(0.92,0.94,0.96),0.12,0.0); bs=cm.node_tree.nodes.get("Principled BSDF")
+            if bs: bs.inputs["Transmission Weight"].default_value=0.85; bs.inputs["IOR"].default_value=1.54
+            cc=Vector((0,4*0.38,2.5*0.38+0.38*1.0-0.19))
+            for st in range(3):
+                sz=(1.7+0.18*st)*kc*0.95; box("crystal",tuple(cc),(sz,sz,sz*(1-0.04*st)),cm,0.04)
+
     if SC==10:
         lay=0.03+0.20*sm(T); ground(30,nmat("saltbed",[(0.3,(0.70,0.70,0.68)),(0.7,(0.86,0.86,0.84))],scale=30.0,bump=0.4),0.06,1.0,(0,4,lay),5)
         bmS=bmesh.new(); r3=random.Random(13)
@@ -495,7 +527,11 @@ if ONTABLE:      # lift the diorama onto the table, then build the table and the
         if o.type=='LIGHT': o.data.energy*=float(os.environ.get("STG","0.35")); continue
         if os.environ.get('CHK'): print('STG',o.name,o.type,tuple(round(c,2) for c in o.location))
         bc=o.matrix_world@(sum((Vector(v) for v in o.bound_box),Vector())/8.0) if o.type in ('MESH','CURVE') else None
-        if bc is not None and abs(bc.x)<HX+1.0 and abs(bc.y)<HY+1.0 and bc.z>-0.3 and max(o.dimensions)<20: bpy.data.objects.remove(o)   # table props hidden under the tile
+        if bc is not None and abs(bc.x)<HX+1.0 and abs(bc.y)<HY+1.0 and bc.z>-0.3 and max(o.dimensions)<20: bpy.data.objects.remove(o)
+        elif bc is not None and abs(bc.x)<HX+6.0 and abs(bc.y)<HY+6.0 and max(o.dimensions)<20 and o.name.split('.')[0] in ('Cylinder','Cone','Cube'): bpy.data.objects.remove(o)   # coin/pencil/pins poking in front of the tile   # table props hidden under the tile
+if ONTABLE and 'dome' in bpy.data.materials:      # darker green backdrop so the bright diorama, not the wall, holds the eye
+    for nd in bpy.data.materials['dome'].node_tree.nodes:
+        if nd.type=='EMISSION': nd.inputs[1].default_value=float(os.environ.get('DOME','0.38'))
 if RIG: studio_rig(C[0],C[1],*RIG)
 lightcheck(C[0],C[1])
 _cam=camera(Vector(C[0]),Vector(C[1]),lens=C[2],fstop=FST)
