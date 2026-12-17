@@ -125,10 +125,10 @@ TAG=tag()
 LAB=json.load(open(os.path.join(D,os.environ.get('LABELS','labels.json'))))
 def runs_img(t_,size,col):
     """mixed Hebrew + numbers: the Hebrew font has no digits, so each run gets its own font, laid out right to left"""
-    parts=[r for r in re.findall(r'[\d,.°+"]+|[^\d,.°+"]+',t_) if r]
+    parts=[r for r in re.findall(r'[\dA-Za-z,.°+":]+|[^\dA-Za-z,.°+":]+',t_) if r]
     ims=[]
     for r in parts:
-        f=ImageFont.truetype(FLA if re.match(r'^[\d,.°+"]+$',r) else FHE,size); d0=ImageDraw.Draw(Image.new('RGBA',(8,8)))
+        f=ImageFont.truetype(FLA if re.match(r'^[\dA-Za-z,.°+":]+$',r) else FHE,size); d0=ImageDraw.Draw(Image.new('RGBA',(8,8)))
         bb=d0.textbbox((0,0),r,font=f); asc,desc=f.getmetrics(); im=Image.new('RGBA',(max(1,bb[2]-bb[0])+(int(size*0.28) if r.endswith(' ') or r.startswith(' ') else 0),asc+desc),(0,0,0,0))
         ImageDraw.Draw(im).text((-bb[0]+(int(size*0.28) if r.endswith(' ') else 0),0),r.strip(),font=f,fill=col); ims.append(im)
     W_=sum(i.width for i in ims)+3*(len(ims)-1); H_=max(i.height for i in ims); out=Image.new('RGBA',(W_,H_),(0,0,0,0)); x=W_
