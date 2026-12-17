@@ -1,0 +1,25 @@
+name: yt-auth-url
+# Builds the one-time YouTube sign-in link and saves it to branch yt-auth (url.txt).
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  url:
+    runs-on: ubuntu-latest
+    steps:
+      - env: { CID: '${{ secrets.YT_CLIENT_ID }}' }
+        run: |
+          set -e
+          test -n "$CID" || { echo "YT_CLIENT_ID missing"; exit 1; }
+          mkdir out && cd out
+          python3 - <<'PY' > url.txt
+          import os, urllib.parse
+          q = {"client_id": os.environ["CID"].strip(),
+               "redirect_uri": "http://127.0.0.1:8085",
+               "response_type": "code",
+               "scope": "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube",
+               "access_type": "offline", "prompt": "consent", "include_granted_scopes": "true"}
+          print("https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode(q))
+          PY
+          git config --global user.name yt-bot && git config --global user.email bot@users.noreply.github.com
+          git init -q -b yt-auth-url && git add url.txt && git commit -qm url
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" yt-auth-url

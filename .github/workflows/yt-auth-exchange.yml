@@ -1,0 +1,51 @@
+name: yt-auth-exchange
+# Takes the address Levi copied after signing in, exchanges the one-time code for a
+# refresh token, and stores the token ENCRYPTED (key = YT_CLIENT_SECRET) on branch yt-auth.
+# The token itself is never printed.
+on:
+  workflow_dispatch:
+    inputs:
+      redirect: { description: 'full address from the browser bar after sign-in (or just the code)', required: true }
+permissions: { contents: write }
+jobs:
+  exchange:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          CID: '${{ secrets.YT_CLIENT_ID }}'
+          CSEC: '${{ secrets.YT_CLIENT_SECRET }}'
+          REDIR: '${{ inputs.redirect }}'
+        run: |
+          set -e
+          python3 - <<'PY'
+          import os, json, urllib.parse, urllib.request, sys
+          r = os.environ["REDIR"].strip()
+          code = urllib.parse.parse_qs(urllib.parse.urlparse(r).query).get("code", [r])[0]
+          print("::add-mask::" + code)
+          if "error=" in r: sys.exit("Google returned an error: " + urllib.parse.parse_qs(urllib.parse.urlparse(r).query).get("error",["?"])[0])
+          data = urllib.parse.urlencode({"code": code, "client_id": os.environ["CID"].strip(),
+              "client_secret": os.environ["CSEC"].strip(), "redirect_uri": "http://127.0.0.1:8085",
+              "grant_type": "authorization_code"}).encode()
+          try:
+              tok = json.load(urllib.request.urlopen("https://oauth2.googleapis.com/token", data))
+          except urllib.error.HTTPError as e:
+              sys.exit("token exchange failed: " + e.read().decode()[:300])
+          print("::add-mask::" + tok["access_token"])
+          rt = tok.get("refresh_token")
+          if not rt: sys.exit("no refresh_token returned (sign-in must use prompt=consent)")
+          print("::add-mask::" + rt)
+          print("scopes:", tok.get("scope"))
+          req = urllib.request.Request("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true",
+              headers={"Authorization": "Bearer " + tok["access_token"]})
+          ch = json.load(urllib.request.urlopen(req)).get("items", [])
+          print("channel:", ch[0]["snippet"]["title"] if ch else "(none)")
+          open(os.environ["RUNNER_TEMP"] + "/rt", "w").write(rt)
+          PY
+          mkdir out
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:CSEC -in "$RUNNER_TEMP/rt" -out out/token.enc
+          rm -f "$RUNNER_TEMP/rt"
+          cd out
+          git config --global user.name yt-bot && git config --global user.email bot@users.noreply.github.com
+          git init -q -b yt-auth && git add token.enc && git commit -qm "encrypted refresh token"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" yt-auth
+          echo "saved encrypted token to branch yt-auth"

@@ -1,0 +1,79 @@
+name: yt-upload
+# Uploads one video to Levi's YouTube channel through the YouTube Data API.
+# Until Google approves the API project (audit), YouTube forces API uploads to private.
+on:
+  workflow_dispatch:
+    inputs:
+      title: { description: 'title (max 100 chars)', required: true }
+      description: { description: 'description', required: false, default: '' }
+      privacy: { description: 'private | unlisted | public', required: false, default: 'private' }
+      url: { description: 'direct https link to the mp4 (or leave empty and use ref+path)', required: false, default: '' }
+      ref: { description: 'branch that holds the mp4', required: false, default: '' }
+      path: { description: 'path of the mp4 in that branch', required: false, default: 'clean.mp4' }
+      test: { description: 'true = upload a 3-second generated test clip instead', required: false, default: 'false' }
+      publish_at: { description: 'optional schedule time, ISO 8601 UTC (needs privacy=private)', required: false, default: '' }
+permissions: { contents: read }
+concurrency: { group: yt-upload, cancel-in-progress: false }
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: get video
+        env: { URL: '${{ inputs.url }}', REF: '${{ inputs.ref }}', P: '${{ inputs.path }}', TEST: '${{ inputs.test }}' }
+        run: |
+          set -e
+          if [ "$TEST" = "true" ]; then
+            ffmpeg -v error -f lavfi -i "color=c=0x1a2a4a:s=1080x1920:d=3" -f lavfi -i "anullsrc=r=44100:cl=stereo" -shortest \
+              -vf "drawtext=text='API test':fontsize=120:fontcolor=white:x=(w-tw)/2:y=(h-th)/2" -c:v libx264 -pix_fmt yuv420p -c:a aac v.mp4
+          elif [ -n "$URL" ]; then
+            curl -fsSL "$URL" -o v.mp4
+          else
+            git init -q s && cd s && git remote add o "https://github.com/${{ github.repository }}.git"
+            git -c protocol.version=2 fetch -q --depth 1 o "$REF" && git checkout -q FETCH_HEAD -- "$P" && mv "$P" ../v.mp4
+          fi
+          ls -la v.mp4
+      - name: upload
+        env:
+          CID: '${{ secrets.YT_CLIENT_ID }}'
+          CSEC: '${{ secrets.YT_CLIENT_SECRET }}'
+          TITLE: '${{ inputs.title }}'
+          DESC: '${{ inputs.description }}'
+          PRIV: '${{ inputs.privacy }}'
+          PUB: '${{ inputs.publish_at }}'
+        run: |
+          set -e
+          git init -q t && cd t && git remote add o "https://github.com/${{ github.repository }}.git"
+          git fetch -q --depth 1 o yt-auth && git checkout -q FETCH_HEAD -- token.enc && cd ..
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:CSEC -in t/token.enc -out "$RUNNER_TEMP/rt"
+          python3 - <<'PY'
+          import os, json, urllib.parse, urllib.request, sys
+          rt = open(os.environ["RUNNER_TEMP"] + "/rt").read().strip(); os.remove(os.environ["RUNNER_TEMP"] + "/rt")
+          print("::add-mask::" + rt)
+          data = urllib.parse.urlencode({"client_id": os.environ["CID"].strip(), "client_secret": os.environ["CSEC"].strip(),
+              "refresh_token": rt, "grant_type": "refresh_token"}).encode()
+          try:
+              at = json.load(urllib.request.urlopen("https://oauth2.googleapis.com/token", data))["access_token"]
+          except urllib.error.HTTPError as e:
+              sys.exit("refresh failed (sign-in may have expired, run yt-auth again): " + e.read().decode()[:300])
+          print("::add-mask::" + at)
+          status = {"privacyStatus": os.environ["PRIV"] or "private", "selfDeclaredMadeForKids": False}
+          if os.environ["PUB"]: status.update(privacyStatus="private", publishAt=os.environ["PUB"])
+          meta = {"snippet": {"title": os.environ["TITLE"][:100], "description": os.environ["DESC"][:5000], "categoryId": "27"},
+                  "status": status}
+          size = os.path.getsize("v.mp4")
+          req = urllib.request.Request("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+              data=json.dumps(meta).encode(), method="POST", headers={"Authorization": "Bearer " + at,
+              "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": "video/mp4",
+              "X-Upload-Content-Length": str(size)})
+          try:
+              loc = urllib.request.urlopen(req).headers["Location"]
+              up = urllib.request.Request(loc, data=open("v.mp4", "rb").read(), method="PUT",
+                  headers={"Authorization": "Bearer " + at, "Content-Type": "video/mp4"})
+              v = json.load(urllib.request.urlopen(up))
+          except urllib.error.HTTPError as e:
+              sys.exit("upload failed: " + e.read().decode()[:600])
+          print("VIDEO_ID", v["id"], "privacy", v["status"]["privacyStatus"], "upload", v["status"].get("uploadStatus"))
+          print("https://www.youtube.com/shorts/" + v["id"])
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(f"https://www.youtube.com/shorts/{v['id']} ({v['status']['privacyStatus']})\n")
+          PY
