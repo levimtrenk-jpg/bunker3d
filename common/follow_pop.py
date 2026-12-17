@@ -1,58 +1,74 @@
-# Follow pop-up v4 (proposal 17.12): a short animated follow button over the running video, no pause in the narration.
-# 1.6 s: the button pops in, a finger taps it, the plus turns into a tick, the button shrinks away.
+# Follow pop-up v5 (proposal 17.12): the real Instagram Follow button (blue #0095F6, rounded corners, white semibold text),
+# animated like motion design: spring in with squash and stretch, a touch dot taps it, it squashes, turns to a tick
+# with a burst of confetti, then springs out. 1.6 s over the running video, the narration does not stop.
 # use: from follow_pop import draw_pop, DUR, SFX ; draw_pop(frame_rgba, t) for 0 <= t < DUR ; SFX = [(offset_s, file, volume)]
-import math, os
-from PIL import Image, ImageDraw, ImageFont
+import math, os, random
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FHE=os.path.join(R,'popcorn','rubik-he.ttf'); FLA=os.path.join(R,'popcorn','rubik-la.ttf')
+FHE=os.path.join(R,'popcorn','rubik-he.ttf')
 DUR=1.6; TAP=0.62
-SFX=[(0.0,os.path.join(R,'sfxlib','pop.mp3'),0.55),(TAP,os.path.join(R,'sfxlib','click-soft.mp3'),0.7)]
-RED=(254,44,85,255); GREY=(62,62,66,255); WH=(255,255,255,255); GREEN=(10,70,52,255); ORANGE=(214,150,70,255)
-def _back(t): t=max(0,min(1,t)); c=1.70158; return 1+(c+1)*(t-1)**3+c*(t-1)**2
-def _ease(t): t=max(0,min(1,t)); return t*t*(3-2*t)
+SFX=[(0.0,os.path.join(R,'sfxlib','whoosh-short.mp3'),0.35),(0.12,os.path.join(R,'sfxlib','pop.mp3'),0.5),(TAP,os.path.join(R,'sfxlib','click-soft.mp3'),0.75),(TAP+0.05,os.path.join(R,'sfxlib','sparkle.mp3'),0.30)]
+BLUE=(0,149,246,255); WH=(255,255,255,255)
+def _clamp(x): return max(0.0,min(1.0,x))
+def _spring(t,f=2.2,z=0.32):
+    """damped spring 0 -> 1 with overshoot (t in seconds)"""
+    if t<=0: return 0.0
+    return 1-math.exp(-z*2*math.pi*f*t)*math.cos(2*math.pi*f*math.sqrt(1-z*z)*t)
+def _ease(t): t=_clamp(t); return t*t*(3-2*t)
 _cache={}
-def _button(done):
-    if done in _cache: return _cache[done]
-    S=2; w,h=470*S,128*S; im=Image.new('RGBA',(w+20*S,h+20*S),(0,0,0,0)); d=ImageDraw.Draw(im)
-    d.rounded_rectangle((10*S,14*S,w+10*S,h+14*S),h//2,fill=(0,0,0,90))                      # soft shadow
-    d.rounded_rectangle((10*S,10*S,w+10*S,h+10*S),h//2,fill=GREY if done else RED)
-    # channel avatar on the right (RTL: read first), the little house of the channel tag
-    ax,ay,ar=w+10*S-h//2,10*S+h//2,h//2-10*S
-    d.ellipse((ax-ar,ay-ar,ax+ar,ay+ar),fill=GREEN,outline=WH,width=4*S)
-    d.rounded_rectangle((ax-20*S,ay-6*S,ax+20*S,ay+26*S),5*S,fill=ORANGE); d.polygon([(ax-27*S,ay-4*S),(ax,ay-26*S),(ax+27*S,ay-4*S)],fill=(240,185,100,255))
-    f=ImageFont.truetype(FHE,64*S); d.text((ax-ar-26*S,ay),'תעקבו',font=f,fill=WH,anchor='rm')
-    tx=10*S+h//2; ty=ay
-    if done:
-        P=[(-17,1),(-6,12),(17,-13)]; d.line([(tx+x*2.0*S,ty+y*2.0*S) for x,y in P],fill=WH,width=10*S,joint='curve')
+def _button(state):
+    """state 0: Follow (blue + text), 1: done (blue + white tick)"""
+    if state in _cache: return _cache[state]
+    S=3; w,h=430*S,124*S; pad=40*S
+    im=Image.new('RGBA',(w+2*pad,h+2*pad),(0,0,0,0))
+    sh=Image.new('RGBA',im.size,(0,0,0,0)); ImageDraw.Draw(sh).rounded_rectangle((pad,pad+10*S,pad+w,pad+h+10*S),24*S,fill=(0,0,0,110))
+    sh=sh.filter(ImageFilter.GaussianBlur(14*S)); im.alpha_composite(sh)
+    d=ImageDraw.Draw(im)
+    d.rounded_rectangle((pad,pad,pad+w,pad+h),24*S,fill=BLUE)
+    hl=Image.new('RGBA',im.size,(0,0,0,0)); ImageDraw.Draw(hl).rounded_rectangle((pad+4*S,pad+4*S,pad+w-4*S,int(pad+h*0.48)),20*S,fill=(255,255,255,34)); im.alpha_composite(hl)
+    cx,cy=pad+w//2,pad+h//2
+    if state==0:
+        f=ImageFont.truetype(FHE,66*S); d.text((cx,cy+2*S),'תעקבו',font=f,fill=WH,anchor='mm')
     else:
-        for a,b in (((-20,0),(20,0)),((0,-20),(0,20))): d.line([(tx+a[0]*S,ty+a[1]*S),(tx+b[0]*S,ty+b[1]*S)],fill=WH,width=10*S)
-    im=im.resize((im.width//S,im.height//S),Image.LANCZOS); _cache[done]=im; return im
-def _finger():
-    if 'f' in _cache: return _cache['f']
-    S=2; im=Image.new('RGBA',(120*S,150*S),(0,0,0,0)); d=ImageDraw.Draw(im)
-    d.rounded_rectangle((40*S,10*S,74*S,100*S),17*S,fill=(250,220,196,255),outline=(60,40,30,255),width=4*S)    # index finger
-    d.rounded_rectangle((22*S,70*S,104*S,146*S),30*S,fill=(250,220,196,255),outline=(60,40,30,255),width=4*S)  # hand
-    d.rounded_rectangle((40*S,10*S,74*S,100*S),17*S,fill=(250,220,196,255))
-    im=im.resize((im.width//S,im.height//S),Image.LANCZOS); _cache['f']=im; return im
-def _paste(fr,l,cx,cy,sc=1.0,al=1.0):
-    if sc<=0.02 or al<=0.02: return
-    if sc!=1.0: l=l.resize((max(1,int(l.width*sc)),max(1,int(l.height*sc))),Image.LANCZOS)
+        d.line([(cx-34*S,cy+2*S),(cx-10*S,cy+26*S),(cx+36*S,cy-24*S)],fill=WH,width=15*S,joint='curve')
+        for p in ((cx-34*S,cy+2*S),(cx+36*S,cy-24*S)): d.ellipse((p[0]-7*S,p[1]-7*S,p[0]+7*S,p[1]+7*S),fill=WH)
+    im=im.resize((im.width//S,im.height//S),Image.LANCZOS); _cache[state]=im; return im
+def _put(fr,l,cx,cy,sx,sy,al=1.0,rot=0.0):
+    if sx<=0.02 or sy<=0.02 or al<=0.02: return
+    l=l.resize((max(1,int(l.width*sx)),max(1,int(l.height*sy))),Image.BICUBIC)
+    if rot: l=l.rotate(rot,expand=True,resample=Image.BICUBIC)
     if al<1.0: l=l.copy(); l.putalpha(l.getchannel('A').point(lambda p:int(p*al)))
     fr.alpha_composite(l,(int(cx-l.width/2),int(cy-l.height/2)))
-def draw_pop(fr,t,cx=540,cy=1150):
+_rd=random.Random(7); CONF=[(_rd.uniform(0,2*math.pi),_rd.uniform(260,520),_rd.choice([(255,214,10),(255,64,129),(0,149,246),(255,255,255),(124,77,255)]),_rd.uniform(10,18)) for _ in range(22)]
+def draw_pop(fr,t,cx=540,cy=1080):
     """draw the follow pop-up into an RGBA 1080x1920 frame at time t (s) since it started"""
     if t<0 or t>=DUR: return
-    inn=_back(t/0.30); out=1-_ease((t-1.30)/0.30)
-    press=1-0.08*math.exp(-((t-TAP)/0.05)**2)                                   # the button dips when tapped
-    sc=inn*out*press; done=t>=TAP+0.03
-    _paste(fr,_button(done),cx,cy,sc,min(1,inn*1.2)*out)
-    if done and t<TAP+0.40:                                                       # ripple from the tap
-        u=(t-TAP)/0.40; d=ImageDraw.Draw(fr); r=40+150*u; a=int(170*(1-u))
-        lay=Image.new('RGBA',fr.size,(0,0,0,0)); ImageDraw.Draw(lay).ellipse((cx-165-r,cy-r,cx-165+r,cy+r),outline=(255,255,255,a),width=8); fr.alpha_composite(lay)
-    if 0.30<t<1.30:                                                               # finger slides in from below right, taps the plus
-        k=_ease((t-0.30)/0.28); back=_ease((t-1.0)/0.3)
-        fx=cx-165+150*(1-k)+120*back; fy=cy+62+180*(1-k)+200*back+(-14 if abs(t-TAP)<0.06 else 0)
-        _paste(fr,_finger(),fx+30,fy+60,0.95,1-back)
+    s_in=_spring(t); vel=(_spring(t+0.01)-_spring(max(0,t-0.01)))/0.02
+    stretch=max(-0.18,min(0.25,vel*0.05))                     # squash and stretch from the spring's speed
+    y=cy+260*(1-s_in); sx=s_in*(1-stretch); sy=s_in*(1+stretch)
+    if t>=TAP-0.08:                                           # the tap squashes it
+        k=t-(TAP-0.08); sq=0.16*math.exp(-k*14)*math.sin(min(k*30,math.pi)) if k<0.25 else 0.0
+        sx*=1+sq*0.6; sy*=1-sq
+    if t>1.30:                                                # out: a little swell, then shrink away
+        u=(t-1.30)/0.30; g=(1+0.12*math.sin(u*math.pi))*(1-_ease(u)); sx*=g; sy*=g
+    rot=4.0*math.exp(-t*5)*math.sin(t*25)
+    done=t>=TAP+0.02
+    _put(fr,_button(1 if done else 0),cx,y,sx,sy,1.0,rot)
+    if done and t<TAP+0.55:                                   # confetti burst out of the button
+        u=(t-TAP)/0.55
+        for an,sp,col,sz in CONF:
+            r=sp*(1-(1-u)**3); px=cx+r*math.cos(an); py=y+r*math.sin(an)*0.75+240*u*u; a=int(255*(1-u))
+            lay=Image.new('RGBA',(int(sz*2),int(sz*2)),(0,0,0,0)); ImageDraw.Draw(lay).rounded_rectangle((0,sz*0.6,sz*2,sz*1.4),3,fill=col+(a,))
+            lay=lay.rotate(math.degrees(an)+u*400,resample=Image.BICUBIC); fr.alpha_composite(lay,(int(px-sz),int(py-sz)))
+    if 0.38<t<TAP+0.30:                                       # touch dot like a screen recording: glides in, presses, lifts
+        k=_ease((t-0.38)/0.20); up=_ease((t-TAP-0.06)/0.24)
+        tx=cx+95+120*(1-k); ty=y+30+160*(1-k)
+        r=34*(1-0.25*math.exp(-((t-TAP)/0.05)**2))*(1+0.5*up); a=int(150*min(k,1)*(1-up))
+        lay=Image.new('RGBA',fr.size,(0,0,0,0)); dl=ImageDraw.Draw(lay)
+        dl.ellipse((tx-r,ty-r,tx+r,ty+r),fill=(255,255,255,a),outline=(255,255,255,min(255,a+60)),width=3)
+        if abs(t-TAP)<0.22:
+            v=(t-TAP+0.22)/0.44; rr=r+90*v; dl.ellipse((tx-rr,ty-rr,tx+rr,ty+rr),outline=(255,255,255,int(120*(1-v))),width=5)
+        fr.alpha_composite(lay)
 if __name__=='__main__':
     # preview: python3 common/follow_pop.py <video.mp4> <start_s> <out.mp4>  (pop at 0.8 s into a 3.4 s clip, with its sounds)
     import sys, subprocess, tempfile, glob
@@ -63,7 +79,7 @@ if __name__=='__main__':
     for i,f in enumerate(fs):
         fr=Image.open(f).convert('RGBA'); draw_pop(fr,i/fps-P0); fr.convert('RGB').save(f)
     ins=['-framerate',str(fps),'-i',f'{tmp}/f%04d.png','-ss',str(st),'-t',str(L),'-i',src]
-    fl=[];
+    fl=[]
     for k,(o,p,v) in enumerate(SFX):
         ins+=['-i',p]; fl.append(f'[{k+2}:a]volume={v},adelay={int((P0+o)*1000)}|{int((P0+o)*1000)}[s{k}]')
     fl.append('[1:a]'+''.join(f'[s{k}]' for k in range(len(SFX)))+f'amix=inputs={len(SFX)+1}:normalize=0[a]')
