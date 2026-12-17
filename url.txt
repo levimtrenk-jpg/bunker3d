@@ -1,0 +1,1 @@
+https://accounts.google.com/o/oauth2/v2/auth?client_id=279897334482-mp2icaudofeva9ihfj3q3d1d0vvrj6g2.apps.googleusercontent.com&redirect_uri=http%3A%2F%2F127.0.0.1%3A8085&response_type=code&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fyoutube.upload+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fyoutube&access_type=offline&prompt=consent&include_granted_scopes=true
