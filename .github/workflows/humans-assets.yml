@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
     inputs:
       maxtex: { default: '2048' }
+      packs: { default: 'makehuman_system_assets skins01 hair01 eyebrows01 eyelashes01 shirts01 pants01 shoes01' }
+      branch: { default: 'humans-assets' }
 jobs:
   a:
     runs-on: ubuntu-latest
@@ -11,11 +13,13 @@ jobs:
       - run: |
           # MakeHuman community asset packs, all CC0 (see humans/vendor/packlinks.txt). Only unzip + resize textures; nothing from the packs is run.
           set -e; mkdir -p raw zips out
-          for p in makehuman_system_assets skins01 hair01 eyebrows01 eyelashes01 shirts01 pants01 shoes01; do
+          for p in ${{ inputs.packs }}; do
+            curl -fsSL --max-time 60 "https://static.makehumancommunity.org/assets/assetpacks/$p.html" | grep -oiE '(CC0|CC-BY[^<\"]{0,20}|AGPL[^<\"]{0,10})' | sort | uniq -c > lic_$p.txt || true
             for h in files files2; do
-              curl -fsSL --retry 3 --max-time 900 "https://$h.makehumancommunity.org/asset_packs/$p/${p}_cc0.zip" -o zips/$p.zip && break || echo "$p via $h failed"
+              curl -fsSL --retry 3 --max-time 900 "https://$h.makehumancommunity.org/asset_packs/$p/${p}_cc0.zip" -o zips/$p.zip && break || \
+              curl -fsSL --retry 3 --max-time 900 "https://$h.makehumancommunity.org/asset_packs/$p/${p}.zip" -o zips/$p.zip && break || echo "$p via $h failed"
             done
-            ls -la zips/$p.zip
+            ls -la zips/$p.zip || { echo "$p missing"; continue; }
             mkdir -p raw/$p && unzip -q -o zips/$p.zip -d raw/$p && rm zips/$p.zip
           done
           pip install -q pillow
@@ -40,8 +44,8 @@ jobs:
                   man.append('%10d %s'%(os.path.getsize(dst),rel))
           open('out/MANIFEST.txt','w').write('\n'.join(sorted(man,key=lambda l:l[11:])))
           PY
-          du -sh out; find out -size +90M -print -delete
+          du -sh out; mkdir -p out/licenses; cp lic_*.txt out/licenses/ 2>/dev/null || true; find out -size +90M -print -delete
           curl -fsS --max-time 60 "https://huggingface.co/api/datasets/gbionics/cmu-fbx/tree/main?recursive=true" -o out/hf-cmu-fbx.json || echo hf failed
-          cd out && git init -q -b humans-assets && git config user.name film-bot && git config user.email bot@users.noreply.github.com
+          cd out && git init -q -b ${{ inputs.branch }} && git config user.name film-bot && git config user.email bot@users.noreply.github.com
           git add . && git commit -qm "humans assets (CC0 MakeHuman packs, textures max ${{ inputs.maxtex }})"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" humans-assets
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ inputs.branch }}
