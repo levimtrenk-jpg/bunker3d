@@ -494,11 +494,9 @@ elif SC in (8,9,10):  # underwater set: rippled sand, corals, shells, starfish, 
                                 b=a+Vector(d_)*0.38; sweep([a,a.lerp(b,kb)],0.025,0,8,True,"bond",(simple("bondm",(0.85,0.85,0.88),0.5,0.2),None))
         kc=sm((T-0.65)/0.35)
         if kc>0:                 # the clear salt cube: a glassy shell with stepped faces, like a real halite crystal
-            cm=simple("crystal",(0.92,0.94,0.96),0.12,0.0); bs=cm.node_tree.nodes.get("Principled BSDF")
-            if bs: bs.inputs["Transmission Weight"].default_value=0.85; bs.inputs["IOR"].default_value=1.54
+            cm=simple("saltcrystal",(0.95,0.97,1.0),0.08,0.0,trans=0.95,ior=1.54)   # name has "salt": finish() keeps it clear and glossy
             cc=Vector((0,4*0.38,2.5*0.38+0.38*1.0-0.19))
-            for st in range(3):
-                sz=(1.7+0.18*st)*kc*0.95; box("crystal",tuple(cc),(sz,sz,sz*(1-0.04*st)),cm,0.04)
+            sz=1.5*kc; box("saltcrystal",tuple(cc),(sz,sz,sz),cm,0.05)
 
     if SC==10:
         lay=0.03+0.20*sm(T); ground(30,nmat("saltbed",[(0.3,(0.70,0.70,0.68)),(0.7,(0.86,0.86,0.84))],scale=30.0,bump=0.4),0.06,1.0,(0,4,lay),5)
