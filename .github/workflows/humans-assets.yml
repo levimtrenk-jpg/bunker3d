@@ -19,6 +19,11 @@ jobs:
               curl -fsSL --retry 3 --max-time 900 "https://$h.makehumancommunity.org/asset_packs/$p/${p}_cc0.zip" -o zips/$p.zip && break || \
               curl -fsSL --retry 3 --max-time 900 "https://$h.makehumancommunity.org/asset_packs/$p/${p}.zip" -o zips/$p.zip && break || echo "$p via $h failed"
             done
+            if [ ! -s zips/$p.zip ]; then
+              U=$(curl -fsSL --max-time 60 "https://static.makehumancommunity.org/assets/assetpacks/$p.html" | grep -oE 'href="[^"]+\.zip"' | head -1 | cut -d'"' -f2)
+              case "$U" in http*) ;; //*) U="https:$U";; /*) U="https://static.makehumancommunity.org$U";; *) U="https://static.makehumancommunity.org/assets/assetpacks/$U";; esac
+              echo "$p page link: $U"; curl -fsSL --retry 3 --max-time 900 "$U" -o zips/$p.zip || true
+            fi
             ls -la zips/$p.zip || { echo "$p missing"; continue; }
             mkdir -p raw/$p && unzip -q -o zips/$p.zip -d raw/$p && rm zips/$p.zip
           done
