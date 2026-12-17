@@ -129,8 +129,10 @@ def galaxy(c,R,seed,tilt):
         simple("galaxyp",(1,0.5,0.7),0.5,0.0,emit=(1.0,0.35,0.6),es=2.0),simple("galaxydust",(0.12,0.07,0.04),0.9,0.3)]
     obs=[from_bm(b_,"galaxypart",[m_]) for b_,m_ in zip(bms,ms)]
     core=sph((0,0,0),R*0.12,simple("galaxyc",(1,0.85,0.55),0.5,0.0,emit=(1.0,0.78,0.45),es=4.0),(1,1,0.45),24)
-    halo=sph((0,0,0),R*0.55,simple("galaxyh",(0.6,0.65,1),0.5,0.0,emit=(0.35,0.4,0.7),es=0.08),(1,1,0.08),32)
-    for o in obs+[core,halo]: o.location=c; o.rotation_euler=tilt
+    for m_ in ms[:3]+[core.active_material]:     # glowing parts: dark base so the scene light can't wash them pale, colour comes only from the glow
+        bs=m_.node_tree.nodes.get("Principled BSDF")
+        if bs: bs.inputs["Base Color"].default_value=(0.01,0.01,0.012,1)
+    for o in obs+[core]: o.location=c; o.rotation_euler=tilt
 def iss(c,s=1.0,rz=0.0):
     """space station: a long truss, 8 dark-blue solar wings with gold frames, white modules and radiators"""
     E=bpy.data.objects.new("iss",None); link(E); E.location=c; E.rotation_euler=(0,0,rz)
