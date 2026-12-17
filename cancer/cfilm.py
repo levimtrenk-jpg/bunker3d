@@ -88,7 +88,8 @@ def tag(c,rot,m,s=1.0,word=None):
     o=box("tag",c,(1.6*s,0.08*s,2.2*s),m,0.12*s,rot=rot)
     if word:
         if HEF is None: HEF=bpy.data.fonts.load(os.path.join(here,'..','popcorn','rubik-he.ttf'))
-        cu=bpy.data.curves.new("tagword",'FONT'); cu.body=word[::-1]; cu.font=HEF; cu.align_x='CENTER'; cu.align_y='CENTER'; cu.size=0.62*s*(4.0/max(4,len(word))); cu.extrude=0.01
+        heb=any('\u0590'<=ch<='\u05ff' for ch in word); fnt=HEF if heb else bpy.data.fonts.load(os.path.join(here,'..','popcorn','rubik-la.ttf'),check_existing=True)
+        cu=bpy.data.curves.new("tagword",'FONT'); cu.body=word[::-1] if heb else word; cu.font=fnt; cu.align_x='CENTER'; cu.align_y='CENTER'; cu.size=0.62*s*(4.0/max(4,len(word))); cu.extrude=0.01
         t=bpy.data.objects.new("tagword",cu); link(t); t.data.materials.append(simple("tagink",(0.05,0.05,0.06),0.6,0.1))
         q=Euler(rot).to_matrix(); t.location=Vector(c)+q@Vector((0,-0.06*s,-0.15*s)); t.rotation_euler=(Euler(rot).to_matrix()@Euler((math.pi/2,0,0)).to_matrix()).to_euler()
     return o

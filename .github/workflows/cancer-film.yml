@@ -8,6 +8,7 @@ on:
       smp: { default: '20' }
       branch: { default: 'cancer-sample' }
       gl: { default: '' }        # optional JSON list of shards, overrides g0..g1 for rendering
+      xenv: { default: '' }      # optional extra env for cfilm.py, e.g. TAGW=Skin,Lungs
       prev_run: { default: '' }  # optional run id whose frames are reused for shards not rendered here
       per: { default: '10' }     # frames per shard when rendering (assembly still spans g0*10..g1*10+9)
       fw: { default: 'words.json' }  # narration take whose timing drives the frames (ctime FW)
@@ -59,6 +60,7 @@ jobs:
             if [ "$r" = "none" ]; then echo "$f none" >> out/skip.txt; continue; fi
             read sc t <<< "$r"
             s0=$(date +%s); mkdir -p /tmp/tx$f
+            [ -n '${{ inputs.xenv }}' ] && export ${{ inputs.xenv }}
             JPG=1 SCN=$sc CT=$t RES=${{ inputs.res }} SMP=${{ inputs.smp }} TMPD=/tmp/tx$f OUT="$PWD/out/f$(printf %04d $f).png" python3 cfilm.py 2>&1 | tail -1
             test -f out/f$(printf %04d $f).jpg || { echo "frame $f failed"; exit 1; }
             echo "$f S$sc $(( $(date +%s) - s0 ))s" >> out/times.txt
