@@ -224,7 +224,7 @@ def nebula(c,R,seed):
         mp=N(nt,"ShaderNodeMapping"); mp.inputs["Scale"].default_value=(1/R,)*3; L(nt,tc.outputs["Object"],mp.inputs["Vector"]); L(nt,mp.outputs[0],gr.inputs["Vector"])
         d=math_(nt,'MULTIPLY',math_(nt,'MAXIMUM',math_(nt,'SUBTRACT',no.outputs["Fac"],vb=0.45),vb=0.0),gr.outputs["Fac"])
         L(nt,math_(nt,'MULTIPLY',d,vb=0.25/R),pv.inputs["Density"]); pv.inputs["Color"].default_value=(*col,1)
-        L(nt,math_(nt,'MULTIPLY',d,vb=40.0),pv.inputs["Emission Strength"]); pv.inputs["Emission Color"].default_value=(*ec,1)
+        L(nt,math_(nt,'MULTIPLY',d,vb=3.0),pv.inputs["Emission Strength"]); pv.inputs["Emission Color"].default_value=(*ec,1)
         L(nt,pv.outputs[0],out.inputs["Volume"])
         o=sph((c[0]+rr.uniform(-R,R)*0.5,c[1]+rr.uniform(-R,R)*0.3,c[2]+rr.uniform(-R,R)*0.5),R*rr.uniform(0.7,1.0),m,(1.3,1.0,0.8),24)
         o.visible_shadow=False
@@ -298,10 +298,10 @@ elif SC in (7,8,9,10):   # space
     starfield()
     if SC==7:   # 42 folds: riding up the strip; the Earth falls away below, the blue rim of the atmosphere, the space station drifts by
         sun=light('SUN',(0,0,10),5.0,(1.0,0.96,0.90)); sun.rotation_euler=(math.radians(40),0,math.radians(300)); sun.data.angle=math.radians(1)
-        E=globe(face_quat(25,40),{},False,True); E.scale=(60,60,60); E.location=(0,0,-60*1.0-8-60*sm(T))
+        E=globe(face_quat(25,40),{},False,True); E.scale=(30,30,30); E.location=(0,0,-30*RG-10-40*sm(T))
         iss((-9,8,6+2*T),1.0,0.4)
         column((2.0,-1.0,-60),140,0.9,0.7,6,"stack42")
-        C=(Vector((-6.0,-13.0,-1.0+4.0*sm(T))),Vector((2.0,-1.0,8.0+5*sm(T))),30); FST=8.0
+        C=(Vector((-7.0,-13.0,4.0+10.0*sm(T))),Vector((1.5,-1.0,-6.0+6*sm(T))),28); FST=8.0
     elif SC==8:   # the strip comes up from below and touches the Moon; a puff of dust; an astronaut on the rim looks down at it
         sun=light('SUN',(0,0,10),5.0,(1.0,0.96,0.90)); sun.rotation_euler=(math.radians(115),0,math.radians(300)); sun.data.angle=math.radians(1)
         mo=sph((0,0,0),60,moon_mat(),(1,1,1),180); mo.location=(0,0,60)
@@ -323,8 +323,8 @@ elif SC in (7,8,9,10):   # space
         z=-20+980*T; C=(Vector((-8,-26,z)),Vector((1,4,z+60)),26); FST=40.0
     else:         # the strip runs on into a nebula among galaxies
         rr=random.Random(7)
-        for k in range(12): galaxy((rr.uniform(-300,300),rr.uniform(200,700),rr.uniform(-200,250)),rr.uniform(25,65),k,(rr.uniform(0,3),rr.uniform(0,3),0))
-        nebula((0,300,60),110,3)
+        for k in range(14): galaxy((rr.uniform(-320,320),rr.uniform(220,800),rr.uniform(-220,280)),rr.uniform(30,80),k,(rr.uniform(0,3),rr.uniform(0,3),0))
+        galaxy((70,260,70),120,99,(1.0,0.3,0))
         aim(light('AREA',(300,-100,100),3e6,(0.8,0.85,1.0),80),(0,250,0))
         column((0,0,-2000),2060,6,4.5,0.002,"stack103")
         e=sm(T); C=(Vector((40-10*e,-140+60*e,-40+40*e)),Vector((0,120,50)),30); FST=200.0
