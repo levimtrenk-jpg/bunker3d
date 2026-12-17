@@ -123,32 +123,78 @@ def word_visemes(word):
     return out or ["aa"]
 
 
-def lipsync(rig, words, fps=30, offset_frames=0, strength=1.0, t0=0.0, t1=None):
-    """Key mouth visemes + jaw from word timings. words: list or path to words.json. Times t0..t1 (sec) of the
-    audio are placed from frame offset_frames. Returns the last keyed frame."""
-    import json
+def lipsync(rig, words, fps=30, offset_frames=0, strength=1.0, t0=0.0, t1=None, smooth=2.0, nod=None):
+    """Mouth synced to word timings. words: list or path to words.json; audio t0..t1 (sec) starts at frame
+    offset_frames. Calm, real-speech look: only the shapes you can see (vowels, lips closing on m/b/p, teeth on f/v)
+    at most ~7 per second, small amplitude, eased with a gaussian (smooth, frames), lips rest slightly apart
+    inside a sentence and close only at pauses. nod: a look_at constraint whose target dips a little on long words.
+    Returns the last keyed frame."""
+    import json, math
     if isinstance(words, str):
         words = json.load(open(words))
     ws = [w for w in words if w["e"] > t0 and (t1 is None or w["s"] < t1)]
+    if not ws:
+        return offset_frames
     fr = lambda t: offset_frames + (t - t0) * fps
-    allz = {"viseme_" + k: 0.0 for k in ["sil", "PP", "FF", "TH", "DD", "kk", "CH", "SS", "nn", "RR", "aa", "E", "I", "O", "U"]}
-    allz["jawOpen"] = 0.0
-    key(rig, fr(ws[0]["s"]) - 3 if ws else offset_frames, allz)
-    last_e = None; last = offset_frames
+    chans = ["viseme_" + k for k in ["PP", "FF", "aa", "E", "I", "O", "U", "SS", "nn"]] + ["jawOpen", "mouthClose"]
+    ev = []                                   # (frame, {channel: value})
+    VA = {"aa": 0.55, "E": 0.45, "I": 0.4, "O": 0.5, "U": 0.45}
+    JA = {"aa": 0.16, "E": 0.11, "I": 0.07, "O": 0.13, "U": 0.07}
+    last_e = None
     for w in ws:
         s, e = max(w["s"], t0), w["e"] if t1 is None else min(w["e"], t1)
-        if last_e is not None and s - last_e > 0.12:          # pause: close the mouth
-            key(rig, fr(last_e) + 2, allz); key(rig, fr(s) - 2, allz)
-        ph = word_visemes(w["w"])
-        wt = [2.0 if p in VOWEL else 1.0 for p in ph]; tot = sum(wt); acc = 0.0
+        if last_e is None or s - last_e > 0.25:                 # start of a phrase: from closed
+            ev.append((fr(s) - 3, {}))
+        elif s - last_e > 0.08:                                 # short gap: lips rest slightly apart
+            ev.append((fr((last_e + s) / 2), {"jawOpen": 0.03}))
+        ph = [p for p in word_visemes(w["w"]) if p in VA or p in ("PP", "FF", "SS")]
+        if not any(p in VA for p in ph):
+            ph = ph + ["aa"]
         dur = max(e - s, 0.08)
-        for p, k in zip(ph, wt):
-            t = s + dur * (acc + k / 2) / tot; acc += k
-            d = dict(allz)
-            d["viseme_" + p] = min(1.0, (0.85 if p in VOWEL else 0.7) * strength)
-            d["jawOpen"] = (VOWEL.get(p, CONS_JAW.get(p, 0.08))) * strength
-            key(rig, round(fr(t), 2), d)
-            last = fr(t)
+        n = max(1, min(len(ph), int(dur * 7) + 1))             # visible shapes in this word
+        if len(ph) > n:                                         # keep lip closures + strongest vowels
+            keep = sorted(range(len(ph)), key=lambda i: (ph[i] not in ("PP", "FF"), -VA.get(ph[i], 0)))[:n]
+            ph = [ph[i] for i in sorted(keep)]
+        for k, p in enumerate(ph):
+            t = s + dur * (k + 0.5) / len(ph)
+            d = {}
+            if p in VA:
+                d["viseme_" + p] = VA[p] * strength; d["jawOpen"] = JA[p] * strength
+            elif p == "PP":
+                d["viseme_PP"] = 0.6 * strength; d["mouthClose"] = 0.15
+            elif p == "FF":
+                d["viseme_FF"] = 0.5 * strength; d["jawOpen"] = 0.03
+            else:
+                d["viseme_" + p] = 0.35 * strength; d["jawOpen"] = 0.05
+            ev.append((fr(t), d))
         last_e = e
-    key(rig, last + 4, allz)
-    return int(last + 4)
+    ev.append((fr(last_e) + 4, {}))
+    f0, f1 = int(math.floor(ev[0][0])) - 2, int(math.ceil(ev[-1][0])) + 3
+    # piecewise-linear per channel, then gaussian smoothing
+    raw = {c: [] for c in chans}
+    for f in range(f0, f1 + 1):
+        j = 0
+        while j + 1 < len(ev) and ev[j + 1][0] <= f: j += 1
+        a = ev[j]; b = ev[min(j + 1, len(ev) - 1)]
+        u = 0.0 if b[0] == a[0] else min(1.0, max(0.0, (f - a[0]) / (b[0] - a[0])))
+        for c in chans:
+            raw[c].append(a[1].get(c, 0.0) * (1 - u) + b[1].get(c, 0.0) * u)
+    r = int(smooth * 3); g = [math.exp(-0.5 * (i / smooth) ** 2) for i in range(-r, r + 1)]; gs = sum(g)
+    for o in meshes(rig):
+        kb = o.data.shape_keys.key_blocks
+        for c in chans:
+            if c not in kb: continue
+            v = raw[c]
+            for i, f in enumerate(range(f0, f1 + 1)):
+                acc = sum(g[k + r] * v[min(len(v) - 1, max(0, i + k))] for k in range(-r, r + 1)) / gs
+                kb[c].value = acc; kb[c].keyframe_insert("value", frame=f)
+    if nod is not None:                                        # small natural nods on stressed (long) words
+        tgt = nod.target; base = tgt.location.copy()
+        tgt.keyframe_insert("location", frame=f0)
+        for w in ws:
+            if w["e"] - w["s"] >= 0.3:
+                a = fr(w["s"]); tgt.location = base; tgt.keyframe_insert("location", frame=a - 4)
+                tgt.location = base + type(base)((0, 0, -0.035)); tgt.keyframe_insert("location", frame=a + 3)
+                tgt.location = base; tgt.keyframe_insert("location", frame=a + 12)
+        tgt.location = base
+    return f1

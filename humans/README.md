@@ -37,8 +37,10 @@ hface.ensure_targets(rig)                          # only for .blend files built
 hface.expression(rig, hface.SURPRISE, 30, 35, 95, 112)
 hface.talk(rig, 10, 110); hface.blinks(rig, 1, end)
 # mouth synced to the narration: the lines' words.json (word start/end seconds) -> visemes + jaw
-hface.lipsync(rig, "fold/words.json", fps=30, offset_frames=1, t0=0.0, t1=5.6)   # audio 0-5.6 s from frame 1
-hacts.look_at(rig, (0.15, -2.0, 1.62), 1, 6, 175, 180, amount=0.75)            # speaker keeps facing the viewer
+# calm speaker: idle body (82_08) + head held toward the viewer, small nods on long words, smoothed mouth
+look = hacts.look_at(rig, (0.08, -2.0, 1.66), 0, 1, 175, 180, amount=0.92)
+hface.lipsync(rig, "fold/words.json", fps=30, offset_frames=1, t0=0.0, t1=5.6, nod=look)   # audio 0-5.6 s from frame 1
+# avoid gesture-heavy talk mocap (18_08) behind a talking head: it reads as jerky
 ```
 Rules:
 - Units are metres, the character stands on z=0 facing -Y. Several characters: give each its own `location`/`yaw` (and `suffix` if the same character appears twice).
