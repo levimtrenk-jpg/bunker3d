@@ -81,3 +81,9 @@ Updated: 2026-12-11 (chat "monkey"). Each chat updates only its own section and 
 - fold/ffilm.py scenes rewritten to the final script (research/קיפול-דף-סופי.md): 1/3/4 sheet folds over blue blueprint grid, 2 mannequin + 1.64 m column, 6 Y-tower 828 m + 839 m column + clouds, 7 up the strip above Earth + ISS, 8 strip touches Moon from below + floating astronaut + dust, 9 Jupiter + Saturn fly-by, 10 nebula + galaxies. All build OK; lightcheck OK except nebula spheres flagged "no shadow" (volume, harmless: rename to galaxyneb objects).
 - Workflows ready: fold-still.yml, fold-film.yml. Still to write: fold/fcompose.py (copy hcompose: hook "דף נייר אחד / עד הירח?", KEY words, SFX).
 - Resume: dispatch fold-still (scenes 1,2,3,4,6:0.3,6:0.9,7,8,9:0.25,9:0.75,10; res60 smp20) + fold-film g0 0 g1 14 branch fold-sample, self-check, send script+stills+sample together.
+
+## 17.12 05:45 Israel: fold + sea + cancer ready for Levi's approval (line A resumed at 05:00)
+- Fold: stills /mnt/project-files/fold/סטילס (11 + sheet), sample "קיפול דף - דוגמה 10 שניות.mp4" (fold-sample run 49964358533 + fold-sample2 run 49965985638 for shards 11-14). Real man from humans lib in S2 (workflows fetch branch humans-lib). Full video 29.9 s = 448 frames, shards 0..44. Full render on approval: fold-film g0 0 g1 44 res60 smp20 branch fold-final (can reuse nothing: sample S6/S7/S8/S10 changed after shards). Then fcompose full + cover + texts.
+- Sea: sea/sfilm.py diorama world (terrain+river+lake+palms+jungle) + close sets; voice sea/voice_v1.mp3 (67 s raw, TEMPO 1.15 -> 62.2 s, 933 frames); stills /mnt/project-files/sea/סטילס; sample "למה הים מלוח - דוגמה 10 שניות.mp4" (sea-film run 49967911539). Known weak: toy-like palms, steam reads as streaks, river quads visible.
+- Cancer: script v3 for approval at /mnt/project-files/cancer/סרטן - תסריט לאישור.md (no line work yet).
+- STT checked for both voices (scribe text matches script).
