@@ -18,7 +18,7 @@ skeleton (fingers included) and real motion capture. Approved by Levi on Dec 16 
 | `hhair.py` | real strand hair: `make_short_hair` (scalp tint + short strands) and `make_clumped` (long hair in locks along the card) |
 | `hmotion.py` | retargets CMU BVH onto the MPFB game_engine rig (world-space per bone, auto facing, ground fix, finger curl, lowered shoulders) |
 | `hacts.py` | acting on top of mocap: `point` (real index finger), `startle` (jump back, hands up, face to camera), `look_at`, `hold_object`/`auto_pickup` (prop stays in the hand) |
-| `hface.py` | face: `blinks`, `expression(rig, hface.SURPRISE / SMILE / SCARED / FOCUS, in, full, hold, out)`, `talk` (moving mouth) |
+| `hface.py` | face: `lipsync` (from words.json), `blinks`, `expression(rig, hface.SURPRISE / SMILE / SCARED / FOCUS, in, full, hold, out)`, `talk` (moving mouth) |
 | `hload.py` | drop a finished character into any scene |
 | `hpose.py`, `hlook.py`, `hanim.py` | still pose, look-dev render (full/face/bust), animated preview with props (`PROP=stool|pickup`) |
 | `mocap/` | 21 clips, see list below |
@@ -36,6 +36,9 @@ hacts.point(rig, 20, 32, 85, 100)                  # ease in, full, hold, ease o
 hface.ensure_targets(rig)                          # only for .blend files built before Dec 17
 hface.expression(rig, hface.SURPRISE, 30, 35, 95, 112)
 hface.talk(rig, 10, 110); hface.blinks(rig, 1, end)
+# mouth synced to the narration: the lines' words.json (word start/end seconds) -> visemes + jaw
+hface.lipsync(rig, "fold/words.json", fps=30, offset_frames=1, t0=0.0, t1=5.6)   # audio 0-5.6 s from frame 1
+hacts.look_at(rig, (0.15, -2.0, 1.62), 1, 6, 175, 180, amount=0.75)            # speaker keeps facing the viewer
 ```
 Rules:
 - Units are metres, the character stands on z=0 facing -Y. Several characters: give each its own `location`/`yaw` (and `suffix` if the same character appears twice).
@@ -59,7 +62,7 @@ Rules:
 Full CMU index: 2500+ clips (github meshula/cmu-mocap, data/0NN/NN_MM.bvh) — add more the same way.
 
 ## Known limits (Dec 17)
-- Faces are smoother than Zack D. Films. Expressions and blinks work; talking mouth is generic (not synced to the voice).
+- Faces are smoother than Zack D. Films. Expressions, blinks and lip sync from word timings work (Hebrew letters -> mouth shapes, vowels guessed since text has no niqqud).
 - Kids use adult gait clips.
 - Shoulder caps of tops are slightly full when arms hang down.
 
