@@ -314,7 +314,7 @@ elif SC in (7,8,9,10):   # space
                 a=rr.uniform(0,6.28); r_=0.8+7*k_*rr.uniform(0.3,1.0); g=bmesh.ops.create_icosphere(bm,subdivisions=1,radius=rr.uniform(0.06,0.2))
                 for v in g["verts"]: v.co+=Vector((r_*math.cos(a),r_*math.sin(a),-2.5*math.sin(math.pi*min(1,k_*1.3))*rr.random()+0.2))
             from_bm(bm,"dust",[simple("dustm",(0.45,0.44,0.42),0.9,0.3)])
-        C=(Vector((40,-62,-26)),Vector((0,0,6)),30); FST=20.0
+        C=(Vector((85,-150,-70)),Vector((0,0,20)),30); FST=60.0
     elif SC==9:   # 103 folds: flying up the strip, Jupiter then Saturn rush past
         sun=light('SUN',(0,0,10),5.0,(1.0,0.95,0.88)); sun.rotation_euler=(math.radians(80),0,math.radians(60)); sun.data.angle=math.radians(1)
         sph((70,90,260),70,jupiter_mat(),(1,1,0.94),128)
