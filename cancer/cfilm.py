@@ -81,9 +81,16 @@ def big_book(c=(-4.15,0.2,0),s=8.2,open_=1.0,rz=0.0):
         box("cover",(c[0]+sg*s*0.51,c[1],0.06),(s*1.03,s*1.36,0.12),COVER,0.05)
         box("block",(c[0]+sg*s*0.50,c[1],0.50),(s*0.98,s*1.30,0.80),PAGE,0.06)
     sweep([Vector((c[0],c[1]-s*0.66,0.35)),Vector((c[0],c[1]+s*0.66,0.35))],0.45,0,24,False,"spine",(COVER,None))
-def tag(c,rot,m,s=1.0):
-    """a stiff felt name tag with a round hole and a string loop"""
+HEF=None
+def tag(c,rot,m,s=1.0,word=None):
+    """a stiff felt name tag; word = an organ name printed on its face (Hebrew typed reversed: Blender lays text left to right)"""
+    global HEF
     o=box("tag",c,(1.6*s,0.08*s,2.2*s),m,0.12*s,rot=rot)
+    if word:
+        if HEF is None: HEF=bpy.data.fonts.load(os.path.join(here,'..','popcorn','rubik-he.ttf'))
+        cu=bpy.data.curves.new("tagword",'FONT'); cu.body=word[::-1]; cu.font=HEF; cu.align_x='CENTER'; cu.align_y='CENTER'; cu.size=0.62*s*(4.0/max(4,len(word))); cu.extrude=0.01
+        t=bpy.data.objects.new("tagword",cu); link(t); t.data.materials.append(simple("tagink",(0.05,0.05,0.06),0.6,0.1))
+        q=Euler(rot).to_matrix(); t.location=Vector(c)+q@Vector((0,-0.06*s,-0.15*s)); t.rotation_euler=(Euler(rot).to_matrix()@Euler((math.pi/2,0,0)).to_matrix()).to_euler()
     return o
 def helix(c,h,r,turn,col_a,col_b,rise=1.0):
     """DNA: two glossy strands twisting up with coloured rungs between them (only the part that has risen)"""
@@ -156,14 +163,14 @@ if SC==1:      # hook: five tags, then a burst into ~200
     k_=sm((T-0.35)/0.5)
     for i in range(5):
         x=(i-2)*2.6
-        tag((x,0,1.1+0.25*math.sin(T*6+i)*(1-k_)),(0,0,0.15*(i-2)),TAGC[i])
+        tag((x,0,1.1+0.25*math.sin(T*6+i)*(1-k_)),(0,0,0.15*(i-2)),TAGC[i],1.0,os.environ.get('TAGW','').split(',')[i] if os.environ.get('TAGW') else None)
     rb=random.Random(9)
     for j in range(200):
         if k_<=0: break
         src=Vector(((j%5-2)*2.6,0,1.1)); a=rb.uniform(0,6.283); el=rb.uniform(-0.3,1.0); R_=rb.uniform(3,13)
         dst=Vector((R_*math.cos(a),R_*0.5*math.sin(a)+2,2+R_*0.55*(0.6+el)))
         p=src.lerp(dst,k_); tag(tuple(p),(rb.uniform(-0.5,0.5)*k_,rb.uniform(-0.5,0.5)*k_,rb.uniform(-1,1)*k_),TAGC[j%7],0.45+0.25*rb.random())
-    C=(Vector((0,-26+8*e,6.5+3*e)),Vector((0,0,2.6+2.5*k_)),34); FST=10.0
+    C=(Vector((0,-15.5-9*k_,3.4+6.3*k_)),Vector((0,0,1.5+3.6*k_)),34); FST=6.0+6*k_   # close on the named tags, pull back as they burst
 
 elif SC==2:    # dive into a slab of skin: cut face packed with cells
     sx,sy=16,10
