@@ -60,15 +60,36 @@ def dress_black(rig,PE,s):
     r=0.84*L; base=h+up*(0.44*L)
     fw=Vector((0,-1,0)); fw=(fw-up*fw.dot(up)).normalized(); sd=up.cross(fw).normalized()
     M=Matrix((sd,fw,up)).transposed()                    # cap axes: x side, y forward, z up along the head
+    # light teen fuzz above the upper lip (Levi 18.12): many very thin short dark hairs placed on the skin by ray casts from the front
+    dg=bpy.context.evaluated_depsgraph_get(); body=[o for o in rig.users_collection[0].objects if o.type=='MESH' and '.body' in o.name]
+    _hm=(rig.matrix_world@pb.matrix).to_3x3().normalized(); fw0=-_hm.col[2].normalized() if _hm.col[2].y>0 else _hm.col[2].normalized()
+    fw0=(fw0-up*fw0.dot(up)).normalized(); sd0=up.cross(fw0).normalized(); print("HEADFW",tuple(round(c,3) for c in fw0),tuple(round(c,3) for c in _hm.col[2]))
+    if body:
+        bo_=body[0]; FUZZ=simple("fuzzhair",(0.055,0.04,0.03),0.6,0.1); rr2=random.Random(4); n_hit=0
+        for i in range(int(os.environ.get('FUZN','170'))):
+            u_=rr2.uniform(-1,1); v_=rr2.uniform(0,1)
+            if abs(u_)>0.95-0.35*v_: continue
+            org=h+up*((float(os.environ.get('FUZA','-0.01'))+0.07*v_)*L)+sd0*(u_*0.21*L)+fw0*(1.2*L)
+            mw=bo_.matrix_world; inv_=mw.inverted()
+            ok_,loc_,nor_,_=bo_.evaluated_get(dg).ray_cast(inv_@org,(inv_.to_3x3()@(-fw0)).normalized())
+            if not ok_: continue
+            p0=mw@loc_; nw=(mw.to_3x3()@nor_).normalized()
+            d_=(nw*0.35-up*0.9+sd0*(0.5*u_)).normalized(); ln=rr2.uniform(0.022,0.040)*L
+            sweep([p0-nw*0.003*L,p0+d_*ln],0.0013*L,0,3,False,"fuzz",(FUZZ,None)); n_hit+=1
+        print("FUZZ hairs",n_hit)
+    # cap follows the head's real facing and tips forward so the front brim sits a bit lower (Levi 18.12)
+    _a=float(os.environ.get('HTILT','0.13')); fw=fw0; sd=sd0
+    up_c=(up*math.cos(_a)+fw*math.sin(_a)).normalized(); fw_c=(fw*math.cos(_a)-up*math.sin(_a)).normalized()
+    M=Matrix((sd,fw_c,up_c)).transposed(); base=base+up*(0.06*L)
     CAP=nmat("capblack",[(0.3,(0.018,0.018,0.02)),(0.8,(0.04,0.04,0.045))],scale=180.0,rough=0.9,bump=0.6)
     bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=40,v_segments=20,radius=1.0)
     bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.z<-0.02],context='VERTS')
     me=bpy.data.meshes.new("cap"); bm.to_mesh(me); bm.free(); o=bpy.data.objects.new("cap",me); link(o); me.materials.append(CAP)
     for f in me.polygons: f.use_smooth=True
-    o.matrix_world=Matrix.Translation(base-fw*(0.08*r))@M.to_4x4()@Matrix.Diagonal((r*1.0,r*1.08,r*0.86,1.0))
+    o.matrix_world=Matrix.Translation(base-fw_c*(0.08*r))@M.to_4x4()@Matrix.Diagonal((r*1.0,r*1.08,r*0.86,1.0))
     bpy.ops.mesh.primitive_cone_add(vertices=48,radius1=1.0,radius2=0.62,depth=1.0,end_fill_type='NOTHING'); bo=bpy.context.object; put(bo,CAP)
     sol=bo.modifiers.new("th",'SOLIDIFY'); sol.thickness=0.035*L
-    bo.matrix_world=Matrix.Translation(base+up*(0.06*L)-fw*(0.08*r))@M.to_4x4()@Matrix.Diagonal((r*1.55,r*1.62,0.26*L,1.0))
+    bo.matrix_world=Matrix.Translation(base+up_c*(0.06*L)-fw_c*(0.08*r))@M.to_4x4()@Matrix.Diagonal((r*1.55,r*1.62,0.26*L,1.0))
 def text3d(body,c,size,mat,rot=(math.pi/2,0,0),font='rubik-la.ttf',ext=0.12):
     cu=bpy.data.curves.new("txt",'FONT'); cu.body=body; cu.font=bpy.data.fonts.load(os.path.join(here,'..','popcorn',font),check_existing=True)
     cu.align_x='CENTER'; cu.align_y='CENTER'; cu.size=size; cu.extrude=ext; cu.bevel_depth=0.02
