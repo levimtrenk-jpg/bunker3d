@@ -60,14 +60,15 @@ def dress_black(rig,PE,s):
     r=0.84*L; base=h+up*(0.44*L)
     fw=Vector((0,-1,0)); fw=(fw-up*fw.dot(up)).normalized(); sd=up.cross(fw).normalized()
     M=Matrix((sd,fw,up)).transposed()                    # cap axes: x side, y forward, z up along the head
-    CAP=simple("capblack",(0.02,0.02,0.022),0.85,0.6)
+    CAP=nmat("capblack",[(0.3,(0.018,0.018,0.02)),(0.8,(0.04,0.04,0.045))],scale=180.0,rough=0.9,bump=0.6)
     bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=40,v_segments=20,radius=1.0)
     bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.z<-0.02],context='VERTS')
     me=bpy.data.meshes.new("cap"); bm.to_mesh(me); bm.free(); o=bpy.data.objects.new("cap",me); link(o); me.materials.append(CAP)
     for f in me.polygons: f.use_smooth=True
     o.matrix_world=Matrix.Translation(base-fw*(0.08*r))@M.to_4x4()@Matrix.Diagonal((r*1.0,r*1.08,r*0.86,1.0))
-    bpy.ops.mesh.primitive_cylinder_add(vertices=40,radius=1.0,depth=1.0); bo=bpy.context.object; put(bo,CAP)
-    bo.matrix_world=Matrix.Translation(base+fw*(r*1.08)+up*(0.01*L))@M.to_4x4()@Matrix.Rotation(-0.14,4,'X')@Matrix.Diagonal((r*0.74,r*0.70,0.05*L,1.0))
+    bpy.ops.mesh.primitive_cone_add(vertices=48,radius1=1.0,radius2=0.62,depth=1.0,end_fill_type='NOTHING'); bo=bpy.context.object; put(bo,CAP)
+    sol=bo.modifiers.new("th",'SOLIDIFY'); sol.thickness=0.035*L
+    bo.matrix_world=Matrix.Translation(base+up*(0.06*L)-fw*(0.08*r))@M.to_4x4()@Matrix.Diagonal((r*1.55,r*1.62,0.26*L,1.0))
 def text3d(body,c,size,mat,rot=(math.pi/2,0,0),font='rubik-la.ttf',ext=0.12):
     cu=bpy.data.curves.new("txt",'FONT'); cu.body=body; cu.font=bpy.data.fonts.load(os.path.join(here,'..','popcorn',font),check_existing=True)
     cu.align_x='CENTER'; cu.align_y='CENTER'; cu.size=size; cu.extrude=ext; cu.bevel_depth=0.02
@@ -272,7 +273,7 @@ if SC==1:            # hook: close on the tab as it cracks open with a burst of 
                 rx=i%cols; ry=i//cols
                 can((gx+(rx-(cols-1)/2)*2.5,gy+ry*2.5,9.0*(1-min(1,g+((i*13)%7)*0.03))**2),yaw=((i*7)%5-2)*0.08,name="hk")
             text3d(lab,(gx,gy-2,9.5+1.5*g),4.6*g,NUM,rot=(math.pi/2,0,0),ext=0.35)
-        C=(Vector((0,-18-18*e,8+10*e)),Vector((0,5,5+2*e)),28); FST=7.0
+        C=(Vector((0,-20-20*e,9+11*e)),Vector((0,5,5+2*e)),24); FST=7.0
     aim(light('AREA',(-10,-14,18),1800,(1.0,0.9,0.75),8),(0,0,4))
 elif SC==2:          # "about sixty, one after another": cans drop one by one into a 60-can pyramid, the camera rises with it
     n=int(60*min(1,T*1.15)); u=(T*1.15*60)%1.0
@@ -304,7 +305,7 @@ elif SC==5:          # ...and 14 teaspoons of sugar: 14 sugar cubes (about 4 g e
     aim(light('AREA',(-8,-12,15),1500,(1.0,0.88,0.72),7),(0,0,2))
 elif SC==6:          # the 16-year-old at his school desk: the wall clock spins two hours while coffee, a big soda and an energy drink land in turn
     box("wallsch",(0,30,10),(90,1.0,70),WALLS,0.1); box("board",(0,29.3,30),(40,0.3,18),simple("boardg",(0.08,0.20,0.14),0.85,0.3),0.1)
-    human("boy",(0,9.0,-26.5),yaw=0,s=35.0,frame=20+int(T*90),suffix="teen",desk=26.5/35,outfit=True)
+    human("boy",(0,9.0,-26.5),yaw=0,s=35.0,frame=20+int(T*24),suffix="teen",desk=26.5/35,outfit=True)
     wall_clock((-22,29.2,32),T*4*math.pi/6,T*4*math.pi,r=4.0)
     for k,(t0,f) in enumerate(((0.10,lambda p: mug(p,s=1.15)),(0.40,lambda p: soda(p,1.35)),(0.70,lambda p: other_can(p,0.9)))):
         if T<t0: continue
@@ -313,7 +314,7 @@ elif SC==6:          # the 16-year-old at his school desk: the wall clock spins 
     aim(light('AREA',(-16,-14,34),3200,(1.0,0.88,0.72),12),(0,4,10))
 elif SC==7:          # "like three Monster cans": three cans slam down on the desk where the drinks were, the boy behind them
     box("wallsch",(0,30,10),(90,1.0,70),WALLS,0.1)
-    human("boy",(0,9.0,-26.5),yaw=0,s=35.0,frame=20+int(T*90),suffix="teen",desk=26.5/35,outfit=True)
+    human("boy",(0,9.0,-26.5),yaw=0,s=35.0,frame=20+int(T*24),suffix="teen",desk=26.5/35,outfit=True)
     for k in range(3):
         g=_spr(max(0,T-0.12*k)*3.5); can((-3.4+3.4*k,-1.0,5*(1-g)),yaw=0.15*(k-1),name="three")
     C=(Vector((1.5*math.sin(T*2),-26+3*e,9.5)),Vector((0,1,9.5)),30); FST=4.5
