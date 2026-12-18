@@ -13,7 +13,7 @@ GLOSS_OK=GLOSS_OK+("canalu","monlabel","foam","drop","cupglass","flame","screen"
 T=CT; SC=SCN; C=None; FST=float(os.environ.get("FST","5.0"))
 import sys; sys.path.insert(0,os.path.join(here,'..','humans')); import hload, hmotion
 HL=os.path.join(here,'..','humans','lib'); MC=os.path.join(here,'..','humans','mocap')
-def human(name,loc,yaw=0.0,s=5.0,bvh='82_08',a=30,b=None,suffix=None,frame=1,zoff=0.0,tilt=(0,0,0),air=None,desk=None):
+def human(name,loc,yaw=0.0,s=5.0,bvh='82_08',a=30,b=None,suffix=None,frame=1,zoff=0.0,tilt=(0,0,0),air=None,desk=None,outfit=False):
     """a humans-library character at 5x on the table; bvh window a..b (120 fps source), posed at output frame"""
     rig=hload.load_character(name,lib=HL,location=(0,0,0),yaw=0.0,scale=1.0,suffix=suffix)
     hmotion.apply_bvh(rig,os.path.join(MC,bvh+'.bvh'),frame_start=1,src_start=a,src_end=b or a+480,in_place=True)
@@ -34,7 +34,40 @@ def human(name,loc,yaw=0.0,s=5.0,bvh='82_08',a=30,b=None,suffix=None,frame=1,zof
     PE=bpy.data.objects.new((suffix or name)+"root",None); link(PE); PE.location=(loc[0],loc[1],loc[2]+zoff); PE.scale=(s,s,s); PE.rotation_euler=(tilt[0],tilt[1],tilt[2]+math.radians(yaw))
     for o in list(rig.users_collection[0].objects):
         if o.parent is None: o.parent=PE
+    if outfit: dress_black(rig,PE,s)
     return PE
+def dress_black(rig,PE,s):
+    """Levi 18.12: the teen gets black hair, a black T-shirt and a black cap"""
+    for o in rig.users_collection[0].objects:
+        if o.type!='MESH': continue
+        for m in o.data.materials:
+            if not m or not m.use_nodes: continue
+            b_=m.node_tree.nodes.get("Principled BSDF")
+            if b_ is None: continue
+            if 'short02' in m.name or 'eyebrow' in m.name:
+                for l_ in list(b_.inputs["Base Color"].links): m.node_tree.links.remove(l_)
+                b_.inputs["Base Color"].default_value=(0.012,0.010,0.009,1); b_.inputs["Roughness"].default_value=0.55
+            elif 'casualsuit' in m.name:
+                nt=m.node_tree; im=[n for n in nt.nodes if n.type=='TEX_IMAGE' and 'diffuse' in (n.image.name if n.image else '')]
+                if im:
+                    for l_ in list(b_.inputs["Base Color"].links): nt.links.remove(l_)
+                    # keep the skin (hands/neck parts of the texture are on the body mesh, not here): darken the cloth, keep its folds
+                    mx=nt.nodes.new("ShaderNodeMix"); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; mx.inputs[0].default_value=1.0
+                    nt.links.new(im[0].outputs[0],mx.inputs[6]); mx.inputs[7].default_value=(0.05,0.05,0.055,1); nt.links.new(mx.outputs[2],b_.inputs["Base Color"])
+                    b_.inputs["Roughness"].default_value=0.8
+    bpy.context.view_layer.update()
+    pb=rig.pose.bones['head']; h=rig.matrix_world@pb.head; t=rig.matrix_world@pb.tail; up=(t-h).normalized(); L=(t-h).length
+    r=0.84*L; base=h+up*(0.44*L)
+    fw=Vector((0,-1,0)); fw=(fw-up*fw.dot(up)).normalized(); sd=up.cross(fw).normalized()
+    M=Matrix((sd,fw,up)).transposed()                    # cap axes: x side, y forward, z up along the head
+    CAP=simple("capblack",(0.02,0.02,0.022),0.85,0.6)
+    bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=40,v_segments=20,radius=1.0)
+    bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.z<-0.02],context='VERTS')
+    me=bpy.data.meshes.new("cap"); bm.to_mesh(me); bm.free(); o=bpy.data.objects.new("cap",me); link(o); me.materials.append(CAP)
+    for f in me.polygons: f.use_smooth=True
+    o.matrix_world=Matrix.Translation(base-fw*(0.08*r))@M.to_4x4()@Matrix.Diagonal((r*1.0,r*1.08,r*0.86,1.0))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40,radius=1.0,depth=1.0); bo=bpy.context.object; put(bo,CAP)
+    bo.matrix_world=Matrix.Translation(base+fw*(r*1.08)+up*(0.01*L))@M.to_4x4()@Matrix.Rotation(-0.14,4,'X')@Matrix.Diagonal((r*0.74,r*0.70,0.05*L,1.0))
 def text3d(body,c,size,mat,rot=(math.pi/2,0,0),font='rubik-la.ttf',ext=0.12):
     cu=bpy.data.curves.new("txt",'FONT'); cu.body=body; cu.font=bpy.data.fonts.load(os.path.join(here,'..','popcorn',font),check_existing=True)
     cu.align_x='CENTER'; cu.align_y='CENTER'; cu.size=size; cu.extrude=ext; cu.bevel_depth=0.02
@@ -237,7 +270,7 @@ if SC==1:            # hook: close on the tab as it cracks open with a burst of 
             g=_spr((u-t0)*3.0)
             for i in range(n):
                 rx=i%cols; ry=i//cols
-                can((gx+(rx-(cols-1)/2)*2.5,gy+ry*2.5,-6.2*(1-min(1,g+((i*13)%7)*0.03))),yaw=((i*7)%5-2)*0.08,name="hk")
+                can((gx+(rx-(cols-1)/2)*2.5,gy+ry*2.5,9.0*(1-min(1,g+((i*13)%7)*0.03))**2),yaw=((i*7)%5-2)*0.08,name="hk")
             text3d(lab,(gx,gy-2,9.5+1.5*g),4.6*g,NUM,rot=(math.pi/2,0,0),ext=0.35)
         C=(Vector((0,-18-18*e,8+10*e)),Vector((0,5,5+2*e)),28); FST=7.0
     aim(light('AREA',(-10,-14,18),1800,(1.0,0.9,0.75),8),(0,0,4))
@@ -249,7 +282,7 @@ elif SC==2:          # "about sixty, one after another": cans drop one by one in
     aim(light('AREA',(-16,-20,40),3200,(1.0,0.9,0.75),12),(0,6,15))
 elif SC==3:          # "almost impossible to get there, but you don't need to": wide on the pyramid, then one can slides out of the row toward the lens
     pyramid((0,10,0),upto=59)
-    sl=_spr(max(0,T-0.35)*2.2); can((0,10-14*sl,0),yaw=0.4*(1-sl),name="hero")
+    sl=_spr(max(0,T-0.35)*2.2); can((0,7.4-11.4*sl,0),yaw=0.4*(1-sl),name="hero")
     if T<0.35: C=(Vector((-14+8*e,-34,22-8*e)),Vector((0,10,14)),30); FST=9.0
     else: C=(Vector((3,-14-2*e,5.5)),Vector((0,-2,3.4)),36); FST=3.0
     aim(light('AREA',(14,-12,26),2200,(1.0,0.9,0.75),8),(0,2,4))
@@ -271,7 +304,7 @@ elif SC==5:          # ...and 14 teaspoons of sugar: 14 sugar cubes (about 4 g e
     aim(light('AREA',(-8,-12,15),1500,(1.0,0.88,0.72),7),(0,0,2))
 elif SC==6:          # the 16-year-old at his school desk: the wall clock spins two hours while coffee, a big soda and an energy drink land in turn
     box("wallsch",(0,30,10),(90,1.0,70),WALLS,0.1); box("board",(0,29.3,30),(40,0.3,18),simple("boardg",(0.08,0.20,0.14),0.85,0.3),0.1)
-    human("boy",(0,9.0,-26.5),yaw=0,s=35.0,frame=20,suffix="teen",desk=26.5/35)
+    human("boy",(0,9.0,-26.5),yaw=0,s=35.0,frame=20+int(T*90),suffix="teen",desk=26.5/35,outfit=True)
     wall_clock((-22,29.2,32),T*4*math.pi/6,T*4*math.pi,r=4.0)
     for k,(t0,f) in enumerate(((0.10,lambda p: mug(p,s=1.15)),(0.40,lambda p: soda(p,1.35)),(0.70,lambda p: other_can(p,0.9)))):
         if T<t0: continue
@@ -280,7 +313,7 @@ elif SC==6:          # the 16-year-old at his school desk: the wall clock spins 
     aim(light('AREA',(-16,-14,34),3200,(1.0,0.88,0.72),12),(0,4,10))
 elif SC==7:          # "like three Monster cans": three cans slam down on the desk where the drinks were, the boy behind them
     box("wallsch",(0,30,10),(90,1.0,70),WALLS,0.1)
-    human("boy",(0,9.0,-26.5),yaw=0,s=35.0,frame=20,suffix="teen",desk=26.5/35)
+    human("boy",(0,9.0,-26.5),yaw=0,s=35.0,frame=20+int(T*90),suffix="teen",desk=26.5/35,outfit=True)
     for k in range(3):
         g=_spr(max(0,T-0.12*k)*3.5); can((-3.4+3.4*k,-1.0,5*(1-g)),yaw=0.15*(k-1),name="three")
     C=(Vector((1.5*math.sin(T*2),-26+3*e,9.5)),Vector((0,1,9.5)),30); FST=4.5
