@@ -311,7 +311,7 @@ if SC==1:            # hook: close on the tab as it cracks open with a burst of 
         C=(Vector((0,-20-20*e,9+11*e)),Vector((0,5,5+2*e)),24); FST=7.0
     aim(light('AREA',(-10,-14,18),1800,(1.0,0.9,0.75),8),(0,0,4))
 elif SC==2:          # "about sixty, one after another": cans drop one by one into a 60-can pyramid, the camera rises with it
-    n=int(60*min(1,T*1.15)); u=(T*1.15*60)%1.0
+    n=15+int(45*min(1,T*1.15)); u=(T*1.15*45)%1.0       # opens on a full bottom row, so the first frame is never an empty table
     pyramid((0,6,0),upto=n+1,drop=(n,min(1,u*1.3)) if n<60 else None)
     text3d("60",(13,4,24),4.0*min(1,max(0,(T-0.75)*5)),NUM,rot=(math.pi/2,0,0),ext=0.3)
     C=(Vector((10-14*e,-38,8+20*e)),Vector((0,6,8+12*e)),30); FST=8.0
