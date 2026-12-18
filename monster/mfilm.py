@@ -399,6 +399,8 @@ _cam=camera(Vector(C[0]),Vector(C[1]),lens=C[2],fstop=FST)
 S.camera.data.clip_start=0.05; S.camera.data.clip_end=5000
 for o in bpy.data.objects:
     if o.type=='LIGHT': o.visible_camera=False
+    # school scenes have a solid wall behind the boy: a rim light placed behind it leaks through the wall seam as a bright streak
+    if o.type=='LIGHT' and SC in (6,7) and o.location.y>30: o.hide_render=True
 b_=int(os.environ.get("BNC","4")); S.cycles.max_bounces=b_; S.cycles.diffuse_bounces=min(4,b_); S.cycles.glossy_bounces=min(4,b_); S.cycles.transmission_bounces=max(6,b_); S.cycles.transparent_max_bounces=16
 S.cycles.adaptive_threshold=float(os.environ.get("ADT","0.05"))
 import time as _t; _T0=_t.time()
