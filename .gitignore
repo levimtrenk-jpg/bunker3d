@@ -12,3 +12,4 @@ node_modules/
 *.bak.js
 retime_levi.py
 __pycache__/
+monster/can_label.png

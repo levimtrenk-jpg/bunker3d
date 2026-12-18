@@ -51,7 +51,7 @@ def label_mat():
     u2=N(nt,"ShaderNodeMath",operation='FRACT'); L(nt,u1.outputs[0],u2.inputs[0])
     v1=N(nt,"ShaderNodeMapRange"); L(nt,sp.outputs["Z"],v1.inputs[0]); v1.inputs[1].default_value=CZ0; v1.inputs[2].default_value=CZ1; v1.clamp=True
     cv=N(nt,"ShaderNodeCombineXYZ"); L(nt,u2.outputs[0],cv.inputs[0]); L(nt,v1.outputs[0],cv.inputs[1])
-    im=N(nt,"ShaderNodeTexImage"); im.image=bpy.data.images.load(os.path.join(here,'can_label.png'),check_existing=True); im.extension='EXTEND'; im.interpolation='Cubic'
+    im=N(nt,"ShaderNodeTexImage"); im.image=bpy.data.images.load(os.path.join(here,'can_label.jpg'),check_existing=True); im.extension='EXTEND'; im.interpolation='Cubic'
     L(nt,cv.outputs[0],im.inputs[0])
     # mask: 1 on the painted body, 0 on the bare aluminium neck, lid and base
     m1=N(nt,"ShaderNodeMath",operation='GREATER_THAN'); L(nt,sp.outputs["Z"],m1.inputs[0]); m1.inputs[1].default_value=CZ0

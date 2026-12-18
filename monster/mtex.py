@@ -25,4 +25,4 @@ base=np.zeros((H,W,3))+np.array([0.008,0.008,0.009])+grain[...,None]
 out=base*(1-gm[...,None])+gcol*gm[...,None]
 out=out*(1-wm[...,None])+np.array([0.93,0.93,0.92])*wm[...,None]
 img=(np.clip(out,0,1)**(1/2.2)*255).astype(np.uint8)
-Image.fromarray(img).save('can_label.png'); print('ok')
+Image.fromarray(img).save('can_label.png'); Image.fromarray(img).save('can_label.jpg',quality=94); print('ok')
