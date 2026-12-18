@@ -113,6 +113,7 @@ WOOD=nmat("deskw",[(0.3,(0.36,0.20,0.09)),(0.8,(0.52,0.32,0.16))],scale=8.0,roug
 METL=simple("deskleg",(0.20,0.21,0.23),0.5,0.3,metal=0.8)
 WALLS=nmat("wallm",[(0.3,(0.62,0.66,0.62)),(0.8,(0.70,0.74,0.70))],scale=30.0,rough=0.9,bump=0.2)
 HEART=gel_mat("heartm",(0.55,0.06,0.05),(0.30,0.02,0.02),rough=0.35,sss=0.5)
+HEART2=gel_mat("heartm2",(0.46,0.05,0.04),(0.22,0.015,0.015),rough=0.32,sss=0.6,bump=0.5,scale=18.0)
 SCREEN=simple("screenk",(0.01,0.015,0.015),0.3,0.1)
 ECG=simple("ecgline",(0.3,1.0,0.5),0.5,0.1,emit=(0.25,1.0,0.45),es=6.0)
 ECGR=simple("ecgred",(1.0,0.2,0.15),0.5,0.1,emit=(1.0,0.15,0.1),es=6.0)
@@ -205,15 +206,27 @@ def heart(c,s=1.0,beat=0.0):
     o.location=g; o.data.materials.append(HEART)
     bpy.context.view_layer.objects.active=o; o.select_set(True); bpy.ops.object.convert(target='MESH'); o=bpy.context.object
     for f in o.data.polygons: f.use_smooth=True
-    AO=gel_mat("aortam",(0.80,0.36,0.34),(0.5,0.18,0.16),rough=0.4,sss=0.5); VC=gel_mat("venam",(0.26,0.30,0.62),(0.12,0.14,0.36),rough=0.4,sss=0.5)
-    sweep(catmull([P(0.05,0.1,0.8),P(0.0,0.2,2.6),P(-0.6,0.3,3.3),P(-1.5,0.4,3.0),P(-1.8,0.4,1.6)],6),0.36*s,0,18,False,"aorta",(AO,None))
-    for dx in (-0.8,-1.15,-1.5): sweep([P(dx,0.35,3.0),P(dx-0.1,0.4,3.9)],0.14*s,0,10,False,"branch",(AO,None))
-    sweep(catmull([P(-0.45,-0.5,0.8),P(-0.7,-0.4,2.2),P(-1.5,-0.35,2.5)],6),0.32*s,0,18,False,"pulm",(VC,None))
-    sweep(catmull([P(1.0,0.35,0.6),P(1.1,0.45,2.0),P(1.05,0.5,3.0)],6),0.28*s,0,18,False,"vcava",(VC,None))
-    CO=gel_mat("coron",(0.72,0.56,0.24),(0.42,0.3,0.1),rough=0.4,sss=0.3)
-    for k_,(a0,b0) in enumerate((((-0.15,-1.45,0.6),(0.15,-1.25,-2.0)),((0.6,-1.35,0.4),(0.95,-1.0,-1.5)),((-0.8,-1.2,0.2),(-0.6,-1.05,-1.4)))):
-        pts=[P(a0[0]+(b0[0]-a0[0])*t_+0.1*math.sin(t_*9+k_),a0[1]+(b0[1]-a0[1])*t_,a0[2]+(b0[2]-a0[2])*t_) for t_ in [i/10 for i in range(11)]]
-        sweep(pts,0.06*s,0,8,False,"cor",(CO,None))
+    o.data.materials[0]=HEART2
+    AO=gel_mat("aortam",(0.86,0.74,0.72),(0.6,0.42,0.40),rough=0.35,sss=0.5); VC=gel_mat("venam",(0.46,0.36,0.72),(0.24,0.18,0.42),rough=0.35,sss=0.5)
+    PU=gel_mat("pulmm",(0.55,0.06,0.06),(0.32,0.02,0.02),rough=0.35,sss=0.5)
+    sweep(catmull([P(0.1,0.1,0.9),P(0.05,0.15,2.6),P(-0.4,0.25,3.4),P(-1.3,0.35,3.3),P(-1.7,0.45,2.0)],6),0.40*s,0,20,False,"aorta",(AO,None))
+    for dx in (-0.55,-0.95,-1.35): sweep(catmull([P(dx,0.3,3.2),P(dx-0.05,0.3,3.9),P(dx-0.15,0.32,4.5)],4),0.14*s,0,12,False,"branch",(AO,None))
+    sweep(catmull([P(-0.55,-0.75,0.7),P(-0.8,-0.6,2.1),P(-1.5,-0.4,2.5),P(-2.1,-0.2,2.4)],6),0.36*s,0,20,False,"pulm",(PU,None))
+    sweep(catmull([P(1.2,0.1,-2.6),P(1.25,0.15,-1.2),P(1.15,0.2,0.4),P(1.1,0.25,2.0),P(1.05,0.3,3.6)],6),0.30*s,0,20,False,"vcava",(VC,None))
+    for z_ in (0.9,1.3): sweep([P(-2.2,0.2,z_),P(-1.4,0.25,z_+0.05)],0.16*s,0,12,False,"pveins",(PU,None))
+    CO=gel_mat("coron",(0.78,0.62,0.28),(0.46,0.32,0.10),rough=0.4,sss=0.3)
+    bpy.context.view_layer.update(); inv=o.matrix_world.inverted()
+    def onsurf(p):
+        dr=(q@Vector((0,1,0))).normalized()
+        hit,loc,nor,_=o.ray_cast(inv@(p),inv.to_3x3()@dr)
+        return (o.matrix_world@loc)+(o.matrix_world.to_3x3()@nor).normalized()*0.04*s if hit else p
+    for k_,(x0,sl) in enumerate(((-0.75,0.15),(-0.05,0.25),(0.6,-0.2),(0.25,0.5))):
+        pts=[]
+        for t_ in [i/12 for i in range(13)]:
+            hp=P(x0+0.10*math.sin(t_*7+k_)+sl*t_,-3.2,0.9-3.0*t_*(0.7 if k_==3 else 1.0))
+            sp_=onsurf(hp)
+            if sp_ is not hp: pts.append(sp_)
+        if len(pts)>3: sweep(pts,(0.07 if k_<2 else 0.05)*s,0,8,False,"cor",(CO,None))
 def monitor(c,t,bad=0.0,w=7.0,h=4.6):
     box("monb",c,(w+0.6,0.8,h+0.6),PLASTIC,0.3); box("mons",(c[0],c[1]-0.42,c[2]),(w,0.05,h),SCREEN,0.1)
     pts=[]; n=120
