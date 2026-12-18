@@ -29,7 +29,7 @@ def human(name,loc,yaw=0.0,s=5.0,bvh='82_08',a=30,b=None,suffix=None,frame=1,zof
     if desk is not None:                                  # forearms resting on the desk in front (desk = desk height in metres)
         import hacts; f=int(frame)
         for sd,sx in (('l',1),('r',-1)):
-            hacts.aim_arm(rig,sd,(sx*0.30,-0.10,desk+0.16),(sx*0.16,-0.36,desk+0.03),f-2,f-1,f+1,f+2,tag="desk")
+            hacts.aim_arm(rig,sd,(sx*0.30,-0.12,desk+0.24),(sx*0.18,-0.40,desk+0.09),f-2,f-1,f+1,f+2,tag="desk")
         S.frame_set(f)
     PE=bpy.data.objects.new((suffix or name)+"root",None); link(PE); PE.location=(loc[0],loc[1],loc[2]+zoff); PE.scale=(s,s,s); PE.rotation_euler=(tilt[0],tilt[1],tilt[2]+math.radians(yaw))
     for o in list(rig.users_collection[0].objects):
@@ -67,7 +67,7 @@ MM=6.0/168.0                     # scene units per mm: the 500 ml can is 168 mm 
 CZ0,CZ1=6*MM,152*MM
 MONL=label_mat()
 ALU=simple("canalu",(0.70,0.71,0.73),0.28,0.3,metal=1.0)
-FOAM=simple("foamw",(0.93,0.90,0.80),0.6,0.4)
+FOAM=simple("foamw",(0.86,0.84,0.66),0.5,0.6,trans=0.25)
 MUG=simple("mugw",(0.86,0.84,0.80),0.45,0.3)
 COFFEE=simple("coffeem",(0.10,0.05,0.02),0.25,0.1)
 SODA=nmat("sodacup",[(0.3,(0.70,0.08,0.06)),(0.8,(0.86,0.16,0.10))],scale=12.0,rough=0.6,bump=0.3)
@@ -110,11 +110,12 @@ def can(c,yaw=0.0,s=1.0,tilt=(0.0,0.0),opened=0.0,name="mcan"):
     return o
 def foam(c,n,t,seed=1,spread=1.0,h=3.0):
     r=random.Random(seed)
+    if t>0.05: blob((c[0],c[1]+0.05,c[2]-0.05),(0.38+0.25*min(1,t),0.28+0.2*min(1,t),0.10+0.25*min(1,t)),FOAM,seed=seed,amp=0.25)
     for k in range(n):
         a=r.uniform(0,2*math.pi); sp=r.uniform(0.3,1.0)*spread; up=r.uniform(0.5,1.0)*h; ph=min(1,max(0,t*1.6-r.uniform(0,0.4)))
         if ph<=0: continue
         p=Vector(c)+Vector((math.cos(a)*sp*ph,math.sin(a)*sp*ph,up*ph-2.2*ph*ph*h/3))
-        sph(tuple(p),r.uniform(0.025,0.07)*(1-0.5*ph),FOAM)
+        sph(tuple(p),r.uniform(0.015,0.045)*(1-0.5*ph),FOAM)
 def pyramid(c,rows=(15,13,11,9,7,5),upto=999,step=2.45,yaw=0.0,drop=None):
     """the 60-can pyramid (15+13+11+9+7+5); upto = how many cans are already placed; drop = (index, 0..1) for the falling one"""
     k=0; objs=[]
@@ -162,7 +163,7 @@ def wall_clock(c,ang_h,ang_m,r=2.4):
 INKK=simple("inkk",(0.04,0.04,0.05),0.6,0.1)
 def heart(c,s=1.0,beat=0.0):
     k=1+0.08*beat; g=Vector(c); q=Euler((0,0.42,0.25)).to_matrix(); P=lambda x,y,z: g+q@Vector((x*s,y*s,z*s))
-    o=blob(tuple(g),(1.55*s*k,1.25*s*k,1.95*s*k),HEART,seed=7,amp=0.08); o.rotation_euler=(0,0.42,0.25)
+    o=blob(tuple(g),(1.55*s*k,1.25*s*k,1.95*s*k),HEART,seed=7,amp=0.035); o.rotation_euler=(0,0.42,0.25)
     blob(tuple(P(-0.55,-0.2,0.95)),(0.95*s*k,0.9*s*k,0.8*s*k),HEART,seed=8,amp=0.08)
     blob(tuple(P(0.6,-0.1,1.05)),(0.75*s*k,0.75*s*k,0.65*s*k),gel_mat("atrium",(0.45,0.06,0.07),(0.25,0.02,0.03),rough=0.35,sss=0.5),seed=9,amp=0.08)
     AO=gel_mat("aortam",(0.80,0.36,0.34),(0.5,0.18,0.16),rough=0.4,sss=0.5); VC=gel_mat("venam",(0.26,0.30,0.62),(0.12,0.14,0.36),rough=0.4,sss=0.5)
@@ -204,8 +205,8 @@ def tube(c,fill,over=False,h=9.0,r=1.4):
     box("mark",(c[0],c[1]-r-0.02,c[2]+h*0.8),(2.6,0.06,0.12),INKK,0.02)
 def bscale(c,shown=50):
     box("scaleb",(c[0],c[1],c[2]+0.4),(6.0,5.4,0.8),PLASTIC,0.6)
-    box("scaled",(c[0],c[1]-1.6,c[2]+0.82),(2.4,1.0,0.06),SCREEN,0.1)
-    text3d(str(shown),(c[0],c[1]-1.6,c[2]+0.86),0.75,ECG,rot=(0,0,0),ext=0.01)
+    box("scaled",(c[0],c[1]-1.7,c[2]+0.82),(3.2,1.4,0.06),SCREEN,0.1)
+    text3d(str(shown),(c[0],c[1]-1.7,c[2]+0.87),1.15,ECG,rot=(0,0,0),ext=0.01)
 # ============================ the set ============================
 exec(open(os.path.join(here,"..","common","stage.py")).read())
 def stage_on():
@@ -222,18 +223,18 @@ def _spr(x): return 0.0 if x<=0 else 1-math.exp(-5*x)*math.cos(10*x)
 
 if SC==1:            # hook: close on the tab as it cracks open with a burst of foam, then pull back: stacks of 5, 20 and 100 cans pop up beside it
     if T<0.38:
-        u=T/0.38; can((0,0,0),yaw=0.0,opened=_spr(u*1.6)); foam((0,-0.6,6.0),70,max(0,u-0.25)*1.8,seed=2,spread=0.9,h=2.6)
+        u=T/0.38; can((0,0,0),yaw=0.0,opened=_spr(u*1.6)); foam((0,-0.55,5.92),110,max(0,u-0.25)*1.8,seed=2,spread=0.7,h=1.8)
         C=(Vector((1.4-0.6*u,-4.6+0.8*u,7.6-0.4*u)),Vector((0,-0.2,5.6)),40); FST=2.4
     else:
         u=(T-0.38)/0.62; can((0,0,0),yaw=0.0,opened=1.0)
-        for k,(n,cols,gx,gy,lab,t0) in enumerate(((5,5,-12,6,"5",0.08),(20,5,-1.5,8,"20",0.36),(100,10,12,13,"100",0.66))):
+        for k,(n,cols,gx,gy,lab,t0) in enumerate(((5,5,-12.5,4,"5",0.08),(20,5,-1.0,6,"20",0.36),(100,10,13,12,"100",0.66))):
             if u<t0: continue
             g=_spr((u-t0)*3.0)
             for i in range(n):
                 rx=i%cols; ry=i//cols
                 can((gx+(rx-(cols-1)/2)*2.5,gy+ry*2.5,-6.2*(1-min(1,g+((i*13)%7)*0.03))),yaw=((i*7)%5-2)*0.08,name="hk")
             text3d(lab,(gx,gy-2,9.5+1.5*g),4.6*g,NUM,rot=(math.pi/2,0,0),ext=0.35)
-        C=(Vector((0-1*e,-15-13*e,7+8*e)),Vector((0+1*e,4+3*e,5+2*e)),28); FST=6.0
+        C=(Vector((0,-18-18*e,8+10*e)),Vector((0,5,5+2*e)),28); FST=7.0
     aim(light('AREA',(-10,-14,18),1800,(1.0,0.9,0.75),8),(0,0,4))
 elif SC==2:          # "about sixty, one after another": cans drop one by one into a 60-can pyramid, the camera rises with it
     n=int(60*min(1,T*1.15)); u=(T*1.15*60)%1.0
@@ -253,15 +254,15 @@ elif SC==4:          # 160 mg caffeine, almost two cups of coffee: the can turns
         g=_spr(max(0,T-0.45-0.12*k)*2.5); mug((x*g+(1-g)*x*3,-0.5,0),s=1.25,yaw=-math.pi/2 if x<0 else math.pi/2)
     C=(Vector((5*math.sin(0.4-0.6*e),-15+3*e,6.5)),Vector((0,0,3.4)),34); FST=3.2
     aim(light('AREA',(-10,-12,16),1600,(1.0,0.88,0.72),7),(0,0,3))
-elif SC==5:          # ...and 14 teaspoons of sugar: a row of full spoons, each tips into the glass beside the can in turn
-    can((-5.0,2.5,0),yaw=0.3,name="hero")
-    done=int(14*min(1,T*1.25))
-    cylc((2.2,2.5,3.2),2.0,6.4,GLASSW); heap((2.2,2.5,0.15),1.8,0.2+4.2*done/14)
+elif SC==5:          # ...and 14 teaspoons of sugar: 14 sugar cubes (about 4 g each, like a teaspoon) drop one by one into two stacks beside the can
+    can((-3.0,1.0,0),yaw=0.3,name="hero")
+    n=14*min(1,T*1.2); 
     for k in range(14):
-        x=-7.8+1.25*k; tip=1.0 if k<done else 0.0
-        act=(k==done)
-        spoon((x,-3.4+(1.2 if act else 0),0.6+(4.6 if act else 0)),rz=math.pi/2,tilt=-0.7 if act else 0.0,sugar=0.0 if k<done else 1.0)
-    C=(Vector((2-3*e,-17,7.5-1*e)),Vector((-0.5,0,2.6)),32); FST=4.0
+        if k>int(n): break
+        fr_=1.0 if k<int(n) else n-int(n)
+        sx=1.6 if k<7 else 4.2; z=(k%7)*1.02+0.5+7*(1-fr_)**2
+        box("cube",(sx+0.05*math.sin(k*3),1.0+0.06*math.cos(k*5),z),(1.0,1.0,1.0),SUGAR,0.08,rot=(0,0,0.15*math.sin(k*7)))
+    C=(Vector((3-4*e,-15,6+1.5*e)),Vector((0.5,1,3.6)),32); FST=4.0
     aim(light('AREA',(-8,-12,15),1500,(1.0,0.88,0.72),7),(0,0,2))
 elif SC==6:          # the 16-year-old at his school desk: the wall clock spins two hours while coffee, a big soda and an energy drink land in turn
     box("wallsch",(0,30,10),(90,1.0,70),WALLS,0.1); box("board",(0,29.3,30),(40,0.3,18),simple("boardg",(0.08,0.20,0.14),0.85,0.3),0.1)
@@ -281,8 +282,8 @@ elif SC==7:          # "like three Monster cans": three cans slam down on the de
     aim(light('AREA',(-10,-12,20),2000,(1.0,0.88,0.72),8),(0,0,4))
 elif SC==8:          # the heart loses its beat: a heart beating out of rhythm beside the monitor, red light creeping in
     bt=abs(math.sin(T*22))**6+0.6*abs(math.sin(T*37+1))**8
-    heart((-4.0,0,7.0),s=1.7,beat=bt); monitor((5.5,3,6.5),T,bad=1.0 if T>0.25 else 0.0)
-    C=(Vector((-1+3*e,-26+3*e,8.0)),Vector((0.5,0.5,7.0)),30); FST=5.0
+    heart((-3.2,0,7.5),s=1.9,beat=bt); monitor((5.0,2.5,6.0),T,bad=1.0 if T>0.25 else 0.0,w=8.5,h=5.6)
+    C=(Vector((-1+3*e,-23+3*e,8.5)),Vector((0.8,0.5,7.2)),30); FST=5.0
     aim(light('AREA',(-10,-12,16),1300,(1.0,0.88,0.72),7),(0,0,6)); light('POINT',(6,-6,4),400*min(1,T*2),(1.0,0.15,0.1),2)
 elif SC==9:          # not sixty cans, just too fast: the pyramid greys out behind, three cans and a stopwatch racing in front
     pyramid((0,26,0),upto=60)
