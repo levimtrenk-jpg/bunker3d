@@ -29,7 +29,7 @@ def human(name,loc,yaw=0.0,s=5.0,bvh='82_08',a=30,b=None,suffix=None,frame=1,zof
     if desk is not None:                                  # forearms resting on the desk in front (desk = desk height in metres)
         import hacts; f=int(frame)
         for sd,sx in (('l',1),('r',-1)):
-            hacts.aim_arm(rig,sd,(sx*0.30,-0.12,desk+0.24),(sx*0.18,-0.40,desk+0.09),f-2,f-1,f+1,f+2,tag="desk")
+            hacts.aim_arm(rig,sd,(sx*0.32,-0.14,desk+0.30),(sx*0.20,-0.42,desk+0.16),f-2,f-1,f+1,f+2,tag="desk")
         S.frame_set(f)
     PE=bpy.data.objects.new((suffix or name)+"root",None); link(PE); PE.location=(loc[0],loc[1],loc[2]+zoff); PE.scale=(s,s,s); PE.rotation_euler=(tilt[0],tilt[1],tilt[2]+math.radians(yaw))
     for o in list(rig.users_collection[0].objects):
@@ -162,19 +162,24 @@ def wall_clock(c,ang_h,ang_m,r=2.4):
         box("hand",(c[0]+ln/2*math.sin(ang),c[1]-0.25,c[2]+ln/2*math.cos(ang)),(wd,0.05,ln),INKK,0.02,rot=(0,ang,0))
 INKK=simple("inkk",(0.04,0.04,0.05),0.6,0.1)
 def heart(c,s=1.0,beat=0.0):
-    k=1+0.08*beat; g=Vector(c); q=Euler((0,0.42,0.25)).to_matrix(); P=lambda x,y,z: g+q@Vector((x*s,y*s,z*s))
-    o=blob(tuple(g),(1.55*s*k,1.25*s*k,1.95*s*k),HEART,seed=7,amp=0.035); o.rotation_euler=(0,0.42,0.25)
-    blob(tuple(P(-0.55,-0.2,0.95)),(0.95*s*k,0.9*s*k,0.8*s*k),HEART,seed=8,amp=0.08)
-    blob(tuple(P(0.6,-0.1,1.05)),(0.75*s*k,0.75*s*k,0.65*s*k),gel_mat("atrium",(0.45,0.06,0.07),(0.25,0.02,0.03),rough=0.35,sss=0.5),seed=9,amp=0.08)
+    """anatomical heart: one smooth metaball body (ventricles + atria), aorta arch with branches, pulmonary trunk, vena cava, coronary vessels"""
+    k=1+0.07*beat; g=Vector(c); q=Euler((0.15,0.42,0.3)).to_matrix(); P=lambda x,y,z: g+q@Vector((x*s,y*s,z*s))
+    mb=bpy.data.metaballs.new("heartmb"); mb.resolution=0.12*s; mb.render_resolution=0.08*s
+    o=bpy.data.objects.new("heartbody",mb); link(o)
+    for (x,y,z),(rx,ry,rz),r in (((0,0,-0.2),(1.0,0.85,1.25),1.55),((0.05,0,-1.6),(0.75,0.65,0.9),1.15),((-0.6,-0.1,1.0),(0.9,0.85,0.75),1.0),((0.75,0.1,1.05),(0.8,0.8,0.7),0.9),((0.5,-0.4,-0.4),(0.8,0.7,1.0),1.1)):
+        el=mb.elements.new(); el.type='ELLIPSOID'; el.co=q@Vector((x*s,y*s,z*s)); el.radius=1.75*r*s*k; el.size_x,el.size_y,el.size_z=rx,ry,rz
+    o.location=g; o.data.materials.append(HEART)
+    bpy.context.view_layer.objects.active=o; o.select_set(True); bpy.ops.object.convert(target='MESH'); o=bpy.context.object
+    for f in o.data.polygons: f.use_smooth=True
     AO=gel_mat("aortam",(0.80,0.36,0.34),(0.5,0.18,0.16),rough=0.4,sss=0.5); VC=gel_mat("venam",(0.26,0.30,0.62),(0.12,0.14,0.36),rough=0.4,sss=0.5)
-    sweep([P(0.05,0.1,1.2),P(0.0,0.2,2.6),P(-0.6,0.3,3.2),P(-1.4,0.4,2.9),P(-1.7,0.4,1.9)],0.42*s,0,16,False,"aorta",(AO,None))
-    for dx in (-0.9,-1.25,-1.55): sweep([P(dx,0.35,3.0),P(dx-0.1,0.4,3.8)],0.13*s,0,10,False,"branch",(AO,None))
-    sweep([P(-0.5,-0.4,1.1),P(-0.7,-0.3,2.2),P(-1.4,-0.3,2.4)],0.36*s,0,16,False,"pulm",(VC,None))
-    sweep([P(1.0,0.4,0.6),P(1.05,0.5,2.0),P(1.0,0.55,3.0)],0.34*s,0,16,False,"vcava",(VC,None))
-    CO=gel_mat("coron",(0.70,0.55,0.22),(0.4,0.3,0.1),rough=0.4,sss=0.3)
-    for k_,(a0,b0) in enumerate((((-0.2,-1.15,0.8),(0.2,-1.2,-0.6)),((0.5,-1.0,0.6),(0.9,-0.9,-0.9)),((-0.8,-0.95,0.4),(-0.6,-0.9,-1.0)))):
-        pts=[P(a0[0]+(b0[0]-a0[0])*t_+0.12*math.sin(t_*9+k_),a0[1]+(b0[1]-a0[1])*t_,a0[2]+(b0[2]-a0[2])*t_) for t_ in [i/8 for i in range(9)]]
-        sweep(pts,0.07*s,0,8,False,"cor",(CO,None))
+    sweep(catmull([P(0.05,0.1,0.8),P(0.0,0.2,2.6),P(-0.6,0.3,3.3),P(-1.5,0.4,3.0),P(-1.8,0.4,1.6)],6),0.36*s,0,18,False,"aorta",(AO,None))
+    for dx in (-0.8,-1.15,-1.5): sweep([P(dx,0.35,3.0),P(dx-0.1,0.4,3.9)],0.14*s,0,10,False,"branch",(AO,None))
+    sweep(catmull([P(-0.45,-0.5,0.8),P(-0.7,-0.4,2.2),P(-1.5,-0.35,2.5)],6),0.32*s,0,18,False,"pulm",(VC,None))
+    sweep(catmull([P(1.0,0.35,0.6),P(1.1,0.45,2.0),P(1.05,0.5,3.0)],6),0.28*s,0,18,False,"vcava",(VC,None))
+    CO=gel_mat("coron",(0.72,0.56,0.24),(0.42,0.3,0.1),rough=0.4,sss=0.3)
+    for k_,(a0,b0) in enumerate((((-0.15,-1.45,0.6),(0.15,-1.25,-2.0)),((0.6,-1.35,0.4),(0.95,-1.0,-1.5)),((-0.8,-1.2,0.2),(-0.6,-1.05,-1.4)))):
+        pts=[P(a0[0]+(b0[0]-a0[0])*t_+0.1*math.sin(t_*9+k_),a0[1]+(b0[1]-a0[1])*t_,a0[2]+(b0[2]-a0[2])*t_) for t_ in [i/10 for i in range(11)]]
+        sweep(pts,0.06*s,0,8,False,"cor",(CO,None))
 def monitor(c,t,bad=0.0,w=7.0,h=4.6):
     box("monb",c,(w+0.6,0.8,h+0.6),PLASTIC,0.3); box("mons",(c[0],c[1]-0.42,c[2]),(w,0.05,h),SCREEN,0.1)
     pts=[]; n=120
@@ -282,7 +287,7 @@ elif SC==7:          # "like three Monster cans": three cans slam down on the de
     aim(light('AREA',(-10,-12,20),2000,(1.0,0.88,0.72),8),(0,0,4))
 elif SC==8:          # the heart loses its beat: a heart beating out of rhythm beside the monitor, red light creeping in
     bt=abs(math.sin(T*22))**6+0.6*abs(math.sin(T*37+1))**8
-    heart((-3.2,0,7.5),s=1.9,beat=bt); monitor((5.0,2.5,6.0),T,bad=1.0 if T>0.25 else 0.0,w=8.5,h=5.6)
+    heart((-2.4,0,7.0),s=1.6,beat=bt); monitor((5.0,2.5,6.0),T,bad=1.0 if T>0.25 else 0.0,w=8.5,h=5.6)
     C=(Vector((-1+3*e,-23+3*e,8.5)),Vector((0.8,0.5,7.2)),30); FST=5.0
     aim(light('AREA',(-10,-12,16),1300,(1.0,0.88,0.72),7),(0,0,6)); light('POINT',(6,-6,4),400*min(1,T*2),(1.0,0.15,0.1),2)
 elif SC==9:          # not sixty cans, just too fast: the pyramid greys out behind, three cans and a stopwatch racing in front
