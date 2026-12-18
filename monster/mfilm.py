@@ -9,7 +9,7 @@ here=os.path.dirname(os.path.abspath(__file__))
 _o=open(os.path.join(here,'..','onion','oscene3.py')).read()
 for _n in ("gel_mat","cushion","smoke"):
     if _n not in globals(): exec(re.search(r"^def %s\(.*?(?=^\S)"%_n,_o,re.S|re.M).group(0))
-GLOSS_OK=GLOSS_OK+("canalu","monlabel","foam","drop","cupglass","flame","screen","ecg","glassw")
+GLOSS_OK=GLOSS_OK+("heartm_nih","canalu","monlabel","foam","drop","cupglass","flame","screen","ecg","glassw")
 T=CT; SC=SCN; C=None; FST=float(os.environ.get("FST","5.0"))
 import sys; sys.path.insert(0,os.path.join(here,'..','humans')); import hload, hmotion
 HL=os.path.join(here,'..','humans','lib'); MC=os.path.join(here,'..','humans','mocap')
@@ -125,6 +125,7 @@ LIQ=simple("liqgreen",(0.45,0.80,0.10),0.3,0.1,emit=(0.3,0.6,0.05),es=0.3)
 LIQR=simple("liqred",(0.80,0.10,0.06),0.3,0.1,emit=(0.6,0.05,0.03),es=0.4)
 PLASTIC=simple("scalebody",(0.86,0.86,0.84),0.5,0.2)
 
+CD=here; exec(open(os.path.join(here,'mheart.py')).read())
 # ============================ props ============================
 _CANMESH={}
 def can_mesh():
@@ -334,8 +335,8 @@ elif SC==7:          # "like three Monster cans": three cans slam down on the de
     aim(light('AREA',(-10,-12,20),2000,(1.0,0.88,0.72),8),(0,0,4))
 elif SC==8:          # the heart loses its beat: a heart beating out of rhythm beside the monitor, red light creeping in
     bt=abs(math.sin(T*22))**6+0.6*abs(math.sin(T*37+1))**8
-    heart((-2.4,0,7.0),s=1.6,beat=bt); monitor((5.0,2.5,6.0),T,bad=1.0 if T>0.25 else 0.0,w=8.5,h=5.6)
-    C=(Vector((-1+3*e,-23+3*e,8.5)),Vector((0.8,0.5,7.2)),30); FST=5.0
+    _h=heart_nih((-2.4,0,0),scale=float(os.environ.get('HSC','8.6')),beat=bt); bpy.context.view_layer.update(); _z=min((_h.matrix_world@Vector(v)).z for v in _h.bound_box); print('HEART bbox',_h.dimensions); _h.location.z+=0.05-_z; monitor((5.0,2.5,6.0),T,bad=1.0 if T>0.25 else 0.0,w=8.5,h=5.6)
+    C=(Vector((-0.5+3*e,-19+3*e,6.5)),Vector((0.8,0.5,5.0)),30); FST=5.0
     aim(light('AREA',(-10,-12,16),1300,(1.0,0.88,0.72),7),(0,0,6)); light('POINT',(6,-6,4),400*min(1,T*2),(1.0,0.15,0.1),2)
 elif SC==9:          # not sixty cans, just too fast: the pyramid greys out behind, three cans and a stopwatch racing in front
     pyramid((0,26,0),upto=60)
