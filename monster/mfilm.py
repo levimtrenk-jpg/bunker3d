@@ -70,7 +70,7 @@ def dress_black(rig,PE,s):
         bo_=body[0]; FUZZ=simple("fuzzhair",(0.045,0.032,0.024),0.6,0.1); rr2=random.Random(4); n_hit=0
         LIP=float(os.environ.get('FUZA','-0.03')); W_=0.23
         mw=bo_.matrix_world; inv_=mw.inverted(); ev=bo_.evaluated_get(dg)
-        for i in range(int(os.environ.get('FUZN','900'))):
+        for i in range(int(os.environ.get('FUZN','0'))):
             u_=rr2.uniform(-1,1); au=abs(u_)
             dens=(0.35+0.65*math.exp(-((au-0.38)/0.30)**2))*(1-au**4)      # peak beside the centre, fade to the corners
             if rr2.random()>dens: continue
@@ -94,25 +94,29 @@ def dress_black(rig,PE,s):
     # tapered crown with a rounded top, flat stitched band rows at its base, brim sloping down ~37 deg all round with
     # many parallel stitch rows and a soft wavy hem, two small eyelets on each side; matte washed cotton.
     prof=[]
-    for i in range(29):                                       # brim: edge -> crown
-        rr_=1.52-0.52*i/28; br=(rr_-1.0)/0.52
-        z=-(rr_-1.0)*0.62
-        if i>1 and (i%3==0): z-=0.010                         # stitch grooves every ~0.065
+    # Levi 19.12 round 6: references = Israeli shop listings for "כובע שמש שחור" (Trek Market "כובע שמש באקט - טמבל",
+    # FOX Base Over sun hat, Trailhead Ombra wide-brim): a WIDE soft brim (edge ~1.9x the crown radius), only gently sloping,
+    # drooping and waving at the edge, many stitch rows; a lowish flat-topped crown with a band at its base.
+    for i in range(41):                                       # brim: edge -> crown
+        rr_=1.90-0.90*i/40; br=max(0.0,(rr_-1.0)/0.90)
+        z=-(rr_-1.0)*0.44-0.10*br*br
+        if i>1 and (i%3==0): z-=0.008                         # stitch rows every ~0.07
         if i==0: z-=0.012                                     # rolled hem
         prof.append((rr_,z,br))
     for i in range(1,23):                                     # crown sides, tapered
-        t=i/22; rr_=1.0-0.17*t**1.5-0.06*max(0,(t-0.8)/0.2)**2; z=0.78*t
-        if i in (2,4,6): rr_-=0.008                           # band stitch rows
+        t=i/22; rr_=1.0-0.07*t**1.5-0.16*max(0,(t-0.62)/0.38)**2; z=0.74*t
+        if 1<=i<=5: rr_+=0.012                                # the band around the crown base
+        if i in (1,5): rr_-=0.006                             # band edge seams
         prof.append((rr_,z,0.0))
     for i in range(1,9):                                      # rounded top
-        t=i/8; prof.append((0.81*(1-t)**1.0*math.cos(t*0.25),0.78+0.05*math.sin(t*math.pi/2),0.0))
-    prof.append((0.0,0.835,0.0))
+        t=i/8; prof.append((0.77*(1-t)**1.0,0.74+0.09*math.sin(t*math.pi/2),0.0))
+    prof.append((0.0,0.83,0.0))
     NA=72; bm=bmesh.new(); rings=[]
     for (pr,pz,br) in prof:
         ring=[]
         for k in range(NA):
             th=2*math.pi*k/NA
-            z=pz+br**1.5*(0.05*math.sin(3*th+0.7)+0.025*math.sin(5*th+2.1))     # floppy brim wave, stronger at the edge
+            z=pz+br**1.6*(0.075*math.sin(3*th+0.7)+0.035*math.sin(5*th+2.1))     # floppy brim wave, stronger at the edge
             seam=0.006*(abs(math.cos(3*th))**40) if br==0 and pz>0.05 else 0.0    # six crown panel seams
             ring.append(bm.verts.new(((pr+seam)*math.cos(th),(pr+seam)*math.sin(th),z)))
         rings.append(ring)
@@ -125,7 +129,7 @@ def dress_black(rig,PE,s):
     me=bpy.data.meshes.new("sunhat"); bm.to_mesh(me); bm.free(); o=bpy.data.objects.new("sunhat",me); link(o); me.materials.append(CAP)
     for f in me.polygons: f.use_smooth=True
     so=o.modifiers.new("th",'SOLIDIFY'); so.thickness=0.03; so.offset=1.0
-    HB=float(os.environ.get('HATB','0.72')); HM=Matrix.Translation(h+up*(HB*L)+fw0*(0.03*L))@M.to_4x4()@Matrix.Diagonal((0.61*L,0.77*L,0.62*L,1.0)); o.matrix_world=HM   # fitted to the measured head (halfwidth 0.53L, depth 0.70L at the forehead)
+    HB=float(os.environ.get('HATB','0.79')); HM=Matrix.Translation(h+up*(HB*L)+fw0*(0.03*L))@M.to_4x4()@Matrix.Diagonal((0.61*L,0.77*L,0.60*L,1.0)); o.matrix_world=HM   # fitted to the measured head (halfwidth 0.53L, depth 0.70L at the forehead)
     EYE=simple("hateyelet",(0.012,0.012,0.013),0.8,0.1)
     for th in (math.pi/2-0.20,math.pi/2+0.20,-math.pi/2-0.20,-math.pi/2+0.20):
         t=0.55; rr_=1.0-0.19*t**1.5+0.004; p=Vector((rr_*math.cos(th),rr_*math.sin(th),0.78*t))
