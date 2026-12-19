@@ -65,49 +65,73 @@ def dress_black(rig,PE,s):
     _hm=(rig.matrix_world@pb.matrix).to_3x3().normalized(); fw0=-_hm.col[2].normalized() if _hm.col[2].y>0 else _hm.col[2].normalized()
     fw0=(fw0-up*fw0.dot(up)).normalized(); sd0=up.cross(fw0).normalized(); print("HEADFW",tuple(round(c,3) for c in fw0),tuple(round(c,3) for c in _hm.col[2]))
     if body:
-        bo_=body[0]; FUZZ=simple("fuzzhair",(0.055,0.04,0.03),0.6,0.1); rr2=random.Random(4); n_hit=0
-        for i in range(int(os.environ.get('FUZN','520'))):
-            u_=rr2.uniform(-1,1); v_=rr2.uniform(0,1)
-            if abs(u_)>1.0-0.30*v_: continue
-            org=h+up*((float(os.environ.get('FUZA','-0.035'))+0.10*v_)*L)+sd0*(u_*0.27*L)+fw0*(1.2*L)
-            mw=bo_.matrix_world; inv_=mw.inverted()
-            ok_,loc_,nor_,_=bo_.evaluated_get(dg).ray_cast(inv_@org,(inv_.to_3x3()@(-fw0)).normalized())
+        # a teen's first mustache (Levi 19.12): sparse very fine short hairs ONLY on the upper lip, following the lip line,
+        # densest just left and right of the centre groove, thinning toward the mouth corners and up toward the nose
+        bo_=body[0]; FUZZ=simple("fuzzhair",(0.045,0.032,0.024),0.6,0.1); rr2=random.Random(4); n_hit=0
+        LIP=float(os.environ.get('FUZA','-0.03')); W_=0.23
+        mw=bo_.matrix_world; inv_=mw.inverted(); ev=bo_.evaluated_get(dg)
+        for i in range(int(os.environ.get('FUZN','900'))):
+            u_=rr2.uniform(-1,1); au=abs(u_)
+            dens=(0.35+0.65*math.exp(-((au-0.38)/0.30)**2))*(1-au**4)      # peak beside the centre, fade to the corners
+            if rr2.random()>dens: continue
+            band=0.075*(1-0.55*au*au)                                      # zone height shrinks toward the corners
+            v_=rr2.random()**1.9                                           # most hairs near the lip edge, few up toward the nose
+            if rr2.random()<v_*0.85: continue
+            zl=(LIP-0.035*au*au+v_*band)*L
+            org=h+up*zl+sd0*(u_*W_*L)+fw0*(1.2*L)
+            ok_,loc_,nor_,_=ev.ray_cast(inv_@org,(inv_.to_3x3()@(-fw0)).normalized())
             if not ok_: continue
             p0=mw@loc_; nw=(mw.to_3x3()@nor_).normalized()
-            d_=(nw*0.35-up*0.9+sd0*(0.5*u_)).normalized(); ln=rr2.uniform(0.012,0.024)*L
-            sweep([p0-nw*0.002*L,p0+d_*ln],0.0009*L,0,3,False,"fuzz",(FUZZ,None)); n_hit+=1
+            d_=(nw*0.30-up*0.95+sd0*(0.55*u_)+sd0*rr2.uniform(-0.15,0.15)).normalized(); ln=rr2.uniform(0.007,0.015)*L
+            sweep([p0-nw*0.0015*L,p0+d_*ln],0.00055*L,0,3,False,"fuzz",(FUZZ,None)); n_hit+=1
         print("FUZZ hairs",n_hit)
     # cap follows the head's real facing and tips forward so the front brim sits a bit lower (Levi 18.12)
-    _a=float(os.environ.get('HTILT','0.09')); fw=fw0; sd=sd0
+    _a=float(os.environ.get('HTILT','0.05')); fw=fw0; sd=sd0
     up_c=(up*math.cos(_a)+fw*math.sin(_a)).normalized(); fw_c=(fw*math.cos(_a)-up*math.sin(_a)).normalized()
-    M=Matrix((sd,fw_c,up_c)).transposed(); base=base+up*(0.19*L)
-    CAP=nmat("capblack",[(0.3,(0.022,0.022,0.024)),(0.8,(0.05,0.05,0.052))],scale=320.0,rough=0.95,bump=0.8)
-    # real fabric sun hat (bucket/boonie, Levi 18.12 "כובע שמש"): soft crown with a band, wide brim all round that droops and waves a little
-    prof=[(1.46,-0.27),(1.40,-0.235),(1.34,-0.20),(1.30,-0.18),(1.28,-0.17),(1.26,-0.16),(1.18,-0.115),(1.10,-0.07),(1.08,-0.06),(1.06,-0.05),
-          (1.02,-0.025),(0.99,-0.005),(0.985,0.06),(0.965,0.25),(0.93,0.45),(0.89,0.60),(0.84,0.70),(0.72,0.77),(0.45,0.80),(0.0,0.81)]
-    NA=64; bm=bmesh.new(); rings=[]
-    for (pr,pz) in prof:
+    M=Matrix((sd,fw_c,up_c)).transposed(); base=base+up*(0.27*L)
+    CAP=nmat("capblack",[(0.25,(0.016,0.016,0.018)),(0.75,(0.045,0.045,0.048))],scale=420.0,rough=0.97,bump=0.9)
+    # ordinary black cotton sun hat (bucket hat, reference: plain black cotton bucket hat product photos, Levi 19.12):
+    # tapered crown with a rounded top, flat stitched band rows at its base, brim sloping down ~37 deg all round with
+    # many parallel stitch rows and a soft wavy hem, two small eyelets on each side; matte washed cotton.
+    prof=[]
+    for i in range(29):                                       # brim: edge -> crown
+        rr_=1.52-0.52*i/28; br=(rr_-1.0)/0.52
+        z=-(rr_-1.0)*0.62
+        if i>1 and (i%3==0): z-=0.010                         # stitch grooves every ~0.065
+        if i==0: z-=0.012                                     # rolled hem
+        prof.append((rr_,z,br))
+    for i in range(1,23):                                     # crown sides, tapered
+        t=i/22; rr_=1.0-0.17*t**1.5-0.06*max(0,(t-0.8)/0.2)**2; z=0.78*t
+        if i in (2,4,6): rr_-=0.008                           # band stitch rows
+        prof.append((rr_,z,0.0))
+    for i in range(1,9):                                      # rounded top
+        t=i/8; prof.append((0.81*(1-t)**1.0*math.cos(t*0.25),0.78+0.05*math.sin(t*math.pi/2),0.0))
+    prof.append((0.0,0.835,0.0))
+    NA=72; bm=bmesh.new(); rings=[]
+    for (pr,pz,br) in prof:
         ring=[]
         for k in range(NA):
-            th=2*math.pi*k/NA; br=max(0.0,(pr-1.0)/0.46)          # 0 at the crown, 1 at the brim edge
-            z=pz+0.035*br*math.sin(3*th+0.7)+0.02*br*math.sin(5*th+2.1)+(0.025 if pr in (1.28,1.08) else 0.0)  # soft wave + two stitched ridges
-            ring.append(bm.verts.new((pr*math.cos(th),pr*math.sin(th),z)))
+            th=2*math.pi*k/NA
+            z=pz+br**1.5*(0.05*math.sin(3*th+0.7)+0.025*math.sin(5*th+2.1))     # floppy brim wave, stronger at the edge
+            seam=0.006*(abs(math.cos(3*th))**40) if br==0 and pz>0.05 else 0.0    # six crown panel seams
+            ring.append(bm.verts.new(((pr+seam)*math.cos(th),(pr+seam)*math.sin(th),z)))
         rings.append(ring)
     for i in range(len(rings)-1):
         for k in range(NA):
             a_,b_=rings[i][k],rings[i][(k+1)%NA]; c_,d_=rings[i+1][(k+1)%NA],rings[i+1][k]
-            if c_ is d_: continue
             try: bm.faces.new((a_,b_,c_,d_))
             except ValueError: pass
     bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-5)
     me=bpy.data.meshes.new("sunhat"); bm.to_mesh(me); bm.free(); o=bpy.data.objects.new("sunhat",me); link(o); me.materials.append(CAP)
     for f in me.polygons: f.use_smooth=True
-    so=o.modifiers.new("th",'SOLIDIFY'); so.thickness=0.022; so.offset=1.0
-    o.matrix_world=Matrix.Translation(base-fw_c*(0.08*r))@M.to_4x4()@Matrix.Diagonal((r,r*1.08,r*0.92,1.0))
-    BAND=nmat("hatband",[(0.3,(0.07,0.065,0.06)),(0.8,(0.11,0.10,0.09))],scale=260.0,rough=0.85,bump=0.4)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=64,radius=1.0,depth=1.0,end_fill_type='NOTHING'); bd=bpy.context.object; put(bd,BAND)
-    bd.modifiers.new("th",'SOLIDIFY').thickness=0.012
-    bd.matrix_world=Matrix.Translation(base-fw_c*(0.08*r)+up_c*(0.14*r*0.92))@M.to_4x4()@Matrix.Diagonal((r*0.995,r*1.08*0.995,0.16*r,1.0))
+    so=o.modifiers.new("th",'SOLIDIFY'); so.thickness=0.03; so.offset=1.0
+    HB=float(os.environ.get('HATB','0.72')); HM=Matrix.Translation(h+up*(HB*L)+fw0*(0.03*L))@M.to_4x4()@Matrix.Diagonal((0.61*L,0.77*L,0.62*L,1.0)); o.matrix_world=HM   # fitted to the measured head (halfwidth 0.53L, depth 0.70L at the forehead)
+    EYE=simple("hateyelet",(0.012,0.012,0.013),0.8,0.1)
+    for th in (math.pi/2-0.20,math.pi/2+0.20,-math.pi/2-0.20,-math.pi/2+0.20):
+        t=0.55; rr_=1.0-0.19*t**1.5+0.004; p=Vector((rr_*math.cos(th),rr_*math.sin(th),0.78*t))
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.028,minor_radius=0.008,major_segments=16,minor_segments=6); ey=bpy.context.object; put(ey,EYE)
+        nrm=Vector((math.cos(th),math.sin(th),0.25)).normalized(); q=nrm.to_track_quat('Z','Y').to_matrix().to_4x4()
+        ey.matrix_world=HM@Matrix.Translation(p)@q
 def text3d(body,c,size,mat,rot=(math.pi/2,0,0),font='rubik-la.ttf',ext=0.12):
     cu=bpy.data.curves.new("txt",'FONT'); cu.body=body; cu.font=bpy.data.fonts.load(os.path.join(here,'..','popcorn',font),check_existing=True)
     cu.align_x='CENTER'; cu.align_y='CENTER'; cu.size=size; cu.extrude=ext; cu.bevel_depth=0.02
