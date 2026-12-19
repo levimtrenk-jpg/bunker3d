@@ -86,56 +86,63 @@ def dress_black(rig,PE,s):
             sweep([p0-nw*0.0015*L,p0+d_*ln],0.00055*L,0,3,False,"fuzz",(FUZZ,None)); n_hit+=1
         print("FUZZ hairs",n_hit)
     # cap follows the head's real facing and tips forward so the front brim sits a bit lower (Levi 18.12)
-    _a=float(os.environ.get('HTILT','0.05')); fw=fw0; sd=sd0
-    up_c=(up*math.cos(_a)+fw*math.sin(_a)).normalized(); fw_c=(fw*math.cos(_a)-up*math.sin(_a)).normalized()
-    M=Matrix((sd,fw_c,up_c)).transposed(); base=base+up*(0.27*L)
-    CAP=nmat("capblack",[(0.25,(0.016,0.016,0.018)),(0.75,(0.045,0.045,0.048))],scale=420.0,rough=0.97,bump=0.9)
-    # ordinary black cotton sun hat (bucket hat, reference: plain black cotton bucket hat product photos, Levi 19.12):
-    # tapered crown with a rounded top, flat stitched band rows at its base, brim sloping down ~37 deg all round with
-    # many parallel stitch rows and a soft wavy hem, two small eyelets on each side; matte washed cotton.
-    prof=[]
-    # Levi 19.12 round 6: references = Israeli shop listings for "כובע שמש שחור" (Trek Market "כובע שמש באקט - טמבל",
-    # FOX Base Over sun hat, Trailhead Ombra wide-brim): a WIDE soft brim (edge ~1.9x the crown radius), only gently sloping,
-    # drooping and waving at the edge, many stitch rows; a lowish flat-topped crown with a band at its base.
-    for i in range(41):                                       # brim: edge -> crown
-        rr_=1.90-0.90*i/40; br=max(0.0,(rr_-1.0)/0.90)
-        z=-(rr_-1.0)*0.44-0.10*br*br
-        if i>1 and (i%3==0): z-=0.008                         # stitch rows every ~0.07
-        if i==0: z-=0.012                                     # rolled hem
-        prof.append((rr_,z,br))
-    for i in range(1,23):                                     # crown sides, tapered
-        t=i/22; rr_=1.0-0.07*t**1.5-0.16*max(0,(t-0.62)/0.38)**2; z=0.74*t
-        if 1<=i<=5: rr_+=0.012                                # the band around the crown base
-        if i in (1,5): rr_-=0.006                             # band edge seams
-        prof.append((rr_,z,0.0))
-    for i in range(1,9):                                      # rounded top
-        t=i/8; prof.append((0.77*(1-t)**1.0,0.74+0.09*math.sin(t*math.pi/2),0.0))
-    prof.append((0.0,0.83,0.0))
-    NA=72; bm=bmesh.new(); rings=[]
-    for (pr,pz,br) in prof:
-        ring=[]
-        for k in range(NA):
-            th=2*math.pi*k/NA
-            z=pz+br**1.6*(0.075*math.sin(3*th+0.7)+0.035*math.sin(5*th+2.1))     # floppy brim wave, stronger at the edge
-            seam=0.006*(abs(math.cos(3*th))**40) if br==0 and pz>0.05 else 0.0    # six crown panel seams
-            ring.append(bm.verts.new(((pr+seam)*math.cos(th),(pr+seam)*math.sin(th),z)))
-        rings.append(ring)
-    for i in range(len(rings)-1):
-        for k in range(NA):
-            a_,b_=rings[i][k],rings[i][(k+1)%NA]; c_,d_=rings[i+1][(k+1)%NA],rings[i+1][k]
-            try: bm.faces.new((a_,b_,c_,d_))
+    # Levi 19.12 (his photo): for him "כובע שמש" = a plain black BASEBALL CAP. 6-panel cotton crown fitted to the measured head
+    # (halfwidth ~0.53L, depth ~0.70L at the forehead), seams + eyelets + top button, curved stitched bill pointing forward and a bit down.
+    CAP=nmat("capblack",[(0.25,(0.018,0.018,0.020)),(0.75,(0.048,0.048,0.051))],scale=420.0,rough=0.97,bump=0.9)
+    _a=float(os.environ.get('CAPT','0.14'))                          # opening plane: front higher than the back
+    upc=(up*math.cos(_a)-fw0*math.sin(_a)).normalized(); fwc=(fw0*math.cos(_a)+up*math.sin(_a)).normalized(); sdc=sd0
+    B0=h+up*(float(os.environ.get('CAPB','0.53'))*L)+fw0*(0.05*L)
+    RX,RY,RZ=0.62*L,0.79*L,0.60*L
+    W_=lambda x,y,z: B0+sdc*x+fwc*y+upc*z
+    NU,NV=96,26; bm=bmesh.new(); grid=[]
+    for j in range(NV+1):
+        el=(math.pi/2)*j/NV; row=[]
+        for k in range(NU):
+            th=2*math.pi*k/NU
+            seam=min(abs(((th-math.pi/2)+math.pi/6+2*math.pi) % (math.pi/3) - math.pi/6),9)   # 6 seams, one at the front centre
+            dent=1-0.010*math.exp(-(seam/0.035)**2)*(1 if j<NV else 0)
+            ce=math.cos(el); se=math.sin(el)
+            fr=1+0.06*max(0,math.sin(th))*ce*se*2                                  # structured front panels stand up a little
+            row.append(bm.verts.new(tuple(W_(RX*ce*math.cos(th)*dent*fr,RY*ce*math.sin(th)*dent*fr,RZ*se*(0.96 if j<NV else 1)))))
+        grid.append(row)
+    for j in range(NV):
+        for k in range(NU):
+            try: bm.faces.new((grid[j][k],grid[j][(k+1)%NU],grid[j+1][(k+1)%NU],grid[j+1][k]))
             except ValueError: pass
-    bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-5)
-    me=bpy.data.meshes.new("sunhat"); bm.to_mesh(me); bm.free(); o=bpy.data.objects.new("sunhat",me); link(o); me.materials.append(CAP)
+    bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-6)
+    me=bpy.data.meshes.new("capcrown"); bm.to_mesh(me); bm.free(); o=bpy.data.objects.new("capcrown",me); link(o); me.materials.append(CAP)
     for f in me.polygons: f.use_smooth=True
-    so=o.modifiers.new("th",'SOLIDIFY'); so.thickness=0.03; so.offset=1.0
-    HB=float(os.environ.get('HATB','0.79')); HM=Matrix.Translation(h+up*(HB*L)+fw0*(0.03*L))@M.to_4x4()@Matrix.Diagonal((0.61*L,0.77*L,0.60*L,1.0)); o.matrix_world=HM   # fitted to the measured head (halfwidth 0.53L, depth 0.70L at the forehead)
-    EYE=simple("hateyelet",(0.012,0.012,0.013),0.8,0.1)
-    for th in (math.pi/2-0.20,math.pi/2+0.20,-math.pi/2-0.20,-math.pi/2+0.20):
-        t=0.55; rr_=1.0-0.19*t**1.5+0.004; p=Vector((rr_*math.cos(th),rr_*math.sin(th),0.78*t))
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.028,minor_radius=0.008,major_segments=16,minor_segments=6); ey=bpy.context.object; put(ey,EYE)
-        nrm=Vector((math.cos(th),math.sin(th),0.25)).normalized(); q=nrm.to_track_quat('Z','Y').to_matrix().to_4x4()
-        ey.matrix_world=HM@Matrix.Translation(p)@q
+    so=o.modifiers.new("th",'SOLIDIFY'); so.thickness=0.025*L; so.offset=1.0
+    # bill: inner edge on the crown's front rim, outer edge a rounded curve ~0.62*RY ahead; curves down at the sides and pitches down
+    NB,MB=48,14; bm=bmesh.new(); gr=[]
+    for jv in range(MB+1):
+        v=jv/MB; row=[]
+        for k in range(NB+1):
+            u=-1+2*k/NB; th=math.pi/2-u*0.88
+            xi,yi=RX*math.cos(th)*0.995,RY*math.sin(th)*0.995
+            xo,yo=u*RX*0.90,RY*(math.sin(th)*0.995+0.62*(1-u*u)**0.55+0.02)
+            x=xi+(xo-xi)*v; y=yi+(yo-yi)*v
+            z=0.004*L-v*0.15*L-0.07*L*(u*u)*v
+            if jv in (3,5,7,9,11): z-=0.0035*L                          # stitch rows across the bill
+            row.append(bm.verts.new(tuple(W_(x,y,z))))
+        gr.append(row)
+    for jv in range(MB):
+        for k in range(NB):
+            bm.faces.new((gr[jv][k],gr[jv][k+1],gr[jv+1][k+1],gr[jv+1][k]))
+    me=bpy.data.meshes.new("capbill"); bm.to_mesh(me); bm.free(); ob=bpy.data.objects.new("capbill",me); link(ob); me.materials.append(CAP)
+    for f in me.polygons: f.use_smooth=True
+    sb=ob.modifiers.new("th",'SOLIDIFY'); sb.thickness=0.035*L; sb.offset=0.0
+    bv=ob.modifiers.new("bv",'BEVEL'); bv.width=0.01*L; bv.segments=2
+    # top button and eyelets
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,radius=1.0); bt=bpy.context.object; put(bt,CAP)
+    bt.location=W_(0,0,RZ*0.96); bt.scale=(0.06*L,0.06*L,0.025*L)
+    EYE=simple("capeyelet",(0.010,0.010,0.011),0.8,0.1)
+    for k in range(6):
+        th=math.pi/2+math.pi/6+k*math.pi/3; el=0.95
+        n_=(sdc*(math.cos(el)*math.cos(th))+fwc*(math.cos(el)*math.sin(th))+upc*math.sin(el)).normalized()
+        pp=W_(RX*math.cos(el)*math.cos(th),RY*math.cos(el)*math.sin(th),RZ*math.sin(el)*0.96)+n_*0.004*L
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.018*L,minor_radius=0.005*L,major_segments=14,minor_segments=5); ey=bpy.context.object; put(ey,EYE)
+        ey.matrix_world=Matrix.Translation(pp)@n_.to_track_quat('Z','Y').to_matrix().to_4x4()
 def text3d(body,c,size,mat,rot=(math.pi/2,0,0),font='rubik-la.ttf',ext=0.12):
     cu=bpy.data.curves.new("txt",'FONT'); cu.body=body; cu.font=bpy.data.fonts.load(os.path.join(here,'..','popcorn',font),check_existing=True)
     cu.align_x='CENTER'; cu.align_y='CENTER'; cu.size=size; cu.extrude=ext; cu.bevel_depth=0.02
