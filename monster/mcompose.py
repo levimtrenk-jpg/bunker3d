@@ -105,8 +105,8 @@ def mixed(num,word,col,s):
     # RTL: the number is read first, so it sits on the right; digits come from the Latin font
     a=tl(num,col,s,FLA); b=tl(word,col,s); im=Image.new('RGBA',(a.width+b.width-10,max(a.height,b.height)),(0,0,0,0))
     im.alpha_composite(b,(0,im.height-b.height)); im.alpha_composite(a,(b.width-10,im.height-a.height-int(s*0.04))); return im
-H1=tl('כמה פחיות מונסטר',WH,104)
-HA=0.02; HB=[w for w in WD if w[2].startswith('יהרגו')][0][0]-0.05
+H1=tl(os.environ.get('H1T','כמה פחיות מונסטר'),WH,104)
+HA=0.02; HB=[w for w in WD if w[2].startswith(os.environ.get('HBW','יהרגו'))][0][0]-0.05
 CHANNEL=os.environ.get('CHANNEL','the.dan.studio')
 TAGT=tl(CHANNEL,WH,58,FLA if re.match(r'^[\x00-\x7f]+$',CHANNEL) else None)
 def tag():
@@ -135,7 +135,7 @@ def label(t_,col=YEL):
     d.polygon([(w_//2-20,h_-2),(w_//2+20,h_-2),(w_//2,h_+30)],fill=col)
     im.alpha_composite(ti,(32,22)); return im
 LABI={}
-H2=tl('יהרגו אתכם',YEL,104)
+H2=tl(os.environ.get('H2T','יהרגו אתכם'),YEL,104)
 def overlay(fr,t,raw):
     if HA<=t<HB+1.2:      # hook: "4 months ... 2 minutes", each part lands on its word
         a=ease((t-HA)/0.2)*(1-ease((t-(HB+1.0))/0.2))
