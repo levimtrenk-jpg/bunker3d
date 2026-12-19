@@ -223,7 +223,9 @@ def can_mesh():
 def can(c,yaw=0.0,s=1.0,tilt=(0.0,0.0),opened=0.0,name="mcan"):
     """a Monster 500 ml can (label unwrapped from the real can); front (logo) faces -Y before yaw; opened 0..1 lifts the tab"""
     o=bpy.data.objects.new(name,can_mesh()); link(o); o.location=c; o.scale=(s,s,s); o.rotation_euler=(tilt[0],tilt[1],yaw)
-    q=o.matrix_world.to_3x3().normalized(); P=lambda x,y,z: tuple(Vector(c)+q@(Vector((x,y,z))*s))
+    q=o.matrix_world.to_3x3().normalized()
+    if tilt[0] or tilt[1]: q=Euler((tilt[0],tilt[1],yaw)).to_matrix()     # matrix_world is stale here; a lying can needs its real rotation or the tab floats
+    P=lambda x,y,z: tuple(Vector(c)+q@(Vector((x,y,z))*s))
     zt=164.6*MM
     tab=box("cantab",P(0,-0.32,zt),(0.42*s,0.78*s,0.03*s),ALU,0.12*s,rot=(-1.1*opened+tilt[0],tilt[1],yaw)); 
     sph(P(0,0.05,zt+0.01),0.07*s,ALU,(1,1,0.4))
