@@ -88,11 +88,11 @@ def dress_black(rig,PE,s):
     # cap follows the head's real facing and tips forward so the front brim sits a bit lower (Levi 18.12)
     # Levi 19.12 (his photo): for him "כובע שמש" = a plain black BASEBALL CAP. 6-panel cotton crown fitted to the measured head
     # (halfwidth ~0.53L, depth ~0.70L at the forehead), seams + eyelets + top button, curved stitched bill pointing forward and a bit down.
-    CAP=nmat("capblack",[(0.25,(0.018,0.018,0.020)),(0.75,(0.048,0.048,0.051))],scale=420.0,rough=0.97,bump=0.9)
+    CAP=nmat("capblack",[(0.25,(0.017,0.017,0.019)),(0.75,(0.050,0.050,0.053))],scale=900.0,rough=0.98,bump=1.4)   # cotton twill grain
     _a=float(os.environ.get('CAPT','0.14'))                          # opening plane: front higher than the back
     upc=(up*math.cos(_a)-fw0*math.sin(_a)).normalized(); fwc=(fw0*math.cos(_a)+up*math.sin(_a)).normalized(); sdc=sd0
-    B0=h+up*(float(os.environ.get('CAPB','0.53'))*L)+fw0*(0.05*L)
-    RX,RY,RZ=0.62*L,0.79*L,0.60*L
+    B0=h+up*(float(os.environ.get('CAPB','0.44'))*L)+fw0*(0.05*L)
+    RX,RY,RZ=0.63*L,0.79*L,0.76*L
     W_=lambda x,y,z: B0+sdc*x+fwc*y+upc*z
     NU,NV=96,26; bm=bmesh.new(); grid=[]
     for j in range(NV+1):
@@ -100,9 +100,9 @@ def dress_black(rig,PE,s):
         for k in range(NU):
             th=2*math.pi*k/NU
             seam=min(abs(((th-math.pi/2)+math.pi/6+2*math.pi) % (math.pi/3) - math.pi/6),9)   # 6 seams, one at the front centre
-            dent=1-0.010*math.exp(-(seam/0.035)**2)*(1 if j<NV else 0)
-            ce=math.cos(el); se=math.sin(el)
-            fr=1+0.06*max(0,math.sin(th))*ce*se*2                                  # structured front panels stand up a little
+            dent=1-0.020*math.exp(-(seam/0.028)**2)*(1 if j<NV else 0)
+            ce=max(0.0,math.cos(el))**0.62; se=max(0.0,math.sin(el))**1.25                      # boxier: near-vertical sides, broad rounded top
+            fr=1+0.07*max(0,math.sin(th))**2*math.sin(2*el)                      # structured front panels stand upright                                  # structured front panels stand up a little
             row.append(bm.verts.new(tuple(W_(RX*ce*math.cos(th)*dent*fr,RY*ce*math.sin(th)*dent*fr,RZ*se*(0.96 if j<NV else 1)))))
         grid.append(row)
     for j in range(NV):
@@ -118,12 +118,13 @@ def dress_black(rig,PE,s):
     for jv in range(MB+1):
         v=jv/MB; row=[]
         for k in range(NB+1):
-            u=-1+2*k/NB; th=math.pi/2-u*0.88
+            u=-1+2*k/NB; th=math.pi/2-u*1.02
             xi,yi=RX*math.cos(th)*0.995,RY*math.sin(th)*0.995
-            xo,yo=u*RX*0.90,RY*(math.sin(th)*0.995+0.62*(1-u*u)**0.55+0.02)
+            ext=max(0.0,1-u*u)**0.5
+            xo,yo=xi*(1+0.08*ext),yi+RY*0.90*ext
             x=xi+(xo-xi)*v; y=yi+(yo-yi)*v
-            z=0.004*L-v*0.15*L-0.07*L*(u*u)*v
-            if jv in (3,5,7,9,11): z-=0.0035*L                          # stitch rows across the bill
+            z=0.004*L-v*ext*0.13*L-0.08*L*(u*u)*v*ext
+            if jv in (3,5,7,9,11,13): z-=0.006*L                          # stitch rows across the bill
             row.append(bm.verts.new(tuple(W_(x,y,z))))
         gr.append(row)
     for jv in range(MB):
@@ -133,9 +134,20 @@ def dress_black(rig,PE,s):
     for f in me.polygons: f.use_smooth=True
     sb=ob.modifiers.new("th",'SOLIDIFY'); sb.thickness=0.035*L; sb.offset=0.0
     bv=ob.modifiers.new("bv",'BEVEL'); bv.width=0.01*L; bv.segments=2
+    for k6 in range(6):                                          # raised panel seams from the rim up to the button
+        th=math.pi/2+k6*math.pi/3; pts=[]
+        for j in range(0,NV+1):
+            el=(math.pi/2)*j/NV*0.97; ce=max(0.0,math.cos(el))**0.62; se=max(0.0,math.sin(el))**1.25
+            fr=1+0.07*max(0,math.sin(th))**2*math.sin(2*el)
+            pts.append(W_(RX*ce*math.cos(th)*fr*1.012,RY*ce*math.sin(th)*fr*1.012,RZ*se*0.96+0.004*L))
+        sweep(pts,0.0040*L,0,6,False,"capseam",(CAP,None))
+    seam_pts=[W_(RX*math.cos(math.pi/2-u*1.0)*1.0,RY*math.sin(math.pi/2-u*1.0)*1.0,0.006*L) for u in [i/30-1 for i in range(61)]]
+    sweep(seam_pts,0.010*L,0,8,False,"billseam",(CAP,None))
+    rim_pts=[W_(RX*math.cos(2*math.pi*i/96)*1.01,RY*math.sin(2*math.pi*i/96)*1.01,0.0) for i in range(98)]
+    sweep(rim_pts,0.012*L,0,8,False,"caprim",(CAP,None))
     # top button and eyelets
     bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,radius=1.0); bt=bpy.context.object; put(bt,CAP)
-    bt.location=W_(0,0,RZ*0.96); bt.scale=(0.06*L,0.06*L,0.025*L)
+    bt.location=W_(0,0,RZ*0.96); bt.scale=(0.075*L,0.075*L,0.03*L)
     EYE=simple("capeyelet",(0.010,0.010,0.011),0.8,0.1)
     for k in range(6):
         th=math.pi/2+math.pi/6+k*math.pi/3; el=0.95
