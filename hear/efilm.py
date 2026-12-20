@@ -115,15 +115,26 @@ def field(nx=10,ny=4,c0=Vector((0,0,0)),wave=None,dead=None,sway=0.0,broken_fn=N
             o=sph(Vector((x,y,-0.15)),0.55*gg,GL,(1.0,1.0,0.5),16); o.data.materials[0]=GL
     return oA
 
-def soundwave(x0,amp=1.0,col=(0.70,0.86,1.0)):
-    """the sound crossing the field: three thin glowing ripple arcs low over the bundles, brightest at the front"""
-    for k in range(3):
-        m=simple("waveglow%d"%k,col,0.3,0.0,emit=col,es=(6.0-1.8*k)*amp)
-        R=40.0; cx=x0-R-1.6*k; pts=[]
-        for i in range(61):
-            a=-0.45+0.9*i/60; pts.append(Vector((cx+R*math.cos(a),4+R*math.sin(a),1.7+0.25*math.sin(i*0.6))))
-        sweep(pts,0.10,0,6,False,"wave",(m,None))
-        pts2=[p+Vector((0,0,-0.9)) for p in pts]; sweep(pts2,0.03,0,6,False,"wave",(m,None))
+def wave_mat(name,col,strength):
+    m,nt,b=NM(name); out=nt.nodes["Material Output"]
+    tr=N(nt,"ShaderNodeBsdfTransparent"); em=N(nt,"ShaderNodeEmission"); em.inputs["Color"].default_value=(*col,1); em.inputs["Strength"].default_value=strength
+    lw=N(nt,"ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value=0.35
+    mx=N(nt,"ShaderNodeMixShader"); L(nt,lw.outputs["Facing"],mx.inputs[0]); L(nt,tr.outputs[0],mx.inputs[1]); L(nt,em.outputs[0],mx.inputs[2])
+    L(nt,mx.outputs[0],out.inputs["Surface"]); return m
+def soundwave(x0,amp=1.0,col=(0.35,0.62,1.0)):
+    """the sound crossing the field: a see-through glowing wave crest sweeping over the bundles, glowing at its edges"""
+    m=wave_mat("waveglow",col,1.1*amp)
+    for k,(dx,hh,sc) in enumerate(((0,2.6,1.0),(-3.2,1.9,0.7),(-6.0,1.3,0.45))):
+        bm=bmesh.new(); NY=60; NZ=14; grid=[]
+        for j in range(NY+1):
+            y=-8+34*j/NY; row=[]
+            for i in range(NZ+1):
+                v=i/NZ; ang=math.pi*v; xx=x0+dx-1.1*sc*math.cos(ang)+0.5*math.sin(y*0.3); zz=0.2+hh*math.sin(ang)*(1+0.08*math.sin(y*0.7))
+                row.append(bm.verts.new((xx,y,zz)))
+            grid.append(row)
+        for j in range(NY):
+            for i in range(NZ): bm.faces.new((grid[j][i],grid[j+1][i],grid[j+1][i+1],grid[j][i+1]))
+        o=from_bm(bm,"wavecrest",[m],True,0); o.visible_shadow=False
 def field_light(warm=1.0):
     aim(light('AREA',(-20,6,16),2400*warm,(1.0,0.84,0.66),10),(0,4,0))
     aim(light('AREA',(16,-6,8),500,(0.70,0.80,1.0),12),(0,4,0))
@@ -185,9 +196,10 @@ POLE=simple("buspole",(0.85,0.62,0.10),0.35,0.2,metal=0.6)
 BUSW=nmat("buswall",[(0.3,(0.72,0.72,0.70)),(0.8,(0.82,0.82,0.80))],scale=10.0,rough=0.7,bump=0.2)
 FLOOR=nmat("busfloor",[(0.3,(0.20,0.20,0.22)),(0.8,(0.30,0.30,0.32))],scale=30.0,rough=0.8,bump=0.6)
 def city_window_mat():
-    m,nt,b=NM("wincity"); tc=N(nt,"ShaderNodeTexCoord"); vo=N(nt,"ShaderNodeTexVoronoi",Scale=3.0); L(nt,tc.outputs["Object"],vo.inputs["Vector"])
-    cr=ramp(nt,[(0.0,(0.95,0.70,0.40)),(0.35,(0.30,0.42,0.60)),(0.7,(0.70,0.80,0.92)),(1.0,(0.95,0.85,0.70))]); L(nt,vo.outputs["Distance"],cr.inputs["Fac"])
-    L(nt,cr.outputs["Color"],b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value=1.1; b.inputs["Base Color"].default_value=(0,0,0,1)
+    m,nt,b=NM("wincity"); tc=N(nt,"ShaderNodeTexCoord")
+    ns=N(nt,"ShaderNodeTexNoise",Scale=0.08,Detail=2.0,Roughness=0.4); L(nt,tc.outputs["Object"],ns.inputs["Vector"])
+    cr=ramp(nt,[(0.30,(0.30,0.40,0.55)),(0.45,(0.85,0.78,0.62)),(0.58,(0.55,0.68,0.85)),(0.72,(0.95,0.72,0.42))]); L(nt,ns.outputs["Fac"],cr.inputs["Fac"])
+    L(nt,cr.outputs["Color"],b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value=0.9; b.inputs["Base Color"].default_value=(0,0,0,1); b.inputs["Roughness"].default_value=0.1
     return m
 def bus_set(p,fw,sd):
     """bus interior built around the seated teen: p = pelvis, fw = where he faces (bus forward), sd = toward the window"""
@@ -224,26 +236,25 @@ def sit_teen(loc,yaw=90,frame=20,phone_=True):
     PE=human("boy",loc,yaw=yaw,s=35.0,bvh='13_01',a=1822,frame=frame,suffix="teen",outfit=True)
     rig=rig_of(PE)
     if phone_:   # both hands hold a phone in front of the chest, looking down at it
-        import hacts; f=int(frame)
-        for sd_,sx in (('l',1),('r',-1)):
-            k_=1.75/hacts.height(rig)/35.0   # aim_arm scales by the rig's world height: the rig already sits inside the 35x parent
-            hacts.aim_arm(rig,sd_,tuple(v*k_ for v in (sx*0.20,-0.10,0.62)),tuple(v*k_ for v in (sx*0.05,-0.30,0.74)),f-2,f-1,f+1,f+2,tag="phone")
-        S.frame_set(f); bpy.context.view_layer.update()
+        for sd_,sx in (('l',1),('r',-1)): arm_to(rig,sd_,(sx*0.19,-0.12,0.64),(sx*0.05,-0.32,0.74),"phone")
     return PE,rig
 def phone_in_hands(rig,L):
     mw=rig.matrix_world; a=mw@rig.pose.bones['hand_l'].tail; b=mw@rig.pose.bones['hand_r'].tail
     c=(a+b)/2; x=(a-b).normalized(); up=Vector((0,0,1)); n=(x.cross(up)).normalized()
-    PHB=simple("phoneb",(0.03,0.03,0.035),0.35,0.2); SCR=simple("screenph",(0.05,0.08,0.15),0.2,0.0,emit=(0.45,0.62,1.0),es=1.6)
+    PHB=simple("phoneb",(0.03,0.03,0.035),0.35,0.2); SCR=simple("screenph",(0.05,0.08,0.15),0.2,0.0,emit=(0.30,0.50,1.0),es=0.7)
     M=Matrix((x,up.cross(x).normalized()*-1,up)).transposed()
     o=box("phone",tuple(c),(0.55*L,1.12*L,0.06*L),PHB,0.05*L); o.matrix_world=Matrix.Translation(c)@Matrix.Rotation(-0.9,4,x)@M.to_4x4()
     s_=box("phonescr",(0,0,0),(0.50*L,1.05*L,0.01*L),SCR,0.02*L); s_.parent=o; s_.matrix_parent_inverse=Matrix(); s_.location=(0,0,0.032*L)
     return c
 
+def arm_to(rig,side,elbow_l,hand_l,tag):
+    """aim an arm straight at rig-local points (metres of this character): empties parented to the rig, full influence"""
+    for bn,p in (("upperarm_"+side,elbow_l),("lowerarm_"+side,hand_l)):
+        e_=bpy.data.objects.new("%s_%s_%s"%(tag,bn,rig.name),None); link(e_); e_.parent=rig; e_.location=Vector(p)
+        con=rig.pose.bones[bn].constraints.new('DAMPED_TRACK'); con.target=e_; con.track_axis='TRACK_Y'
+    bpy.context.view_layer.update()
 def aim_local(rig,side,elbow_w,hand_w,frame,tag):
-    """aim an arm at WORLD points (the rig is inside the 35x parent): converts to the coordinates hacts.aim_arm expects"""
-    import hacts; f=int(frame); inv=rig.matrix_world.inverted(); k_=1.75/hacts.height(rig)
-    eo=inv@elbow_w; ho=inv@hand_w
-    hacts.aim_arm(rig,side,tuple(eo*k_),tuple(ho*k_),f-2,f-1,f+1,f+2,tag=tag); S.frame_set(f); bpy.context.view_layer.update()
+    inv=rig.matrix_world.inverted(); arm_to(rig,side,inv@elbow_w,inv@hand_w,tag)
 CONC=nmat("concrete",[(0.3,(0.42,0.41,0.39)),(0.8,(0.55,0.54,0.51))],scale=4.0,rough=0.9,bump=0.8,bscale=120.0)
 ASPH=nmat("asphalt",[(0.3,(0.07,0.07,0.08)),(0.8,(0.16,0.16,0.17))],scale=20.0,rough=0.92,bump=1.0,bscale=200.0)
 BRICK=nmat("brickw",[(0.3,(0.45,0.25,0.16)),(0.8,(0.60,0.36,0.24))],scale=3.0,rough=0.9,bump=0.7)
@@ -280,9 +291,9 @@ def bird(p,yaw,s):
     BR=nmat("birdbrown",[(0.3,(0.30,0.18,0.09)),(0.8,(0.50,0.34,0.18))],scale=40.0,rough=0.8,bump=0.6)
     BL=nmat("birdbelly",[(0.3,(0.70,0.64,0.55)),(0.8,(0.84,0.80,0.72))],scale=40.0,rough=0.8,bump=0.6)
     f=Vector((math.cos(yaw),math.sin(yaw),0)); sd=Vector((0,0,1)).cross(f)
-    sph(p+Vector((0,0,0.55*s)),0.55*s,BR,(1.25,0.9,0.85) if abs(f.x)>0.5 else (0.9,1.25,0.85),20)
-    sph(p+Vector((0,0,0.42*s))+f*0.15*s,0.42*s,BL,(1.0,0.9,0.8),16)
-    hd=p+f*0.62*s+Vector((0,0,1.0*s)); sph(hd,0.36*s,BR,(1,1,1),16)
+    sph(p+Vector((0,0,0.52*s)),0.5*s,BR,(1.45,0.75,0.75) if abs(f.x)>0.5 else (0.75,1.45,0.75),20)
+    sph(p+Vector((0,0,0.40*s))+f*0.2*s,0.38*s,BL,(1.0,0.8,0.7),16)
+    hd=p+f*0.70*s+Vector((0,0,0.92*s)); sph(hd,0.30*s,BR,(1,1,1),16)
     for q in (-1,1): sph(hd+f*0.20*s+sd*q*0.22*s+Vector((0,0,0.06*s)),0.06*s,simple("eyeb",(0.01,0.01,0.01),0.1,0.0),(1,1,1),8)
     sweep([hd+f*0.30*s,hd+f*0.55*s-Vector((0,0,0.04*s))],0.09*s,0,8,False,"beak",(simple("beakm",(0.55,0.40,0.20),0.5,0.3),None),rfun=lambda j,k:1-0.85*j)
     sweep([p+Vector((0,0,0.6*s))-f*0.5*s,p+Vector((0,0,0.45*s))-f*1.3*s],0.16*s,0,8,False,"tail",(BR,None),rfun=lambda j,k:1-0.3*j)
@@ -304,43 +315,43 @@ def bedroom_set(c,fw,sd,T):
     size=(0.35*U,0.7*U,0.18*U) if big else (0.7*U,0.35*U,0.18*U)
     cloth_box("pillow",P(-0.22*U,0.6*U,0.70*U),size,DUVET,0.03*U,2)
     # window on the side wall with morning sun pouring in; a bird on the sill
-    WG=simple("winmorning",(0.9,0.85,0.7),0.2,0.0,emit=(1.0,0.86,0.62),es=1.3)
+    WG=simple("winmorning",(0.9,0.85,0.7),0.2,0.0,emit=(1.0,0.84,0.60),es=0.55)
     wc=P(0.3*U,1.46*U,1.65*U); B("window",0.3*U,1.46*U,1.65*U,1.1*U,0.04*U,1.0*U,WG)
     for q in (-1,0,1): B("wframe",0.3*U+q*0.55*U,1.42*U,1.65*U,0.06*U,0.08*U,1.06*U,simple("framewhite",(0.85,0.85,0.83),0.6,0.3),0.01*U)
     for q in (-1,1): B("wframeh",0.3*U,1.42*U,1.65*U+q*0.53*U,1.16*U,0.08*U,0.06*U,simple("framewhite",(0.85,0.85,0.83),0.6,0.3),0.01*U)
     B("sill",0.3*U,1.36*U,1.10*U,1.3*U,0.24*U,0.05*U,simple("framewhite",(0.85,0.85,0.83),0.6,0.3),0.01*U)
-    bird(P(0.55*U,1.36*U,1.125*U),math.atan2(-sd.y,-sd.x)+0.6+0.3*math.sin(T*9),0.09*U)
-    sun=light('SUN',(0,0,0),4.0,(1.0,0.86,0.66)); sun.rotation_euler=(-(fw*0.3-sd*1.0+Vector((0,0,0.55)))).to_track_quat('-Z','Y').to_euler(); sun.data.angle=0.05
+    bird(P(0.45*U,1.34*U,1.125*U),math.atan2(-sd.y,-sd.x)+0.9+0.3*math.sin(T*9),0.13*U)
+    sun=light('SUN',(0,0,0),2.5,(1.0,0.86,0.66)); sun.rotation_euler=(-(fw*0.3-sd*1.0+Vector((0,0,0.55)))).to_track_quat('-Z','Y').to_euler(); sun.data.angle=0.05
     B("nightstand",-0.9*U*0+(-0.2*U),-0.25*U,0.25*U,0.5*U,0.5*U,0.5*U,WOODB,0.03*U)
     W.node_tree.nodes["Background"].inputs[0].default_value=(0.55,0.62,0.75,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.5
 
 if SC==2:            # a sound wave crosses the field, bundles bend hard in its path; behind it, a few snap
-    wx=-26+44*T
+    wx=-10+16*T
     def wv(x,y): d=x-wx; return 0.95*math.exp(-(d/3.2)**2)+0.12*math.sin(x*0.7+T*30)*0.2
-    def dd(x,y): return 0.5 if (x<wx-2.5 and abs(x+2.0)<3.5 and 2<y<7) else 0.0
-    field(ny=8,wave=wv,dead=dd); soundwave(wx,amp=1.0)
+    def dd(x,y): return 0.55 if (x<wx-2.0 and abs(x+5.0)<3.0 and 2<y<7) else 0.0
+    field(ny=6,wave=wv,dead=dd); soundwave(wx,amp=1.0)
     field_light()
-    C=(Vector((-4+8*e,-8.0,10.5-1.0*e)),Vector((0+5*e,4.0,0.2)),40); FST=1.8
+    C=(Vector((-6+6*e,-7.0,9.5)),Vector((-3+5*e,3.6,0.4)),40); FST=1.2
 elif SC==3:          # gentle sway with the music, golden signals run down into the cells: this is how you hear
     ph=T*2*math.pi*1.5
     def wv(x,y): return 0.22*math.sin(ph-x*0.35)
     def gl(x,y): return max(0.0,math.sin(ph-x*0.35))**3
-    field(ny=8,wave=wv,glow=gl); field_light()
-    C=(Vector((3-5*e,-7.5,9.5)),Vector((0,4.0,0.2)),42); FST=1.8
+    field(ny=6,wave=wv,glow=gl); field_light()
+    C=(Vector((3-5*e,-6.0,9.0)),Vector((0,3.6,0.2)),42); FST=1.2
 elif SC==6:          # next day: everything calm, but the snapped bundles are still lying there
     def dd(x,y): return 1.0 if (abs(x-1.6)<4.5 and 2<y<7) else 0.0
-    field(ny=8,dead=dd,sway=0.02); field_light()
-    C=(Vector((1.6-3+4*e,-8+2*e,9.0-1*e)),Vector((1.6,4.0,0.2)),42); FST=2.0
+    field(ny=6,dead=dd,sway=0.02); field_light()
+    C=(Vector((1.6-3+4*e,-6.5+1.5*e,9.0-1*e)),Vector((1.6,3.8,0.2)),42); FST=1.3
 elif SC in (7,8):    # wide: the whole field; 7 = counter rises, 8 = the dark patch spreads
     R=(4.5+12*e) if SC==8 else 4.5
     def dd(x,y): return 1.0 if math.hypot(x-1.6,(y-4)*1.6)<R else 0.0
     field(nx=18,ny=12,dead=dd,sway=0.02); field_light()
-    C=(Vector((0,-12+4*e,34-3*e)),Vector((0,12,0)),36); FST=6.0
+    C=(Vector((0,-2+3*e,40-3*e)),Vector((0,10,0)),50); FST=8.0
     if SC==7:      # the number rolls up to 15,000 and hangs over the field
         n=int(15000*sm(T*1.7)); n=15000 if T>0.6 else n//10*10
-        GOLD=simple("countgold",(1.0,0.76,0.28),0.35,0.2,metal=0.6,emit=(1.0,0.66,0.22),es=1.2)
-        cam=Vector(C[0]); tg=Vector((0,6,6)); d=(cam-tg).normalized()
-        t3=text3d("{:,}".format(n),tg,5.0,GOLD,rot=(math.atan2(d.z,-d.y)+math.pi/2*0,0,0),ext=0.5)
+        GOLD=simple("countgold",(0.95,0.52,0.06),0.3,0.2,metal=0.9,emit=(1.0,0.50,0.08),es=1.0)
+        cam=Vector(C[0]); tg=Vector((0,8,9)); d=(cam-tg).normalized()
+        t3=text3d("{:,}".format(n),tg,3.6,GOLD,rot=(math.atan2(d.z,-d.y)+math.pi/2*0,0,0),ext=0.5)
         t3.rotation_euler=(math.pi/2-math.atan2(d.z,-d.y)*1.0+0.0,0,0)
 
 elif SC in (1,9):    # bus: teen by the window, white earbud, thumb on the volume; rings pulse; 1 dives at the ear, 9 turns it up more
@@ -349,12 +360,12 @@ elif SC in (1,9):    # bus: teen by the window, white earbud, thumb on the volum
     fwb=Vector((round(fw.x),round(fw.y),0)).normalized(); sdb=Vector((0,0,1)).cross(fwb)
     bus_set(pv-fwb*0.0,fwb,sdb); phone_in_hands(rig,LL)
     ep=ear_point(rig,h,up,fw,sd,LL,-1); ear=earbud(h,up,fw,sd,LL,side=-1,ear=ep)
-    sound_rings(ear-sd*0.15*LL,-sd,LL,T,es=2.5 if SC==9 else 1.8,rmax=0.9,thick=0.006)
+    sound_rings(ear-sd*0.15*LL,-sd,LL,T,es=2.0 if SC==9 else 1.4,rmax=0.9,thick=0.0035)
     print("EAR",tuple(round(c,2) for c in ear),"HEAD",tuple(round(c,2) for c in h),"L",round(LL,3))
     if SC==1: C=(ear+(-sd*(6.5*LL)+fw*(6.5*LL)+up*0.2*LL)*(1-0.78*e),ear+fw*(1.2*LL)*(1-e)-up*(1.2*LL)*(1-e),30+16*e); FST=2.8
-    else: C=(h+fw*12*LL-sd*6*LL+up*1*LL,h-up*2*LL,32); FST=4.0
+    else: C=(h+fw*(7.5-1.5*e)*LL-sd*4*LL+up*0.3*LL,h-up*1.6*LL,30); FST=3.0
     aim(light('AREA',tuple(h+sd*25+up*25+fw*20),9000,(1.0,0.86,0.70),14),tuple(h))
-    aim(light('AREA',tuple(h-sd*40+fw*10),1500,(0.7,0.8,1.0),18),tuple(h))
+    aim(light('AREA',tuple(h-sd*40+fw*25+up*5),7000,(1.0,0.90,0.78),20),tuple(h))
     aim(light('AREA',tuple(h+fw*-30+up*10),900,(1.0,0.75,0.55),8),tuple(h))
 
 if SC==4:            # quiet street at dusk: he pulls the earbud out, thin ringing rings around his head, everything muffled
@@ -385,8 +396,8 @@ elif SC==5:          # next morning: he sits up in bed in warm sunlight, a bird 
     h,up,fw,sd,LL=head_frame(rig); pv=rig.matrix_world@rig.pose.bones['pelvis'].head
     fwb=Vector((round(fw.x),round(fw.y),0)).normalized(); sdb=Vector((0,0,1)).cross(fwb)
     bedroom_set(Vector((pv.x,pv.y,0))-fwb*0.4*35-sdb*0.6*35,fwb,sdb,T)
-    C=(h+fw*(8*LL)-sd*(5*LL)+up*(0.8*LL)-fw*(1.5*LL)*e,h+sd*(2.5*LL)-up*(1.2*LL),28); FST=4.0
-    aim(light('AREA',tuple(h-sd*30+fw*20+up*10),1500,(0.75,0.82,1.0),18),tuple(h))
+    C=(h+fw*(7.5*LL)+sd*(1.2*LL)+up*(1.6*LL)-fw*(1.2*LL)*e,h+sd*(2.6*LL)-up*(0.4*LL),26); FST=4.0
+    aim(light('AREA',tuple(h-sd*30+fw*20+up*10),2500,(0.75,0.82,1.0),18),tuple(h)); aim(light('AREA',tuple(h+sd*25+fw*8+up*12),9000,(1.0,0.82,0.58),10),tuple(h))
 
 if os.environ.get('CHK'): exec(open(os.environ['CHK']).read())
 finish()
