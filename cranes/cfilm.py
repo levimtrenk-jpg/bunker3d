@@ -265,13 +265,15 @@ elif SC==11:   # and the little red one? an even smaller blue crane takes it apa
     rx,ry=-3.0,-3.0
     crane(rx,ry,TOPZ,TOPZ+4,slew=-2.3,jib=7*(1-0.6*e),cj=2.5,paint=REDC,s=0.55,name="red")
     k_=sm(T/0.3)
-    crane(2.5,-3.0,TOPZ,TOPZ+0.3+1.8*k_,slew=2.6,jib=3.2*k_,cj=1.2,paint=BLUC,s=0.3,name="blue",hook=(2.6,1.2) if k_>0.9 else None)
+    crane(1.8,-1.2,TOPZ,TOPZ+0.3+2.6*k_,slew=3.6,jib=4.2*k_,cj=1.5,paint=BLUC,s=0.4,name="blue",hook=(3.4,1.4) if k_>0.9 else None)
     worker(Vector((1.0,-4.2,TOPZ)),0.3,s=0.4)
     C=(Vector((5,-12,TOPZ+5)).lerp(Vector((3,-9.5,TOPZ+3.5)),e),Vector((-0.5,-3,TOPZ+1.6)),35); FST=3.5
 elif SC==12:   # the last one: workers carry the pieces by hand into the lift, and the lift goes down
     ground(lot=False); building(NF)
     # glass lift shaft on the building's front face
-    box("liftshaft",(3.0,-BW/2-0.9,GZ+(NF*FL+1.6)/2),(1.8,1.6,NF*FL+1.6),simple("liftglass",(0.7,0.85,0.9),0.05,0.0,trans=0.9),0.02)
+    for (dx,dy) in ((-0.9,-0.8),(0.9,-0.8),(-0.9,0.8),(0.9,0.8)): box("liftpost",(3.0+dx,-BW/2-0.9+dy,GZ+(NF*FL+1.6)/2),(0.12,0.12,NF*FL+1.6),STEEL,0.01)
+    for k in range(0,NF+1,2):
+        for dy in (-0.8,0.8): box("liftrail",(3.0,-BW/2-0.9+dy,GZ+k*FL),(1.9,0.1,0.1),STEEL,0.01)
     box("roofhouse",(3.0,-3.8,TOPZ+0.9),(2.2,1.6,1.8),CONC,0.05)
     lz=TOPZ+0.2-(NF*FL)*sm((T-0.45)/0.5)
     box("liftcar",(3.0,-BW/2-0.9,lz+0.75),(1.4,1.2,1.5),simple("liftsteel",(0.75,0.75,0.78),0.3,0.1,metal=0.9),0.03)
@@ -283,7 +285,7 @@ elif SC==12:   # the last one: workers carry the pieces by hand into the lift, a
     else:
         u=(T-0.5)/0.5
         box("carpart",(3.0,-BW/2-0.9,lz+0.4),(0.9,0.15,0.15),BLUC,0.01)
-        C=(Vector((-6,-20,lz+3)),Vector((3,-BW/2-0.9,lz+0.8)),35); FST=6.0
+        C=(Vector((-7,-16,lz+2.5)),Vector((3,-BW/2-0.9,lz+0.8)),35); FST=6.0
 if os.environ.get('CHK'): exec(open(os.environ['CHK']).read())
 finish()
 lightcheck(C[0],C[1])
