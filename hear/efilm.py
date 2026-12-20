@@ -392,7 +392,7 @@ def lightning(p0,p1,prog,seed=7,col=(0.70,0.84,1.0)):
     faint=simple("boltfaint",(1,1,1),0.2,0.0,emit=col,es=12.0)
     if len(main)>=2:
         sweep(main,0.03,0,6,False,"bolt",(core,None)); sweep(main,0.10,0,8,False,"bolthalo",(halo,None))
-        for t_ in range(2):          # two fainter twins flicker beside it
+        for t_ in range(0):          # (twins removed: they read as straight lines across the field)
             tw=_bolt_pts(main[0]+Vector((0,0.3*(t_*2-1),0.2)),main[-1]+Vector((0,0.2*(t_*2-1),0)),random.Random(seed+11+t_),lev=5,amp=0.4)
             sweep(tw,0.012,0,5,False,"boltt",(faint,None))
         for i in range(4,len(main)-2,9):      # branches forking down onto the bundles
@@ -467,7 +467,7 @@ elif SC==9:          # ours (new, between the ear and the field): a giant cut-op
     pb_=cylc((0,1.5,0.4),13.0,0.8,PL)
     BRASS=simple("brassplate",(0.62,0.45,0.18),0.35,0.3,metal=0.9)
     pl_=box("plate",(0,-11.3,0.55),(7.0,0.3,1.6),BRASS,0.1,rot=(0.35,0,0))
-    t_=text3d("שבלול"[::-1],(0,-11.55,0.6),1.0,simple("engrave",(0.08,0.06,0.03),0.6,0.3),rot=(math.pi/2+0.35,0,0),ext=0.02)
+    t_=text3d("שבלול"[::-1],(0,-11.55,0.6),1.0,simple("engrave",(0.08,0.06,0.03),0.6,0.3),rot=(math.pi/2+0.35,0,0),font="rubik-he.ttf",ext=0.02)
     tgt=Vector((-5.84,0,4.35)); cam0=Vector((4,-38,17)); cam1=tgt+Vector((0,-2.2,0.3))
     C=(cam0.lerp(cam1,sm(T)**1.6),Vector((0,0,5.5)).lerp(tgt,sm(T*1.4)),30+22*sm(T)); FST=3.5
     aim(light('AREA',(-20,-22,30),9000,(1.0,0.86,0.70),14),(0,0,4)); aim(light('AREA',(22,-10,10),2200,(0.7,0.8,1.0),18),(0,0,4))
