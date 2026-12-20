@@ -133,8 +133,11 @@ elif SC==2:    # back to 1763: old benches, a king with a crown stamps the decre
     hr=rig.matrix_world@rig.pose.bones['hand_r'].tail
     sweep([hr+Vector((0,0,-1.2)),hr+Vector((0,0,2.6))],0.09,0,8,False,"sceptre",(GOLD,None)); sph(hr+Vector((0,0,2.8)),0.3,GOLD,(1,1,1),16)
     desk(Vector((3,-9,0.3)),0.0,old=True)
-    box("decree",(3,-9,4.1),(3.4,2.4,0.04),PAPER,0.02,rot=(0,0,-0.2))
-    text3d("1763",(3,-9.2,4.18),1.0,INK,rot=(0,0,-0.2),ext=0.03)
+    # the decree on a wooden easel facing us: the year big on it
+    for dx in (-1.6,1.6): sweep([Vector((2+dx,-6.5,0.3)),Vector((2+dx*0.6,-6.1,8.5))],0.12,0,6,False,"easel",(OLD,None))
+    box("decree",(2,-6.6,6.4),(4.2,0.05,3.2),PAPER,0.02,rot=(-0.12,0,0))
+    text3d("1763",(2,-6.75,6.8),1.3,INK,rot=(math.pi/2-0.12,0,0),ext=0.03)
+    for j in range(3): box("dl%d"%j,(2,-6.72,5.9-0.5*j),(3.0,0.02,0.1),INK,0.0,rot=(-0.12,0,0))
     st_=sm((T-0.3)/0.2)*(1-sm((T-0.6)/0.2)); sz=4.2+2.5*(1-st_)
     box("stampbase",(4.0,-9.3,sz),(1.4,1.0,0.35),OLD,0.05); box("stampink",(4.0,-9.3,sz-0.2),(1.3,0.9,0.06),RED,0.0)
     sweep([Vector((4.0,-9.3,sz+0.2)),Vector((4.0,-9.3,sz+1.6))],0.22,0,10,False,"stamphandle",(OLD,None))
@@ -151,7 +154,7 @@ elif SC==3:    # the system: a curriculum book for every grade, a state exam, a 
     CHK=simple("checkred",(0.8,0.05,0.05),0.5,0.0)
     for j in range(4):
         if T>0.25+0.15*j: sweep([Vector((9.4+0.1*j,-9.5+1.6*j,0.2)),Vector((9.9,-10+1.6*j,0.2)),Vector((10.8,-8.8+1.6*j,0.2))],0.09,0,6,False,"check",(CHK,None))
-    C=(Vector((6,-26,20)).lerp(Vector((3,-20,15)),e),Vector((3,-2,0)),36); FST=8.0
+    C=(Vector((2,-18,24)).lerp(Vector((1,-14,20)),e),Vector((4,-3,0)),34); FST=10.0
 elif SC==4:    # 1843: a small ship crosses the sea on our table, a man in a top hat on deck
     SEA=nmat("seawater",[(0.3,(0.02,0.12,0.22)),(0.8,(0.05,0.25,0.38))],scale=2.0,rough=0.15,bump=1.2,bscale=8.0)
     box("sea",(0,0,0.3),(60,36,0.6),SEA,0.1)
@@ -184,7 +187,7 @@ elif SC==4:    # 1843: a small ship crosses the sea on our table, a man in a top
     hd=rig.matrix_world@rig.pose.bones['head'].tail
     bpy.ops.mesh.primitive_cylinder_add(vertices=32,radius=0.4,depth=1.0,location=tuple(hd+Vector((0,0,0.5)))); put(bpy.context.object,INK)
     bpy.ops.mesh.primitive_cylinder_add(vertices=32,radius=0.7,depth=0.06,location=tuple(hd+Vector((0,0,0.05)))); put(bpy.context.object,INK)
-    text3d("1843",(16,-8,1.2),2.0,simple("numwhite",(0.95,0.95,0.92),0.4,0.0),rot=(1.2,0,0),ext=0.15)
+    text3d("1843",(x+2,-9,1.2),2.0,simple("numwhite",(0.95,0.95,0.92),0.4,0.0),rot=(1.2,0,0),ext=0.15)
     C=(Vector((x+18,-30,10)),Vector((x,0,5)),34); FST=10.0
     aim(light('AREA',(-20,-25,35),20000,(1.0,0.90,0.75),20),(0,0,0))
 elif SC==5:    # the model spreads: small schoolhouses pop up across a map
@@ -208,7 +211,7 @@ elif SC==5:    # the model spreads: small schoolhouses pop up across a map
         sweep([Vector((sx_+1.2*k,sy_,0.77+1.8*k)),Vector((sx_+1.2*k,sy_,0.77+4.2*k))],0.06,0,6,False,"flagpole",(STEEL,None))
         box("flag%d"%i,(sx_+1.9*k,sy_,0.77+3.8*k),(1.3*k,0.05,0.8*k),simple("flagw",(0.9,0.9,0.95),0.6,0.0),0.0)
         bpy.ops.mesh.primitive_cone_add(vertices=4,radius1=2.3*k,radius2=0,depth=1.4*k,location=(sx_,sy_,0.77+1.8*k+0.7*k),rotation=(0,0,math.pi/4)); put(bpy.context.object,simple("roofgrey",(0.25,0.25,0.27),0.6,0.0))
-    C=(Vector((0,-38,30)).lerp(Vector((0,-30,24)),e),Vector((0,0,0)),34); FST=12.0
+    C=(Vector((0,-30,50)).lerp(Vector((0,-26,44)),e),Vector((0,-1,0)),30); FST=14.0
     aim(light('AREA',(-20,-25,35),20000,(1.0,0.90,0.75),25),(0,0,0))
 elif SC==6:    # "made to produce obedient workers": the classroom on a conveyor belt with gears, then the MYTH stamp
     BELT=simple("beltrubber",(0.08,0.08,0.09),0.7,0.0)
