@@ -108,6 +108,15 @@ def plate(c):
     for p in o.data.polygons: p.use_smooth=True
     return o
 FLOORZ=-18.0
+STEEL=simple("knifesteel",(0.80,0.80,0.82),0.22,0.0,metal=1.0)
+def knife(c,yaw):
+    k=box("knifeblade",tuple(c),(0.9,7.0,0.08),STEEL,0.04,rot=(0,0,yaw))
+    h=box("knifehandle",tuple(c+Vector((-5.2*math.sin(yaw)*-1,-5.2*math.cos(yaw),0.15))),(1.1,4.0,0.5),simple("knifeh",(0.10,0.08,0.07),0.5,0.0),0.2,rot=(0,0,yaw))
+def crumbs(c,n=40,rad=3.5,seed=3):
+    r=random.Random(seed)
+    for i in range(n):
+        a=r.uniform(0,6.3); d=rad*r.random()**0.6
+        sph(Vector((c.x+d*math.cos(a),c.y+d*math.sin(a),c.z+0.05)),r.uniform(0.07,0.2),CRUMB if i%3 else CRUST,(1,r.uniform(0.6,1),0.6),8)
 EDGEY=-20.0     # front edge of our table (toward the camera)
 def fall_pose(u,z0=0.0,z1=FLOORZ,turns=0.5,ex=0.0):
     """toast tipping off the front edge. u 0 = lying flat with its middle just past the edge, 1 = on the floor after `turns`.
@@ -149,6 +158,8 @@ if SC==1:
     if T<0.22: place(toast("toast1"),TOASTP+Vector((0,-2.0*push,0)),(0,0,0))
     else:
         c,a=fall_pose(u,ex=TOASTP.x); place(toast("toast1"),c,(a,0,0))
+    knife(Vector((-21.5,EDGEY+6.5,0.12)),0.4); crumbs(Vector((-24,EDGEY+3.5,0.0)),18,2.5,7)
+    if T>0.85: crumbs(Vector((TOASTP.x,EDGEY-2.6,FLOORZ)),30,3.8,9)
     cup=simple("mugglaze",(0.75,0.22,0.15),0.25,0.0,coat=0.6)
     bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=1.6,depth=3.6,location=(-20,EDGEY+10,1.8)); put(bpy.context.object,cup)
     dn=sm((T-0.45)/0.45)    # the camera tips down after the falling toast
@@ -202,6 +213,7 @@ elif SC==5:     # low on the floor: the landing, butter squashes out
     else: c,a=fall_pose(1.0)
     o=toast("toast5",squash=sq); place(o,c,(a,0,0.2))
     if sq>0.05:
+        crumbs(Vector((c.x,c.y,FLOORZ)),45*1,4.5,11)
         SM=BUTTER
         o2=sph(Vector((c.x+0.4,c.y-0.3,FLOORZ+0.02)),TS*0.62*sq,SM,(1.25,1.0,0.025),32)
     C=(Vector((8,EDGEY-13,FLOORZ+4.0))+Vector((-2,2,-1))*e,Vector((0,EDGEY-3,FLOORZ+0.5)),40); FST=1.8
