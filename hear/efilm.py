@@ -1,0 +1,402 @@
+# Hearing hairs: "you only get 15,000 of these" (line A, Levi's queue; remake of In Plain Motion's reel, word for word).
+# SCN = shot, CT = 0..1. Units: field scenes 1 = one stereocilium height; people scenes reuse the monster teen at 35x.
+#  1 bus: teen with a white earbud pushes the volume up, sound rings pulse, camera dives at the ear
+#  2 inner ear: rows of golden hair bundles on pink tissue; a sound wave bends them hard, a few snap
+#  3 inner ear: gentle sway with a sound, golden signal pulses run down each cell (this is how you hear)
+#  4 quiet street at dusk: he takes the earbud out, thin ringing rings around his head
+#  5 next morning: he sits up in bed in warm sunlight, a bird on the sill (hearing is back)
+#  6 inner ear: the snapped bundles are still lying there
+#  7 wide over the whole field: the "15,000" counter rises
+#  8 the dark patch of dead bundles spreads; 9 back on the bus: he turns the volume up even more
+import bpy, bmesh, math, os, random, re
+from mathutils import Vector, Matrix, Euler, noise
+here=os.path.dirname(os.path.abspath(__file__))
+_m=open(os.path.join(here,'..','monster','mfilm.py')).read()
+_m=_m.replace("here=os.path.dirname(os.path.abspath(__file__))","here=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','monster')")
+exec(_m[:_m.index("# ============================ materials")])
+here=os.path.dirname(os.path.abspath(__file__))
+GLOSS_OK=GLOSS_OK+("earbud","ring","glow","wave","screen","win","sigp","eyeb")
+SC=SCN; T=CT; C=None; FST=float(os.environ.get("FST","3.0"))
+def sm(x): x=max(0.0,min(1.0,x)); return x*x*(3-2*x)
+e=sm(T)
+
+# ============================ inner ear field ============================
+TISSUE=nmat("tissue",[(0.25,(0.62,0.22,0.24)),(0.55,(0.78,0.36,0.36)),(0.85,(0.86,0.50,0.46))],scale=1.4,rough=0.55,bump=0.6,bscale=40.0)
+_tb=TISSUE.node_tree.nodes["Principled BSDF"]; _tb.inputs["Subsurface Weight"].default_value=0.35; _tb.inputs["Subsurface Radius"].default_value=(0.9,0.3,0.25)
+CELL=nmat("cellbody",[(0.3,(0.80,0.42,0.36)),(0.8,(0.92,0.58,0.48))],scale=6.0,rough=0.5,bump=0.3)
+_cb=CELL.node_tree.nodes["Principled BSDF"]; _cb.inputs["Subsurface Weight"].default_value=0.4; _cb.inputs["Subsurface Radius"].default_value=(0.8,0.35,0.25)
+CIL=nmat("cilia",[(0.3,(0.78,0.48,0.12)),(0.7,(0.95,0.70,0.26))],scale=9.0,rough=0.45,bump=0.25)
+_cl=CIL.node_tree.nodes["Principled BSDF"]; _cl.inputs["Subsurface Weight"].default_value=0.3; _cl.inputs["Subsurface Radius"].default_value=(1.0,0.6,0.2)
+DEAD=nmat("ciliadead",[(0.3,(0.20,0.12,0.20)),(0.8,(0.34,0.22,0.30))],scale=9.0,rough=0.6,bump=0.3)
+DEADC=nmat("celldead",[(0.3,(0.30,0.16,0.22)),(0.8,(0.42,0.24,0.30))],scale=6.0,rough=0.6,bump=0.3)
+PILL=nmat("pillar",[(0.3,(0.66,0.30,0.30)),(0.8,(0.80,0.44,0.40))],scale=5.0,rough=0.55,bump=0.4)
+
+def stereo(bm,base,dirv,h,r,seg=7,cut=None,fall=None):
+    """one stereocilium: a thin rod with a rounded tip, pivoting at its narrow base; cut=fraction -> snapped, top part falls"""
+    up=dirv.normalized(); side=up.orthogonal().normalized(); s2=up.cross(side)
+    def rod(p0,u,ln,rr,taper=True):
+        rings=[]
+        for k,(t,rad) in enumerate(((0.0,rr*0.55),(0.12,rr),(0.92,rr),(1.0,rr*0.6))):
+            if not taper and k==0: rad=rr
+            c=p0+u*ln*t; ring=[]
+            for i in range(seg):
+                a=2*math.pi*i/seg; ring.append(bm.verts.new(c+(side*math.cos(a)+s2*math.sin(a))*rad))
+            rings.append(ring)
+        for j in range(len(rings)-1):
+            for i in range(seg): bm.faces.new((rings[j][i],rings[j][(i+1)%seg],rings[j+1][(i+1)%seg],rings[j+1][i]))
+        tip=bm.verts.new(p0+u*(ln+rr*0.5))
+        for i in range(seg): bm.faces.new((rings[-1][i],rings[-1][(i+1)%seg],tip))
+        bot=bm.verts.new(p0-u*rr*0.2)
+        for i in range(seg): bm.faces.new((rings[0][(i+1)%seg],rings[0][i],bot))
+    if cut is None: rod(base,up,h,r); return
+    rod(base,up,h*cut,r,True)
+    if fall is not None:
+        p,u=fall; rod(p,u,h*(1-cut)*0.95,r,False)
+
+def bundle(bmA,bmB,c,fw,kind,bend,broken=0.0,seed=0,sway=0.0):
+    """hair bundle on a cell top at c. kind 'V' (outer hair cell: three rows in a V, tallest row at the back)
+    or 'L' (inner hair cell: three rows in a gentle arc). bend: tilt (rad) toward +fw. broken 0..1: share of snapped rods"""
+    rr=random.Random(seed); up=Vector((0,0,1)); sd=up.cross(fw).normalized()
+    n=8 if kind=='V' else 10; hs=(0.62,0.95,1.35)
+    for row in range(3):
+        for i in range(n):
+            u=(i/(n-1))*2-1
+            if kind=='V': p=c+sd*(u*0.98)+fw*(0.62*abs(u)-0.36+0.19*row)
+            else: p=c+sd*(u*1.05)+fw*(0.12*u*u-0.20+0.19*row)
+            h=hs[row]*(0.92+0.10*rr.random())*(1.0-0.12*abs(u) if kind=='V' else 1.0)
+            if kind=='L': h*=1.15
+            tilt=bend*(0.85+0.3*rr.random())+sway*math.sin(u*1.3+row)
+            d=(up*math.cos(tilt)+fw*math.sin(tilt)+sd*0.03*u).normalized()
+            if broken>0 and rr.random()<broken:
+                cut=0.35+0.25*rr.random(); top=p+d*h*cut
+                ang=rr.uniform(-1,1)*2.5; fd=(fw*math.cos(ang)+sd*math.sin(ang)); fd.z=0; fd.normalize()
+                fall=(top+fd*0.05-up*h*cut*0.85+fd*0.02,(fd+up*rr.uniform(0.02,0.12)).normalized())
+                stereo(bmB,p,d,h,0.085,cut=cut,fall=fall)
+            else:
+                stereo(bmA,p,d,h,0.085)
+
+def field(nx=10,ny=4,c0=Vector((0,0,0)),wave=None,dead=None,sway=0.0,broken_fn=None,span=2.25,glow=None):
+    """pink tissue with ny rows (3 outer 'V' rows + 1 inner 'L' row) of hair cells along x.
+    wave(x,y)->bend angle; dead(x,y)->0..1 snapped share; glow(x,y)->signal brightness"""
+    bmA=bmesh.new(); bmB=bmesh.new(); bmC=bmesh.new(); bmD=bmesh.new(); bmS=bmesh.new()
+    fw=Vector((0,1,0))
+    cells=[]
+    for row in range(ny):
+        kind='V' if row%4<3 else 'L'; y=c0.y+row*2.3+(1.2 if kind=='L' else 0)+(1.6 if row>=4 else 0)
+        for k in range(-nx,nx+1):
+            x=c0.x+k*span+(0.6 if row%2 else 0)
+            cells.append((x,y,kind,row,k))
+    for (x,y,kind,row,k) in cells:
+        c=Vector((x,y,0.0))
+        b=wave(x,y) if wave else 0.0; dd=dead(x,y) if dead else 0.0
+        tgt_cell=bmD if dd>0.5 else bmC
+        # cell top: a slightly domed round plate in a ring of supporting cells
+        bmesh.ops.create_uvsphere(tgt_cell,u_segments=20,v_segments=10,radius=1.0,matrix=Matrix.Translation(c-Vector((0,0,0.36)))@Matrix.Diagonal((1.12,1.0,0.48,1)))
+        for q in (-1,1):   # supporting-cell bumps packed between the hair cells
+            bmesh.ops.create_uvsphere(bmS,u_segments=12,v_segments=6,radius=1.0,matrix=Matrix.Translation(c+Vector((span*0.5*q,1.15,-0.42)))@Matrix.Diagonal((0.62,0.55,0.30,1)))
+        bundle(bmA if dd<0.5 else bmB,bmB,c+Vector((0,0,0.06)),fw,kind,b,broken=min(1.0,dd*1.15),seed=row*100+k,sway=sway)
+    oA=from_bm(bmA,"cilia",[CIL],True,0); oB=from_bm(bmB,"ciliad",[DEAD],True,0)
+    oC=from_bm(bmC,"cells",[CELL],True,0); oD=from_bm(bmD,"cellsd",[DEADC],True,0); oS=from_bm(bmS,"support",[PILL],True,0)
+    # tissue floor between the cells: rolling, bumpy membrane with grooves between rows
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=220,y_subdivisions=120,size=1.0); g=bpy.context.object; g.name="tissue"
+    g.scale=(nx*span*2+60,ny*2.4+60,1); bpy.ops.object.transform_apply(scale=True)
+    for v in g.data.vertices:
+        X=v.co.x+c0.x; Y=v.co.y+c0.y+ny*1.2
+        v.co.x=X; v.co.y=Y
+        v.co.z=-0.30+0.18*noise.noise(Vector((X*0.25,Y*0.25,0.3)))+0.05*noise.noise(Vector((X*1.3,Y*1.3,1.7)))-0.25*max(0,(abs(Y-ny*1.2)-ny*1.6)/6.0)**1.4*0
+        if Y>ny*2.4+3: v.co.z+=0.8*sm((Y-ny*2.4-3)/8.0)
+        if Y<-3: v.co.z+=0.6*sm((-3-Y)/8.0)
+    put(g,TISSUE); [setattr(f,'use_smooth',True) for f in g.data.polygons]
+    if glow:
+        GL=simple("sigpulse",(1.0,0.75,0.3),0.4,0.0,emit=(1.0,0.72,0.28),es=1.0)
+        for (x,y,kind,row,k) in cells:
+            gg=glow(x,y)
+            if gg<=0.02: continue
+            o=sph(Vector((x,y,-0.15)),0.55*gg,GL,(1.0,1.0,0.5),16); o.data.materials[0]=GL
+    return oA
+
+def soundwave(x0,amp=1.0,col=(0.70,0.86,1.0)):
+    """the sound crossing the field: three thin glowing ripple arcs low over the bundles, brightest at the front"""
+    for k in range(3):
+        m=simple("waveglow%d"%k,col,0.3,0.0,emit=col,es=(6.0-1.8*k)*amp)
+        R=40.0; cx=x0-R-1.6*k; pts=[]
+        for i in range(61):
+            a=-0.45+0.9*i/60; pts.append(Vector((cx+R*math.cos(a),4+R*math.sin(a),1.7+0.25*math.sin(i*0.6))))
+        sweep(pts,0.10,0,6,False,"wave",(m,None))
+        pts2=[p+Vector((0,0,-0.9)) for p in pts]; sweep(pts2,0.03,0,6,False,"wave",(m,None))
+def field_light(warm=1.0):
+    aim(light('AREA',(-20,6,16),2400*warm,(1.0,0.84,0.66),10),(0,4,0))
+    aim(light('AREA',(16,-6,8),500,(0.70,0.80,1.0),12),(0,4,0))
+    aim(light('AREA',(2,26,10),1400,(1.0,0.70,0.50),8),(0,4,1))
+    W.node_tree.nodes["Background"].inputs[0].default_value=(0.30,0.09,0.10,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.8
+
+
+# ============================ people scenes ============================
+def rig_of(PE):
+    for o in PE.children_recursive:
+        if o.type=='ARMATURE': return o
+def head_frame(rig):
+    bpy.context.view_layer.update(); pb=rig.pose.bones['head']; mw=rig.matrix_world
+    h=mw@pb.head; t=mw@pb.tail; up=(t-h).normalized(); L=(t-h).length
+    lft=(mw@rig.pose.bones['upperarm_l'].head)-(mw@rig.pose.bones['upperarm_r'].head)
+    fw=lft.cross(up).normalized(); fw=(fw-up*fw.dot(up)).normalized(); sd=up.cross(fw).normalized()   # sd = his left
+    return h,up,fw,sd,L
+def ear_point(rig,h,up,fw,sd,L,side):
+    """the ear opening, measured on the body mesh: the outermost skin points at ear height, then a bit inward/forward"""
+    dg=bpy.context.evaluated_depsgraph_get(); best=[]
+    for o in rig.children_recursive:
+        if o.type!='MESH' or '.body' not in o.name: continue
+        ev=o.evaluated_get(dg); me=ev.to_mesh(); mw=o.matrix_world
+        for v in me.vertices:
+            p=mw@v.co; d=p-h; u_=d.dot(up); f_=d.dot(fw); s_=d.dot(sd)*side
+            if 0.15*L<u_<0.75*L and -0.45*L<f_<0.35*L and 0.3*L<s_<0.95*L: best.append((s_,p))
+        ev.to_mesh_clear()
+    best.sort(key=lambda x:-x[0]); pts=[p for _,p in best[:40]]
+    if not pts: return h+up*(0.4*L)+sd*(side*0.6*L)
+    c=sum(pts,Vector())/len(pts); print("EARMEAS",len(best),round(best[0][0]/L,2))
+    return c+fw*(0.10*L)-sd*(side*0.10*L)
+EARW=simple("earbudw",(0.93,0.93,0.91),0.25,0.1,coat=0.6)
+EARG=simple("earbudgrille",(0.12,0.12,0.13),0.6,0.4)
+def earbud(h,up,fw,sd,L,side=1,out=0.0,ear=None):
+    """white in-ear bud in the ear opening, its stem hanging down along the cheek; out>0 pulls it away from the ear"""
+    ear=ear+sd*(side*(0.05+out*0.6)*L)
+    sz=0.11*L
+    o=sph(ear,sz,EARW,(1.0,0.85,0.9),24)
+    g=sph(ear+sd*(side*0.06*L)+fw*0.02*L,sz*0.40,EARG,(0.5,0.8,0.8),12)
+    stem=[ear+fw*0.04*L-up*0.02*L, ear+fw*0.07*L-up*0.20*L, ear+fw*0.08*L-up*0.32*L]
+    sweep(stem,0.032*L,0,12,False,"stem",(EARW,None))
+    sph(stem[-1],0.034*L,simple("earbudtip",(0.55,0.56,0.58),0.3,0.2,metal=0.8),(1,1,0.6),10)
+    return ear
+def sound_rings(c,axis,L,T,n=3,col=(0.62,0.82,1.0),es=3.0,rmax=1.6,thick=0.012):
+    """transparent sound rings pulsing out of a point along an axis"""
+    for k in range(n):
+        u=((T*2.2+k/n)%1.0); r=(0.15+rmax*u)*L
+        m=simple("ringglow%d"%k,col,0.3,0.0,emit=col,es=es*(1-u)**1.5)
+        q=axis.to_track_quat('Z','Y').to_matrix()
+        pts=[c+axis*(0.25*L*u)+q@Vector((r*math.cos(a),r*math.sin(a),0)) for a in [2*math.pi*i/48 for i in range(49)]]
+        sweep(pts,thick*L*(1+2*u),0,6,False,"ring",(m,None))
+def phone(hand,fw,up,L,lit=True):
+    m=simple("phoneb",(0.03,0.03,0.035),0.35,0.2)
+    o=box("phone",tuple(hand),(0.35*L,0.05*L,0.70*L),m,0.04*L)
+    scr=simple("screenph",(0.2,0.4,0.9),0.2,0.0,emit=(0.35,0.55,1.0),es=2.0 if lit else 0.0)
+    return o
+SEAT=nmat("busseat",[(0.3,(0.08,0.14,0.36)),(0.7,(0.14,0.22,0.48))],scale=60.0,rough=0.95,bump=1.0)
+POLE=simple("buspole",(0.85,0.62,0.10),0.35,0.2,metal=0.6)
+BUSW=nmat("buswall",[(0.3,(0.72,0.72,0.70)),(0.8,(0.82,0.82,0.80))],scale=10.0,rough=0.7,bump=0.2)
+FLOOR=nmat("busfloor",[(0.3,(0.20,0.20,0.22)),(0.8,(0.30,0.30,0.32))],scale=30.0,rough=0.8,bump=0.6)
+def city_window_mat():
+    m,nt,b=NM("wincity"); tc=N(nt,"ShaderNodeTexCoord"); vo=N(nt,"ShaderNodeTexVoronoi",Scale=3.0); L(nt,tc.outputs["Object"],vo.inputs["Vector"])
+    cr=ramp(nt,[(0.0,(0.95,0.70,0.40)),(0.35,(0.30,0.42,0.60)),(0.7,(0.70,0.80,0.92)),(1.0,(0.95,0.85,0.70))]); L(nt,vo.outputs["Distance"],cr.inputs["Fac"])
+    L(nt,cr.outputs["Color"],b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value=1.1; b.inputs["Base Color"].default_value=(0,0,0,1)
+    return m
+def bus_set(p,fw,sd):
+    """bus interior built around the seated teen: p = pelvis, fw = where he faces (bus forward), sd = toward the window"""
+    U=35.0; up=Vector((0,0,1))
+    def at(f,sv,z): return p+fw*f+sd*sv+Vector((0,0,z-p.z))
+    def rotz(): return (0,0,math.atan2(fw.y,fw.x)-math.pi/2)
+    rz=rotz()
+    box("busfloor",tuple(at(0,0,-0.5)),(400,400,1.0),FLOOR,0.0)
+    box("buswall",tuple(at(0,0.95*U,1.2*U)),(2.0 if abs(sd.x)>0.5 else 400,400 if abs(sd.x)>0.5 else 2.0,2.6*U),BUSW,0.1)
+    W_=city_window_mat(); FR=simple("winframeb",(0.12,0.12,0.13),0.5,0.3,metal=0.5)
+    for k in range(-4,5):
+        c=at(k*1.15*U,0.93*U,1.62*U)
+        box("win",tuple(c),(0.98*U,1.0,0.80*U) if abs(sd.y)>0.5 else (1.0,0.98*U,0.80*U),W_,0.2)
+        box("winframe",tuple(at(k*1.15*U+0.575*U,0.90*U,1.62*U)),(0.07*U,0.07*U,0.86*U),FR,0.02*U)
+    box("winsill",tuple(at(0,0.88*U,1.20*U)),(0.14*U if abs(sd.x)>0.5 else 400,400 if abs(sd.x)>0.5 else 0.14*U,0.05*U),FR,0.02*U)
+    box("busceil",tuple(at(0,0,2.40*U)),(400,400,1.0),BUSW,0.0)
+    for k in range(-3,4):
+        f=k*0.95*U
+        sc=at(f,0.32*U,0)
+        def bx(name,off,size,mat,bw,rx=0.0):
+            loc=sc+fw*off[0]+sd*off[1]+Vector((0,0,off[2]))
+            sz=(size[1],size[0],size[2]) if abs(fw.x)>0.5 else (size[0],size[1],size[2])
+            box(name,tuple(loc),sz,mat,bw)
+        bx("seatbase",(0.05*U,0,0.42*U),(0.95*U,0.50*U,0.14*U),SEAT,0.06*U)
+        bx("seatback",(-0.26*U,0,0.82*U),(0.95*U,0.12*U,0.78*U),SEAT,0.05*U)
+        bx("seatleg",(0.05*U,-0.30*U,0.20*U),(0.10*U,0.10*U,0.40*U),POLE,0.03*U)
+        top=sc+fw*(-0.26*U)+Vector((0,0,1.22*U))-sd*0.40*U
+        sweep([top-Vector((0,0,0.02*U)),top+Vector((0,0,0.05*U))],0.03*U,0,10,False,"grip",(POLE,None))
+        if k%2==0 and k!=0:
+            pp=at(f+0.45*U,-0.62*U,0); sweep([pp,pp+Vector((0,0,2.40*U))],0.025*U,0,12,False,"pole",(POLE,None))
+    for k in range(-3,4):
+        box("ceillight",tuple(at(k*1.6*U,-0.1*U,2.38*U)),(0.25*U,0.25*U,0.03*U),simple("glowceil",(1,1,1),0.3,0.0,emit=(1.0,0.95,0.85),es=3.0),0.0)
+def sit_teen(loc,yaw=90,frame=20,phone_=True):
+    PE=human("boy",loc,yaw=yaw,s=35.0,bvh='13_01',a=1822,frame=frame,suffix="teen",outfit=True)
+    rig=rig_of(PE)
+    if phone_:   # both hands hold a phone in front of the chest, looking down at it
+        import hacts; f=int(frame)
+        for sd_,sx in (('l',1),('r',-1)):
+            k_=1.75/hacts.height(rig)/35.0   # aim_arm scales by the rig's world height: the rig already sits inside the 35x parent
+            hacts.aim_arm(rig,sd_,tuple(v*k_ for v in (sx*0.20,-0.10,0.62)),tuple(v*k_ for v in (sx*0.05,-0.30,0.74)),f-2,f-1,f+1,f+2,tag="phone")
+        S.frame_set(f); bpy.context.view_layer.update()
+    return PE,rig
+def phone_in_hands(rig,L):
+    mw=rig.matrix_world; a=mw@rig.pose.bones['hand_l'].tail; b=mw@rig.pose.bones['hand_r'].tail
+    c=(a+b)/2; x=(a-b).normalized(); up=Vector((0,0,1)); n=(x.cross(up)).normalized()
+    PHB=simple("phoneb",(0.03,0.03,0.035),0.35,0.2); SCR=simple("screenph",(0.05,0.08,0.15),0.2,0.0,emit=(0.45,0.62,1.0),es=1.6)
+    M=Matrix((x,up.cross(x).normalized()*-1,up)).transposed()
+    o=box("phone",tuple(c),(0.55*L,1.12*L,0.06*L),PHB,0.05*L); o.matrix_world=Matrix.Translation(c)@Matrix.Rotation(-0.9,4,x)@M.to_4x4()
+    s_=box("phonescr",(0,0,0),(0.50*L,1.05*L,0.01*L),SCR,0.02*L); s_.parent=o; s_.matrix_parent_inverse=Matrix(); s_.location=(0,0,0.032*L)
+    return c
+
+def aim_local(rig,side,elbow_w,hand_w,frame,tag):
+    """aim an arm at WORLD points (the rig is inside the 35x parent): converts to the coordinates hacts.aim_arm expects"""
+    import hacts; f=int(frame); inv=rig.matrix_world.inverted(); k_=1.75/hacts.height(rig)
+    eo=inv@elbow_w; ho=inv@hand_w
+    hacts.aim_arm(rig,side,tuple(eo*k_),tuple(ho*k_),f-2,f-1,f+1,f+2,tag=tag); S.frame_set(f); bpy.context.view_layer.update()
+CONC=nmat("concrete",[(0.3,(0.42,0.41,0.39)),(0.8,(0.55,0.54,0.51))],scale=4.0,rough=0.9,bump=0.8,bscale=120.0)
+ASPH=nmat("asphalt",[(0.3,(0.07,0.07,0.08)),(0.8,(0.16,0.16,0.17))],scale=20.0,rough=0.92,bump=1.0,bscale=200.0)
+BRICK=nmat("brickw",[(0.3,(0.45,0.25,0.16)),(0.8,(0.60,0.36,0.24))],scale=3.0,rough=0.9,bump=0.7)
+def street_set(c,fw,sd):
+    U=35.0; z0=0.0
+    def P(f,s_,z): return c+fw*f+sd*s_+Vector((0,0,z))
+    big=(abs(fw.x)>0.5)
+    def B(name,f,s_,z,lf,ls,lz,m,bw=0.0):
+        size=(lf,ls,lz) if big else (ls,lf,lz); box(name,tuple(P(f,s_,z)),size,m,bw)
+    for i in range(-8,9):                      # sidewalk slabs with gaps
+        for j in range(-2,3):
+            B("slab",i*1.2*U*0.5,j*0.6*U,-0.05*U,0.58*U,0.58*U,0.1*U,CONC,0.01*U)
+    B("curb",0,-1.65*U,-0.02*U,30*U,0.22*U,0.2*U,CONC,0.02*U)
+    B("road",0,-6*U,-0.12*U,40*U,8*U,0.1*U,ASPH)
+    B("bldg",0,2.2*U,3*U,40*U,0.6*U,8*U,BRICK,0.02*U)
+    WL=simple("winwarm",(0.1,0.08,0.05),0.3,0.0,emit=(1.0,0.72,0.40),es=2.5)
+    for i in range(-6,7):
+        for zz in (1.4,3.2):
+            B("bwin",i*1.6*U,1.88*U,zz*U,0.8*U,0.06*U,1.0*U,WL if (i*7+int(zz*3))%3 else simple("windark",(0.04,0.05,0.07),0.2,0.0),0.02*U)
+    lp=P(1.8*U,-1.4*U,0); sweep([lp,lp+Vector((0,0,3.6*U))],0.05*U,0,12,False,"lamppost",(simple("lampp",(0.08,0.09,0.1),0.5,0.4,metal=0.7),None))
+    sph(lp+Vector((0,0,3.6*U)),0.22*U,simple("lampglow",(1,1,1),0.3,0.0,emit=(1.0,0.78,0.48),es=12.0),(1,1,0.8),16)
+    light('POINT',tuple(lp+Vector((0,0,3.3*U))),60000,(1.0,0.75,0.45),0.4*U)
+    W.node_tree.nodes["Background"].inputs[0].default_value=(0.18,0.20,0.34,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.8
+WOODB=nmat("bedwood",[(0.3,(0.32,0.19,0.10)),(0.8,(0.48,0.30,0.17))],scale=6.0,rough=0.75,bump=0.5)
+DUVET=nmat("duvet",[(0.3,(0.80,0.80,0.84)),(0.8,(0.92,0.92,0.95))],scale=30.0,rough=0.95,bump=1.2)
+WALLR=nmat("wallroom",[(0.3,(0.66,0.70,0.74)),(0.8,(0.74,0.78,0.82))],scale=8.0,rough=0.9,bump=0.25)
+def cloth_box(name,c,size,m,amp,seed):
+    """soft fabric block (duvet, pillow): subdivided rounded box with folds"""
+    o=box(name,tuple(c),size,m,min(size)*0.25); sb=o.modifiers.new("s",'SUBSURF'); sb.levels=2; sb.render_levels=2
+    tx=bpy.data.textures.new(name+"tx",'CLOUDS'); tx.noise_scale=min(size)*0.6; d=o.modifiers.new("d",'DISPLACE'); d.texture=tx; d.strength=amp; d.mid_level=0.5
+    return o
+def bird(p,yaw,s):
+    """a small sparrow on the sill"""
+    BR=nmat("birdbrown",[(0.3,(0.30,0.18,0.09)),(0.8,(0.50,0.34,0.18))],scale=40.0,rough=0.8,bump=0.6)
+    BL=nmat("birdbelly",[(0.3,(0.70,0.64,0.55)),(0.8,(0.84,0.80,0.72))],scale=40.0,rough=0.8,bump=0.6)
+    f=Vector((math.cos(yaw),math.sin(yaw),0)); sd=Vector((0,0,1)).cross(f)
+    sph(p+Vector((0,0,0.55*s)),0.55*s,BR,(1.25,0.9,0.85) if abs(f.x)>0.5 else (0.9,1.25,0.85),20)
+    sph(p+Vector((0,0,0.42*s))+f*0.15*s,0.42*s,BL,(1.0,0.9,0.8),16)
+    hd=p+f*0.62*s+Vector((0,0,1.0*s)); sph(hd,0.36*s,BR,(1,1,1),16)
+    for q in (-1,1): sph(hd+f*0.20*s+sd*q*0.22*s+Vector((0,0,0.06*s)),0.06*s,simple("eyeb",(0.01,0.01,0.01),0.1,0.0),(1,1,1),8)
+    sweep([hd+f*0.30*s,hd+f*0.55*s-Vector((0,0,0.04*s))],0.09*s,0,8,False,"beak",(simple("beakm",(0.55,0.40,0.20),0.5,0.3),None),rfun=lambda j,k:1-0.85*j)
+    sweep([p+Vector((0,0,0.6*s))-f*0.5*s,p+Vector((0,0,0.45*s))-f*1.3*s],0.16*s,0,8,False,"tail",(BR,None),rfun=lambda j,k:1-0.3*j)
+    for q in (-1,1): sweep([p+sd*q*0.15*s+Vector((0,0,0.2*s)),p+sd*q*0.15*s],0.03*s,0,6,False,"leg",(simple("legm",(0.35,0.25,0.18),0.6,0.3),None))
+def bedroom_set(c,fw,sd,T):
+    U=35.0
+    def P(f,s_,z): return c+fw*f+sd*s_+Vector((0,0,z))
+    big=(abs(fw.x)>0.5)
+    def B(name,f,s_,z,lf,ls,lz,m,bw=0.0):
+        size=(lf,ls,lz) if big else (ls,lf,lz); return box(name,tuple(P(f,s_,z)),size,m,bw)
+    B("floor",0,0,-0.02*U,30*U,30*U,0.04*U,nmat("floorw",[(0.3,(0.40,0.27,0.16)),(0.8,(0.55,0.38,0.24))],scale=2.0,rough=0.7,bump=0.5))
+    B("wallback",-1.3*U,0,1.5*U,0.1*U,12*U,3.2*U,WALLR)
+    B("wallside",0,1.5*U,1.5*U,12*U,0.1*U,3.2*U,WALLR)
+    B("bedframe",0.6*U,0.6*U,0.22*U,2.1*U,1.1*U,0.30*U,WOODB,0.03*U)
+    B("headboard",-0.45*U,0.6*U,0.62*U,0.08*U,1.1*U,0.9*U,WOODB,0.03*U)
+    B("mattress",0.6*U,0.6*U,0.46*U,2.0*U,1.0*U,0.2*U,simple("mattressw",(0.85,0.85,0.86),0.9,0.5),0.05*U)
+    size=(0.9*U,1.05*U,0.22*U) if big else (1.05*U,0.9*U,0.22*U)
+    cloth_box("duvet",P(1.05*U,0.6*U,0.66*U),size,DUVET,0.06*U,1)
+    size=(0.35*U,0.7*U,0.18*U) if big else (0.7*U,0.35*U,0.18*U)
+    cloth_box("pillow",P(-0.22*U,0.6*U,0.70*U),size,DUVET,0.03*U,2)
+    # window on the side wall with morning sun pouring in; a bird on the sill
+    WG=simple("winmorning",(0.9,0.85,0.7),0.2,0.0,emit=(1.0,0.86,0.62),es=1.3)
+    wc=P(0.3*U,1.46*U,1.65*U); B("window",0.3*U,1.46*U,1.65*U,1.1*U,0.04*U,1.0*U,WG)
+    for q in (-1,0,1): B("wframe",0.3*U+q*0.55*U,1.42*U,1.65*U,0.06*U,0.08*U,1.06*U,simple("framewhite",(0.85,0.85,0.83),0.6,0.3),0.01*U)
+    for q in (-1,1): B("wframeh",0.3*U,1.42*U,1.65*U+q*0.53*U,1.16*U,0.08*U,0.06*U,simple("framewhite",(0.85,0.85,0.83),0.6,0.3),0.01*U)
+    B("sill",0.3*U,1.36*U,1.10*U,1.3*U,0.24*U,0.05*U,simple("framewhite",(0.85,0.85,0.83),0.6,0.3),0.01*U)
+    bird(P(0.55*U,1.36*U,1.125*U),math.atan2(-sd.y,-sd.x)+0.6+0.3*math.sin(T*9),0.09*U)
+    sun=light('SUN',(0,0,0),4.0,(1.0,0.86,0.66)); sun.rotation_euler=(-(fw*0.3-sd*1.0+Vector((0,0,0.55)))).to_track_quat('-Z','Y').to_euler(); sun.data.angle=0.05
+    B("nightstand",-0.9*U*0+(-0.2*U),-0.25*U,0.25*U,0.5*U,0.5*U,0.5*U,WOODB,0.03*U)
+    W.node_tree.nodes["Background"].inputs[0].default_value=(0.55,0.62,0.75,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.5
+
+if SC==2:            # a sound wave crosses the field, bundles bend hard in its path; behind it, a few snap
+    wx=-26+44*T
+    def wv(x,y): d=x-wx; return 0.95*math.exp(-(d/3.2)**2)+0.12*math.sin(x*0.7+T*30)*0.2
+    def dd(x,y): return 0.5 if (x<wx-2.5 and abs(x+2.0)<3.5 and 2<y<7) else 0.0
+    field(ny=8,wave=wv,dead=dd); soundwave(wx,amp=1.0)
+    field_light()
+    C=(Vector((-4+8*e,-8.0,10.5-1.0*e)),Vector((0+5*e,4.0,0.2)),40); FST=1.8
+elif SC==3:          # gentle sway with the music, golden signals run down into the cells: this is how you hear
+    ph=T*2*math.pi*1.5
+    def wv(x,y): return 0.22*math.sin(ph-x*0.35)
+    def gl(x,y): return max(0.0,math.sin(ph-x*0.35))**3
+    field(ny=8,wave=wv,glow=gl); field_light()
+    C=(Vector((3-5*e,-7.5,9.5)),Vector((0,4.0,0.2)),42); FST=1.8
+elif SC==6:          # next day: everything calm, but the snapped bundles are still lying there
+    def dd(x,y): return 1.0 if (abs(x-1.6)<4.5 and 2<y<7) else 0.0
+    field(ny=8,dead=dd,sway=0.02); field_light()
+    C=(Vector((1.6-3+4*e,-8+2*e,9.0-1*e)),Vector((1.6,4.0,0.2)),42); FST=2.0
+elif SC in (7,8):    # wide: the whole field; 7 = counter rises, 8 = the dark patch spreads
+    R=(4.5+12*e) if SC==8 else 4.5
+    def dd(x,y): return 1.0 if math.hypot(x-1.6,(y-4)*1.6)<R else 0.0
+    field(nx=18,ny=12,dead=dd,sway=0.02); field_light()
+    C=(Vector((0,-12+4*e,34-3*e)),Vector((0,12,0)),36); FST=6.0
+    if SC==7:      # the number rolls up to 15,000 and hangs over the field
+        n=int(15000*sm(T*1.7)); n=15000 if T>0.6 else n//10*10
+        GOLD=simple("countgold",(1.0,0.76,0.28),0.35,0.2,metal=0.6,emit=(1.0,0.66,0.22),es=1.2)
+        cam=Vector(C[0]); tg=Vector((0,6,6)); d=(cam-tg).normalized()
+        t3=text3d("{:,}".format(n),tg,5.0,GOLD,rot=(math.atan2(d.z,-d.y)+math.pi/2*0,0,0),ext=0.5)
+        t3.rotation_euler=(math.pi/2-math.atan2(d.z,-d.y)*1.0+0.0,0,0)
+
+elif SC in (1,9):    # bus: teen by the window, white earbud, thumb on the volume; rings pulse; 1 dives at the ear, 9 turns it up more
+    PE,rig=sit_teen((0,0,0.54*35-19.95),yaw=0)
+    h,up,fw,sd,LL=head_frame(rig); pv=rig.matrix_world@rig.pose.bones['pelvis'].head
+    fwb=Vector((round(fw.x),round(fw.y),0)).normalized(); sdb=Vector((0,0,1)).cross(fwb)
+    bus_set(pv-fwb*0.0,fwb,sdb); phone_in_hands(rig,LL)
+    ep=ear_point(rig,h,up,fw,sd,LL,-1); ear=earbud(h,up,fw,sd,LL,side=-1,ear=ep)
+    sound_rings(ear-sd*0.15*LL,-sd,LL,T,es=2.5 if SC==9 else 1.8,rmax=0.9,thick=0.006)
+    print("EAR",tuple(round(c,2) for c in ear),"HEAD",tuple(round(c,2) for c in h),"L",round(LL,3))
+    if SC==1: C=(ear+(-sd*(6.5*LL)+fw*(6.5*LL)+up*0.2*LL)*(1-0.78*e),ear+fw*(1.2*LL)*(1-e)-up*(1.2*LL)*(1-e),30+16*e); FST=2.8
+    else: C=(h+fw*12*LL-sd*6*LL+up*1*LL,h-up*2*LL,32); FST=4.0
+    aim(light('AREA',tuple(h+sd*25+up*25+fw*20),9000,(1.0,0.86,0.70),14),tuple(h))
+    aim(light('AREA',tuple(h-sd*40+fw*10),1500,(0.7,0.8,1.0),18),tuple(h))
+    aim(light('AREA',tuple(h+fw*-30+up*10),900,(1.0,0.75,0.55),8),tuple(h))
+
+if SC==4:            # quiet street at dusk: he pulls the earbud out, thin ringing rings around his head, everything muffled
+    PE=human("boy",(0,0,0),yaw=0,s=35.0,bvh='82_08',a=30,frame=20,suffix="teen",outfit=True); rig=rig_of(PE)
+    h,up,fw,sd,LL=head_frame(rig); ep=ear_point(rig,h,up,fw,sd,LL,-1)
+    sh=rig.matrix_world@rig.pose.bones['upperarm_r'].head
+    out=0.2+0.8*sm(T*2)
+    aim_local(rig,'r',sh-sd*2.2*LL+fw*0.5*LL-up*(0.3+0.6*out)*LL,ep-sd*(0.5+1.4*out)*LL+fw*0.4*LL-up*(0.2+0.8*out)*LL,20,"pull")
+    h,up,fw,sd,LL=head_frame(rig); ep=ear_point(rig,h,up,fw,sd,LL,-1)
+    hr=rig.matrix_world@rig.pose.bones['hand_r'].tail
+    earbud(h,up,fw,sd,LL,side=-1,out=0,ear=hr+sd*0.1*LL)
+    for q in (-1,1):           # high thin ringing: small fast rings coming out of both ears
+        eq=ear_point(rig,h,up,fw,sd,LL,q)
+        for k in range(4):
+            u=((T*2.4+k/4)%1.0)
+            sound_rings(eq+sd*q*0.1*LL,sd*q,LL,0.0,n=1,col=(0.85,0.92,1.0),es=2.4*(1-u)**1.3,rmax=0.01,thick=0.005) if False else None
+            r=(0.35+1.1*u)*LL; qm=(sd*q).to_track_quat('Z','Y').to_matrix(); c0=eq+sd*q*(0.15+0.5*u)*LL
+            m=simple("ringhi%d%d"%(k,q+1),(0.9,0.95,1.0),0.3,0.0,emit=(0.85,0.92,1.0),es=2.6*(1-u)**1.3)
+            sweep([c0+qm@Vector((r*math.cos(a_),r*math.sin(a_),0)) for a_ in [2*math.pi*i/40 for i in range(41)]],0.006*LL,0,5,False,"ringh",(m,None))
+    street_set(Vector((h.x,h.y,0)),Vector((round(fw.x),round(fw.y),0)).normalized(),Vector((round(sd.x),round(sd.y),0)).normalized())
+    C=(h+fw*(9*LL)-sd*(5*LL)-up*(1.5*LL)+fw*(-2*LL)*e,h-up*(1.0*LL),34); FST=3.2
+    aim(light('AREA',tuple(h-sd*25+fw*15+up*15),5000,(0.75,0.82,1.0),16),tuple(h))
+    aim(light('AREA',tuple(h+sd*20-fw*20+up*12),6000,(1.0,0.72,0.45),10),tuple(h))
+elif SC==5:          # next morning: he sits up in bed in warm sunlight, a bird hops on the sill; hearing is back
+    PE,rig=sit_teen((0,0,0.62*35-19.95),yaw=0,phone_=False)
+    for o in list(bpy.data.objects):        # no cap in bed
+        if o.type=='MESH' and any(m and m.name.startswith(("capblack","capeyelet")) for m in o.data.materials): bpy.data.objects.remove(o,do_unlink=True)
+    h,up,fw,sd,LL=head_frame(rig); pv=rig.matrix_world@rig.pose.bones['pelvis'].head
+    fwb=Vector((round(fw.x),round(fw.y),0)).normalized(); sdb=Vector((0,0,1)).cross(fwb)
+    bedroom_set(Vector((pv.x,pv.y,0))-fwb*0.4*35-sdb*0.6*35,fwb,sdb,T)
+    C=(h+fw*(8*LL)-sd*(5*LL)+up*(0.8*LL)-fw*(1.5*LL)*e,h+sd*(2.5*LL)-up*(1.2*LL),28); FST=4.0
+    aim(light('AREA',tuple(h-sd*30+fw*20+up*10),1500,(0.75,0.82,1.0),18),tuple(h))
+
+if os.environ.get('CHK'): exec(open(os.environ['CHK']).read())
+finish()
+lightcheck(C[0],C[1])
+_cam=camera(Vector(C[0]),Vector(C[1]),lens=C[2],fstop=FST)
+S.camera.data.clip_start=0.05; S.camera.data.clip_end=5000
+for o in bpy.data.objects:
+    if o.type=='LIGHT': o.visible_camera=False
+b_=int(os.environ.get("BNC","4")); S.cycles.max_bounces=b_; S.cycles.diffuse_bounces=min(4,b_); S.cycles.glossy_bounces=min(4,b_); S.cycles.transmission_bounces=max(6,b_); S.cycles.transparent_max_bounces=16
+S.cycles.adaptive_threshold=float(os.environ.get("ADT","0.05"))
+S.view_settings.exposure=float(os.environ.get("EXP","-1.0"))
+if os.environ.get("NORENDER"): print("BUILD OK",len(bpy.data.objects))
+else: bpy.ops.render.render(write_still=True); post()
