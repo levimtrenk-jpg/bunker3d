@@ -91,7 +91,7 @@ def _tiplinks(bm,tips):
             q,d2,h2=tips[(row+1,i)]; a=p+d*h; b=q+d2*(h*0.97)
             v=b-a
             if v.length>0.01: stereo(bm,a,v,v.length,0.012,seg=4)
-def field(nx=10,ny=4,c0=Vector((0,0,0)),wave=None,dead=None,sway=0.0,broken_fn=None,span=2.25,glow=None):
+def field(nx=10,ny=4,c0=Vector((0,0,0)),wave=None,dead=None,sway=0.0,broken_fn=None,span=2.25,glow=None,tunnel=True):
     """pink tissue with ny rows (3 outer 'V' rows + 1 inner 'L' row) of hair cells along x.
     wave(x,y)->bend angle; dead(x,y)->0..1 snapped share; glow(x,y)->signal brightness"""
     bmA=bmesh.new(); bmB=bmesh.new(); bmC=bmesh.new(); bmD=bmesh.new(); bmS=bmesh.new()
@@ -124,7 +124,7 @@ def field(nx=10,ny=4,c0=Vector((0,0,0)),wave=None,dead=None,sway=0.0,broken_fn=N
         if Y<-3: v.co.z+=0.6*sm((-3-Y)/8.0)
     put(g,TISSUE); [setattr(f,'use_smooth',True) for f in g.data.polygons]
     yc=c0.y+ny*1.15; R=ny*1.15+7.0; bm=bmesh.new(); NA=40; NX=80; grid=[]
-    for i in range(NA+1):
+    for i in range((NA+1) if tunnel else 0):
         a=math.radians(-8+78*i/NA)                               # from the back floor edge curving up into a back wall
         row=[]
         for j in range(NX+1):
@@ -132,9 +132,9 @@ def field(nx=10,ny=4,c0=Vector((0,0,0)),wave=None,dead=None,sway=0.0,broken_fn=N
             rr_=R*(1+0.05*noise.noise(Vector((x*0.08,a*2,0.5)))+0.02*noise.noise(Vector((x*0.5,a*9,1.5))))
             row.append(bm.verts.new((x,yc+rr_*math.cos(a),-0.3+rr_*math.sin(a))))
         grid.append(row)
-    for i in range(NA):
+    for i in range(NA if tunnel else 0):
         for j in range(NX): bm.faces.new((grid[i][j],grid[i][j+1],grid[i+1][j+1],grid[i+1][j]))
-    tw=from_bm(bm,"tunnel",[TISSUE],True,0); tw.visible_shadow=False
+    if tunnel: tw=from_bm(bm,"tunnel",[TISSUE],True,0); tw.visible_shadow=False
     if glow:
         GL=simple("sigpulse",(1.0,0.75,0.3),0.4,0.0,emit=(1.0,0.72,0.28),es=1.0)
         for (x,y,kind,row,k) in cells:
@@ -470,8 +470,10 @@ elif SC==9:          # ours (new, between the ear and the field): a giant cut-op
     sweep(pts,1.0,0,40,True,"cochlea",(BONE,BONECUT),rfun=lambda j,k: rads[j])
     GH=bpy.data.materials.new("ghostshell"); GH.use_nodes=True; gnt=GH.node_tree; gb=gnt.nodes["Principled BSDF"]
     gb.inputs["Base Color"].default_value=(0.90,0.86,0.80,1); gb.inputs["Roughness"].default_value=0.35; gb.inputs["Transmission Weight"].default_value=1.0; gb.inputs["IOR"].default_value=1.2
-    gb.inputs["Alpha"].default_value=float(os.environ.get('GHA','0.28'))
-    gh_=sweep(pts,1.0,0,40,"back","cochleaghost",(GH,GH),rfun=lambda j,k: rads[j]*1.004); gh_.visible_shadow=False
+    gha=float(os.environ.get('GHA','0.28'))*(1-sm((T-0.25)/0.3))          # the see-through half fades away before the dive
+    gb.inputs["Alpha"].default_value=gha
+    if gha>0.01:
+        gh_=sweep(pts,1.0,0,40,"back","cochleaghost",(GH,GH),rfun=lambda j,k: rads[j]*1.004); gh_.visible_shadow=False
     # inside every cut turn: the chambers and the golden strip of hair cells
     GOLDF=nmat("coch_gold",[(0.3,(0.80,0.50,0.12)),(0.7,(0.96,0.72,0.28))],scale=40.0,rough=0.5,bump=0.8)
     MEM=simple("membr",(0.95,0.80,0.74),0.5,0.2); DUCT=nmat("ductpink",[(0.3,(0.80,0.40,0.40)),(0.8,(0.92,0.55,0.50))],scale=8.0,rough=0.5,bump=0.4)
@@ -545,7 +547,7 @@ elif SC==6:          # original: a white bolt (the sound) crosses the field; the
 elif SC in (7,8):    # wide: the whole field; 7 = counter rises over the dark patch, 8 = the dark patch spreads
     R=(4.5+12*e) if SC==8 else 4.5
     def dd(x,y): return 1.0 if math.hypot(x-1.6,(y-4)*1.6)<R else 0.0
-    field(nx=18,ny=12,dead=dd,sway=0.02); field_light(back=0.25); particles(400,((-30,-6,0.5),(30,30,5)),seed=17)
+    field(nx=18,ny=12,dead=dd,sway=0.02,tunnel=False); field_light(back=0.25); particles(400,((-30,-6,0.5),(30,30,5)),seed=17)
     C=(Vector((0,-2+3*e,40-3*e+ (6*e if SC==8 else 0))),Vector((0,10,0)),50 if SC==7 else 50-12*e); FST=8.0
     if SC==7:      # the number rolls up to 15,000 and hangs over the field
         n=int(15000*sm(T*1.7)); n=15000 if T>0.6 else n//10*10
@@ -567,7 +569,7 @@ elif SC==11:         # original's dive: down the ear canal, skin walls with fine
     SKIN=nmat("canalskin",[(0.3,(0.62,0.34,0.26)),(0.7,(0.78,0.48,0.38))],scale=3.0,rough=0.6,bump=0.9,bscale=60.0)
     _sk=SKIN.node_tree.nodes["Principled BSDF"]; _sk.inputs["Subsurface Weight"].default_value=0.5; _sk.inputs["Subsurface Radius"].default_value=(1.0,0.4,0.3)
     cpts=[Vector((0.6*math.sin(t*0.25),t,0.5*math.sin(t*0.18))) for t in [i_*0.5 for i_ in range(61)]]
-    sweep(cpts,3.2,3.0,48,False,"canal",(SKIN,None),caps=False,rfun=lambda j,k:1+0.08*math.sin(j*0.7+k*0.9))
+    sweep(cpts,3.2,3.0,64,False,"canal",(SKIN,None),caps=False,rfun=lambda j,k:1+0.04*math.sin(j*0.35+k*0.20))
     rr_=random.Random(4); HA=simple("canalhair",(0.35,0.22,0.14),0.6,0.2)
     for i_ in range(0):             # (hairs removed: they read as dark scribbles on the wall)
         t=rr_.uniform(0,9); a=rr_.uniform(0,2*math.pi); base=Vector((0.6*math.sin(t*0.25),t,0.5*math.sin(t*0.18)))+Vector((math.cos(a),0,math.sin(a)))*2.98
