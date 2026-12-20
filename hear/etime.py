@@ -46,7 +46,7 @@ def wt(prefix,k=0):
 if __name__=='__main__':
     print('end %.2f s, frames %d, pop %.2f'%(VEND,NFR,POP))
     for st,s,t0,t1,en in shots: print('%6.2f %6.2f %4.2fs  S%s'%(st,en,en-st,s))
-    LAB=[["צרור שערות",wt('השערות'),wt('השערות')+1.6,540,560],["צפצוף: סימן לנזק",wt('הצפצוף'),wt('הצפצוף')+2.0,540,560]]
+    LAB=[["צרור שערות",fin(7.20)+0.1,fin(7.20)+1.6,540,560],["צפצוף: סימן לנזק",wt('הצפצוף'),wt('הצפצוף')+2.0,540,560]]
     json.dump(LAB,open(os.path.join(D,'labels.json'),'w'),ensure_ascii=False)
     json.dump({'tempo':TEMPO,'cuts':cuts,'head':HEAD,'pop_at':POP,'end':VEND,'fps':FPS,'nfr':NFR,
                'shots':shots,'words':[[fin(a),fin(b),w] for a,b,w in W]},open(os.path.join(D,'edit.json'),'w'),ensure_ascii=False,indent=0)

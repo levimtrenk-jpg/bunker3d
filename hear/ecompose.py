@@ -105,7 +105,8 @@ def mixed(num,word,col,s):
     a=tl(num,col,s,FLA); b=tl(word,col,s); im=Image.new('RGBA',(a.width+b.width-10,max(a.height,b.height)),(0,0,0,0))
     im.alpha_composite(b,(0,im.height-b.height)); im.alpha_composite(a,(b.width-10,im.height-a.height-int(s*0.04))); return im
 H1=tl(os.environ.get('H1T','מוזיקה באוזניות'),WH,104)
-HA=0.02; HB=[w for w in WD if w[2].startswith(os.environ.get('HBW','נשברות'))][0][0]-0.05
+HA=0.02; HB=[w for w in WD if w[2].startswith(os.environ.get('HBW','לכופף'))][0][0]-0.05
+HE=[w for w in WD if w[2].startswith(os.environ.get('HEW','נשברות'))][0][1]+0.2   # both titles stay up until the hairs snap
 CHANNEL=os.environ.get('CHANNEL','the.dan.studio')
 TAGT=tl(CHANNEL,WH,58,FLA if re.match(r'^[\x00-\x7f]+$',CHANNEL) else None)
 def tag():
@@ -136,8 +137,8 @@ def label(t_,col=YEL):
 LABI={}
 H2=tl(os.environ.get('H2T','שוברת שערות באוזן'),YEL,104)
 def overlay(fr,t,raw):
-    if HA<=t<HB+1.2:      # hook: "4 months ... 2 minutes", each part lands on its word
-        a=ease((t-HA)/0.2)*(1-ease((t-(HB+1.0))/0.2))
+    if HA<=t<HE+0.2:      # hook: "4 months ... 2 minutes", each part lands on its word
+        a=ease((t-HA)/0.2)*(1-ease((t-HE)/0.2))
         paste(fr,H1,540,260,back((t-HA)/0.3),a)
         if t>=HB: paste(fr,H2,540,400,back((t-HB)/0.3),a)
     if os.environ.get('TAGON') and 1.8<=t<3.5:                 # channel tag at the start: off by default (Levi 13.12)

@@ -166,7 +166,7 @@ def haze(d=0.007,col=(0.95,0.55,0.50)):
     nt.links.new(pv.outputs[0],out.inputs["Volume"])
     o=box("hazebox",(0,8,6),(140,120,16),vm,0.0); o.data.materials[0]=vm; return o
 def field_light(warm=1.0,back=1.0):
-    haze()
+    if os.environ.get('HAZE','1')=='1': haze()
     aim(light("AREA",(-20,6,16),2600*warm,(1.0,0.84,0.66),10),(0,4,0))         # key, high left
     aim(light('AREA',(16,-6,8),500,(0.70,0.80,1.0),12),(0,4,0))                  # weak cool fill
     aim(light('AREA',(3,24,2.5),5200*back,(1.0,0.62,0.30),9),(0,0,1.0))           # low warm back light: the hairs light up at their edges
@@ -604,6 +604,7 @@ for o in bpy.data.objects:
     if o.type=='LIGHT': o.visible_camera=False
 b_=int(os.environ.get("BNC","4")); S.cycles.max_bounces=b_; S.cycles.diffuse_bounces=min(4,b_); S.cycles.glossy_bounces=min(4,b_); S.cycles.transmission_bounces=max(6,b_); S.cycles.transparent_max_bounces=16
 S.cycles.adaptive_threshold=float(os.environ.get("ADT","0.05"))
+S.cycles.volume_step_rate=float(os.environ.get("VSR","4")); S.cycles.volume_max_steps=64; S.cycles.volume_bounces=0
 S.view_settings.exposure=float(os.environ.get("EXP","-1.0"))
 if os.environ.get("NORENDER"): print("BUILD OK",len(bpy.data.objects))
 else: bpy.ops.render.render(write_still=True); post()
