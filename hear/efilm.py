@@ -135,7 +135,7 @@ def soundwave(y0,amp=1.0,col=(0.35,0.62,1.0)):
         for j in range(NX):
             for i in range(NZ): bm.faces.new((grid[j][i],grid[j+1][i],grid[j+1][i+1],grid[j][i+1]))
         o=from_bm(bm,"wavecrest",[m],True,0); o.visible_shadow=False
-def haze(d=0.02,col=(0.85,0.45,0.42)):
+def haze(d=0.007,col=(0.95,0.55,0.50)):
     """soft pink depth haze in the inner-ear fluid, so the far rows melt into colour instead of ending in a hard band"""
     vm=bpy.data.materials.new("hazevol"); vm.use_nodes=True; nt=vm.node_tree; out=nt.nodes["Material Output"]
     for n in list(nt.nodes):
@@ -145,7 +145,7 @@ def haze(d=0.02,col=(0.85,0.45,0.42)):
     o=box("hazebox",(0,8,6),(140,120,16),vm,0.0); o.data.materials[0]=vm; return o
 def field_light(warm=1.0):
     haze()
-    aim(light('AREA',(-20,6,16),2400*warm,(1.0,0.84,0.66),10),(0,4,0))
+    aim(light("AREA",(-20,6,16),3400*warm,(1.0,0.84,0.66),10),(0,4,0))
     aim(light('AREA',(16,-6,8),500,(0.70,0.80,1.0),12),(0,4,0))
     aim(light('AREA',(2,26,10),1400,(1.0,0.70,0.50),8),(0,4,1))
     W.node_tree.nodes["Background"].inputs[0].default_value=(0.30,0.09,0.10,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.8
