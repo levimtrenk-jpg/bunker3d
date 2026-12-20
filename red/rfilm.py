@@ -70,11 +70,13 @@ WHITE=simple("bubblewhite",(0.96,0.96,0.95),0.45,0.1)
 WRD=simple("wordred",(0.85,0.05,0.04),0.4,0.1,emit=(0.9,0.05,0.04),es=0.6)
 WRDW=simple("wordwhite",(0.98,0.98,0.96),0.4,0.1)
 QM=simple("qmarkyellow",(1.0,0.80,0.10),0.4,0.1,emit=(1.0,0.75,0.10),es=3.0)
+AS=0.235      # a real apple: ~9.5 cm wide at 1 m = 5 units
 def apple(c,s=1.0,m=None,rz=0.0,name="apple"):
-    c=Vector(c); prof=[(0.0,0.0),(0.35,0.03),(0.75,0.15),(0.98,0.45),(1.02,0.75),(0.92,1.05),(0.65,1.22),(0.30,1.18),(0.12,1.08),(0.0,1.04)]
+    # Levi 20.12: a real apple shape (as tall as it is wide, broad shoulders, stem well and a dimple underneath), not a flat donut
+    c=Vector(c); prof=[(0.0,0.07),(0.16,0.03),(0.40,0.06),(0.66,0.19),(0.87,0.42),(0.98,0.72),(1.0,1.0),(0.96,1.26),(0.84,1.50),(0.64,1.69),(0.42,1.77),(0.24,1.72),(0.11,1.61),(0.0,1.56)]
     o=lathe(name,[(r*s,z*s) for r,z in prof],m or ARED,loc=tuple(c)); o.rotation_euler=(0,0,rz)
-    sweep([c+Vector((0,0,1.02*s)),c+Vector((0.05*s,0,1.35*s)),c+Vector((0.14*s,0,1.5*s))],0.045*s,0,8,False,"stem",(STEM,None))
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.28*s,location=tuple(c+Vector((0.3*s,0,1.38*s))),segments=16,ring_count=8); lf=bpy.context.object; lf.scale=(1.0,0.45,0.08); lf.rotation_euler=(0,math.radians(-25),rz); put(lf,LEAF)
+    sweep([c+Vector((0,0,1.52*s)),c+Vector((0.03*s,0,1.80*s)),c+Vector((0.10*s,0,1.98*s))],0.040*s,0,8,False,"stem",(STEM,None))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.30*s,location=tuple(c+Vector((0.30*s,0,1.86*s))),segments=16,ring_count=8); lf=bpy.context.object; lf.scale=(1.0,0.42,0.06); lf.rotation_euler=(0,math.radians(-22),rz); put(lf,LEAF)
     return o
 def word(txt,c,size,m,rot=(math.pi/2,0,0)): return text3d(txt[::-1],Vector(c),size,m,rot=rot,font="rubik-he.ttf",ext=0.12)
 def bubble(c,r=2.2,toward=None):
@@ -111,26 +113,26 @@ def key_light(tg,d=14,en=3500):
 
 stage_on()
 if SC==1:      # hook: a shiny red apple drops onto our table and settles; camera low at table height
-    z=max(0.0,4.0*(1-T/0.35)**2) if T<0.35 else 0.35*abs(math.sin((T-0.35)*14))*math.exp(-(T-0.35)*8)
-    apple(Vector((0,0,z)),s=1.6,rz=T*0.8)
-    key_light(Vector((0,0,1.5)),d=10,en=1800)
-    C=(Vector((-3.0,-11,1.2)).lerp(Vector((-1.6,-7.5,1.4)),e),Vector((0,0,1.4)),45); FST=1.8
+    z=max(0.0,0.9*(1-T/0.35)**2) if T<0.35 else 0.07*abs(math.sin((T-0.35)*14))*math.exp(-(T-0.35)*8)
+    apple(Vector((0,0,z)),s=AS,rz=T*0.8)
+    key_light(Vector((0,0,0.3)),d=3,en=260)
+    C=(Vector((-0.62,-2.3,0.26)).lerp(Vector((-0.34,-1.55,0.30)),e),Vector((0,0,0.27)),45); FST=2.8
 elif SC==2:    # the colour only happens in your head: the apple's red flickers, light runs into a big eye and lights up the brain
     if T<0.45:
         u=T/0.45; fl=sm((u-0.35)/0.15)*(1-sm((u-0.7)/0.15))
-        apple(Vector((0,0,0)),s=1.6,m=AGRN if 0.45<u<0.62 else ARED,rz=0.3)
-        key_light(Vector((0,0,1.5)),d=8,en=1500)
-        C=(Vector((-1.2,-6.5,2.2)).lerp(Vector((-0.6,-4.6,2.0)),sm(u)),Vector((0,0,1.6)),50); FST=1.6
+        apple(Vector((0,0,0)),s=AS,m=AGRN if 0.45<u<0.62 else ARED,rz=0.3)
+        key_light(Vector((0,0,0.3)),d=2.4,en=220)
+        C=(Vector((-0.26,-1.40,0.46)).lerp(Vector((-0.14,-1.00,0.42)),sm(u)),Vector((0,0,0.32)),50); FST=2.6
     else:
         u=(T-0.45)/0.55
-        apple(Vector((-9,0,0)),s=1.4,rz=0.3)
+        apple(Vector((-9,0,0)),s=0.45,rz=0.3)
         eye=Vector((0,0,4.0))
         sph(eye,2.2,simple("eyewhite",(0.95,0.94,0.92),0.25,0.1),(1,1,1),48)
         bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=0.95,depth=0.2,location=tuple(eye+Vector((-2.05,0,0))),rotation=(0,math.pi/2,0)); put(bpy.context.object,simple("eyeiris",(0.25,0.45,0.20),0.3,0.1))
         bpy.ops.mesh.primitive_cylinder_add(vertices=32,radius=0.42,depth=0.22,location=tuple(eye+Vector((-2.12,0,0))),rotation=(0,math.pi/2,0)); put(bpy.context.object,simple("eyepupil",(0.02,0.02,0.02),0.2,0.0))
         k_=sm(u/0.4)
         for i,dz in enumerate((-0.5,0.0,0.5)):
-            p0=Vector((-8.0,0,1.8+dz*0.6)); p1=eye+Vector((-2.2,0,dz*0.4))
+            p0=Vector((-8.6,0,0.42+dz*0.25)); p1=eye+Vector((-2.2,0,dz*0.4))
             sweep([p0,p0.lerp(p1,k_)],0.05,0,8,False,"ray%d"%i,(simple("rayred",(1,0.1,0.05),0.4,0.0,emit=(1,0.12,0.05),es=4.0),None))
         k2=sm((u-0.35)/0.35)
         if k2>0:
@@ -142,9 +144,9 @@ elif SC==3:    # when you were little: a man points at the apple and says its co
     box("stooltop",(0,-2,3.1),(2.4,2.4,0.3),simple("stoolwood",(0.45,0.28,0.14),0.6,0.5),0.08)
     for dx in (-0.9,0.9):
         for dy in (-0.9,0.9): box("stoolleg",(dx,-2+dy,1.5),(0.25,0.25,3.0),simple("stoolwood",(0.45,0.28,0.14),0.6,0.5),0.04)
-    apple(Vector((0,-2,3.25)),s=1.1)
+    apple(Vector((0,-2,3.25)),s=AS*1.15)
     PM,rm=person("man",(4.2,-2.0,0),yaw=-90,frame=20,suffix="man")
-    point_at(rm,'l',Vector((0,-2,4.0)),"ptm")
+    point_at(rm,'l',Vector((0,-2,3.5)),"ptm")
     PB,rb=person("boy",(-3.6,-2.0,0),yaw=90,frame=24,outfit=True,suffix="kid")
     k_=sm((T-0.42)/0.08)
     if k_>0: word("אדום",Vector((0,-2.2,6.4+0.4*k_)),1.6*k_+0.01,WRD)
@@ -157,7 +159,7 @@ elif SC==3:    # when you were little: a man points at the apple and says its co
             else: stop_sign(c_,h=0.6,s=0.55*kk+0.01,name="minisign")
             word("אדום",c_+Vector((0,-0.2,2.6)),0.6*kk+0.01,WRD)
     key_light(Vector((0,0,4)),d=16,en=3500)
-    if T<0.6: C=(Vector((-3,-22,8)).lerp(Vector((0.5,-12,6.2)),sm(T/0.6)),Vector((0.3,-1,4.6)).lerp(Vector((0,-2,5.2)),sm(T/0.6)),32); FST=5.0
+    if T<0.6: C=(Vector((-3,-22,8)).lerp(Vector((0.5,-14.5,5.8)),sm(T/0.6)),Vector((0.3,-1,4.4)).lerp(Vector((0,-2,4.3)),sm(T/0.6)),32); FST=5.0
     else:     u=(T-0.6)/0.4; C=(Vector((1,-21,7)).lerp(Vector((-1,-22,8)),sm(u)),Vector((0,-4,2.5)),30); FST=6.0
 elif SC==4:    # your friend learned the word the same way, but in her head the colour may look like your green
     PB,rb=person("boy",(-3.5,0,0),yaw=20,frame=24,outfit=True,suffix="kid")
@@ -165,8 +167,8 @@ elif SC==4:    # your friend learned the word the same way, but in her head the 
     hb=kid_head(rb); hg=kid_head(rg)
     cb=hb+Vector((-1.5,-0.5,3.4)); cg=hg+Vector((1.5,-0.5,3.4))
     bubble(cb,2.2,toward=hb); bubble(cg,2.2,toward=hg)
-    apple(cb+Vector((0,-0.9,-0.6)),s=0.75); word("אדום",cb+Vector((0,-0.9,1.0)),0.55,WRD)
-    apple(cg+Vector((0,-0.9,-0.6)),s=0.75,m=AGRN); word("אדום",cg+Vector((0,-0.9,1.0)),0.55,WRD)
+    apple(cb+Vector((0,-0.9,-0.75)),s=0.55); word("אדום",cb+Vector((0,-0.9,1.0)),0.55,WRD)
+    apple(cg+Vector((0,-0.9,-0.75)),s=0.55,m=AGRN); word("אדום",cg+Vector((0,-0.9,1.0)),0.55,WRD)
     k_=sm((T-0.45)/0.15)
     if k_>0: text3d("?",(hb+hg)/2+Vector((0,-1.0,2.6+0.2*math.sin(T*12))),2.2*k_+0.01,QM,font='rubik-la.ttf',ext=0.25)
     key_light(Vector((0,0,6)),d=16,en=3500)
@@ -179,7 +181,7 @@ elif SC==5:    # you can never climb into someone's head: they look at each othe
     box("glasswall",(0,0,4.5),(0.12,7,9),simple("glasswallm",(0.85,0.92,0.95),0.05,0.0,trans=0.85),0.02)
     cb=hb+Vector((-1.0,0.5,3.2)); cg=hg+Vector((1.0,0.5,3.2))
     bubble(cb,1.8,toward=hb); bubble(cg,1.8,toward=hg)
-    apple(cb+Vector((0,-0.8,-0.5)),s=0.6); apple(cg+Vector((0,-0.8,-0.5)),s=0.6,m=AGRN)
+    apple(cb+Vector((0,-0.8,-0.65)),s=0.45); apple(cg+Vector((0,-0.8,-0.65)),s=0.45,m=AGRN)
     key_light(Vector((0,0,6)),d=16,en=3500)
     a=math.radians(-65+40*e); C=(Vector((20*math.sin(a),-20*math.cos(a),15)),Vector((0,0,6.0)),32); FST=7.0
 elif SC==6:    # both point at a stop sign and say red; in their bubbles one sees red, the other green
