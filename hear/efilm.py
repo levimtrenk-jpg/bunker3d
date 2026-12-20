@@ -35,8 +35,8 @@ TISSUE=nmat("tissue",[(0.25,(0.62,0.22,0.24)),(0.55,(0.78,0.36,0.36)),(0.85,(0.8
 _tb=TISSUE.node_tree.nodes["Principled BSDF"]; _tb.inputs["Subsurface Weight"].default_value=0.35; _tb.inputs["Subsurface Radius"].default_value=(0.9,0.3,0.25)
 CELL=nmat("cellbody",[(0.3,(0.80,0.42,0.36)),(0.8,(0.92,0.58,0.48))],scale=6.0,rough=0.5,bump=0.3)
 _cb=CELL.node_tree.nodes["Principled BSDF"]; _cb.inputs["Subsurface Weight"].default_value=0.4; _cb.inputs["Subsurface Radius"].default_value=(0.8,0.35,0.25)
-CIL=nmat("cilia",[(0.3,(0.78,0.48,0.12)),(0.7,(0.95,0.70,0.26))],scale=9.0,rough=0.45,bump=0.25)
-_cl=CIL.node_tree.nodes["Principled BSDF"]; _cl.inputs["Subsurface Weight"].default_value=0.3; _cl.inputs["Subsurface Radius"].default_value=(1.0,0.6,0.2)
+CIL=nmat("cilia",[(0.3,(0.80,0.40,0.08)),(0.7,(0.97,0.62,0.18))],scale=9.0,rough=0.45,bump=0.25)
+_cl=CIL.node_tree.nodes["Principled BSDF"]; _cl.inputs["Subsurface Weight"].default_value=0.75; _cl.inputs["Subsurface Radius"].default_value=(1.4,0.8,0.25); _cl.inputs["Subsurface Scale"].default_value=0.08
 DEAD=nmat("ciliadead",[(0.3,(0.20,0.12,0.20)),(0.8,(0.34,0.22,0.30))],scale=9.0,rough=0.6,bump=0.3)
 DEADC=nmat("celldead",[(0.3,(0.30,0.16,0.22)),(0.8,(0.42,0.24,0.30))],scale=6.0,rough=0.6,bump=0.3)
 PILL=nmat("pillar",[(0.3,(0.66,0.30,0.30)),(0.8,(0.80,0.44,0.40))],scale=5.0,rough=0.55,bump=0.4)
@@ -81,9 +81,9 @@ def bundle(bmA,bmB,c,fw,kind,bend,broken=0.0,seed=0,sway=0.0,links=None):
                 cut=0.35+0.25*rr.random(); top=p+d*h*cut
                 ang=rr.uniform(-1,1)*2.5; fd=(fw*math.cos(ang)+sd*math.sin(ang)); fd.z=0; fd.normalize()
                 fall=(top+fd*0.05-up*h*cut*0.85+fd*0.02,(fd+up*rr.uniform(0.02,0.12)).normalized())
-                stereo(bmB,p,d,h,0.085,cut=cut,fall=fall)
+                stereo(bmB,p,d,h,0.062,cut=cut,fall=fall)
             else:
-                stereo(bmA,p,d,h,0.085); tips[(row,i)]=(p,d,h)
+                stereo(bmA,p,d,h,0.062); tips[(row,i)]=(p,d,h)
     if links is not None: _tiplinks(links,tips)
 def _tiplinks(bm,tips):
     for (row,i),(p,d,h) in tips.items():
@@ -165,11 +165,12 @@ def haze(d=0.007,col=(0.95,0.55,0.50)):
     pv=nt.nodes.new("ShaderNodeVolumePrincipled"); pv.inputs["Density"].default_value=d; pv.inputs["Color"].default_value=(*col,1)
     nt.links.new(pv.outputs[0],out.inputs["Volume"])
     o=box("hazebox",(0,8,6),(140,120,16),vm,0.0); o.data.materials[0]=vm; return o
-def field_light(warm=1.0):
+def field_light(warm=1.0,back=1.0):
     haze()
-    aim(light("AREA",(-20,6,16),3400*warm,(1.0,0.84,0.66),10),(0,4,0))
-    aim(light('AREA',(16,-6,8),500,(0.70,0.80,1.0),12),(0,4,0))
-    aim(light('AREA',(2,26,10),1400,(1.0,0.70,0.50),8),(0,4,1))
+    aim(light("AREA",(-20,6,16),2600*warm,(1.0,0.84,0.66),10),(0,4,0))         # key, high left
+    aim(light('AREA',(16,-6,8),500,(0.70,0.80,1.0),12),(0,4,0))                  # weak cool fill
+    aim(light('AREA',(3,24,2.5),5200*back,(1.0,0.62,0.30),9),(0,0,1.0))           # low warm back light: the hairs light up at their edges
+    aim(light('AREA',(-8,20,6),2200*back,(1.0,0.72,0.42),6),(0,2,0.8))            # second rim from behind-left
     W.node_tree.nodes["Background"].inputs[0].default_value=(0.30,0.09,0.10,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.8
 
 
@@ -368,7 +369,7 @@ def bedroom_set(c,fw,sd,T):
 # ---------- small details for the field: tip links, floating particles, fibres, lightning ----------
 def particles(n,box_,seed=3,r=(0.02,0.06)):
     """floating specks in the inner-ear fluid, soft and see-through"""
-    PM=simple("fluidspeck",(0.90,0.62,0.55),0.3,0.0,trans=0.75)
+    PM=simple("fluidspeck",(0.70,0.40,0.36),0.4,0.0,trans=0.85)
     rr=random.Random(seed); bm=bmesh.new()
     for i in range(n):
         p=Vector((rr.uniform(box_[0][0],box_[1][0]),rr.uniform(box_[0][1],box_[1][1]),rr.uniform(box_[0][2],box_[1][2])))
@@ -391,14 +392,27 @@ def lightning(p0,p1,prog,seed=7,col=(0.70,0.84,1.0)):
     core=simple("boltcore",(1,1,1),0.2,0.0,emit=(0.95,0.98,1.0),es=60.0); halo=wave_mat("bolthalo",col,1.3)
     faint=simple("boltfaint",(1,1,1),0.2,0.0,emit=col,es=12.0)
     if len(main)>=2:
-        sweep(main,0.03,0,6,False,"bolt",(core,None)); sweep(main,0.10,0,8,False,"bolthalo",(halo,None))
+        sweep(main,0.035,0,6,False,"bolt",(core,None)); sweep(main,0.09,0,8,False,"bolthalo",(halo,None))
         for t_ in range(0):          # (twins removed: they read as straight lines across the field)
             tw=_bolt_pts(main[0]+Vector((0,0.3*(t_*2-1),0.2)),main[-1]+Vector((0,0.2*(t_*2-1),0)),random.Random(seed+11+t_),lev=5,amp=0.4)
             sweep(tw,0.012,0,5,False,"boltt",(faint,None))
         for i in range(4,len(main)-2,9):      # branches forking down onto the bundles
             q=main[i]; br=_bolt_pts(q,q+Vector((rr.uniform(-1.5,1.5),rr.uniform(-1.2,1.2),-q.z+0.6)),random.Random(seed+i),lev=4,amp=0.6)
             sweep(br,0.018,0,5,False,"boltbr",(core,None))
-        light('POINT',tuple(main[-1]+Vector((0,0,1.2))),700,col,0.6); light('POINT',tuple(main[len(main)//2]+Vector((0,0,1.0))),450,col,0.8)
+        gv=bpy.data.materials.new("boltglowvol"); gv.use_nodes=True; nt=gv.node_tree; out=nt.nodes["Material Output"]
+        for n_ in list(nt.nodes):
+            if n_.type=='BSDF_PRINCIPLED': nt.nodes.remove(n_)
+        ev=nt.nodes.new("ShaderNodeEmission"); ev.inputs[0].default_value=(*col,1); ev.inputs[1].default_value=0.0
+        vv=nt.nodes.new("ShaderNodeVolumePrincipled"); vv.inputs["Density"].default_value=0.0; vv.inputs["Emission Strength"].default_value=0.7; vv.inputs["Emission Color"].default_value=(*col,1)
+        nt.links.new(vv.outputs[0],out.inputs["Volume"])
+        gl_=sweep(main,0.40,0,10,False,"boltglow",(gv,None)); gl_.visible_shadow=False          # soft electric glow around the bolt
+        SP=simple("sparkm",(1,1,1),0.2,0.0,emit=(0.85,0.93,1.0),es=30.0); rr2=random.Random(seed+5)
+        for i in range(4,len(main)-2,9):                       # sparks where the branches land
+            q=main[i]
+            for k_ in range(10):
+                d_=Vector((rr2.uniform(-1,1),rr2.uniform(-1,1),rr2.uniform(0.2,1))).normalized()
+                p_=Vector((q.x,q.y,0.6))+d_*rr2.uniform(0.1,0.5); sweep([p_,p_+d_*rr2.uniform(0.08,0.25)],0.012,0,4,False,"spark",(SP,None))
+        light('POINT',tuple(main[-1]+Vector((0,0,1.2))),900,col,0.6); light('POINT',tuple(main[len(main)//2]+Vector((0,0,1.0))),600,col,0.8)
     return main
 def tip_links(bm,c,fw,kind,bend,seed):
     pass
@@ -437,11 +451,18 @@ elif SC==9:          # ours (new, between the ear and the field): a giant cut-op
     BONE=nmat("bonecoch",[(0.3,(0.72,0.66,0.56)),(0.8,(0.84,0.78,0.68))],scale=6.0,rough=0.75,bump=0.8,bscale=90.0)
     PINKC=nmat("cochpink",[(0.3,(0.70,0.26,0.28)),(0.8,(0.86,0.42,0.40))],scale=5.0,rough=0.55,bump=0.6)
     _pc=PINKC.node_tree.nodes["Principled BSDF"]; _pc.inputs["Subsurface Weight"].default_value=0.3; _pc.inputs["Subsurface Radius"].default_value=(0.8,0.3,0.25)
+    BONECUT=nmat("bonecut",[(0.25,(0.62,0.52,0.42)),(0.55,(0.80,0.72,0.60)),(0.85,(0.88,0.82,0.72))],scale=22.0,rough=0.8,bump=1.4,bscale=140.0)   # porous cut bone
+    def cavity_mat():
+        """fake depth: dark red at the middle of each chamber, lighter toward its bony rim"""
+        m,nt,b=NM("cavity"); tc=N(nt,"ShaderNodeTexCoord"); ln=N(nt,"ShaderNodeVectorMath",operation='LENGTH'); L(nt,tc.outputs["Object"],ln.inputs[0])
+        cr=ramp(nt,[(0.0,(0.18,0.03,0.04)),(0.55,(0.36,0.08,0.09)),(0.95,(0.62,0.26,0.24))]); L(nt,ln.outputs["Value"],cr.inputs["Fac"])
+        L(nt,cr.outputs["Color"],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=0.35; return m
+    CAV=cavity_mat()
     th_max=2.6*2*math.pi; pts=[]; rads=[]
     for i in range(160):
         th=0.35+(th_max-0.35)*i/159; R=8.0*math.exp(-0.10*th); z=3.4+6.2*(th/th_max)
         pts.append(Vector((R*math.cos(th),R*math.sin(th)+0.0,z))); rads.append(3.05*math.exp(-0.085*th))
-    sweep(pts,1.0,0,40,True,"cochlea",(BONE,PINKC),rfun=lambda j,k: rads[j])
+    sweep(pts,1.0,0,40,True,"cochlea",(BONE,BONECUT),rfun=lambda j,k: rads[j])
     # inside every cut turn: the chambers and the golden strip of hair cells
     GOLDF=nmat("coch_gold",[(0.3,(0.80,0.50,0.12)),(0.7,(0.96,0.72,0.28))],scale=40.0,rough=0.5,bump=0.8)
     MEM=simple("membr",(0.95,0.80,0.74),0.5,0.2); DUCT=nmat("ductpink",[(0.3,(0.80,0.40,0.40)),(0.8,(0.92,0.55,0.50))],scale=8.0,rough=0.5,bump=0.4)
@@ -452,17 +473,31 @@ elif SC==9:          # ours (new, between the ear and the field): a giant cut-op
             u=a_.y/(a_.y-b_.y); p=a_.lerp(b_,u); r_=rads[i]; sgn=1 if p.x>0 else -1; key=round(p.z,1)
             if key in done: continue
             done.add(key); Y=-0.09
-            dk=cylc((p.x,-0.03,p.z),r_*1.0,0.05,PINKC); dk.rotation_euler=(math.pi/2,0,0)
-            def seg_(p0,p1,th_,m):              # thin band in the cut plane between two points (x,z)
-                d=Vector((p1[0]-p0[0],0,p1[1]-p0[1])); c=Vector(((p0[0]+p1[0])/2,Y,(p0[1]+p1[1])/2))
-                box("memb",tuple(c),(d.length,0.06,th_),m,0.0,rot=(0,-math.atan2(d.z,d.x),0))
-            inner=p.x-sgn*0.85*r_; outer=p.x+sgn*0.85*r_
-            seg_((inner,p.z-0.05*r_),(outer,p.z-0.05*r_),0.07*r_,MEM)                       # basilar membrane
-            seg_((inner,p.z+0.05*r_),(p.x+sgn*0.55*r_,p.z+0.62*r_),0.04*r_,MEM)            # Reissner's membrane
-            bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=16,ring_count=8,location=(p.x+sgn*0.15*r_,Y-0.03,p.z+0.02*r_)); oc=bpy.context.object
-            oc.scale=(0.28*r_,0.05,0.12*r_); put(oc,GOLDF)                                    # organ of Corti with its hair cells
-            for q in range(6): box("cochhair",(p.x+sgn*(0.04+0.05*q)*r_,Y-0.08,p.z+0.13*r_),(0.02*r_,0.03,0.08*r_),GOLDF,0.0)
-    sweep([Vector((0,0,0.8)),Vector((0,0,9.8))],1.0,0,32,True,"modiolus",(BONE,PINKC),rfun=lambda j,k:(1.4,0.3)[j])
+            # each cut turn: a dark hollow chamber inside a rim of porous bone, two real membranes split it into three channels,
+            # and on the floor membrane the organ of Corti: a soft ridge with rows of golden hair bundles under a jelly-like flap
+            dk=cylc((0,0,0),1.0,0.05,CAV); dk.rotation_euler=(math.pi/2,0,0); dk.location=(p.x,-0.035,p.z); dk.scale=(0.84*r_,0.84*r_,1.0)
+            inner=p.x-sgn*0.80*r_; outer=p.x+sgn*0.80*r_
+            def mem(p0,p1,sag,th_,m):           # a thin membrane with real thickness and a slight sag
+                pts_=[Vector((p0[0]+(p1[0]-p0[0])*t,-0.10,p0[1]+(p1[1]-p0[1])*t-sag*math.sin(math.pi*t))) for t in [i_/12 for i_ in range(13)]]
+                sweep(pts_,th_,0,10,False,"membrane",(m,None))
+            MEM2=simple("membr2",(0.93,0.78,0.72),0.45,0.2,trans=0.3); _mb=MEM2.node_tree.nodes["Principled BSDF"]; _mb.inputs["Subsurface Weight"].default_value=0.4
+            mem((inner,p.z-0.06*r_),(outer,p.z-0.06*r_),0.03*r_,0.035*r_,MEM2)                      # basilar membrane (floor)
+            mem((inner,p.z+0.06*r_),(p.x+sgn*0.62*r_,p.z+0.58*r_),-0.04*r_,0.022*r_,MEM2)          # Reissner's membrane (roof)
+            oc=sph(Vector((p.x+sgn*0.12*r_,-0.16,p.z+0.02*r_)),1.0,PINKC,(0.30*r_,0.06,0.11*r_),20)  # organ of Corti ridge (pink), golden hairs on top
+            for q in range(9):
+                hx=p.x+sgn*(-0.06+0.045*q)*r_
+                sweep([Vector((hx,-0.2,p.z+0.10*r_)),Vector((hx,-0.2,p.z+0.20*r_))],0.010*r_,0,6,False,"cochhair",(GOLDF,None))
+            TECT=simple("tectorial",(0.85,0.80,0.78),0.4,0.0,trans=0.6)
+            mem((inner+sgn*0.10*r_,p.z+0.24*r_),(p.x+sgn*0.32*r_,p.z+0.22*r_),0.01*r_,0.03*r_,TECT)   # the jelly flap over the hairs
+    sweep([Vector((0,0,0.8)),Vector((0,0,9.8))],1.0,0,32,True,"modiolus",(BONE,BONECUT),rfun=lambda j,k:(1.4,0.3)[j])
+    NERV=simple("nervef",(0.92,0.84,0.55),0.5,0.3)
+    for i in range(1,len(pts)):                 # hearing nerve fibres fanning out from the bony core to every turn
+        a_,b_=pts[i-1],pts[i]
+        if (a_.y<0)!=(b_.y<0):
+            u=a_.y/(a_.y-b_.y); p=a_.lerp(b_,u); sgn=1 if p.x>0 else -1
+            for k_ in range(4):
+                z0=p.z-0.15*rads[i]+0.1*k_*rads[i]*0.5
+                sweep([Vector((0,-0.12,z0-0.4)),Vector((sgn*0.6,-0.12,z0)),Vector((p.x-sgn*0.75*rads[i],-0.12,z0+0.05))],0.06,0,6,False,"nerve",(NERV,None))
     PL=nmat("plinthw",[(0.3,(0.10,0.08,0.07)),(0.8,(0.18,0.15,0.13))],scale=10,rough=0.55,bump=0.4)
     pb_=cylc((0,1.5,0.4),13.0,0.8,PL)
     BRASS=simple("brassplate",(0.62,0.45,0.18),0.35,0.3,metal=0.9)
@@ -508,6 +543,45 @@ elif SC in (7,8):    # wide: the whole field; 7 = counter rises over the dark pa
         GOLD=simple("countgold",(0.95,0.52,0.06),0.3,0.2,metal=0.9,emit=(1.0,0.50,0.08),es=1.0)
         cam=Vector(C[0]); tg=Vector((0,17,9)); d=(cam-tg).normalized()
         t3=text3d("{:,}".format(n),tg,3.6,GOLD,ext=0.5); t3.rotation_euler=(math.pi/2-math.atan2(d.z,-d.y),0,0)
+
+elif SC==10:         # original's whole-ear shot: the outer ear filling the frame, the earbud in it, a slow orbit
+    stage_on()
+    PE,rig=sit_teen((0,-27,FTOP+0.50*35-19.95),yaw=180)
+    h,up,fw,sd,LL=head_frame(rig); phone_in_hands(rig,LL)
+    ep=ear_point(rig,h,up,fw,sd,LL,-1); ear=earbud(h,up,fw,sd,LL,side=-1,ear=ep)
+    a_=-0.05+0.35*e; dirv=(-sd*math.cos(a_)+fw*math.sin(a_)).normalized()
+    C=(ep+dirv*(3.4*LL)+up*(0.15*LL),ep+up*(0.05*LL)-sd*(0.1*LL),58); FST=3.2
+    aim(light('AREA',tuple(h-sd*20+fw*25+up*18),9000,(1.0,0.86,0.70),14),tuple(h))
+    aim(light('AREA',tuple(h-sd*35-fw*20+up*5),2500,(0.70,0.80,1.0),18),tuple(h))
+    aim(light('AREA',tuple(h+sd*10-fw*25+up*10),6000,(1.0,0.70,0.45),8),tuple(ep))
+elif SC==11:         # original's dive: down the ear canal, skin walls with fine hairs, the sound rings racing ahead to the eardrum
+    SKIN=nmat("canalskin",[(0.3,(0.62,0.34,0.26)),(0.7,(0.78,0.48,0.38))],scale=3.0,rough=0.6,bump=0.9,bscale=60.0)
+    _sk=SKIN.node_tree.nodes["Principled BSDF"]; _sk.inputs["Subsurface Weight"].default_value=0.5; _sk.inputs["Subsurface Radius"].default_value=(1.0,0.4,0.3)
+    cpts=[Vector((0.6*math.sin(t*0.25),t,0.5*math.sin(t*0.18))) for t in [i_*0.5 for i_ in range(61)]]
+    sweep(cpts,3.2,3.0,48,False,"canal",(SKIN,None),caps=False,rfun=lambda j,k:1+0.08*math.sin(j*0.7+k*0.9))
+    rr_=random.Random(4); HA=simple("canalhair",(0.35,0.22,0.14),0.6,0.2)
+    for i_ in range(220):           # fine hairs near the opening
+        t=rr_.uniform(0,9); a=rr_.uniform(0,2*math.pi); base=Vector((0.6*math.sin(t*0.25),t,0.5*math.sin(t*0.18)))+Vector((math.cos(a),0,math.sin(a)))*2.98
+        tip=base+Vector((-math.cos(a)*0.4,0.5,-math.sin(a)*0.4))*rr_.uniform(0.4,0.9); sweep([base,tip],0.012,0,4,False,"chair",(HA,None))
+    ED=simple("eardrum",(0.86,0.78,0.72),0.25,0.1,trans=0.4); dr=cylc((0,30.0,0),3.1,0.05,ED); dr.rotation_euler=(math.pi/2,0,0.2)
+    for k in range(4):
+        u=((T*1.6+k/4)%1.0); y=2+27*u; m=wave_mat("canalring%d"%k,(0.55,0.78,1.0),2.0*(1-u*0.6))
+        bpy.ops.mesh.primitive_torus_add(major_radius=2.3,minor_radius=0.12,major_segments=64,minor_segments=12); o=bpy.context.object
+        o.data.materials.append(m); o.rotation_euler=(math.pi/2,0,0); o.location=(0.6*math.sin(y*0.25),y,0.5*math.sin(y*0.18)); o.visible_shadow=False
+    cy=1.0+14*e
+    C=(Vector((0.3,cy,0.6)),Vector((0.3*math.sin((cy+8)*0.25),cy+8,0.5*math.sin((cy+8)*0.18))),24); FST=4.0
+    light('POINT',(0,cy+1,0.8),900,(1.0,0.80,0.62),1.0); light('POINT',(0,29,0),400,(1.0,0.75,0.55),2.0)
+    W.node_tree.nodes["Background"].inputs[0].default_value=(0.05,0.02,0.02,1)
+elif SC==12:         # original's top view: straight down over the rows of V-shaped bundles, the music sweeps across them
+    ph=T*2*math.pi*1.8
+    def wv(x,y): return 0.5*math.sin(ph-x*0.3)
+    field(ny=6,wave=wv); field_light(); particles(160,((-14,-4,0.5),(14,14,4.5)),seed=21)
+    C=(Vector((-2+4*e,1.5,15)),Vector((-2+4*e,4.2,0)),40); FST=2.2
+elif SC==13:         # low between the bundles: hair silhouettes glowing against the warm back light
+    ph=T*2*math.pi*1.2
+    def wv(x,y): return 0.25*math.sin(ph-x*0.35)
+    field(ny=6,wave=wv); field_light(back=1.4); particles(220,((-14,-4,0.3),(14,14,4)),seed=23)
+    C=(Vector((-1.5+2*e,-1.2,0.55)),Vector((0.5,8,1.6)),26); FST=1.4
 
 if os.environ.get('CHK'): exec(open(os.environ['CHK']).read())
 finish()
