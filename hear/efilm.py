@@ -135,7 +135,16 @@ def soundwave(y0,amp=1.0,col=(0.35,0.62,1.0)):
         for j in range(NX):
             for i in range(NZ): bm.faces.new((grid[j][i],grid[j+1][i],grid[j+1][i+1],grid[j][i+1]))
         o=from_bm(bm,"wavecrest",[m],True,0); o.visible_shadow=False
+def haze(d=0.02,col=(0.85,0.45,0.42)):
+    """soft pink depth haze in the inner-ear fluid, so the far rows melt into colour instead of ending in a hard band"""
+    vm=bpy.data.materials.new("hazevol"); vm.use_nodes=True; nt=vm.node_tree; out=nt.nodes["Material Output"]
+    for n in list(nt.nodes):
+        if n.type=='BSDF_PRINCIPLED': nt.nodes.remove(n)
+    pv=nt.nodes.new("ShaderNodeVolumePrincipled"); pv.inputs["Density"].default_value=d; pv.inputs["Color"].default_value=(*col,1)
+    nt.links.new(pv.outputs[0],out.inputs["Volume"])
+    o=box("hazebox",(0,8,6),(140,120,16),vm,0.0); o.data.materials[0]=vm; return o
 def field_light(warm=1.0):
+    haze()
     aim(light('AREA',(-20,6,16),2400*warm,(1.0,0.84,0.66),10),(0,4,0))
     aim(light('AREA',(16,-6,8),500,(0.70,0.80,1.0),12),(0,4,0))
     aim(light('AREA',(2,26,10),1400,(1.0,0.70,0.50),8),(0,4,1))
@@ -335,7 +344,7 @@ def bedroom_set(c,fw,sd,T):
 # ---------- small details for the field: tip links, floating particles, fibres, lightning ----------
 def particles(n,box_,seed=3,r=(0.02,0.06)):
     """floating specks in the inner-ear fluid, soft and see-through"""
-    PM=simple("fluidspeck",(0.95,0.80,0.70),0.3,0.0,trans=0.6,emit=(1.0,0.75,0.55),es=0.15)
+    PM=simple("fluidspeck",(0.90,0.62,0.55),0.3,0.0,trans=0.75)
     rr=random.Random(seed); bm=bmesh.new()
     for i in range(n):
         p=Vector((rr.uniform(box_[0][0],box_[1][0]),rr.uniform(box_[0][1],box_[1][1]),rr.uniform(box_[0][2],box_[1][2])))
@@ -343,15 +352,15 @@ def particles(n,box_,seed=3,r=(0.02,0.06)):
     o=from_bm(bm,"specks",[PM],True,0); o.visible_shadow=False; return o
 def lightning(p0,p1,prog,seed=7,col=(0.85,0.92,1.0)):
     """a white branching bolt from p0 toward p1, drawn up to prog (0..1); returns its points for hit tests"""
-    rr=random.Random(seed); n=34; pts=[]
+    rr=random.Random(seed); n=70; pts=[]
     d=p1-p0; side=Vector((0,0,1)).cross(d).normalized()
     for i in range(n+1):
         u=i/n; j=0 if i in (0,n) else 1
-        pts.append(p0+d*u+side*rr.uniform(-0.9,0.9)*j+Vector((0,0,rr.uniform(-0.45,0.45)*j)))
+        pts.append(p0+d*u+side*(rr.uniform(-0.5,0.5)+0.6*math.sin(u*9+seed))*j+Vector((0,0,rr.uniform(-0.3,0.3)*j)))
     k=max(2,int(len(pts)*prog)); main=pts[:k]
-    core=simple("boltcore",(1,1,1),0.2,0.0,emit=(1.0,1.0,1.0),es=40.0); halo=wave_mat("bolthalo",col,6.0)
+    core=simple("boltcore",(1,1,1),0.2,0.0,emit=(1.0,1.0,1.0),es=40.0); halo=wave_mat("bolthalo",col,1.6)
     if len(main)>=2:
-        sweep(main,0.045,0,6,False,"bolt",(core,None)); h_=sweep(main,0.30,0,8,False,"bolthalo",(halo,None))
+        sweep(main,0.045,0,6,False,"bolt",(core,None)); h_=sweep(main,0.20,0,8,False,"bolthalo",(halo,None))
         for i in range(2,len(main)-1,4):      # side branches dropping onto the bundles
             q=main[i]; br=[q]
             for t in range(5): br.append(br[-1]+Vector((rr.uniform(-0.6,0.6),rr.uniform(-0.6,0.6),-0.45)))
