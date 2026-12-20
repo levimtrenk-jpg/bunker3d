@@ -239,13 +239,13 @@ elif SC==6:    # "made to produce obedient workers": the classroom on a conveyor
             box("tooth",(gx+(rr_+0.3)*math.cos(a),6,gz+(rr_+0.3)*math.sin(a)),(0.7,0.8,0.7),G,0.05,rot=(0,-a,0))
     k=sm((T-0.6)/0.12)
     if k>0.01:
-        st=text3d("סותימ"[::-1][::-1],(0,-5,4+8*(1-k)),4.0*(1.4-0.4*k),RED,rot=(1.3,0,0.1),font="rubik-he.ttf",ext=0.3)
+        st=(text3d("MYTH",(0,-5,4+8*(1-k)),3.4*(1.4-0.4*k),RED,rot=(1.3,0,0.1),font="rubik-la.ttf",ext=0.3) if os.environ.get("EN") else text3d("סותימ"[::-1][::-1],(0,-5,4+8*(1-k)),4.0*(1.4-0.4*k),RED,rot=(1.3,0,0.1),font="rubik-he.ttf",ext=0.3))   # EN=1: English version
     C=(Vector((4,-34,16)).lerp(Vector((0,-28,13)),e),Vector((0,0,5)),34); FST=10.0
     aim(light('AREA',(-20,-25,35),18000,(1.0,0.90,0.75),25),(0,0,0))
 elif SC==7:    # Mann's warning: a letter, the word "obedience" gets crossed out
     box("letter",(0,0,0.1),(14,18,0.06),PAPER,0.02,rot=(0,0,0.08))
     for j in range(9): box("ln%d"%j,(0.8,6-j*1.4,0.15),(9.5 if j%3 else 7,0.14,0.02),INK,0.0,rot=(0,0,0.08))
-    w=text3d("תויצ"[::-1][::-1],(0,-6.5,0.2),2.4,INK,rot=(0,0,0.08),font="rubik-he.ttf",ext=0.05)
+    w=(text3d("OBEDIENCE",(0,-6.5,0.2),1.45,INK,rot=(0,0,0.08),font="rubik-la.ttf",ext=0.05) if os.environ.get("EN") else text3d("תויצ"[::-1][::-1],(0,-6.5,0.2),2.4,INK,rot=(0,0,0.08),font="rubik-he.ttf",ext=0.05))
     k=sm((T-0.35)/0.3)
     if k>0.01: box("strike",(-2.2+2.2*k,-6.3,0.4),(4.4*k+0.01,0.35,0.08),RED,0.03,rot=(0,0,0.08))
     text3d("1844",(4.2,7.5,0.2),1.2,INK,rot=(0,0,0.08),ext=0.04)

@@ -514,7 +514,7 @@ elif SC==9:          # ours (new, between the ear and the field): a giant cut-op
     BRASS=simple("brassplate",(0.62,0.45,0.18),0.35,0.3,metal=0.9)
     th_=-0.95; pc_=Vector((0,-11.0,0.9)); nrm_=Vector((0,-math.cos(th_),-math.sin(th_)))      # plate leans back so its face looks up at the camera
     pl_=box("plate",tuple(pc_),(8.0,0.3,2.3),BRASS,0.1,rot=(th_,0,0))
-    t_=text3d("שבלול"[::-1],tuple(pc_+nrm_*0.17-Vector((0,0,0))),1.45,simple("engrave",(0.08,0.06,0.03),0.6,0.3),rot=(math.pi/2+th_,0,0),font="rubik-he.ttf",ext=0.03)
+    t_=text3d(("COCHLEA" if os.environ.get("EN") else "שבלול"[::-1]),tuple(pc_+nrm_*0.17-Vector((0,0,0))),(1.1 if os.environ.get("EN") else 1.45),simple("engrave",(0.08,0.06,0.03),0.6,0.3),rot=(math.pi/2+th_,0,0),font=("rubik-la.ttf" if os.environ.get("EN") else "rubik-he.ttf"),ext=0.03)
     tgt=Vector((-6.2,0,3.6)); cam0=Vector((3,-26,24)); cam1=tgt+Vector((0.2,-2.4,0.4))
     C=(cam0.lerp(cam1,sm(T)**1.6),Vector((0,1,4.0)).lerp(tgt,sm(T*1.4)),32+20*sm(T)); FST=3.5
     aim(light('AREA',(-20,-22,30),9000,(1.0,0.86,0.70),14),(0,0,4)); aim(light('AREA',(22,-10,10),2200,(0.7,0.8,1.0),18),(0,0,4))
