@@ -51,7 +51,7 @@ FTOP=-18.0   # floor level of our set (table top is z=0)
 
 # ============================ toast ============================
 TS=4.2; TT=0.55          # slice size and thickness (35x of 12 cm, 1.6 cm)
-CRUMB=nmat("crumb",[(0.20,(0.70,0.44,0.16)),(0.45,(0.90,0.70,0.40)),(0.80,(0.97,0.86,0.62))],scale=7.0,rough=0.85,bump=1.0,bscale=160.0)   # pale golden crumb with darker toasted patches: reads apart from the wood
+CRUMB=nmat("crumb",[(0.20,(0.62,0.36,0.12)),(0.45,(0.84,0.60,0.30)),(0.80,(0.93,0.78,0.50))],scale=7.0,rough=0.85,bump=1.0,bscale=160.0)   # pale golden crumb with darker toasted patches: reads apart from the wood
 _cb=CRUMB.node_tree.nodes["Principled BSDF"]; _cb.inputs["Subsurface Weight"].default_value=0.15; _cb.inputs["Subsurface Radius"].default_value=(0.6,0.35,0.15)
 CRUST=nmat("crust",[(0.3,(0.30,0.14,0.05)),(0.7,(0.42,0.22,0.08))],scale=14.0,rough=0.7,bump=0.8,bscale=120.0)
 BUTTER=nmat("butter",[(0.3,(0.95,0.80,0.30)),(0.8,(1.0,0.88,0.42))],scale=3.0,rough=0.28,bump=0.35,bscale=30.0)
@@ -110,19 +110,18 @@ def plate(c):
 FLOORZ=-18.0
 EDGEY=-20.0     # front edge of our table (toward the camera)
 def fall_pose(u,z0=0.0,z1=FLOORZ,turns=0.5,ex=0.0):
-    """toast tipping off the front edge: u 0 = lying on the table half over the edge, 1 = on the floor after `turns`
-    returns (centre, x-rotation). It pivots on the edge for the first 18% then falls freely while spinning."""
-    piv=Vector((ex,EDGEY,z0)); h=TT/2
-    if u<0.18:
-        a=math.radians(48)*(u/0.18)**1.6            # pivot on the edge
-        c=piv+Vector((0,-0.35*TS*math.cos(a),h-0.35*TS*math.sin(a)))
-        return c,-a
-    v=(u-0.18)/0.82
-    a0=math.radians(48); a=a0+(turns*2*math.pi-a0)*v
-    c0=piv+Vector((0,-0.35*TS*math.cos(a0),h-0.35*TS*math.sin(a0)))
-    land=Vector((ex,EDGEY-3.0,z1+TT/2))
-    c=Vector((c0.x,c0.y+(land.y-c0.y)*v,c0.z+(land.z-c0.z)*v*v))
-    return c,-a
+    """toast tipping off the front edge. u 0 = lying flat with its middle just past the edge, 1 = on the floor after `turns`.
+    First 22%: it pivots on the edge line (outer side going down); then it falls freely, still spinning the same way.
+    returns (centre, x-rotation); rotation +a tips the outer (-y) side down."""
+    piv=Vector((ex,EDGEY,z0)); d=0.12*TS; h=TT/2
+    def on_edge(a): return piv+Vector((0,-d*math.cos(a)-h*math.sin(a),-d*math.sin(a)+h*math.cos(a)))
+    A0=math.radians(52)
+    if u<0.22:
+        a=A0*(u/0.22)**1.7; return on_edge(a),a
+    v=(u-0.22)/0.78
+    a=A0+(turns*2*math.pi-A0)*v
+    c0=on_edge(A0); land=Vector((ex,EDGEY-2.6,z1+TT/2))
+    return Vector((c0.x,c0.y+(land.y-c0.y)*v,c0.z+(land.z-c0.z)*v*v)),a
 def sit_teen(loc,yaw=0,frame=20):
     PE=human("boy",loc,yaw=yaw,s=35.0,bvh='13_01',a=1822,frame=frame,suffix="teen",outfit=True)
     return PE,rig_of(PE)
@@ -141,12 +140,13 @@ if SC==1:
     for sd_,sx in (('l',1),('r',-1)): arm_to(rig,sd_,(sx*0.24,-0.28,0.86),(sx*0.14,-0.60,0.87),"table")   # forearms resting on the table
     u=sm((T-0.22)/0.70); push=sm(T/0.25)
     plate(Vector((-25.0,EDGEY+5.0-1.2*push,0.0)))
-    if T<0.22: place(toast("toast1"),TOASTP+Vector((0,-2.0*push,0)),(0,0,0.25))
+    if T<0.22: place(toast("toast1"),TOASTP+Vector((0,-2.0*push,0)),(0,0,0))
     else:
-        c,a=fall_pose(u,ex=TOASTP.x); place(toast("toast1"),c,(a,0,0.25))
+        c,a=fall_pose(u,ex=TOASTP.x); place(toast("toast1"),c,(a,0,0))
     cup=simple("mugglaze",(0.75,0.22,0.15),0.25,0.0,coat=0.6)
     bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=1.6,depth=3.6,location=(-20,EDGEY+10,1.8)); put(bpy.context.object,cup)
-    C=(Vector((-6,-50,10))+Vector((-3,7,-3))*e,Vector((-30,EDGEY+4,4-5*e)),40); FST=3.0
+    dn=sm((T-0.45)/0.45)    # the camera tips down after the falling toast
+    C=(Vector((-6,-50,10))+Vector((-3,7,-3))*e+Vector((0,-6,-8))*dn,Vector((-30,EDGEY+4,4-5*e)).lerp(Vector((-25,EDGEY-3,FLOORZ+1)),dn),40); FST=3.0
     aim(light('AREA',(-10,-45,14),5000,(1.0,0.90,0.78),16),(-28,EDGEY,0))
     key_lights(Vector((-28,EDGEY,0)))
 elif SC==2:     # the experiment: toasts all over the floor, two out of three butter-down
@@ -154,17 +154,18 @@ elif SC==2:     # the experiment: toasts all over the floor, two out of three bu
     for i in range(n):
         x=r.uniform(-60,60); y=r.uniform(-80,-24); down=(i%3)!=0
         o=toast("t%d"%i,squash=0.6 if down else 0.0); place(o,Vector((x,y,FLOORZ+TT/2+0.02)),(math.pi if down else 0,0,r.uniform(0,6.3)))
-    cnt=int(21000*sm(T/0.8)); cnt=min(21000,int(round(cnt/7))*7)
+    cnt=int(21000*sm(T/0.45)); cnt=min(21000,int(round(cnt/7))*7)
     NUM=simple("goldnum",(0.96,0.74,0.22),0.3,0.4,metal=0.5)
     text3d("{:,}".format(cnt),(0,-46,FLOORZ+26),10.0,simple("goldnum",(0.98,0.78,0.25),0.3,0.4,metal=0.4,emit=(1.0,0.75,0.25),es=0.6),rot=(1.25,0,0),ext=0.8)
     C=(Vector((0,-112,32))+Vector((0,8,-4))*e,Vector((0,-48,FLOORZ+8)),34); FST=6.0
     key_lights(Vector((0,-50,FLOORZ)),1.4)
 elif SC==3:     # close on the edge: the toast tips around the edge line
-    u=0.18*e
+    u=0.22*e
     c,a=fall_pose(u,ex=0.0); place(toast("toast3"),c,(a,0,0))
     EDGE=simple("edgeglow",(1.0,0.85,0.3),0.4,0.0,emit=(1.0,0.75,0.25),es=4.0*sm(T/0.3))
     sweep([Vector((-6,EDGEY-0.02,0.02)),Vector((6,EDGEY-0.02,0.02))],0.06,0,12,False,"edgeline",(EDGE,None))
-    C=(Vector((7,EDGEY-8.5,2.6)),Vector((0,EDGEY-0.5,-0.4)),46); FST=1.6
+    C=(Vector((6,EDGEY-9,6.5))+Vector((-2,1,-1))*e,Vector((0,EDGEY+0.5,-0.6)),46); FST=1.6
+    aim(light('AREA',(4,EDGEY-12,10),2500,(1.0,0.92,0.80),8),(0,EDGEY,0))
     key_lights(Vector((0,EDGEY,0)),0.6)
 elif SC==4:     # side view, slow motion: ghosts along the fall, a dashed path, the half-circle gauge to 180 degrees
     us=[0.0,0.25,0.45,0.62,0.78,0.92]
@@ -183,7 +184,7 @@ elif SC==4:     # side view, slow motion: ghosts along the fall, a dashed path, 
     pts=[Vector((1,EDGEY-9+3.5*math.cos(math.radians(t_)),-2+3.5*math.sin(math.radians(t_)))) for t_ in [ang*j/30 for j in range(31)]]
     if ang>2: sweep(pts,0.35,0,10,False,"gaugeA",(GA,None))
     text3d("%d°"%int(ang),(1,EDGEY-9,-2),2.0,simple("gaugetxt",(1,1,1),0.3,0.0,emit=(1,1,1),es=2.0),rot=(math.pi/2,0,math.pi/2),ext=0.15)
-    C=(Vector((27,EDGEY-4,-7)),Vector((0,EDGEY-3,-8.5)),30); FST=8.0
+    C=(Vector((26,EDGEY-5,-6))+Vector((-3,0,-2))*e,Vector((0,EDGEY-3,-6-4*e)),34); FST=8.0
     aim(light('AREA',(30,EDGEY-10,4),6000,(1.0,0.90,0.75),14),(0,EDGEY-3,-8))
     key_lights(Vector((0,EDGEY,-8)),1.0)
 elif SC==5:     # low on the floor: the landing, butter squashes out
@@ -193,8 +194,9 @@ elif SC==5:     # low on the floor: the landing, butter squashes out
     o=toast("toast5",squash=sq); place(o,c,(a,0,0.2))
     if sq>0.05:
         SM=simple("buttersmear",(1.0,0.86,0.40),0.25,0.0,coat=0.4)
-        o2=sph(Vector((c.x+0.4,c.y,FLOORZ+0.02)),TS*0.35*sq,SM,(1.3,1.0,0.03),24)
-    C=(Vector((7,EDGEY-11,FLOORZ+1.6)),Vector((0,EDGEY-3,FLOORZ+0.8)),40); FST=1.8
+        o2=sph(Vector((c.x+0.4,c.y-0.3,FLOORZ+0.02)),TS*0.62*sq,SM,(1.25,1.0,0.025),32)
+    C=(Vector((8,EDGEY-13,FLOORZ+4.0))+Vector((-2,2,-1))*e,Vector((0,EDGEY-3,FLOORZ+0.5)),40); FST=1.8
+    aim(light('AREA',(6,EDGEY-12,FLOORZ+10),3000,(1.0,0.92,0.80),8),(0,EDGEY-3,FLOORZ))
     key_lights(Vector((0,EDGEY-3,FLOORZ)),0.7)
 elif SC==6:     # a 3 m tower: the toast turns a full circle and lands butter-up
     TWR=nmat("towerwood",[(0.3,(0.40,0.24,0.12)),(0.8,(0.55,0.35,0.18))],scale=6.0,rough=0.6,bump=0.6)
@@ -217,7 +219,7 @@ elif SC==6:     # a 3 m tower: the toast turns a full circle and lands butter-up
 elif SC==7:     # back on the teen: he looks down at the toast, then up at the table
     PE,rig=sit_teen((-38,-11,FLOORZ+0.50*35-19.95-9.0),yaw=90,frame=20+int(T*20))
     for sd_,sx in (('l',1),('r',-1)): arm_to(rig,sd_,(sx*0.24,-0.28,0.86),(sx*0.14,-0.60,0.87),"table")
-    c,a=fall_pose(1.0,ex=TOASTP.x); place(toast("toast7",squash=1.0),c,(a,0,0.3))
+    c,a=fall_pose(1.0,ex=TOASTP.x); place(toast("toast7",squash=1.0),c,(a,0,0))
     h=rig.matrix_world@rig.pose.bones['head'].head
     C=(h+Vector((24,-14,0))+Vector((-4,3,0))*e,h+Vector((0,-2,-4+3*e)),46); FST=3.0
     key_lights(h,1.0)
