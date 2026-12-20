@@ -147,7 +147,7 @@ elif SC==3:    # when you were little: a man points at the apple and says its co
     point_at(rm,'l',Vector((0,-2,4.0)),"ptm")
     PB,rb=person("boy",(-3.6,-2.0,0),yaw=90,frame=24,outfit=True,suffix="kid")
     k_=sm((T-0.42)/0.08)
-    if k_>0: word("אדום",Vector((0,-2.2,6.4+0.4*k_)),1.1*k_+0.01,WRD)
+    if k_>0: word("אדום",Vector((0,-2.2,6.4+0.4*k_)),1.6*k_+0.01,WRD)
     if T>0.6:   # every time you see this colour: more red things pop up, each with the word
         for i,(c_,kind) in enumerate(((Vector((-3.5,-6.5,0)),"tomato"),(Vector((3.0,-6.0,0)),"ball"),(Vector((-0.5,-8.5,0)),"sign"))):
             kk=sm((T-0.62-0.08*i)/0.08)
@@ -157,7 +157,7 @@ elif SC==3:    # when you were little: a man points at the apple and says its co
             else: stop_sign(c_,h=0.6,s=0.55*kk+0.01,name="minisign")
             word("אדום",c_+Vector((0,-0.2,2.6)),0.6*kk+0.01,WRD)
     key_light(Vector((0,0,4)),d=16,en=3500)
-    if T<0.6: C=(Vector((-2,-21,8)).lerp(Vector((-1,-18,7.5)),sm(T/0.6)),Vector((0.3,0,4.2)),32); FST=6.0
+    if T<0.6: C=(Vector((-3,-22,8)).lerp(Vector((0.5,-12,6.2)),sm(T/0.6)),Vector((0.3,-1,4.6)).lerp(Vector((0,-2,5.2)),sm(T/0.6)),32); FST=5.0
     else:     u=(T-0.6)/0.4; C=(Vector((1,-21,7)).lerp(Vector((-1,-22,8)),sm(u)),Vector((0,-4,2.5)),30); FST=6.0
 elif SC==4:    # your friend learned the word the same way, but in her head the colour may look like your green
     PB,rb=person("boy",(-3.5,0,0),yaw=20,frame=24,outfit=True,suffix="kid")
