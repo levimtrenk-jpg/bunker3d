@@ -398,7 +398,7 @@ def lightning(p0,p1,prog,seed=7,col=(0.70,0.84,1.0)):
         for i in range(4,len(main)-2,9):      # branches forking down onto the bundles
             q=main[i]; br=_bolt_pts(q,q+Vector((rr.uniform(-1.5,1.5),rr.uniform(-1.2,1.2),-q.z+0.6)),random.Random(seed+i),lev=4,amp=0.6)
             sweep(br,0.018,0,5,False,"boltbr",(core,None))
-        light('POINT',tuple(main[-1]),12000,col,0.4); light('POINT',tuple(main[len(main)//2]),5000,col,0.6)
+        light('POINT',tuple(main[-1]+Vector((0,0,1.2))),700,col,0.6); light('POINT',tuple(main[len(main)//2]+Vector((0,0,1.0))),450,col,0.8)
     return main
 def tip_links(bm,c,fw,kind,bend,seed):
     pass
@@ -439,8 +439,8 @@ elif SC==9:          # ours (new, between the ear and the field): a giant cut-op
     _pc=PINKC.node_tree.nodes["Principled BSDF"]; _pc.inputs["Subsurface Weight"].default_value=0.3; _pc.inputs["Subsurface Radius"].default_value=(0.8,0.3,0.25)
     th_max=2.6*2*math.pi; pts=[]; rads=[]
     for i in range(160):
-        th=0.35+(th_max-0.35)*i/159; R=8.0*math.exp(-0.10*th); z=3.2+9.5*(th/th_max)
-        pts.append(Vector((R*math.cos(th),R*math.sin(th)+0.0,z))); rads.append(2.75*math.exp(-0.085*th))
+        th=0.35+(th_max-0.35)*i/159; R=8.0*math.exp(-0.10*th); z=3.4+6.2*(th/th_max)
+        pts.append(Vector((R*math.cos(th),R*math.sin(th)+0.0,z))); rads.append(3.05*math.exp(-0.085*th))
     sweep(pts,1.0,0,40,True,"cochlea",(BONE,PINKC),rfun=lambda j,k: rads[j])
     # inside every cut turn: the chambers and the golden strip of hair cells
     GOLDF=nmat("coch_gold",[(0.3,(0.80,0.50,0.12)),(0.7,(0.96,0.72,0.28))],scale=40.0,rough=0.5,bump=0.8)
@@ -462,10 +462,14 @@ elif SC==9:          # ours (new, between the ear and the field): a giant cut-op
             bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=16,ring_count=8,location=(p.x+sgn*0.15*r_,Y-0.03,p.z+0.02*r_)); oc=bpy.context.object
             oc.scale=(0.28*r_,0.05,0.12*r_); put(oc,GOLDF)                                    # organ of Corti with its hair cells
             for q in range(6): box("cochhair",(p.x+sgn*(0.04+0.05*q)*r_,Y-0.08,p.z+0.13*r_),(0.02*r_,0.03,0.08*r_),GOLDF,0.0)
-    sweep([Vector((0,0,0.8)),Vector((0,0,13.5))],1.0,0,32,True,"modiolus",(BONE,PINKC),rfun=lambda j,k:(1.6,0.35)[j])
-    box("plinth",(0,2,0.4),(24,14,0.8),nmat("plinthw",[(0.3,(0.12,0.10,0.09)),(0.8,(0.20,0.17,0.15))],scale=10,rough=0.6,bump=0.4),0.3)
-    tgt=Vector((-5.84,0,5.0)); cam0=Vector((4,-38,19)); cam1=tgt+Vector((0,-2.2,0.3))
-    C=(cam0.lerp(cam1,sm(T)**1.6),Vector((0,0,7.0)).lerp(tgt,sm(T*1.4)),30+22*sm(T)); FST=3.5
+    sweep([Vector((0,0,0.8)),Vector((0,0,9.8))],1.0,0,32,True,"modiolus",(BONE,PINKC),rfun=lambda j,k:(1.4,0.3)[j])
+    PL=nmat("plinthw",[(0.3,(0.10,0.08,0.07)),(0.8,(0.18,0.15,0.13))],scale=10,rough=0.55,bump=0.4)
+    pb_=cylc((0,1.5,0.4),13.0,0.8,PL)
+    BRASS=simple("brassplate",(0.62,0.45,0.18),0.35,0.3,metal=0.9)
+    pl_=box("plate",(0,-11.3,0.55),(7.0,0.3,1.6),BRASS,0.1,rot=(0.35,0,0))
+    t_=text3d("שבלול"[::-1],(0,-11.55,0.6),1.0,simple("engrave",(0.08,0.06,0.03),0.6,0.3),rot=(math.pi/2+0.35,0,0),ext=0.02)
+    tgt=Vector((-5.84,0,4.35)); cam0=Vector((4,-38,17)); cam1=tgt+Vector((0,-2.2,0.3))
+    C=(cam0.lerp(cam1,sm(T)**1.6),Vector((0,0,5.5)).lerp(tgt,sm(T*1.4)),30+22*sm(T)); FST=3.5
     aim(light('AREA',(-20,-22,30),9000,(1.0,0.86,0.70),14),(0,0,4)); aim(light('AREA',(22,-10,10),2200,(0.7,0.8,1.0),18),(0,0,4))
 elif SC==2:          # inside: the music bends the golden bundles hard, back and forth, until a few snap
     ph=T*2*math.pi*2.2
