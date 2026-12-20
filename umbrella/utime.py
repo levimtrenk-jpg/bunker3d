@@ -2,7 +2,7 @@
 # Same rules as monster/mtime.py: pauses longer than 0.30 s are cut to 0.22 s, tempo 1.12, follow pop-up over the picture.
 import json, os
 D=os.path.dirname(os.path.abspath(__file__))
-W=[[w["s"],w["e"],w["w"]] for w in json.load(open(os.path.join(D,os.environ.get('FW','words.json'))))]
+W=[[w["s"],w["e"],w["w"]] for w in json.load(open(os.path.join(D,os.environ.get('FW','words_v2.json'))))]
 SIL=[(W[i][1],W[i+1][0]) for i in range(len(W)-1) if W[i+1][0]-W[i][1]>0.30]
 TEMPO=float(os.environ.get('TEMPO','1.12')); FPS=15; HEAD=0.08; TAIL=0.7
 cuts=[(a+0.11,b-0.11) for a,b in SIL]
@@ -16,7 +16,7 @@ def fin(r): return HEAD+cutt(r)/TEMPO
 RPOP=16.10                                    # the pop-up after "...מקל שמנגב אותן."
 POP=fin(RPOP)
 VEND=fin(W[-1][1])+TAIL
-STARTS=[0.0,2.64,5.84,9.12,12.16,16.16,19.52,23.36,27.20,30.40,33.88]     # one shot per line, scene = line number
+STARTS=[0.0,2.64,5.84,9.12,12.16,16.16,19.52,23.36,27.20,30.40,35.28]     # one shot per line, scene = line number
 SH=[(r,k+1,0.0,1.0) for k,r in enumerate(STARTS)]
 shots=[]
 for k,(r,s,t0,t1) in enumerate(SH): shots.append([0.0 if k==0 else fin(r),s,t0,t1])

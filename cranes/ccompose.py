@@ -12,7 +12,7 @@ PD=os.path.join(R,'popcorn'); FHE=os.path.join(PD,'rubik-he.ttf'); FLA=os.path.j
 def heb(t): return t.replace("'","\u05f3")   # the Hebrew font has geresh but no ASCII apostrophe
 def fnt(txt,s): return ImageFont.truetype(FLA if re.match(r'^[\d,.°]+$',txt) else FHE,s)
 # ---------------- audio ----------------
-VO=os.path.join(D,os.environ.get('VO','voice_v1.mp3')); FOL=os.path.join(R,'common',os.environ.get('FOLA','follow3s_v4.mp3'))
+VO=os.path.join(D,os.environ.get('VO','voice_v2.mp3')); FOL=os.path.join(R,'common',os.environ.get('FOLA','follow3s_v4.mp3'))
 vd=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',VO]))
 kept=[]; s0=0.0
 for a,b in E['cuts']: kept.append((s0,a)); s0=b
@@ -59,7 +59,7 @@ lf=f"loudnorm=I=-15:TP=-2.0:LRA=11:measured_I={J['input_i']}:measured_TP={J['inp
 subprocess.check_call(['ffmpeg','-y','-v','error','-i',f'{TMP}/raw.wav','-af',lf+',alimiter=limit=0.80:level=false','-ar','48000',f'{TMP}/mix.wav'])
 # ---------------- captions ----------------
 YEL=(255,217,61,255); WH=(255,255,255,255)
-KEY=('גמור?','ננעל','הידראוליות','חור.','מטפסים','תעבור.','קטן','קטן!','במעלית.')
+KEY=('גמור?','גבוהים,','ננעל','הידראוליות','ברצפות,','תעבור.','קטן','קטן!','במעלית.')
 caps=[]
 for a,b,w in WD:
     if w=='@': caps[-1][1]=b; continue

@@ -188,15 +188,44 @@ STG={1:(0,0),2:(1,1),3:(2,1),4:(3,1.5),5:(4.6,0.39),6:(5,1),7:(6,1),8:(7,1),9:(8
 s0,ds=STG[SC]; st=s0+ds*T
 lift=2.2*sm((st-5)/0.6)
 hands="umbrella" if st<6.5 else "wheel"
-PE,rig=teen((0.6,0,GZ+lift+(0.5 if st>=5 else 0.0)),yaw=90,frame=20,hands=hands)
-if hands=="umbrella":      # stand him so the umbrella in his hand is right under the middle of the canopy
-    h_=hand_r(rig); dx,dy=-h_.x,-h_.y
-else: dx,dy=-1.5,0.0
-PE.location.x+=dx; PE.location.y+=dy
-for o in TEEN_EXTRA: o.location.x+=dx; o.location.y+=dy
-bpy.context.view_layer.update()
-sx_,R_,base=contraption(st,hand=hand_r(rig) if hands=="umbrella" else None,spin=-T*12 if SC in (8,10) else 0.0,night=NIGHT,wipe=T*2.2,lift=lift)
-rain(420 if SC!=11 else 200,T=T,seed=SC,hole=(sx_*1.0,R_*1.0,base+10.5) if st>=2.6 else None)
+REAL=SC in (10,11)                # Levi 20.12: the end is a completely real, ordinary car
+if REAL: exec(open(os.path.join(here,'realcar.py')).read())
+def objs_since(b4): return [o for o in bpy.data.objects if o not in b4]
+_b0=set(bpy.data.objects)
+if SC!=11:
+    PE,rig=teen((0.6,0,GZ+lift+(0.5 if st>=5 else 0.0)),yaw=90,frame=20,hands=hands)
+    if hands=="umbrella":      # stand him so the umbrella in his hand is right under the middle of the canopy
+        h_=hand_r(rig); dx,dy=-h_.x,-h_.y
+    else: dx,dy=-1.5,0.0
+    PE.location.x+=dx; PE.location.y+=dy
+    for o in TEEN_EXTRA: o.location.x+=dx; o.location.y+=dy
+    bpy.context.view_layer.update()
+    sx_,R_,base=contraption(st,hand=hand_r(rig) if hands=="umbrella" else None,spin=-T*12 if SC in (8,10) else 0.0,night=NIGHT,wipe=T*2.2,lift=lift)
+else: sx_,R_,base=10.0,5.0,GZ
+OLDSET=objs_since(_b0)
+if REAL:
+    _b1=set(bpy.data.objects)
+    CAR,CP,CG=real_car(spin=0.0,interior=True,wipe=(T*1.6 if SC==11 else 0.0))
+    # the teen, seated at the wheel (driver on the left, +y)
+    _b2=set(bpy.data.objects)
+    PS=human("boy",(0,0,0),yaw=90,s=U,bvh='13_01',a=1822,frame=20,suffix="teens",outfit=True); rigS=rig_of(PS)
+    XS=[o for o in bpy.data.objects if o not in _b2 and o.parent is None and o is not PS]
+    bpy.context.view_layer.update()
+    pv=rigS.matrix_world@rigS.pose.bones['pelvis'].head
+    d_=CP['seat']+Vector((0.02*U,0,0.10*U))-pv
+    for o in [PS]+XS: o.location+=d_
+    bpy.context.view_layer.update()
+    wc=CP['wheel']; tl=CP['tilt']; inv=rigS.matrix_world.inverted()
+    for sd_,sy in (('l',1),('r',-1)):
+        hnd=wc+Matrix.Rotation(tl,3,'Y')@Vector((0,sy*0.175*U,0.02*U))
+        sh_=rigS.matrix_world@rigS.pose.bones['upperarm_'+sd_].head
+        elb=(sh_+hnd)/2+Vector((0,sy*0.10*U,-0.12*U))
+        arm_to(rigS,sd_,tuple(inv@elb),tuple(inv@hnd),"whl")
+    NEWSET=objs_since(_b1)
+    rain(420 if SC!=11 else 260,T=T,seed=SC,hole=(11.6,4.7,GZ+7.6))
+else:
+    NEWSET=[]
+    rain(420,T=T,seed=SC,hole=(sx_*1.0,R_*1.0,base+10.5) if st>=2.6 else None)
 ripples(T,seed=SC)
 if NIGHT:
     W.node_tree.nodes["Background"].inputs[1].default_value=0.12
@@ -219,6 +248,90 @@ if SC==8 and T>0.55:        # brakes: sparks at the wheels
         for i in range(14):
             d=Vector((-r.uniform(0.5,3.5),r.uniform(-0.6,0.6),r.uniform(0.1,1.4)))
             sweep([Vector((wx,wy,GZ+0.2)),Vector((wx,wy,GZ+0.2))+d],0.03,0,4,False,"spark",(SP,None))
+# ---- the real car: wipe from patchwork to real (SC10), drops of rain on it
+def clip_mats(objs,xw,keep_below,glow=0.0,band=0.9):
+    cache={}
+    for o in objs:
+        if not hasattr(o,'material_slots') or o.type not in ('MESH','CURVE','FONT','CURVES','SURFACE'): continue
+        for sl in o.material_slots:
+            m=sl.material
+            if m is None or not m.use_nodes: continue
+            key=(m.name,keep_below)
+            if key not in cache:
+                c=m.copy(); nt=c.node_tree; out=[n for n in nt.nodes if n.type=='OUTPUT_MATERIAL']
+                if not out or not out[0].inputs['Surface'].links: cache[key]=m; continue
+                out=out[0]; src=out.inputs['Surface'].links[0].from_socket
+                geo=nt.nodes.new('ShaderNodeNewGeometry'); sep=nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(geo.outputs['Position'],sep.inputs[0])
+                d=nt.nodes.new('ShaderNodeMath'); d.operation='SUBTRACT'; d.inputs[1].default_value=xw; nt.links.new(sep.outputs['X'],d.inputs[0])
+                cmp_=nt.nodes.new('ShaderNodeMath'); cmp_.operation='GREATER_THAN' if keep_below else 'LESS_THAN'; cmp_.inputs[1].default_value=0.0; nt.links.new(d.outputs[0],cmp_.inputs[0])
+                tr=nt.nodes.new('ShaderNodeBsdfTransparent'); mx=nt.nodes.new('ShaderNodeMixShader')
+                surf=src
+                if glow>0:
+                    ab=nt.nodes.new('ShaderNodeMath'); ab.operation='ABSOLUTE'; nt.links.new(d.outputs[0],ab.inputs[0])
+                    dv=nt.nodes.new('ShaderNodeMath'); dv.operation='DIVIDE'; dv.inputs[1].default_value=band; nt.links.new(ab.outputs[0],dv.inputs[0])
+                    om=nt.nodes.new('ShaderNodeMath'); om.operation='SUBTRACT'; om.inputs[0].default_value=1.0; nt.links.new(dv.outputs[0],om.inputs[1])
+                    cl=nt.nodes.new('ShaderNodeMath'); cl.operation='MAXIMUM'; cl.inputs[1].default_value=0.0; nt.links.new(om.outputs[0],cl.inputs[0])
+                    pw=nt.nodes.new('ShaderNodeMath'); pw.operation='POWER'; pw.inputs[1].default_value=2.0; nt.links.new(cl.outputs[0],pw.inputs[0])
+                    mu=nt.nodes.new('ShaderNodeMath'); mu.operation='MULTIPLY'; mu.inputs[1].default_value=glow; nt.links.new(pw.outputs[0],mu.inputs[0])
+                    em=nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value=(1.0,0.93,0.78,1); nt.links.new(mu.outputs[0],em.inputs['Strength'])
+                    ad=nt.nodes.new('ShaderNodeAddShader'); nt.links.new(src,ad.inputs[0]); nt.links.new(em.outputs[0],ad.inputs[1]); surf=ad.outputs[0]
+                nt.links.new(cmp_.outputs[0],mx.inputs[0]); nt.links.new(surf,mx.inputs[1]); nt.links.new(tr.outputs[0],mx.inputs[2])
+                nt.links.new(mx.outputs[0],out.inputs['Surface'])
+                cache[key]=c
+            sl.material=cache[key]
+def car_drops(car,n,seed,region):
+    """rain drops beaded on the waxed paint and the glass: rays from above onto the car"""
+    r=random.Random(seed); W_=simple("cardrop",(0.92,0.96,1.0),0.02,0.0,coat=1.0); W_.node_tree.nodes["Principled BSDF"].inputs["Transmission Weight"].default_value=1.0
+    W_.node_tree.nodes["Principled BSDF"].inputs["IOR"].default_value=1.33
+    tg=[o for o in car if o.name.startswith(("carbody","greenhouse"))]
+    for i in range(n):
+        x=r.uniform(*region[0]); y=r.uniform(*region[1])
+        best=None
+        for o in tg:
+            p,nrm=surf_pt(o,Vector((x,y,GZ+12.0)),Vector((0,0,-1)))
+            if p and (best is None or p.z>best[0].z): best=(p,nrm)
+        if best:
+            p,nrm=best; rr=r.uniform(0.012,0.045)
+            o=sph(p+nrm*rr*0.25,rr,W_,(1,1,0.45),10); o.visible_shadow=False
+            q=nrm.to_track_quat('Z','Y'); o.rotation_mode='QUATERNION'; o.rotation_quaternion=q
+if REAL:
+    car_drops(CAR,320 if SC==11 else 420,7,((-10.5,10.5),(-4.4,4.4)) if SC!=11 else ((1.0,4.2),(-3.6,3.6)))
+    if SC==10:
+        xw=13.5-27.0*sm((T-0.08)/0.52)      # the line of light runs from the bumper to the boot
+        if T>0.62:
+            for o in OLDSET: o.hide_render=True
+        else: clip_mats(OLDSET,xw,True,glow=3.0,band=0.35)
+        if T<=0.62: clip_mats(NEWSET+[o for o in bpy.data.objects if o.name.startswith('cardrop')],xw,False,glow=3.0,band=0.35)
+        if 0.06<T<0.62:          # a few sparkles ride the line: the "polish"
+            r=random.Random(int(T*40)); SPK=simple("sparkle",(1,1,1),0.2,0.0,emit=(1.0,0.95,0.82),es=40.0)
+            for i in range(14):
+                p=Vector((xw+r.uniform(-0.15,0.15),r.uniform(-4.4,4.4),GZ+r.uniform(0.8,7.0)))
+                for d_ in ((1,0,0),(0,1,0),(0,0,1)):
+                    o=sweep([p-Vector(d_)*0.22,p+Vector(d_)*0.22],0.018,0,6,False,"spark",(SPK,None)); o.visible_shadow=False
+    if SC==11:            # water running down the windscreen
+        r=random.Random(11); RW=bpy.data.materials.get("cardrop")
+        gh=[o for o in CAR if o.name.startswith("greenhouse")][0]
+        for i in range(40):
+            y=r.uniform(-3.4,3.4); x0=r.uniform(1.0,3.6); P=[]
+            for k in range(8):
+                p,nrm=surf_pt(gh,Vector((x0+k*0.12,y+0.03*math.sin(k*1.7+i),GZ+12)),Vector((0,0,-1)))
+                if p: P.append(p+nrm*0.01)
+            if len(P)>2: o=sweep(P,0.007,0,6,False,"rivulet",(RW,None)); o.visible_shadow=False
+        for o in bpy.data.objects:                           # the studio dome would read as fog through the glass: a dim rainy day outside instead
+            if o.type=='MESH' and max(o.dimensions)>900: o.hide_render=True
+        W.node_tree.nodes["Background"].inputs[0].default_value=(0.20,0.25,0.27,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.9
+        r2=random.Random(12)                                  # drops and runs on the driver's side window, rain beyond it
+        for i in range(260):
+            x=r2.uniform(-3.0,3.6); z=r2.uniform(GZ+5.0,GZ+7.0)
+            p,nrm=surf_pt(gh,Vector((x,8.0,z)),Vector((0,-1,0)))
+            if p and nrm.y>0.3:
+                rr_=r2.uniform(0.01,0.035); o=sph(p+nrm*rr_*0.3,rr_,RW,(1,1,0.45),10); o.visible_shadow=False
+                o.rotation_mode='QUATERNION'; o.rotation_quaternion=nrm.to_track_quat('Z','Y')
+        rain(500,box_=((-12,5.5,0),(14,13,16)),T=T,seed=13)
+        for o in bpy.data.objects:            # the big set lights would show as white blobs in the windscreen
+            if o.type=='LIGHT': o.visible_glossy=False
+        il=light('AREA',(-2.0,0,GZ+6.6),140,(1.0,0.88,0.72),2.5); aim(il,(1.5,0.8,GZ+4.8)); il.visible_glossy=False; il.visible_transmission=False
+        fl=light('AREA',(6.0,-1.0,GZ+6.4),300,(0.80,0.88,1.0),3.0); aim(fl,(-1.0,1.8,GZ+5.4)); fl.visible_glossy=False; fl.visible_transmission=False
 # cameras, one move per line
 CAMS={1:((-14,-24,9),(-6,-20,8),(1,0,7),34),
       2:((6,-14,2.0),(4,-16,6),(1,0,2.5),30),
@@ -229,18 +342,18 @@ CAMS={1:((-14,-24,9),(-6,-20,8),(1,0,7),34),
       7:((-34,-18,6),(-30,-24,9),(-6,0,4),34),
       8:((10,-30,6),(28,-26,5),(4,0,4),32),
       9:((34,-14,5),(30,-20,7),(8,0,4),36),
-      10:((16,-22,10),(34,-56,22),(0,0,5),34),
-      11:((-5.5,2.6,12.6),(-4.5,2.0,12.2),(9,-0.5,9.8),28)}
-if SC==11 and STEER:     # close-up from inside: the wheel sits right in his hands (hands grip the rim at 9 and 3)
+      10:((30,-33,8.5),(35,-40,10.5),(-0.5,0,4.0),40),
+      11:((-1.3,-2.7,6.35),(-0.9,-2.6,6.30),(1.8,2.4,5.45),24)}
+if SC==11 and STEER and not REAL:     # close-up from inside: the wheel sits right in his hands (hands grip the rim at 9 and 3)
     hl=rig.matrix_world@rig.pose.bones['hand_l'].tail; hr_=rig.matrix_world@rig.pose.bones['hand_r'].tail
     off=(hl+hr_)/2+Vector((0.35,0,-0.15))-STEER_C[0]
     for o in STEER: o.location+=off
     bpy.context.view_layer.update()
-if SC==11:
+if SC==11 and not REAL:
     il=light('AREA',(-2,0,base+9.0),700,(1.0,0.85,0.65),3); aim(il,(2,0,base+7)); il.visible_transmission=False; il.visible_glossy=False
     aim(light('AREA',(10,-6,base+12),1500,(1.0,0.90,0.80),4),(1,0,base+9))     # soft light on his face through the windscreen      # warm light inside: he is dry
 if NIGHT: os.environ.setdefault('EXP','-0.6')
-c0,c1,tg,lens=CAMS[SC]; C=(Vector(c0).lerp(Vector(c1),e),Vector(tg),lens); FST=4.0 if SC!=11 else 2.0
+c0,c1,tg,lens=CAMS[SC]; C=(Vector(c0).lerp(Vector(c1),e),Vector(tg),lens); FST=4.0 if SC!=11 else 3.2
 if os.environ.get('CHK'): exec(open(os.environ['CHK']).read())
 finish()
 lightcheck(C[0],C[1])

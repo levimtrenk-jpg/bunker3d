@@ -47,16 +47,20 @@ SC=SCN; T=CT; C=None; FST=float(os.environ.get("FST","6.0"))
 def sm(x): x=max(0.0,min(1.0,x)); return x*x*(3-2*x)
 e=sm(T)
 GLOSS_OK=GLOSS_OK+("glass","paint","steel","jack","cable","dash")
-YEL=simple("paintyellow",(0.95,0.66,0.04),0.45,0.3)
-REDC=simple("paintred",(0.78,0.08,0.06),0.45,0.3)
-BLUC=simple("paintblue",(0.08,0.30,0.80),0.45,0.3)
+YEL=nmat("paintyellow",[(0.30,(0.62,0.42,0.03)),(0.55,(0.90,0.62,0.04)),(0.85,(0.98,0.70,0.06))],scale=2.5,rough=0.5,bump=0.25,bscale=500.0)     # realism 20.12: weathered paint, grime in the joints
+REDC=nmat("paintred",[(0.30,(0.50,0.05,0.04)),(0.8,(0.80,0.09,0.06))],scale=2.5,rough=0.5,bump=0.25,bscale=500.0)
+BLUC=nmat("paintblue",[(0.30,(0.05,0.18,0.50)),(0.8,(0.08,0.30,0.80))],scale=2.5,rough=0.5,bump=0.25,bscale=500.0)
 STEEL=simple("steelgrey",(0.42,0.43,0.45),0.4,0.3,metal=0.8)
-CONC=nmat("concrete",[(0.3,(0.52,0.51,0.48)),(0.8,(0.66,0.65,0.61))],scale=8.0,rough=0.85,bump=0.6,bscale=150.0)
-GLASS=simple("glassblue",(0.22,0.45,0.62),0.08,0.05,metal=0.6)
+CONC=nmat("concrete",[(0.22,(0.36,0.35,0.32)),(0.45,(0.52,0.51,0.47)),(0.8,(0.64,0.63,0.59))],scale=3.0,detail=12.0,rough=0.88,bump=0.8,bscale=260.0)
+GLASS=nmat("glasscw",[(0.3,(0.20,0.30,0.36)),(0.75,(0.32,0.42,0.48))],scale=0.9,detail=3.0,rough=0.05,bump=0.0)
+_gb=GLASS.node_tree.nodes["Principled BSDF"]; _gb.inputs["Metallic"].default_value=0.45; _gb.inputs["Coat Weight"].default_value=1.0; _gb.inputs["Coat Roughness"].default_value=0.02
 DIRT=nmat("dirtlot",[(0.3,(0.30,0.22,0.14)),(0.8,(0.45,0.34,0.22))],scale=6.0,rough=0.95,bump=1.0,bscale=120.0)
 ASPH=nmat("asphalt",[(0.3,(0.12,0.12,0.13)),(0.8,(0.20,0.20,0.21))],scale=20.0,rough=0.9,bump=0.7,bscale=300.0)
-FAC=nmat("facade",[(0.3,(0.62,0.58,0.52)),(0.8,(0.76,0.72,0.66))],scale=5.0,rough=0.8,bump=0.4)
-WINDK=simple("windowdark",(0.06,0.09,0.12),0.2,0.05,metal=0.3)
+FAC=nmat("facade",[(0.3,(0.66,0.60,0.49)),(0.8,(0.82,0.77,0.66))],scale=3.0,rough=0.85,bump=0.7,bscale=220.0)      # warm stone cladding, as on Israeli blocks
+WINDK=simple("windowdark",(0.05,0.07,0.09),0.08,0.0,coat=1.0)
+FRAMEW=simple("alframe",(0.80,0.80,0.78),0.35,0.1)
+SPAN=simple("spandrel",(0.07,0.08,0.09),0.35,0.15,metal=0.7)
+SOLAR=simple("solarpanel",(0.03,0.06,0.14),0.15,0.1,coat=1.0); TANKW=simple("boilerwhite",(0.86,0.86,0.84),0.45,0.2)
 CABLE=simple("cableblack",(0.05,0.05,0.05),0.5,0.0)
 JACK=simple("jackblue",(0.10,0.35,0.90),0.35,0.2,metal=0.4)
 CHROME=simple("chromerod",(0.8,0.8,0.82),0.15,0.0,metal=1.0)
@@ -101,7 +105,18 @@ def crane(x,y,z0,ztop,slew=0.0,jib=14.0,cj=5.0,paint=None,s=1.0,hook=None,name="
     R=Matrix.Rotation(slew,3,'Z'); o=Vector((x,y,ztop))
     def P_(dx,dy,dz): return o+R@Vector((dx*s,dy*s,dz*s))
     B.cube(P_(0,0,0.25),(1.3*s,1.3*s,0.5*s),slew)
-    if cab: K.cube(P_(0.0,-0.95,0.9),(0.9*s,0.7*s,1.0*s),slew)
+    if cab:
+        K.cube(P_(0.0,-0.95,0.9),(0.9*s,0.7*s,1.0*s),slew)
+        Gw=Acc(name+"_cabglass",WINDK)                      # realism 20.12: the cab has real windows (front, side, floor-to-ceiling)
+        Gw.cube(P_(0.46,-0.95,1.0),(0.02*s,0.62*s,0.62*s),slew); Gw.cube(P_(0.0,-1.31,1.0),(0.70*s,0.02*s,0.55*s),slew); Gw.done()
+    Mc=Acc(name+"_mach",STEEL)                               # hoist winch house and electrics on the counter-jib
+    Mc.cube(P_(-2.2,0,0.95),(1.4*s,0.9*s,0.7*s),slew); Mc.cube(P_(-1.2,0.3,0.85),(0.5*s,0.3*s,0.5*s),slew)
+    Rw=Acc(name+"_rail",P)                                   # walkway rails along the counter-jib and round the slewing platform
+    for dy in (-0.55,0.55):
+        Rw.beam(P_(-0.7,dy,1.05),P_(-cj,dy,1.05),0.03*s)
+        for i in range(int(cj)): Rw.beam(P_(-0.8-i,dy,0.55),P_(-0.8-i,dy,1.05),0.025*s)
+    Rw.done()
+    sph(P_(0,0,3.3),0.09*s,simple("aviationred",(1,0.05,0.02),0.3,0.0,emit=(1.0,0.06,0.02),es=6.0),(1,1,1),10)      # aviation warning light
     jl=jib*jib_frac
     if jl>0.5:
         # triangular jib: two bottom chords and a top chord
@@ -128,29 +143,77 @@ def crane(x,y,z0,ztop,slew=0.0,jib=14.0,cj=5.0,paint=None,s=1.0,hook=None,name="
     for a in (A,B,W_,K,Cb): a.done()
     return hp
 
+U=1.0/3.0     # 1 m = 1/3 unit here (a floor is 3 m)
+exec(open(os.path.join(here,'..','umbrella','realcar.py')).read())
+def car_proto():
+    b4=set(bpy.data.objects)
+    objs,_p,_g=real_car(interior=False)
+    new=[o for o in bpy.data.objects if o not in b4]
+    for o in new:
+        if o.type=='FONT':
+            bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.convert(target='MESH')
+    meshes=[o for o in bpy.data.objects if o not in b4 and o.type=='MESH']
+    for o in [o for o in bpy.data.objects if o not in b4 and o.type!='MESH']: bpy.data.objects.remove(o)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in meshes: o.select_set(True)
+    bpy.context.view_layer.objects.active=meshes[0]; bpy.ops.object.join(); pr=bpy.context.object
+    bpy.ops.object.origin_set(type='ORIGIN_CURSOR') if False else None
+    pr.hide_render=True; pr.location=(0,0,-50); return pr
+LEAF=nmat("leaves",[(0.3,(0.05,0.13,0.04)),(0.55,(0.11,0.24,0.07)),(0.85,(0.20,0.36,0.10))],scale=30.0,detail=8.0,rough=0.8,bump=1.0,bscale=600.0)
+BARK=nmat("bark",[(0.3,(0.16,0.11,0.07)),(0.8,(0.30,0.22,0.15))],scale=40.0,rough=0.9,bump=1.0,bscale=400.0)
+def tree(c,seed=0,h=1.9):
+    """a street tree at true size (~6 m): trunk, a few branches, clumpy leaf masses with a broken outline"""
+    r=random.Random(seed); top=c+Vector((0,0,h*0.55))
+    sweep([c,c+Vector((0.02,0,h*0.3)),top],0.06,0,10,False,"trunk",(BARK,None))
+    for k in range(9):
+        a=r.uniform(0,6.28); d=r.uniform(0.15,0.55); z=r.uniform(0.0,0.75)
+        p=top+Vector((d*math.cos(a),d*math.sin(a),z))
+        if k<4: sweep([top,p],0.025,0,6,False,"branch",(BARK,None))
+        o=sph(p,r.uniform(0.32,0.5),LEAF,(1,1,0.85),16)
+        dm=o.modifiers.new("d","DISPLACE"); tx=bpy.data.textures.new("lt%d_%d"%(seed,k),'CLOUDS'); tx.noise_scale=0.12; dm.texture=tx; dm.strength=0.18
 def ground(lot=True):
     box("cityplate",(0,0,0.12),(60,40,0.25),ASPH,0.05)
     box("lot",(0,0,GZ+0.01),(16,16,0.05),DIRT if lot else CONC,0.02)
     for x in (-23,-15): box("sidewalk",(x+4,0,GZ+0.08),(0.8,40,0.15),CONC,0.02)
     for i in range(14): box("lane",(-10.5,-18+i*3,GZ+0.02),(0.18,1.4,0.02),simple("lanewhite",(0.9,0.9,0.85),0.6,0.0),0.0)
     rr=random.Random(7); CC=[(0.75,0.1,0.08),(0.1,0.25,0.6),(0.9,0.9,0.88),(0.15,0.15,0.16),(0.85,0.6,0.1)]
-    for i in range(7):     # small cars on the street, trees on the pavement: the city is alive
+    # realism 20.12: real cars at true size (the same car model as the umbrella video), real trees
+    proto=car_proto()
+    for i in range(7):
         y=-17+i*5.3+rr.uniform(-1,1); x=-12.2 if i%2 else -8.8; col=CC[i%5]
-        box("carbody",(x,y,GZ+0.35),(1.1,2.2,0.5),simple("carpaint%d"%i,col,0.35,0.2),0.15)
-        box("carcab",(x,y-0.1,GZ+0.75),(1.0,1.2,0.4),WINDK,0.12)
+        o=proto.copy(); link(o); o.location=(x,y,0); o.rotation_euler=(0,0,math.pi/2 if i%2 else -math.pi/2); o.hide_render=False
+        for k_,sl in enumerate(o.material_slots):
+            if sl.material and sl.material.name.startswith("carpaint"):
+                sl.link='OBJECT'; sl.material=paint_mat("carpaint_%d"%i,tuple(c*0.55 for c in col))
     for i in range(6):
         x=-15.6 if i%2 else -7.0; y=-16+i*6.5
-        cylc(Vector((x,y,GZ+0.6)),0.12,1.2,simple("trunk",(0.30,0.20,0.12),0.8,0.5))
-        sph(Vector((x,y,GZ+1.6)),0.8,nmat("leaves",[(0.3,(0.10,0.28,0.08)),(0.8,(0.20,0.42,0.12))],scale=12.0,rough=0.8,bump=0.9),(1,1,1.1),14)
+        tree(Vector((x,y,GZ)),seed=i)
 def neighbours():
-    rr=random.Random(3)
+    """the blocks round the site, Israeli style (realism 20.12): stone cladding, framed windows, balconies, AC units, solar water heaters on the roof"""
+    rr=random.Random(3); Wd=Acc("nbwin",WINDK); Fr=Acc("nbframe",FRAMEW); Bl=Acc("nbbalc",FAC); Rl=Acc("nbrail",STEEL); Ac=Acc("nbac",TANKW)
+    So=Acc("nbsolar",SOLAR); Tk=Acc("nbtank",TANKW)
     for (x,y,w,d,h) in ((-22,8,8,8,14),(-21,-9,7,9,9),(17,10,9,8,18),(18,-8,8,7,11),(4,17,10,6,8)):
         box("nb",(x,y,GZ+h/2),(w,d,h),FAC,0.05)
+        box("nbparapet",(x,y,GZ+h+0.12),(w+0.1,d+0.1,0.24),FAC,0.02)
         for k in range(int(h)-1):
-            box("nbwin",(x,y,GZ+0.9+k*1.0),(w+0.04,d+0.04,0.42),WINDK,0.0)
+            zc=GZ+0.95+k*1.0
+            for (nx,ny,span,ax) in ((0,-1,w,'x'),(0,1,w,'x'),(-1,0,d,'y'),(1,0,d,'y')):
+                nwin=max(2,int(span/1.15))
+                for j in range(nwin):
+                    t=-span/2+(j+0.5)*span/nwin
+                    cx=x+(t if ax=='x' else nx*(w/2+0.012)); cy=y+(t if ax=='y' else ny*(d/2+0.012))
+                    sx,sy=((0.52,0.03) if ax=='x' else (0.03,0.52))
+                    Fr.cube((cx,cy,zc),(sx+0.08,sy+0.01,0.52)); Wd.cube((cx+nx*0.01,cy+ny*0.01,zc),(sx,sy+0.005,0.44))
+                    if ny==-1 and j%3==1 and k%1==0:          # balcony slab and rail on the street side
+                        Bl.cube((cx,cy-0.32,zc-0.30),(0.95,0.62,0.07)); Rl.cube((cx,cy-0.62,zc-0.05),(0.95,0.03,0.42))
+                    if nx==1 and j%2==0 and rr.random()<0.5: Ac.cube((cx+0.12,cy,zc-0.3),(0.2,0.3,0.2))
+        for i in range(int(w*d/18)+1):                       # solar water heaters (dud shemesh): tilted panel + white boiler
+            px=x+rr.uniform(-w/2+0.8,w/2-0.8); py=y+rr.uniform(-d/2+0.8,d/2-0.8); zt=GZ+h
+            So.cube((px,py,zt+0.28),(0.75,0.55,0.03),0.0); Tk.cube((px,py+0.32,zt+0.45),(0.75,0.18,0.18))
+    for a_ in (Wd,Fr,Bl,Rl,Ac,So,Tk): a_.done()
 def building(nf,cut=False,glass=True,top_hole=True,frame_only=0):
     """floors 0..nf: concrete slabs, glass between, a core hole for the mast at the centre"""
-    G=Acc("glasswall",GLASS); S_=Acc("slabs",CONC); Cl=Acc("cols",STEEL)
+    G=Acc("glasswall",GLASS); S_=Acc("slabs",CONC); Cl=Acc("cols",STEEL); Sp=Acc("spandrel",SPAN)
     for i in range(int(nf)):
         z=GZ+i*FL
         # slab with a 1.6 square hole in the middle (four pieces)
@@ -168,15 +231,44 @@ def building(nf,cut=False,glass=True,top_hole=True,frame_only=0):
                 for (mx,my,sx2,sy2) in ((f,hw+0.02,0.08,0.08),(f,-hw-0.02,0.08,0.08),(hw+0.02,f,0.08,0.08),(-hw-0.02,f,0.08,0.08)):
                     if cut and my<-hw: continue
                     Cl.cube((mx,my,z+FL/2),(sx2,sy2,FL))
-    for a in (G,S_,Cl): a.done()
+        if glass and i<int(nf)-frame_only:
+            for (cx,cy,sx,sy) in ((0,hw+0.04,BW+0.1,0.06),(-hw-0.04,0,0.06,BW+0.1),(hw+0.04,0,0.06,BW+0.1))+(() if cut else ((0,-hw-0.04,BW+0.1,0.06),)):
+                Sp.cube((cx,cy,z+FL-0.05),(sx,sy,0.22))
+    for a in (G,S_,Cl,Sp): a.done()
 def beams_bundle(c,n=4,rz=0.0):
     for i in range(n): box("steelbeam",(c[0],c[1],c[2]+i*0.22),(3.2,0.22,0.2),simple("rustbeam",(0.45,0.20,0.10),0.6,0.4),0.0,rot=(0,0,rz))
-def worker(c,rz=0.0,s=0.45,carry=False):
-    c=Vector(c)
-    for dx in (-0.12,0.12): box("wleg",(c.x+dx*s/0.45,c.y,c.z+0.35*s/0.45),(0.13*s/0.45,0.15*s/0.45,0.7*s/0.45),JEANS,0.03,rot=(0,0,rz))
-    box("wbody",(c.x,c.y,c.z+0.95*s/0.45),(0.42*s/0.45,0.26*s/0.45,0.55*s/0.45),VEST,0.06,rot=(0,0,rz))
-    sph(c+Vector((0,0,1.38*s/0.45)),0.15*s/0.45,SKINW,(1,1,1),12); sph(c+Vector((0,0,1.47*s/0.45)),0.17*s/0.45,HELM,(1,1,0.6),12)
-    if carry: box("wpart",(c.x,c.y-0.25*s/0.45,c.z+1.0*s/0.45),(0.9*s/0.45,0.12,0.12),YEL,0.01,rot=(0,0,rz))
+HIVIS=simple("hivis",(1.0,0.38,0.02),0.55,0.3)
+def worker(c,rz=0.0,s=0.45,carry=False,frame=1,walk=False):
+    """realism 20.12: a real person (humans library) at true size (1 m = 1/3 unit, the floor is 3 m), orange hi-vis top, yellow hard hat"""
+    c=Vector(c); WS=0.40
+    PE=human("man",(c.x,c.y,c.z),yaw=math.degrees(rz),s=WS,bvh=("16_15" if walk else "82_08"),a=(12 if walk else 30),frame=frame,suffix="wk%d"%len(bpy.data.objects)); rig=rig_of(PE)
+    for o in rig.users_collection[0].objects:
+        if o.type!='MESH': continue
+        for i_,m in enumerate(o.data.materials):
+            if m and ('casualsuit' in m.name or 'shirt' in m.name.lower() or 'suit' in m.name.lower()):
+                nt=m.node_tree; b_=nt.nodes.get("Principled BSDF"); im=[n for n in nt.nodes if n.type=='TEX_IMAGE' and n.image and 'diffuse' in n.image.name]
+                if b_ and im:
+                    for l_ in list(b_.inputs["Base Color"].links): nt.links.remove(l_)
+                    # hi-vis top above the waist (object z in metres of the character), dark work trousers below, two silver reflective bands
+                    tc=nt.nodes.new("ShaderNodeTexCoord"); sp=nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Object"],sp.inputs[0])
+                    rp=nt.nodes.new("ShaderNodeValToRGB"); cr=rp.color_ramp; cr.interpolation='CONSTANT'
+                    cr.elements[0].position=0.0; cr.elements[0].color=(0.035,0.045,0.08,1); cr.elements[1].position=0.97; cr.elements[1].color=(1.0,0.30,0.015,1)
+                    for pos,col in ((1.06,(0.85,0.85,0.82,1)),(1.10,(1.0,0.30,0.015,1)),(1.24,(0.85,0.85,0.82,1)),(1.28,(1.0,0.30,0.015,1))):
+                        el=cr.elements.new(pos/2.0); el.color=col
+                    cr.elements[1].position=0.97/2.0
+                    dv=nt.nodes.new("ShaderNodeMath"); dv.operation='DIVIDE'; dv.inputs[1].default_value=2.0; nt.links.new(sp.outputs["Z"],dv.inputs[0]); nt.links.new(dv.outputs[0],rp.inputs[0])
+                    mx=nt.nodes.new("ShaderNodeMix"); mx.data_type='RGBA'; mx.blend_type='MIX'; mx.inputs[0].default_value=0.85
+                    nt.links.new(im[0].outputs[0],mx.inputs[6]); nt.links.new(rp.outputs[0],mx.inputs[7]); nt.links.new(mx.outputs[2],b_.inputs["Base Color"])
+    if carry:
+        for sd_,sx in (('l',1),('r',-1)): arm_to(rig,sd_,(sx*0.22,-0.18,1.05),(sx*0.20,-0.42,1.10),"carry")
+    bpy.context.view_layer.update()
+    h,up,fw,sd,Lh=head_frame(rig)
+    hat=sph(h+up*0.62*Lh+fw*0.04*Lh,0.62*Lh,HELM,(1.08,1.18,0.72),24)
+    sph(h+up*0.40*Lh+fw*0.40*Lh,0.55*Lh,HELM,(1.05,0.6,0.12),16)                # the brim
+    if carry:
+        hl=rig.matrix_world@rig.pose.bones['hand_l'].tail; hr=rig.matrix_world@rig.pose.bones['hand_r'].tail
+        m=(hl+hr)/2; v=(hl-hr); box("wpart",tuple(m),(max(0.5,v.length+0.25),0.08,0.08),YEL,0.01,rot=(0,0,math.atan2(v.y,v.x)))
+    return PE
 def sunlight():
     sun=light('SUN',(30,-30,60),3.2,(1.0,0.95,0.85),0.8); aim(sun,(0,0,0))
     aim(light('AREA',(-30,-40,40),9000,(0.80,0.88,1.0),30),(0,0,10))
@@ -212,26 +304,29 @@ elif SC==4:    # the floors help lift the crane: red collars lock the mast to th
         for sx in (-1,1):
             box("collar",(sx*(0.75+off),0,zc),(0.18,1.7,0.35),REDC,0.03); box("collar",(0,sx*(0.75+off),zc),(1.7,0.18,0.35),REDC,0.03)
     C=(Vector((-9,-15,ztop+4)).lerp(Vector((-6,-11,ztop+2.5)),e),Vector((0,0,ztop+0.5)),35); FST=4.0
-elif SC==5:    # cut-away: the arm stays put while blue hydraulic jacks push the steel mast up through the hole in the slabs
+elif SC==5:    # cut-away (fact-fixed 20.12): blue hydraulic jacks under the climbing frame push the WHOLE crane (mast, cab and arm) up through the hole in the slabs
     ground(); nf=8
     building(nf,cut=True,glass=False)
-    ztop=GZ+nf*FL; lift=2.0*e
-    crane(0,0,GZ+1+lift,ztop+7,slew=0.0,jib=12,mast_on=False)
-    A=Acc("mastcut",YEL); mast(A,0,0,GZ+1+lift,ztop+7,1.0,0.09); A.done()
+    ztop=GZ+nf*FL; lift=1.0*sm((T-0.12)/0.70)            # one full floor in one push
+    zb0=ztop-3*FL+0.35+lift                                # bottom of the short climbing mast, sitting on the climbing beams
+    crane(0,0,zb0,ztop+5+lift,slew=0.0,jib=12,mast_on=False)
+    A=Acc("mastcut",YEL); mast(A,0,0,zb0,ztop+5+lift,1.0,0.09); A.done()
+    zj=ztop-3*FL+0.05                                      # jacks stand on the fixed collar three floors down
     for sx in (-1,1):
-        zb=ztop-2*FL+0.1; ext=0.6+1.6*e
-        box("jackbody",(sx*0.85,-0.2,zb+0.5),(0.35,0.35,1.0),JACK,0.05)
-        sweep([Vector((sx*0.85,-0.2,zb+1.0)),Vector((sx*0.85,-0.2,zb+1.0+ext))],0.09,0,12,False,"jackrod",(CHROME,None))
-        box("jackhead",(sx*0.7,-0.2,zb+1.0+ext),(0.5,0.4,0.15),JACK,0.03)
-    for zc in (ztop-0.1,ztop-2.1): 
+        box("climbbeam",(0,sx*0.62,zb0-0.08),(2.6,0.16,0.16),REDC,0.02)
+        ext=0.20+lift
+        box("jackbody",(sx*1.05,-0.62,zj+0.35),(0.30,0.30,0.6),JACK,0.05); box("jackbody",(sx*1.05,0.62,zj+0.35),(0.30,0.30,0.6),JACK,0.05)
+        for yy in (-0.62,0.62):
+            sweep([Vector((sx*1.05,yy,zj+0.65)),Vector((sx*1.05,yy,zj+0.65+ext))],0.08,0,12,False,"jackrod",(CHROME,None))
+    for zc in (ztop-3*FL+0.05,ztop-FL-0.1):                # collars that grip the mast at the slabs (lower one moves up with it on the next cycle)
         for sx in (-1,1): box("collar",(sx*0.75,0,zc),(0.18,1.7,0.35),REDC,0.03); box("collar",(0,sx*0.75,zc),(1.7,0.18,0.35),REDC,0.03)
     aim(light('AREA',(0,-14,ztop-2),2500,(1.0,0.95,0.88),6),(0,0,ztop-2))
-    C=(Vector((3,-13,ztop-1.5)).lerp(Vector((1.5,-10,ztop-1)),e),Vector((0,0,ztop-2.2)),32); FST=3.0
-elif SC==6:    # time-lapse: the cab and arm climb the mast, floor after floor; the tower grows under it
+    C=(Vector((3.5,-13,ztop-1.6)).lerp(Vector((2.5,-11.5,ztop-1.3)),e),Vector((0,0,ztop-2.0)),28); FST=3.5
+elif SC==6:    # time-lapse (fact-fixed 20.12): the tower grows; every few floors the whole crane jumps up and locks in again
     ground(); neighbours(); nf=8+int((NF-8)*e)
     building(nf,frame_only=2)
-    ztop=GZ+nf*FL
-    crane(0,0,max(GZ,ztop-5),ztop+5,slew=0.5+3.0*T,jib=17,hook=(8,3))
+    ztop=GZ+nf*FL; zc=GZ+(8+3*((nf-8)//3))*FL
+    crane(0,0,max(GZ,zc-5),zc+5,slew=0.5+1.2*T,jib=17,hook=(8,3))
     C=(Vector((-38,-42,10+20*e)),Vector((0,0,6+16*e)),35); FST=12.0
 elif SC==7:    # why not lower it through the hole? the long arm against the small hole: a red dashed outline shows it can't pass
     ground(lot=False); neighbours(); building(NF)
@@ -288,9 +383,10 @@ elif SC==12:   # the last one: workers carry the pieces by hand into the lift, a
     box("liftcar",(3.0,-BW/2-0.9,lz+0.75),(1.4,1.2,1.5),simple("liftsteel",(0.75,0.75,0.78),0.3,0.1,metal=0.9),0.03)
     if T<0.5:
         u=T/0.5
-        worker(Vector((0.5+1.5*u,-3.2,TOPZ)),0.0,s=0.4,carry=True); worker(Vector((-1.0+1.5*u,-2.6,TOPZ)),0.0,s=0.4,carry=True)
+        fr=1+int(T*4.84*30)       # they walk (mocap) toward the lift while carrying: no sliding statues
+        worker(Vector((0.5+1.5*u,-3.2,TOPZ)),math.radians(90),s=0.4,carry=True,frame=fr,walk=True); worker(Vector((-1.0+1.5*u,-2.6,TOPZ)),math.radians(90),s=0.4,carry=True,frame=fr+9,walk=True)
         for i in range(2): box("bluepart",(-2+0.8*i,-2,TOPZ+0.15),(0.9,0.15,0.15),BLUC,0.01)
-        C=(Vector((-2,-12,TOPZ+4)).lerp(Vector((0,-10.5,TOPZ+3.2)),sm(u)),Vector((1.5,-3,TOPZ+0.8)),35); FST=4.0
+        C=(Vector((-1.0,-8.0,TOPZ+2.4)).lerp(Vector((0.2,-7.2,TOPZ+2.0)),sm(u)),Vector((1.0,-3.0,TOPZ+0.45)),35); FST=4.0
     else:
         u=(T-0.5)/0.5
         box("carpart",(3.0,-BW/2-0.9,lz+0.4),(0.9,0.15,0.15),BLUC,0.01)
