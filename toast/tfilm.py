@@ -138,6 +138,12 @@ TOASTP=Vector((-25.0,EDGEY+2.6,0.16))     # toast centre on the plate near the f
 if SC==1:
     PE,rig=sit_teen((-38,-11,FLOORZ+0.50*35-19.95-9.0),yaw=90)     # on a stool past the left end of our table, facing along it; sits low so the table is at his chest
     for sd_,sx in (('l',1),('r',-1)): arm_to(rig,sd_,(sx*0.24,-0.28,0.86),(sx*0.14,-0.60,0.87),"table")   # forearms resting on the table
+    STOOL=nmat("stoolw",[(0.3,(0.30,0.16,0.07)),(0.8,(0.46,0.27,0.13))],scale=8.0,rough=0.7,bump=0.6)
+    pv=rig.matrix_world@rig.pose.bones['pelvis'].head; st=pv.z-0.10*35          # a low wooden stool under him
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40,radius=6.5,depth=1.6,location=(pv.x+0.8,pv.y,st-0.8)); put(bpy.context.object,STOOL)
+    for k in range(4):
+        a_=k*math.pi/2+math.pi/4; base=Vector((pv.x+0.8+5.4*math.cos(a_),pv.y+5.4*math.sin(a_),FLOORZ))
+        sweep([base,Vector((pv.x+0.8+4.4*math.cos(a_),pv.y+4.4*math.sin(a_),st-1.4))],0.55,0,10,False,"stoolleg",(STOOL,None))
     u=sm((T-0.22)/0.70); push=sm(T/0.25)
     plate(Vector((-25.0,EDGEY+5.0-1.2*push,0.0)))
     if T<0.22: place(toast("toast1"),TOASTP+Vector((0,-2.0*push,0)),(0,0,0))
@@ -196,7 +202,7 @@ elif SC==5:     # low on the floor: the landing, butter squashes out
     else: c,a=fall_pose(1.0)
     o=toast("toast5",squash=sq); place(o,c,(a,0,0.2))
     if sq>0.05:
-        SM=simple("buttersmear",(1.0,0.86,0.40),0.25,0.0,coat=0.4)
+        SM=BUTTER
         o2=sph(Vector((c.x+0.4,c.y-0.3,FLOORZ+0.02)),TS*0.62*sq,SM,(1.25,1.0,0.025),32)
     C=(Vector((8,EDGEY-13,FLOORZ+4.0))+Vector((-2,2,-1))*e,Vector((0,EDGEY-3,FLOORZ+0.5)),40); FST=1.8
     aim(light('AREA',(6,EDGEY-12,FLOORZ+10),3000,(1.0,0.92,0.80),8),(0,EDGEY-3,FLOORZ))
@@ -222,6 +228,12 @@ elif SC==6:     # a 3 m tower: the toast turns a full circle and lands butter-up
 elif SC==7:     # back on the teen: he looks down at the toast, then up at the table
     PE,rig=sit_teen((-38,-11,FLOORZ+0.50*35-19.95-9.0),yaw=90,frame=20+int(T*20))
     for sd_,sx in (('l',1),('r',-1)): arm_to(rig,sd_,(sx*0.24,-0.28,0.86),(sx*0.14,-0.60,0.87),"table")
+    STOOL=nmat("stoolw",[(0.3,(0.30,0.16,0.07)),(0.8,(0.46,0.27,0.13))],scale=8.0,rough=0.7,bump=0.6)
+    pv=rig.matrix_world@rig.pose.bones['pelvis'].head; st=pv.z-0.10*35          # a low wooden stool under him
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40,radius=6.5,depth=1.6,location=(pv.x+0.8,pv.y,st-0.8)); put(bpy.context.object,STOOL)
+    for k in range(4):
+        a_=k*math.pi/2+math.pi/4; base=Vector((pv.x+0.8+5.4*math.cos(a_),pv.y+5.4*math.sin(a_),FLOORZ))
+        sweep([base,Vector((pv.x+0.8+4.4*math.cos(a_),pv.y+4.4*math.sin(a_),st-1.4))],0.55,0,10,False,"stoolleg",(STOOL,None))
     c,a=fall_pose(1.0,ex=TOASTP.x); place(toast("toast7",squash=1.0),c,(a,0,0))
     h=rig.matrix_world@rig.pose.bones['head'].head
     C=(h+Vector((24,-14,0))+Vector((-4,3,0))*e,h+Vector((0,-2,-4+3*e)),46); FST=3.0
@@ -237,6 +249,6 @@ for o in bpy.data.objects:
 b_=int(os.environ.get("BNC","4")); S.cycles.max_bounces=b_; S.cycles.diffuse_bounces=min(4,b_); S.cycles.glossy_bounces=min(4,b_); S.cycles.transmission_bounces=max(6,b_); S.cycles.transparent_max_bounces=16
 S.cycles.adaptive_threshold=float(os.environ.get("ADT","0.05"))
 S.cycles.volume_step_rate=float(os.environ.get("VSR","4")); S.cycles.volume_max_steps=64; S.cycles.volume_bounces=0
-S.view_settings.exposure=float(os.environ.get("EXP","-1.0"))
+S.view_settings.exposure=float(os.environ.get("EXP","-0.55"))     # toast sets read too dim at -1.0
 if os.environ.get("NORENDER"): print("BUILD OK",len(bpy.data.objects))
 else: bpy.ops.render.render(write_still=True); post()
