@@ -90,7 +90,7 @@ def ripples(T,n=25,seed=3):
         x=r.uniform(-26,26); y=r.uniform(-10,10); u=(T*2.5+r.random())%1.0
         bpy.ops.mesh.primitive_torus_add(major_radius=0.2+1.1*u,minor_radius=0.015*(1-u)+0.004,location=(x,y,GZ+0.02),major_segments=32,minor_segments=6)
         put(bpy.context.object,m); bpy.context.object.visible_shadow=False
-TEEN_EXTRA=[]
+TEEN_EXTRA=[]; STEER=[]; STEER_C=[]
 def teen(loc,yaw=90,frame=20,hands="umbrella"):
     before=set(bpy.data.objects)
     PE=human("boy",loc,yaw=yaw,s=U,frame=frame,suffix="teen",outfit=True); rig=rig_of(PE)
@@ -167,10 +167,11 @@ def contraption(st,hand=None,spin=0.0,night=False,wipe=0.0,lift=0.0):
                 sph(ex+Vector((-1.5-6*u,1.2*u+0.6*math.sin(j*2.1),2.2*u+0.4*math.cos(j*1.3))),0.35+1.2*u,sm_,(1,1,1),12)
     # steering wheel
     if st>=7.2:
-        k_=sm((st-7.2)/0.4)
+        k_=sm((st-7.2)/0.4); _b4=set(bpy.data.objects)
         c_=Vector((3.0,0,base+6.0))
         bpy.ops.mesh.primitive_torus_add(major_radius=1.1*k_+0.01,minor_radius=0.14,location=tuple(c_),rotation=(0,math.radians(65),0)); put(bpy.context.object,simple("steerblack",(0.04,0.04,0.04),0.45,0.0))
         sweep([c_,c_+Vector((1.4,0,-1.5))],0.12,0,8,False,"column",(RIB,None))
+        STEER[:]=[o for o in bpy.data.objects if o not in _b4]; STEER_C[:]=[c_.copy()]
     # headlights
     if st>=8.2:
         k_=sm((st-8.2)/0.3)
@@ -230,6 +231,11 @@ CAMS={1:((-14,-24,9),(-6,-20,8),(1,0,7),34),
       9:((34,-14,5),(30,-20,7),(8,0,4),36),
       10:((16,-22,10),(34,-56,22),(0,0,5),34),
       11:((-5.5,2.6,12.6),(-4.5,2.0,12.2),(9,-0.5,9.8),28)}
+if SC==11 and STEER:     # close-up from inside: the wheel sits right in his hands (hands grip the rim at 9 and 3)
+    hl=rig.matrix_world@rig.pose.bones['hand_l'].tail; hr_=rig.matrix_world@rig.pose.bones['hand_r'].tail
+    off=(hl+hr_)/2+Vector((0.35,0,-0.15))-STEER_C[0]
+    for o in STEER: o.location+=off
+    bpy.context.view_layer.update()
 if SC==11:
     il=light('AREA',(-2,0,base+9.0),700,(1.0,0.85,0.65),3); aim(il,(2,0,base+7)); il.visible_transmission=False; il.visible_glossy=False
     aim(light('AREA',(10,-6,base+12),1500,(1.0,0.90,0.80),4),(1,0,base+9))     # soft light on his face through the windscreen      # warm light inside: he is dry
