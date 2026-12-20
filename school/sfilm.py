@@ -130,6 +130,14 @@ elif SC==2:    # back to 1763: old benches, a king with a crown stamps the decre
     sh_=rig.matrix_world@rig.pose.bones['spine_03'].head if 'spine_03' in rig.pose.bones else hd-Vector((0,0,1.5))
     bpy.ops.mesh.primitive_cone_add(vertices=48,radius1=1.7,radius2=0.9,depth=sh_.z-0.3,location=(sh_.x,sh_.y,0.3+(sh_.z-0.3)/2),end_fill_type='NOTHING'); rb=bpy.context.object; put(rb,CAPE)
     rb.modifiers.new("s","SOLIDIFY").thickness=0.06
+    # a royal cape over the shoulders, open at the front so the jacket reads as a doublet, with an ermine collar
+    nk=rig.matrix_world@rig.pose.bones['neck_01'].head if 'neck_01' in rig.pose.bones else hd-Vector((0,0,0.6))
+    bpy.ops.mesh.primitive_cone_add(vertices=48,radius1=1.75,radius2=0.62,depth=nk.z-0.4,location=(nk.x,nk.y,0.4+(nk.z-0.4)/2),end_fill_type='NOTHING'); cp=bpy.context.object
+    import bmesh as _bm; bm_=_bm.new(); bm_.from_mesh(cp.data)
+    fw=Vector((-0.58,-0.81,0)).normalized()
+    _bm.ops.delete(bm_,geom=[f for f in bm_.faces if Vector((f.calc_center_median().x,f.calc_center_median().y,0)).normalized().dot(fw)>0.55],context='FACES')
+    bm_.to_mesh(cp.data); bm_.free(); put(cp,CAPE); cp.modifiers.new("s","SOLIDIFY").thickness=0.08
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.62,minor_radius=0.2,location=tuple(nk)); put(bpy.context.object,simple("ermine",(0.92,0.90,0.86),0.9,0.0))
     hr=rig.matrix_world@rig.pose.bones['hand_r'].tail
     sweep([hr+Vector((0,0,-1.2)),hr+Vector((0,0,2.6))],0.09,0,8,False,"sceptre",(GOLD,None)); sph(hr+Vector((0,0,2.8)),0.3,GOLD,(1,1,1),16)
     desk(Vector((3,-9,0.3)),0.0,old=True)
@@ -142,7 +150,9 @@ elif SC==2:    # back to 1763: old benches, a king with a crown stamps the decre
     box("stampbase",(4.0,-9.3,sz),(1.4,1.0,0.35),OLD,0.05); box("stampink",(4.0,-9.3,sz-0.2),(1.3,0.9,0.06),RED,0.0)
     sweep([Vector((4.0,-9.3,sz+0.2)),Vector((4.0,-9.3,sz+1.6))],0.22,0,10,False,"stamphandle",(OLD,None))
     if T>0.5: box("stampmark",(4.0,-9.3,4.13),(1.2,0.8,0.01),RED,0.0)
-    C=(Vector((-8,-26,13)).lerp(Vector((-3,-22,10)),e),Vector((4,-6,5)),34); FST=6.0
+    if T<0.45: C=(Vector((-8,-26,13)).lerp(Vector((-4,-23,11)),T/0.45),Vector((4,-6,5)),34); FST=6.0
+    else:                    # cut in close on the decree as the stamp comes down
+        u=(T-0.45)/0.55; C=(Vector((-2,-17,9)).lerp(Vector((0,-15,8)),u),Vector((2.6,-7,5.4)),42); FST=3.0
 elif SC==3:    # the system: a curriculum book for every grade, a state exam, a teacher in training
     box("book",(0,0,0.6),(16,11,1.2),simple("bookcover",(0.25,0.08,0.06),0.6,0.0),0.2)
     ang=math.radians(170*e)
