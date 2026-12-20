@@ -154,6 +154,9 @@ elif SC==2:     # the experiment: toasts all over the floor, two out of three bu
     for i in range(n):
         x=r.uniform(-60,60); y=r.uniform(-80,-24); down=(i%3)!=0
         o=toast("t%d"%i,squash=0.6 if down else 0.0); place(o,Vector((x,y,FLOORZ+TT/2+0.02)),(math.pi if down else 0,0,r.uniform(0,6.3)))
+    for k in range(5):     # a few still in the air, spinning down onto the pile
+        rr_=random.Random(40+k); x=rr_.choice((-1,1))*rr_.uniform(17,34); y=rr_.uniform(-70,-38); ph=(T*1.6+k*0.21)%1.0
+        place(toast("air%d"%k),Vector((x,y,FLOORZ+2+34*(1-ph)**2)),(math.pi*ph*1.2+rr_.uniform(0,1),rr_.uniform(-0.3,0.3),rr_.uniform(0,6)))
     cnt=int(21000*sm(T/0.45)); cnt=min(21000,int(round(cnt/7))*7)
     NUM=simple("goldnum",(0.96,0.74,0.22),0.3,0.4,metal=0.5)
     text3d("{:,}".format(cnt),(0,-46,FLOORZ+26),10.0,simple("goldnum",(0.98,0.78,0.25),0.3,0.4,metal=0.4,emit=(1.0,0.75,0.25),es=0.6),rot=(1.25,0,0),ext=0.8)
