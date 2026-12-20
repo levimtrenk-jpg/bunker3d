@@ -21,7 +21,7 @@ SH=[(0.0,1,0.0,1.0),      # the teen, earbud, loud music rings, push to the ear
     (1.84,10,0.0,1.0),    # "לכופף שערות זעירות": the whole ear, slow orbit
     (3.12,11,0.0,1.0),    # "בתוך האוזן שלכם": dive down the canal
     (4.32,2,0.0,1.0),     # "עד שהן נשברות": bundles bend hard and snap
-    (5.76,9,0.0,1.0),     # "אבל בעזרת השערות האלה": the cochlea model, dive into the spiral
+    (5.76,9,0.0,0.74),     # "אבל בעזרת השערות האלה": the cochlea model, dive into the spiral
     (7.20,12,0.0,1.0),    # "אתם שומעים": top view over the rows, music sweeps
     (8.32,3,0.0,1.0),     # "כשהמוזיקה נעצרת": gentle sway, signals
     (9.84,4,0.0,1.0),     # "הצפצוף העמום": one bundle bent hard, close

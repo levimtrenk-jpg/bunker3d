@@ -466,11 +466,11 @@ elif SC==9:          # ours (new, between the ear and the field): a giant cut-op
     th_max=2.6*2*math.pi; pts=[]; rads=[]
     for i in range(160):
         th=0.35+(th_max-0.35)*i/159; u_=th/th_max; R=7.6*(1-0.86*u_); z=3.0+6.4*u_**0.9      # a cone of 2.6 snail turns, tightly packed
-        pts.append(Vector((R*math.cos(th),R*math.sin(th)+0.0,z))); rads.append(3.0*(1-0.62*u_))
+        pts.append(Vector((R*math.cos(th),R*math.sin(th)+0.0,z))); rads.append(2.5*(1-0.60*u_))
     sweep(pts,1.0,0,40,True,"cochlea",(BONE,BONECUT),rfun=lambda j,k: rads[j])
     GH=bpy.data.materials.new("ghostshell"); GH.use_nodes=True; gnt=GH.node_tree; gb=gnt.nodes["Principled BSDF"]
-    gb.inputs["Base Color"].default_value=(0.90,0.86,0.80,1); gb.inputs["Roughness"].default_value=0.35; gb.inputs["Transmission Weight"].default_value=1.0; gb.inputs["IOR"].default_value=1.2
-    gha=float(os.environ.get('GHA','0.28'))*(1-sm((T-0.25)/0.3))          # the see-through half fades away before the dive
+    gb.inputs["Base Color"].default_value=(0.90,0.86,0.80,1); gb.inputs["Roughness"].default_value=0.55; gb.inputs["Transmission Weight"].default_value=0.25; gb.inputs["IOR"].default_value=1.3
+    gha=float(os.environ.get('GHA','0.62'))*(1-sm((T-0.30)/0.3))          # the see-through half fades away before the dive
     gb.inputs["Alpha"].default_value=gha
     if gha>0.01:
         gh_=sweep(pts,1.0,0,40,"back","cochleaghost",(GH,GH),rfun=lambda j,k: rads[j]*1.004); gh_.visible_shadow=False
@@ -512,8 +512,9 @@ elif SC==9:          # ours (new, between the ear and the field): a giant cut-op
     PL=nmat("plinthw",[(0.3,(0.10,0.08,0.07)),(0.8,(0.18,0.15,0.13))],scale=10,rough=0.55,bump=0.4)
     pb_=cylc((0,1.5,0.4),13.0,0.8,PL)
     BRASS=simple("brassplate",(0.62,0.45,0.18),0.35,0.3,metal=0.9)
-    pl_=box("plate",(0,-11.3,0.55),(7.0,0.3,1.6),BRASS,0.1,rot=(0.35,0,0))
-    t_=text3d("שבלול"[::-1],(0,-11.55,0.6),1.0,simple("engrave",(0.08,0.06,0.03),0.6,0.3),rot=(math.pi/2+0.35,0,0),font="rubik-he.ttf",ext=0.02)
+    th_=-0.95; pc_=Vector((0,-11.0,0.9)); nrm_=Vector((0,-math.cos(th_),-math.sin(th_)))      # plate leans back so its face looks up at the camera
+    pl_=box("plate",tuple(pc_),(8.0,0.3,2.3),BRASS,0.1,rot=(th_,0,0))
+    t_=text3d("שבלול"[::-1],tuple(pc_+nrm_*0.17-Vector((0,0,0))),1.45,simple("engrave",(0.08,0.06,0.03),0.6,0.3),rot=(math.pi/2+th_,0,0),font="rubik-he.ttf",ext=0.03)
     tgt=Vector((-6.2,0,3.6)); cam0=Vector((3,-26,24)); cam1=tgt+Vector((0.2,-2.4,0.4))
     C=(cam0.lerp(cam1,sm(T)**1.6),Vector((0,1,4.0)).lerp(tgt,sm(T*1.4)),32+20*sm(T)); FST=3.5
     aim(light('AREA',(-20,-22,30),9000,(1.0,0.86,0.70),14),(0,0,4)); aim(light('AREA',(22,-10,10),2200,(0.7,0.8,1.0),18),(0,0,4))
