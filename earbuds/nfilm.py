@@ -94,7 +94,6 @@ def cabin(win=True):
             hole.scale=(1.25,0.85,1.0)
             bo=wl.modifiers.new("w","BOOLEAN"); bo.object=hole; bo.operation='DIFFERENCE'; hole.hide_render=True
             bpy.ops.mesh.primitive_torus_add(major_radius=1.0,minor_radius=0.13,location=tuple(p_+Vector((0.2,0,0.06))),rotation=(0,math.radians(72),0)); fr=bpy.context.object; fr.scale=(1.25,0.85,1.0); put(fr,WF)
-    for y in (-4,0,4,8): box("ceilled",(cx-2.5,y,cz+R-0.45),(1.2,2.6,0.08),simple("ledstrip",(1,0.95,0.85),0.4,0.0,emit=(1.0,0.92,0.80),es=3.0),0.02)
     aim(light('AREA',(-1,-2,9.5),900,(1.0,0.92,0.82),5),(0,0,3))
     return wc
 
@@ -213,7 +212,7 @@ elif SC==3:    # a giant earbud cut open on the table: the small microphone on t
     ph=-T*16; wave(Vector((14,-2,7.6)),Vector((3.8,-0.2,7.0)),0.6,4,ph,WRED,r=0.09,name="wred")
     aim(light('AREA',(8,-12,14),3000,(1.0,0.95,0.88),8),(0,0,6))
     aim(light('AREA',(-8,6,10),1500,(0.8,0.88,1.0),8),(0,0,6))
-    a=math.radians(-25+40*e); C=(Vector((11*math.sin(a),-11*math.cos(a),8.5)),Vector((1.0,0,6.2)),35); FST=4.5
+    a=math.radians(-45+75*e); C=(Vector(((12-2.5*e)*math.sin(a),-(12-2.5*e)*math.cos(a),9.0-0.8*e)),Vector((1.0,0,6.2)),35); FST=4.5
 elif SC==4:    # the chip: the red wave goes in, a blue wave comes out flipped (every peak becomes a dip)
     box("pcb",(0,0,0.25),(16,10,0.5),PCB,0.1)
     rr=random.Random(4)
