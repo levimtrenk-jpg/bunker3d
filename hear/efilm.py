@@ -536,7 +536,7 @@ elif SC==6:          # original: a white bolt (the sound) crosses the field; the
 elif SC in (7,8):    # wide: the whole field; 7 = counter rises over the dark patch, 8 = the dark patch spreads
     R=(4.5+12*e) if SC==8 else 4.5
     def dd(x,y): return 1.0 if math.hypot(x-1.6,(y-4)*1.6)<R else 0.0
-    field(nx=18,ny=12,dead=dd,sway=0.02); field_light(); particles(400,((-30,-6,0.5),(30,30,5)),seed=17)
+    field(nx=18,ny=12,dead=dd,sway=0.02); field_light(back=0.25); particles(400,((-30,-6,0.5),(30,30,5)),seed=17)
     C=(Vector((0,-2+3*e,40-3*e+ (6*e if SC==8 else 0))),Vector((0,10,0)),50 if SC==7 else 50-12*e); FST=8.0
     if SC==7:      # the number rolls up to 15,000 and hangs over the field
         n=int(15000*sm(T*1.7)); n=15000 if T>0.6 else n//10*10
@@ -560,9 +560,9 @@ elif SC==11:         # original's dive: down the ear canal, skin walls with fine
     cpts=[Vector((0.6*math.sin(t*0.25),t,0.5*math.sin(t*0.18))) for t in [i_*0.5 for i_ in range(61)]]
     sweep(cpts,3.2,3.0,48,False,"canal",(SKIN,None),caps=False,rfun=lambda j,k:1+0.08*math.sin(j*0.7+k*0.9))
     rr_=random.Random(4); HA=simple("canalhair",(0.35,0.22,0.14),0.6,0.2)
-    for i_ in range(220):           # fine hairs near the opening
+    for i_ in range(90):            # a few fine hairs near the opening
         t=rr_.uniform(0,9); a=rr_.uniform(0,2*math.pi); base=Vector((0.6*math.sin(t*0.25),t,0.5*math.sin(t*0.18)))+Vector((math.cos(a),0,math.sin(a)))*2.98
-        tip=base+Vector((-math.cos(a)*0.4,0.5,-math.sin(a)*0.4))*rr_.uniform(0.4,0.9); sweep([base,tip],0.012,0,4,False,"chair",(HA,None))
+        tip=base+Vector((-math.cos(a)*0.4,0.5,-math.sin(a)*0.4))*rr_.uniform(0.25,0.45); sweep([base,tip],0.02,0,5,False,"chair",(HA,None))
     ED=simple("eardrum",(0.86,0.78,0.72),0.25,0.1,trans=0.4); dr=cylc((0,30.0,0),3.1,0.05,ED); dr.rotation_euler=(math.pi/2,0,0.2)
     for k in range(4):
         u=((T*1.6+k/4)%1.0); y=2+27*u; m=wave_mat("canalring%d"%k,(0.55,0.78,1.0),2.0*(1-u*0.6))
