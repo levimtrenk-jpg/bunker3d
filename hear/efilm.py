@@ -121,18 +121,18 @@ def wave_mat(name,col,strength):
     lw=N(nt,"ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value=0.35
     mx=N(nt,"ShaderNodeMixShader"); L(nt,lw.outputs["Facing"],mx.inputs[0]); L(nt,tr.outputs[0],mx.inputs[1]); L(nt,em.outputs[0],mx.inputs[2])
     L(nt,mx.outputs[0],out.inputs["Surface"]); return m
-def soundwave(x0,amp=1.0,col=(0.35,0.62,1.0)):
-    """the sound crossing the field: a see-through glowing wave crest sweeping over the bundles, glowing at its edges"""
+def soundwave(y0,amp=1.0,col=(0.35,0.62,1.0)):
+    """the sound crossing the field: a see-through glowing wave crest moving away from us over the bundles"""
     m=wave_mat("waveglow",col,1.1*amp)
-    for k,(dx,hh,sc) in enumerate(((0,2.6,1.0),(-3.2,1.9,0.7),(-6.0,1.3,0.45))):
-        bm=bmesh.new(); NY=60; NZ=14; grid=[]
-        for j in range(NY+1):
-            y=-8+34*j/NY; row=[]
+    for k,(dy,hh,sc) in enumerate(((0,2.4,1.0),(2.6,1.3,0.55))):
+        bm=bmesh.new(); NX=70; NZ=14; grid=[]
+        for j in range(NX+1):
+            x=-26+52*j/NX; row=[]
             for i in range(NZ+1):
-                v=i/NZ; ang=math.pi*v; xx=x0+dx-1.1*sc*math.cos(ang)+0.5*math.sin(y*0.3); zz=0.2+hh*math.sin(ang)*(1+0.08*math.sin(y*0.7))
-                row.append(bm.verts.new((xx,y,zz)))
+                v=i/NZ; ang=math.pi*v; yy=y0+dy-1.1*sc*math.cos(ang)+0.6*math.sin(x*0.25); zz=0.2+hh*math.sin(ang)*(1+0.08*math.sin(x*0.7))
+                row.append(bm.verts.new((x,yy,zz)))
             grid.append(row)
-        for j in range(NY):
+        for j in range(NX):
             for i in range(NZ): bm.faces.new((grid[j][i],grid[j+1][i],grid[j+1][i+1],grid[j][i+1]))
         o=from_bm(bm,"wavecrest",[m],True,0); o.visible_shadow=False
 def field_light(warm=1.0):
@@ -287,17 +287,23 @@ def cloth_box(name,c,size,m,amp,seed):
     tx=bpy.data.textures.new(name+"tx",'CLOUDS'); tx.noise_scale=min(size)*0.6; d=o.modifiers.new("d",'DISPLACE'); d.texture=tx; d.strength=amp; d.mid_level=0.5
     return o
 def bird(p,yaw,s):
-    """a small sparrow on the sill"""
-    BR=nmat("birdbrown",[(0.3,(0.30,0.18,0.09)),(0.8,(0.50,0.34,0.18))],scale=40.0,rough=0.8,bump=0.6)
-    BL=nmat("birdbelly",[(0.3,(0.70,0.64,0.55)),(0.8,(0.84,0.80,0.72))],scale=40.0,rough=0.8,bump=0.6)
-    f=Vector((math.cos(yaw),math.sin(yaw),0)); sd=Vector((0,0,1)).cross(f)
-    sph(p+Vector((0,0,0.52*s)),0.5*s,BR,(1.45,0.75,0.75) if abs(f.x)>0.5 else (0.75,1.45,0.75),20)
-    sph(p+Vector((0,0,0.40*s))+f*0.2*s,0.38*s,BL,(1.0,0.8,0.7),16)
-    hd=p+f*0.70*s+Vector((0,0,0.92*s)); sph(hd,0.30*s,BR,(1,1,1),16)
-    for q in (-1,1): sph(hd+f*0.20*s+sd*q*0.22*s+Vector((0,0,0.06*s)),0.06*s,simple("eyeb",(0.01,0.01,0.01),0.1,0.0),(1,1,1),8)
-    sweep([hd+f*0.30*s,hd+f*0.55*s-Vector((0,0,0.04*s))],0.09*s,0,8,False,"beak",(simple("beakm",(0.55,0.40,0.20),0.5,0.3),None),rfun=lambda j,k:1-0.85*j)
-    sweep([p+Vector((0,0,0.6*s))-f*0.5*s,p+Vector((0,0,0.45*s))-f*1.3*s],0.16*s,0,8,False,"tail",(BR,None),rfun=lambda j,k:1-0.3*j)
-    for q in (-1,1): sweep([p+sd*q*0.15*s+Vector((0,0,0.2*s)),p+sd*q*0.15*s],0.03*s,0,6,False,"leg",(simple("legm",(0.35,0.25,0.18),0.6,0.3),None))
+    """a house sparrow on the sill: long low body, streaked brown back, darker wings, grey-buff belly, long tail, small dark beak"""
+    BR=nmat("birdbrown",[(0.25,(0.22,0.13,0.06)),(0.55,(0.42,0.27,0.13)),(0.8,(0.55,0.40,0.24))],scale=55.0,rough=0.85,bump=0.9)
+    WG=nmat("birdwing",[(0.3,(0.12,0.07,0.04)),(0.7,(0.38,0.24,0.12))],scale=30.0,rough=0.85,bump=0.9)
+    BL=nmat("birdbelly",[(0.3,(0.52,0.50,0.46)),(0.8,(0.66,0.63,0.58))],scale=50.0,rough=0.85,bump=0.8)
+    f=Vector((math.cos(yaw),math.sin(yaw),0)); sd=Vector((0,0,1)).cross(f); up=Vector((0,0,1))
+    def ell(c,r,a,b,cc,m):     # ellipsoid along f (a), sd (b), up (cc)
+        o=sph(c,r,m,(1,1,1),20); M=Matrix((f*a,sd*b,up*cc)).transposed().to_4x4(); o.matrix_world=Matrix.Translation(c)@M@Matrix.Diagonal((r,r,r,1)); return o
+    body=p+up*0.55*s
+    ell(body,1.0,0.62*s,0.36*s,0.34*s,BR)
+    ell(body-up*0.10*s+f*0.10*s,1.0,0.46*s,0.30*s,0.26*s,BL)
+    for q in (-1,1): ell(body+sd*q*0.22*s-f*0.12*s+up*0.05*s,1.0,0.48*s,0.10*s,0.24*s,WG)
+    hd=body+f*0.62*s+up*0.30*s; ell(hd,1.0,0.27*s,0.24*s,0.25*s,BR)
+    ell(hd-up*0.10*s+f*0.05*s,1.0,0.18*s,0.20*s,0.12*s,BL)
+    for q in (-1,1): sph(hd+f*0.14*s+sd*q*0.19*s+up*0.05*s,0.045*s,simple("eyeb",(0.01,0.01,0.01),0.1,0.0),(1,1,1),8)
+    sweep([hd+f*0.24*s,hd+f*0.42*s-up*0.03*s],0.07*s,0,8,False,"beak",(simple("beakm",(0.16,0.14,0.13),0.5,0.3),None),rfun=lambda j,k:1-0.85*j)
+    sweep([body-f*0.50*s+up*0.05*s,body-f*1.15*s+up*0.28*s],0.13*s,0,8,False,"tail",(WG,None),rfun=lambda j,k:1-0.2*j)
+    for q in (-1,1): sweep([body+sd*q*0.12*s-up*0.30*s,p+sd*q*0.12*s+f*0.05*s],0.025*s,0,6,False,"leg",(simple("legm",(0.42,0.30,0.22),0.6,0.3),None))
 def bedroom_set(c,fw,sd,T):
     U=35.0
     def P(f,s_,z): return c+fw*f+sd*s_+Vector((0,0,z))
@@ -326,12 +332,12 @@ def bedroom_set(c,fw,sd,T):
     W.node_tree.nodes["Background"].inputs[0].default_value=(0.55,0.62,0.75,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.5
 
 if SC==2:            # a sound wave crosses the field, bundles bend hard in its path; behind it, a few snap
-    wx=-10+16*T
-    def wv(x,y): d=x-wx; return 0.95*math.exp(-(d/3.2)**2)+0.12*math.sin(x*0.7+T*30)*0.2
-    def dd(x,y): return 0.55 if (x<wx-2.0 and abs(x+5.0)<3.0 and 2<y<7) else 0.0
-    field(ny=6,wave=wv,dead=dd); soundwave(wx,amp=1.0)
+    wy=-1+9*T
+    def wv(x,y): d=y-wy; return 0.95*math.exp(-(d/2.4)**2)+0.03*math.sin(x*0.7+T*30)
+    def dd(x,y): return 0.55 if (y<wy-1.5 and abs(x-0.5)<3.2) else 0.0
+    field(ny=6,wave=wv,dead=dd); soundwave(wy,amp=1.0)
     field_light()
-    C=(Vector((-6+6*e,-7.0,9.5)),Vector((-3+5*e,3.6,0.4)),40); FST=1.2
+    C=(Vector((-2+3*e,-7.5,9.5)),Vector((0+1*e,3.6,0.4)),40); FST=1.3
 elif SC==3:          # gentle sway with the music, golden signals run down into the cells: this is how you hear
     ph=T*2*math.pi*1.5
     def wv(x,y): return 0.22*math.sin(ph-x*0.35)
@@ -396,7 +402,7 @@ elif SC==5:          # next morning: he sits up in bed in warm sunlight, a bird 
     h,up,fw,sd,LL=head_frame(rig); pv=rig.matrix_world@rig.pose.bones['pelvis'].head
     fwb=Vector((round(fw.x),round(fw.y),0)).normalized(); sdb=Vector((0,0,1)).cross(fwb)
     bedroom_set(Vector((pv.x,pv.y,0))-fwb*0.4*35-sdb*0.6*35,fwb,sdb,T)
-    C=(h+fw*(7.5*LL)+sd*(1.2*LL)+up*(1.6*LL)-fw*(1.2*LL)*e,h+sd*(2.6*LL)-up*(0.4*LL),26); FST=4.0
+    C=(h+fw*(9.5*LL)-sd*(1.0*LL)+up*(1.8*LL)-fw*(1.5*LL)*e,h+sd*(1.6*LL)-up*(0.5*LL),26); FST=4.0
     aim(light('AREA',tuple(h-sd*30+fw*20+up*10),2500,(0.75,0.82,1.0),18),tuple(h)); aim(light('AREA',tuple(h+sd*25+fw*8+up*12),9000,(1.0,0.82,0.58),10),tuple(h))
 
 if os.environ.get('CHK'): exec(open(os.environ['CHK']).read())
