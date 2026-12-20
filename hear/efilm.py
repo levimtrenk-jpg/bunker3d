@@ -13,7 +13,10 @@ from mathutils import Vector, Matrix, Euler, noise
 here=os.path.dirname(os.path.abspath(__file__))
 _m=open(os.path.join(here,'..','monster','mfilm.py')).read()
 _m=_m.replace("here=os.path.dirname(os.path.abspath(__file__))","here=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','monster')")
-exec(_m[:_m.index("# ============================ materials")])
+_pre=_m[:_m.index("# ============================ materials")]
+_pre=_pre.replace("xo,yo=xi*(1+0.08*ext),yi+RY*0.90*ext","xo,yo=xi*(1+0.05*ext),yi+RY*0.64*ext")          # Levi 20.12: brim was too long and flat
+_pre=_pre.replace("z=0.004*L-v*ext*0.13*L-0.08*L*(u*u)*v*ext","z=0.004*L-v*ext*0.17*L-0.16*L*(u*u)*v*ext")
+exec(_pre)
 here=os.path.dirname(os.path.abspath(__file__))
 GLOSS_OK=GLOSS_OK+("earbud","ring","glow","wave","screen","win","sigp","eyeb")
 SC=SCN; T=CT; C=None; FST=float(os.environ.get("FST","3.0"))
@@ -21,6 +24,13 @@ def sm(x): x=max(0.0,min(1.0,x)); return x*x*(3-2*x)
 e=sm(T)
 
 # ============================ inner ear field ============================
+def wave_mat(name,col,strength):
+    m,nt,b=NM(name); out=nt.nodes["Material Output"]
+    tr=N(nt,"ShaderNodeBsdfTransparent"); em=N(nt,"ShaderNodeEmission"); em.inputs["Color"].default_value=(*col,1); em.inputs["Strength"].default_value=strength
+    lw=N(nt,"ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value=0.35
+    mx=N(nt,"ShaderNodeMixShader"); L(nt,lw.outputs["Facing"],mx.inputs[0]); L(nt,tr.outputs[0],mx.inputs[1]); L(nt,em.outputs[0],mx.inputs[2])
+    L(nt,mx.outputs[0],out.inputs["Surface"]); return m
+
 TISSUE=nmat("tissue",[(0.25,(0.62,0.22,0.24)),(0.55,(0.78,0.36,0.36)),(0.85,(0.86,0.50,0.46))],scale=1.4,rough=0.55,bump=0.6,bscale=40.0)
 _tb=TISSUE.node_tree.nodes["Principled BSDF"]; _tb.inputs["Subsurface Weight"].default_value=0.35; _tb.inputs["Subsurface Radius"].default_value=(0.9,0.3,0.25)
 CELL=nmat("cellbody",[(0.3,(0.80,0.42,0.36)),(0.8,(0.92,0.58,0.48))],scale=6.0,rough=0.5,bump=0.3)
@@ -53,10 +63,10 @@ def stereo(bm,base,dirv,h,r,seg=7,cut=None,fall=None):
     if fall is not None:
         p,u=fall; rod(p,u,h*(1-cut)*0.95,r,False)
 
-def bundle(bmA,bmB,c,fw,kind,bend,broken=0.0,seed=0,sway=0.0):
+def bundle(bmA,bmB,c,fw,kind,bend,broken=0.0,seed=0,sway=0.0,links=None):
     """hair bundle on a cell top at c. kind 'V' (outer hair cell: three rows in a V, tallest row at the back)
     or 'L' (inner hair cell: three rows in a gentle arc). bend: tilt (rad) toward +fw. broken 0..1: share of snapped rods"""
-    rr=random.Random(seed); up=Vector((0,0,1)); sd=up.cross(fw).normalized()
+    rr=random.Random(seed); up=Vector((0,0,1)); sd=up.cross(fw).normalized(); tips={}
     n=8 if kind=='V' else 10; hs=(0.62,0.95,1.35)
     for row in range(3):
         for i in range(n):
@@ -73,8 +83,14 @@ def bundle(bmA,bmB,c,fw,kind,bend,broken=0.0,seed=0,sway=0.0):
                 fall=(top+fd*0.05-up*h*cut*0.85+fd*0.02,(fd+up*rr.uniform(0.02,0.12)).normalized())
                 stereo(bmB,p,d,h,0.085,cut=cut,fall=fall)
             else:
-                stereo(bmA,p,d,h,0.085)
-
+                stereo(bmA,p,d,h,0.085); tips[(row,i)]=(p,d,h)
+    if links is not None: _tiplinks(links,tips)
+def _tiplinks(bm,tips):
+    for (row,i),(p,d,h) in tips.items():
+        if (row+1,i) in tips:
+            q,d2,h2=tips[(row+1,i)]; a=p+d*h; b=q+d2*(h*0.97)
+            v=b-a
+            if v.length>0.01: stereo(bm,a,v,v.length,0.012,seg=4)
 def field(nx=10,ny=4,c0=Vector((0,0,0)),wave=None,dead=None,sway=0.0,broken_fn=None,span=2.25,glow=None):
     """pink tissue with ny rows (3 outer 'V' rows + 1 inner 'L' row) of hair cells along x.
     wave(x,y)->bend angle; dead(x,y)->0..1 snapped share; glow(x,y)->signal brightness"""
@@ -94,7 +110,7 @@ def field(nx=10,ny=4,c0=Vector((0,0,0)),wave=None,dead=None,sway=0.0,broken_fn=N
         bmesh.ops.create_uvsphere(tgt_cell,u_segments=20,v_segments=10,radius=1.0,matrix=Matrix.Translation(c-Vector((0,0,0.36)))@Matrix.Diagonal((1.12,1.0,0.48,1)))
         for q in (-1,1):   # supporting-cell bumps packed between the hair cells
             bmesh.ops.create_uvsphere(bmS,u_segments=12,v_segments=6,radius=1.0,matrix=Matrix.Translation(c+Vector((span*0.5*q,1.15,-0.42)))@Matrix.Diagonal((0.62,0.55,0.30,1)))
-        bundle(bmA if dd<0.5 else bmB,bmB,c+Vector((0,0,0.06)),fw,kind,b,broken=min(1.0,dd*1.15),seed=row*100+k,sway=sway)
+        bundle(bmA if dd<0.5 else bmB,bmB,c+Vector((0,0,0.06)),fw,kind,b,broken=min(1.0,dd*1.15),seed=row*100+k,sway=sway,links=bmA if dd<0.5 else None)
     oA=from_bm(bmA,"cilia",[CIL],True,0); oB=from_bm(bmB,"ciliad",[DEAD],True,0)
     oC=from_bm(bmC,"cells",[CELL],True,0); oD=from_bm(bmD,"cellsd",[DEADC],True,0); oS=from_bm(bmS,"support",[PILL],True,0)
     # tissue floor between the cells: rolling, bumpy membrane with grooves between rows
@@ -107,6 +123,18 @@ def field(nx=10,ny=4,c0=Vector((0,0,0)),wave=None,dead=None,sway=0.0,broken_fn=N
         if Y>ny*2.4+3: v.co.z+=0.8*sm((Y-ny*2.4-3)/8.0)
         if Y<-3: v.co.z+=0.6*sm((-3-Y)/8.0)
     put(g,TISSUE); [setattr(f,'use_smooth',True) for f in g.data.polygons]
+    yc=c0.y+ny*1.15; R=ny*1.15+7.0; bm=bmesh.new(); NA=40; NX=80; grid=[]
+    for i in range(NA+1):
+        a=math.radians(-8+78*i/NA)                               # from the back floor edge curving up into a back wall
+        row=[]
+        for j in range(NX+1):
+            x=c0.x-nx*span-30+(2*nx*span+60)*j/NX
+            rr_=R*(1+0.05*noise.noise(Vector((x*0.08,a*2,0.5)))+0.02*noise.noise(Vector((x*0.5,a*9,1.5))))
+            row.append(bm.verts.new((x,yc+rr_*math.cos(a),-0.3+rr_*math.sin(a))))
+        grid.append(row)
+    for i in range(NA):
+        for j in range(NX): bm.faces.new((grid[i][j],grid[i][j+1],grid[i+1][j+1],grid[i+1][j]))
+    tw=from_bm(bm,"tunnel",[TISSUE],True,0); tw.visible_shadow=False
     if glow:
         GL=simple("sigpulse",(1.0,0.75,0.3),0.4,0.0,emit=(1.0,0.72,0.28),es=1.0)
         for (x,y,kind,row,k) in cells:
@@ -115,12 +143,6 @@ def field(nx=10,ny=4,c0=Vector((0,0,0)),wave=None,dead=None,sway=0.0,broken_fn=N
             o=sph(Vector((x,y,-0.15)),0.55*gg,GL,(1.0,1.0,0.5),16); o.data.materials[0]=GL
     return oA
 
-def wave_mat(name,col,strength):
-    m,nt,b=NM(name); out=nt.nodes["Material Output"]
-    tr=N(nt,"ShaderNodeBsdfTransparent"); em=N(nt,"ShaderNodeEmission"); em.inputs["Color"].default_value=(*col,1); em.inputs["Strength"].default_value=strength
-    lw=N(nt,"ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value=0.35
-    mx=N(nt,"ShaderNodeMixShader"); L(nt,lw.outputs["Facing"],mx.inputs[0]); L(nt,tr.outputs[0],mx.inputs[1]); L(nt,em.outputs[0],mx.inputs[2])
-    L(nt,mx.outputs[0],out.inputs["Surface"]); return m
 def soundwave(y0,amp=1.0,col=(0.35,0.62,1.0)):
     """the sound crossing the field: a see-through glowing wave crest moving away from us over the bundles"""
     m=wave_mat("waveglow",col,1.1*amp)
@@ -187,14 +209,16 @@ def earbud(h,up,fw,sd,L,side=1,out=0.0,ear=None):
     sweep(stem,0.032*L,0,12,False,"stem",(EARW,None))
     sph(stem[-1],0.034*L,simple("earbudtip",(0.55,0.56,0.58),0.3,0.2,metal=0.8),(1,1,0.6),10)
     return ear
-def sound_rings(c,axis,L,T,n=3,col=(0.62,0.82,1.0),es=3.0,rmax=1.6,thick=0.012):
-    """transparent sound rings pulsing out of a point along an axis"""
+def sound_rings(c,axis,L,T,n=3,col=(0.55,0.78,1.0),es=3.0,rmax=1.6,thick=0.012):
+    """see-through glowing ripples leaving the ear: thick soft tori with glowing rims (Fresnel), fading as they grow"""
+    q=axis.to_track_quat('Z','Y').to_matrix()
     for k in range(n):
-        u=((T*2.2+k/n)%1.0); r=(0.15+rmax*u)*L
-        m=simple("ringglow%d"%k,col,0.3,0.0,emit=col,es=es*(1-u)**1.5)
-        q=axis.to_track_quat('Z','Y').to_matrix()
-        pts=[c+axis*(0.25*L*u)+q@Vector((r*math.cos(a),r*math.sin(a),0)) for a in [2*math.pi*i/48 for i in range(49)]]
-        sweep(pts,thick*L*(1+2*u),0,6,False,"ring",(m,None))
+        u=((T*2.2+k/n)%1.0); r=(0.25+rmax*u)*L
+        m=wave_mat("ripple%d"%k,col,es*(1-u)**1.4)
+        bpy.ops.mesh.primitive_torus_add(major_radius=r,minor_radius=(0.05+0.05*u)*L,major_segments=72,minor_segments=16)
+        o=bpy.context.object; o.data.materials.append(m); o.visible_shadow=False
+        o.matrix_world=Matrix.Translation(c+axis*(0.3*L*u))@q.to_4x4()
+        o.scale=(1,1,0.35)
 def phone(hand,fw,up,L,lit=True):
     m=simple("phoneb",(0.03,0.03,0.035),0.35,0.2)
     o=box("phone",tuple(hand),(0.35*L,0.05*L,0.70*L),m,0.04*L)
@@ -350,48 +374,99 @@ def particles(n,box_,seed=3,r=(0.02,0.06)):
         p=Vector((rr.uniform(box_[0][0],box_[1][0]),rr.uniform(box_[0][1],box_[1][1]),rr.uniform(box_[0][2],box_[1][2])))
         bmesh.ops.create_icosphere(bm,subdivisions=3,radius=rr.uniform(*r),matrix=Matrix.Translation(p))
     o=from_bm(bm,"specks",[PM],True,0); o.visible_shadow=False; return o
-def lightning(p0,p1,prog,seed=7,col=(0.85,0.92,1.0)):
-    """a white branching bolt from p0 toward p1, drawn up to prog (0..1); returns its points for hit tests"""
-    rr=random.Random(seed); n=70; pts=[]
-    d=p1-p0; side=Vector((0,0,1)).cross(d).normalized()
-    for i in range(n+1):
-        u=i/n; j=0 if i in (0,n) else 1
-        pts.append(p0+d*u+side*(rr.uniform(-0.5,0.5)+0.6*math.sin(u*9+seed))*j+Vector((0,0,rr.uniform(-0.3,0.3)*j)))
+def _bolt_pts(p0,p1,rr,lev=6,amp=0.45):
+    pts=[p0,p1]
+    for l in range(lev):
+        npts=[pts[0]]
+        for i in range(len(pts)-1):
+            a,b=pts[i],pts[i+1]; m=(a+b)/2; L_=(b-a).length
+            off=Vector((rr.uniform(-1,1)*0.15,rr.uniform(-1,1)*0.35,rr.uniform(-1,1)*0.22))*L_*amp
+            npts+= [m+off,b]
+        pts=npts
+    return pts
+def lightning(p0,p1,prog,seed=7,col=(0.70,0.84,1.0)):
+    """white electric bolt from p0 toward p1 (fractal zigzag), drawn up to prog; returns its main points for hit tests"""
+    rr=random.Random(seed); pts=_bolt_pts(p0,p1,rr)
     k=max(2,int(len(pts)*prog)); main=pts[:k]
-    core=simple("boltcore",(1,1,1),0.2,0.0,emit=(1.0,1.0,1.0),es=40.0); halo=wave_mat("bolthalo",col,1.6)
+    core=simple("boltcore",(1,1,1),0.2,0.0,emit=(0.95,0.98,1.0),es=60.0); halo=wave_mat("bolthalo",col,1.3)
+    faint=simple("boltfaint",(1,1,1),0.2,0.0,emit=col,es=12.0)
     if len(main)>=2:
-        sweep(main,0.045,0,6,False,"bolt",(core,None)); h_=sweep(main,0.20,0,8,False,"bolthalo",(halo,None))
-        for i in range(2,len(main)-1,4):      # side branches dropping onto the bundles
-            q=main[i]; br=[q]
-            for t in range(5): br.append(br[-1]+Vector((rr.uniform(-0.6,0.6),rr.uniform(-0.6,0.6),-0.45)))
-            sweep(br,0.035,0,5,False,"boltbr",(core,None))
-        light('POINT',tuple(main[-1]),9000,col,0.5)
+        sweep(main,0.03,0,6,False,"bolt",(core,None)); sweep(main,0.10,0,8,False,"bolthalo",(halo,None))
+        for t_ in range(2):          # two fainter twins flicker beside it
+            tw=_bolt_pts(main[0]+Vector((0,0.3*(t_*2-1),0.2)),main[-1]+Vector((0,0.2*(t_*2-1),0)),random.Random(seed+11+t_),lev=5,amp=0.4)
+            sweep(tw,0.012,0,5,False,"boltt",(faint,None))
+        for i in range(4,len(main)-2,9):      # branches forking down onto the bundles
+            q=main[i]; br=_bolt_pts(q,q+Vector((rr.uniform(-1.5,1.5),rr.uniform(-1.2,1.2),-q.z+0.6)),random.Random(seed+i),lev=4,amp=0.6)
+            sweep(br,0.018,0,5,False,"boltbr",(core,None))
+        light('POINT',tuple(main[-1]),12000,col,0.4); light('POINT',tuple(main[len(main)//2]),5000,col,0.6)
     return main
 def tip_links(bm,c,fw,kind,bend,seed):
     pass
 
-if SC==1:            # original: realistic ear with a white earbud, see-through sound rings pulse, the camera pushes in
-    # ours: the teen at OUR desk (wood, green wall), profile close on his ear; the push ends inside the ear canal
-    WOODD=nmat("deskwood",[(0.3,(0.36,0.20,0.09)),(0.8,(0.52,0.32,0.16))],scale=8.0,rough=0.7,bump=0.5)
-    WALLG=nmat("wallgreen",[(0.3,(0.30,0.50,0.44)),(0.8,(0.38,0.58,0.50))],scale=10.0,rough=0.9,bump=0.25)
-    PE=human("boy",(0,9.0,-26.5),yaw=0,s=35.0,frame=20,suffix="teen",desk=26.5/35,outfit=True); rig=rig_of(PE)
-    box("desktop",(0,-2,-0.3),(34,16,0.6),WOODD,0.15); box("wallb",(0,34,10),(120,1.0,90),WALLG,0.1)
-    for sx in (-1,1): box("dleg",(sx*16,-2,-14),(1.0,1.0,27),simple("legm2",(0.2,0.21,0.23),0.5,0.3,metal=0.8),0.1)
-    h,up,fw,sd,LL=head_frame(rig); ep=ear_point(rig,h,up,fw,sd,LL,-1); ear=earbud(h,up,fw,sd,LL,side=-1,ear=ep)
-    sound_rings(ear-sd*0.15*LL,-sd,LL,T,es=1.6,rmax=1.1,thick=0.0035)
-    # our room around him: green walls on every side the camera can see, a shelf and a window glow behind his head
-    for dv in (sd,-sd,-fw):
-        c_=h+dv*70; c_.z=10; box("wallr",tuple(c_),(2.0 if abs(dv.x)>0.5 else 160,160 if abs(dv.x)>0.5 else 2.0,90),WALLG,0.1)
-    shc=h+sd*68+up*2*LL; box("shelf",tuple(shc),(4 if abs(sd.x)>0.5 else 30,30 if abs(sd.x)>0.5 else 4,1.0),WOODD,0.1)
-    for k in range(5): box("book",tuple(shc+fw*(k*2.2-4)+Vector((0,0,3.2))),(3 if abs(sd.x)>0.5 else 1.6,1.6 if abs(sd.x)>0.5 else 3,5+k%2),simple("bookc%d"%k,[(0.55,0.18,0.12),(0.15,0.30,0.50),(0.70,0.55,0.20),(0.20,0.40,0.25),(0.45,0.30,0.50)][k],0.8,0.4),0.1)
-    wn=h+sd*68-fw*25+up*1*LL; box("winroom",tuple(wn),(1 if abs(sd.x)>0.5 else 22,22 if abs(sd.x)>0.5 else 1,26),simple("winday",(0.9,0.9,0.85),0.3,0.0,emit=(1.0,0.90,0.75),es=1.2),0.1)
-    ph=box("phonedesk",(4,-3,0.08),(2.6,5.2,0.16),simple("phoneb",(0.03,0.03,0.035),0.35,0.2),0.15)
-    box("phonescrd",(4,-3,0.17),(2.4,5.0,0.02),simple("screenph",(0.05,0.08,0.15),0.2,0.0,emit=(0.30,0.50,1.0),es=0.7),0.1)
+def stage_on():
+    exec(open(os.path.join(here,"..","common","stage.py")).read(),globals())
+    _l0=set(o for o in bpy.data.objects if o.type=='LIGHT')
+    build_stage(W,S,mat,put,light)
+    for o in bpy.data.objects:
+        if o.type=='LIGHT' and o not in _l0: o.data.energy*=float(os.environ.get('STG','0.35'))
+def cylc(c,r,h,m):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40,radius=r,depth=h,location=tuple(c)); put(bpy.context.object,m); return bpy.context.object
+FTOP=-18.0   # floor level of our set (table top is z=0)
+if SC==1:            # original: an ear with a white earbud, sound ripples, the camera pushes in. Ours: the teen on a stool at OUR giant table, pine-green set
+    stage_on()
+    PE,rig=sit_teen((0,-27,FTOP+0.50*35-19.95),yaw=180)
+    h,up,fw,sd,LL=head_frame(rig); pv=rig.matrix_world@rig.pose.bones['pelvis'].head
+    STOOL=nmat("stoolw",[(0.3,(0.30,0.16,0.07)),(0.8,(0.46,0.27,0.13))],scale=8.0,rough=0.7,bump=0.6)
+    cylc((pv.x,pv.y+0.05*35,pv.z-0.10*35),0.20*35,0.06*35,STOOL)
+    for k in range(4):
+        a_=k*math.pi/2+math.pi/4; base=Vector((pv.x+0.15*35*math.cos(a_),pv.y+0.05*35+0.15*35*math.sin(a_),FTOP))
+        sweep([base,Vector((pv.x+0.12*35*math.cos(a_),pv.y+0.05*35+0.12*35*math.sin(a_),pv.z-0.12*35))],0.018*35,0,10,False,"stoolleg",(STOOL,None))
+    phone_in_hands(rig,LL)
+    ep=ear_point(rig,h,up,fw,sd,LL,-1); ear=earbud(h,up,fw,sd,LL,side=-1,ear=ep)
+    sound_rings(ear-sd*0.15*LL,-sd,LL,T,es=2.2,rmax=1.2)
+    # things on the table beside him: open earbud case, a glass of water, a notebook
+    CASEW=simple("earbudcase",(0.92,0.92,0.90),0.35,0.2)
+    box("case",(-5,-15,0.9),(2.4,1.6,1.8),CASEW,0.6); box("caselid",(-5,-14.1,2.1),(2.4,0.3,1.4),CASEW,0.15,rot=(-0.9,0,0))
+    box("notebook",(6,-14,0.15),(6,8,0.3),nmat("notebk",[(0.3,(0.10,0.18,0.35)),(0.8,(0.16,0.26,0.45))],scale=20,rough=0.8,bump=0.5),0.1)
     cam0=ear-sd*(4.8*LL)+fw*(1.4*LL)+up*(0.4*LL); C=(cam0.lerp(ear-sd*(1.8*LL)+fw*(0.15*LL),sm(T*1.1)),ear+fw*(0.3*LL)*(1-e),34+16*e); FST=2.4
-    aim(light('AREA',tuple(h-sd*20+fw*25+up*18),12000,(1.0,0.86,0.70),14),tuple(h))
-    aim(light('AREA',tuple(h-sd*35-fw*20+up*5),3500,(0.70,0.80,1.0),18),tuple(h))
+    aim(light('AREA',tuple(h-sd*20+fw*25+up*18),9000,(1.0,0.86,0.70),14),tuple(h))
+    aim(light('AREA',tuple(h-sd*35-fw*20+up*5),2500,(0.70,0.80,1.0),18),tuple(h))
     aim(light('AREA',tuple(h+sd*20-fw*15+up*20),5000,(1.0,0.75,0.50),8),tuple(h))
-    aim(light('AREA',tuple(h+sd*30+up*40),20000,(1.0,0.92,0.82),40),tuple(h+sd*40))
+elif SC==9:          # ours (new, between the ear and the field): a giant cut-open cochlea model on our table; the camera dives into its spiral
+    stage_on()
+    BONE=nmat("bonecoch",[(0.3,(0.72,0.66,0.56)),(0.8,(0.84,0.78,0.68))],scale=6.0,rough=0.75,bump=0.8,bscale=90.0)
+    PINKC=nmat("cochpink",[(0.3,(0.70,0.26,0.28)),(0.8,(0.86,0.42,0.40))],scale=5.0,rough=0.55,bump=0.6)
+    _pc=PINKC.node_tree.nodes["Principled BSDF"]; _pc.inputs["Subsurface Weight"].default_value=0.3; _pc.inputs["Subsurface Radius"].default_value=(0.8,0.3,0.25)
+    th_max=2.6*2*math.pi; pts=[]; rads=[]
+    for i in range(160):
+        th=0.35+(th_max-0.35)*i/159; R=8.0*math.exp(-0.10*th); z=3.2+9.5*(th/th_max)
+        pts.append(Vector((R*math.cos(th),R*math.sin(th)+0.0,z))); rads.append(2.75*math.exp(-0.085*th))
+    sweep(pts,1.0,0,40,True,"cochlea",(BONE,PINKC),rfun=lambda j,k: rads[j])
+    # inside every cut turn: the chambers and the golden strip of hair cells
+    GOLDF=nmat("coch_gold",[(0.3,(0.80,0.50,0.12)),(0.7,(0.96,0.72,0.28))],scale=40.0,rough=0.5,bump=0.8)
+    MEM=simple("membr",(0.95,0.80,0.74),0.5,0.2); DUCT=nmat("ductpink",[(0.3,(0.80,0.40,0.40)),(0.8,(0.92,0.55,0.50))],scale=8.0,rough=0.5,bump=0.4)
+    done=set()
+    for i in range(1,len(pts)):
+        a_,b_=pts[i-1],pts[i]
+        if (a_.y<0)!=(b_.y<0):                  # the spiral crosses the cut plane: draw this turn's cross-section
+            u=a_.y/(a_.y-b_.y); p=a_.lerp(b_,u); r_=rads[i]; sgn=1 if p.x>0 else -1; key=round(p.z,1)
+            if key in done: continue
+            done.add(key); Y=-0.09
+            dk=cylc((p.x,-0.03,p.z),r_*1.0,0.05,PINKC); dk.rotation_euler=(math.pi/2,0,0)
+            def seg_(p0,p1,th_,m):              # thin band in the cut plane between two points (x,z)
+                d=Vector((p1[0]-p0[0],0,p1[1]-p0[1])); c=Vector(((p0[0]+p1[0])/2,Y,(p0[1]+p1[1])/2))
+                box("memb",tuple(c),(d.length,0.06,th_),m,0.0,rot=(0,-math.atan2(d.z,d.x),0))
+            inner=p.x-sgn*0.85*r_; outer=p.x+sgn*0.85*r_
+            seg_((inner,p.z-0.05*r_),(outer,p.z-0.05*r_),0.07*r_,MEM)                       # basilar membrane
+            seg_((inner,p.z+0.05*r_),(p.x+sgn*0.55*r_,p.z+0.62*r_),0.04*r_,MEM)            # Reissner's membrane
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=16,ring_count=8,location=(p.x+sgn*0.15*r_,Y-0.03,p.z+0.02*r_)); oc=bpy.context.object
+            oc.scale=(0.28*r_,0.05,0.12*r_); put(oc,GOLDF)                                    # organ of Corti with its hair cells
+            for q in range(6): box("cochhair",(p.x+sgn*(0.04+0.05*q)*r_,Y-0.08,p.z+0.13*r_),(0.02*r_,0.03,0.08*r_),GOLDF,0.0)
+    sweep([Vector((0,0,0.8)),Vector((0,0,13.5))],1.0,0,32,True,"modiolus",(BONE,PINKC),rfun=lambda j,k:(1.6,0.35)[j])
+    box("plinth",(0,2,0.4),(24,14,0.8),nmat("plinthw",[(0.3,(0.12,0.10,0.09)),(0.8,(0.20,0.17,0.15))],scale=10,rough=0.6,bump=0.4),0.3)
+    tgt=Vector((-5.84,0,5.0)); cam0=Vector((4,-38,19)); cam1=tgt+Vector((0,-2.2,0.3))
+    C=(cam0.lerp(cam1,sm(T)**1.6),Vector((0,0,7.0)).lerp(tgt,sm(T*1.4)),30+22*sm(T)); FST=3.5
+    aim(light('AREA',(-20,-22,30),9000,(1.0,0.86,0.70),14),(0,0,4)); aim(light('AREA',(22,-10,10),2200,(0.7,0.8,1.0),18),(0,0,4))
 elif SC==2:          # inside: the music bends the golden bundles hard, back and forth, until a few snap
     ph=T*2*math.pi*2.2
     def wv(x,y): return 0.75*math.sin(ph-x*0.25)
@@ -414,7 +489,7 @@ elif SC==5:          # by the next day: all calm again in warm light, the bundle
     field(ny=6,wave=wv); field_light(warm=1.15); particles(200,((-14,-4,0.5),(14,14,4.5)),seed=11)
     C=(Vector((5-4*e,-6.5,6.5)),Vector((1,4.0,0.3)),40); FST=1.4
 elif SC==6:          # original: a white bolt (the sound) crosses the field; the bundles it hits go dark and snap
-    pts=lightning(Vector((-16,3.5,2.6)),Vector((16,4.5,2.4)),0.15+0.85*sm(T*1.3))
+    pts=lightning(Vector((-16,3.5,2.4)),Vector((16,4.5,2.2)),0.15+0.85*sm(T*1.3))
     head=pts[-1].x
     def dd(x,y): return 1.0 if (x<head-0.5 and abs(y-4)<2.6 and x>-15) else 0.0
     field(ny=6,dead=dd,sway=0.03); field_light(warm=0.8); particles(200,((-14,-4,0.5),(14,14,4.5)),seed=13)
@@ -427,7 +502,7 @@ elif SC in (7,8):    # wide: the whole field; 7 = counter rises over the dark pa
     if SC==7:      # the number rolls up to 15,000 and hangs over the field
         n=int(15000*sm(T*1.7)); n=15000 if T>0.6 else n//10*10
         GOLD=simple("countgold",(0.95,0.52,0.06),0.3,0.2,metal=0.9,emit=(1.0,0.50,0.08),es=1.0)
-        cam=Vector(C[0]); tg=Vector((0,8,9)); d=(cam-tg).normalized()
+        cam=Vector(C[0]); tg=Vector((0,17,9)); d=(cam-tg).normalized()
         t3=text3d("{:,}".format(n),tg,3.6,GOLD,ext=0.5); t3.rotation_euler=(math.pi/2-math.atan2(d.z,-d.y),0,0)
 
 if os.environ.get('CHK'): exec(open(os.environ['CHK']).read())
