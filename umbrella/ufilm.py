@@ -202,7 +202,7 @@ if NIGHT:
     for o in bpy.data.objects:
         if o.type=='MESH' and max(o.dimensions)>900: o.hide_render=True     # the studio dome: night falls
         if o.type=='LIGHT' and o.data.type!='SPOT': o.data.energy*=0.12
-key=(1.0 if not NIGHT else 0.25)
+key=(1.0 if not NIGHT else 0.07)
 aim(light('AREA',(-30,-30,40),16000*key,(0.80,0.88,1.0),20),(0,0,4))        # cool overcast key
 aim(light('AREA',(30,25,20),6000*key,(1.0,0.80,0.60),14),(0,0,4))           # warm rim from behind
 aim(light('AREA',(20,-35,10),3000*key,(0.85,0.90,1.0),20),(0,0,4))
@@ -233,6 +233,7 @@ CAMS={1:((-14,-24,9),(-6,-20,8),(1,0,7),34),
 if SC==11:
     il=light('AREA',(-2,0,base+9.0),700,(1.0,0.85,0.65),3); aim(il,(2,0,base+7)); il.visible_transmission=False; il.visible_glossy=False
     aim(light('AREA',(10,-6,base+12),1500,(1.0,0.90,0.80),4),(1,0,base+9))     # soft light on his face through the windscreen      # warm light inside: he is dry
+if NIGHT: os.environ.setdefault('EXP','-0.6')
 c0,c1,tg,lens=CAMS[SC]; C=(Vector(c0).lerp(Vector(c1),e),Vector(tg),lens); FST=4.0 if SC!=11 else 2.0
 if os.environ.get('CHK'): exec(open(os.environ['CHK']).read())
 finish()
