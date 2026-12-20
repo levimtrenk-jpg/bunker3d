@@ -184,9 +184,9 @@ elif SC==4:     # side view, slow motion: ghosts along the fall, a dashed path, 
         p0,_=fall_pose(j/40); p1,_=fall_pose((j+1)/40); sweep([p0+Vector((3,0,0)),p1+Vector((3,0,0))],0.07,0,8,False,"dash",(DASH,None))
     ang=min(180,abs(math.degrees(a)))
     GA=simple("gaugearc",(1.0,0.82,0.25),0.3,0.0,emit=(1.0,0.75,0.2),es=3.0)
-    pts=[Vector((1,EDGEY-9+3.5*math.cos(math.radians(t_)),-2+3.5*math.sin(math.radians(t_)))) for t_ in [ang*j/30 for j in range(31)]]
+    pts=[Vector((1,EDGEY-6.8+3.0*math.cos(math.radians(t_)),-8+3.0*math.sin(math.radians(t_)))) for t_ in [ang*j/30 for j in range(31)]]
     if ang>2: sweep(pts,0.35,0,10,False,"gaugeA",(GA,None))
-    text3d("%d°"%int(ang),(1,EDGEY-9,-2),2.0,simple("gaugetxt",(1,1,1),0.3,0.0,emit=(1,1,1),es=2.0),rot=(math.pi/2,0,math.pi/2),ext=0.15)
+    text3d("%d°"%int(ang),(1,EDGEY-6.8,-8),1.7,simple("gaugetxt",(1,1,1),0.3,0.0,emit=(1,1,1),es=2.0),rot=(math.pi/2,0,math.pi/2),ext=0.15)
     C=(Vector((26,EDGEY-5,-6))+Vector((-3,0,-2))*e,Vector((0,EDGEY-3,-6-4*e)),34); FST=8.0
     aim(light('AREA',(30,EDGEY-10,4),6000,(1.0,0.90,0.75),14),(0,EDGEY-3,-8))
     key_lights(Vector((0,EDGEY,-8)),1.0)
@@ -206,11 +206,11 @@ elif SC==6:     # a 3 m tower: the toast turns a full circle and lands butter-up
     H=105.0; tx=-40.0
     box("tower",(tx,EDGEY+9,FLOORZ+H/2),(20,20,H),TWR,0.3)
     TAPE=simple("tapeyellow",(0.98,0.80,0.10),0.4,0.1)
-    box("tape",(tx+7.3,EDGEY+1.0,FLOORZ+H/2),(0.4,2.2,H),TAPE,0.05)
+    box("tape",(tx+6.5,EDGEY-1.2,FLOORZ+H/2),(2.6,0.3,H),TAPE,0.05)
     for k in range(0,4):
-        z=FLOORZ+k*35; box("tick%d"%k,(tx+7.6,EDGEY+1.0,z),(0.3,3.2,0.35),simple("tick",(0.05,0.05,0.05),0.5,0.0),0.0)
-        text3d("%d"%k,(tx+8.2,EDGEY-1.4,z+2.0),3.0,simple("tickn",(0.05,0.05,0.05),0.5,0.0),rot=(math.pi/2,0,0),ext=0.1)
-    text3d("m",(tx+8.2,EDGEY-1.4,FLOORZ+H+3),3.0,simple("tickn2",(0.05,0.05,0.05),0.5,0.0),rot=(math.pi/2,0,0),ext=0.1)
+        z=FLOORZ+k*35; box("tick%d"%k,(tx+6.5,EDGEY-1.45,z),(3.4,0.2,0.35),simple("tick",(0.05,0.05,0.05),0.5,0.0),0.0)
+        text3d("%d"%k,(tx+10.5,EDGEY-1.4,z+2.0),3.4,simple("tickn",(0.05,0.05,0.05),0.5,0.0),rot=(math.pi/2,0,0),ext=0.1)
+    text3d("m",(tx+10.5,EDGEY-1.4,FLOORZ+H-6),3.4,simple("tickn2",(0.05,0.05,0.05),0.5,0.0),rot=(math.pi/2,0,0),ext=0.1)
     def tall_pose(u):
         c,a=fall_pose(u,z0=FLOORZ+H-18.0+18.0,z1=FLOORZ,turns=1.0,ex=0.0)
         return c+Vector((tx,-1,0)),a
