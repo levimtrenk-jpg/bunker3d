@@ -51,6 +51,9 @@ GLOSS_OK=GLOSS_OK+("phone","screen","glass","chrome","lens","alu","lith","glow",
 NIGHT=SC in (1,5,6,7)
 if NIGHT: os.environ.setdefault('STG','0.08')
 def lerp(a,b,t): return a+(b-a)*t
+def obox(name,c,size,m,bw=0.0,rot=(0,0,0)):
+    """box that rotates about its own centre (box() bakes the position into the mesh)"""
+    o=box(name,(0,0,0),size,m,bw); o.location=tuple(c); o.rotation_euler=rot; return o
 def crv(P,n=6):
     """Catmull-Rom through the control points, so cables and haze bend smoothly"""
     P=[Vector(p) for p in P]; Q=[P[0]]+P+[P[-1]]; out=[]
@@ -134,7 +137,7 @@ def phone_at(c,rot,pct=62,clock="23:40",charging=True,bright=1.0,paused=False,M=
 def cable(P,glow=0.0):
     """USB-C plug at P[0] (pointing along P[0]->P[1]), a smooth cable through the control points, wall charger at the end"""
     P=[Vector(p) for p in P]; d=(P[1]-P[0]).normalized()
-    o=box("usbplug",tuple(P[0]+d*0.011*U),(0.009*U,0.022*U,0.0055*U),PLASTW,0.002*U); o.rotation_euler=(0,0,math.atan2(d.y,d.x)-math.pi/2)
+    o=obox("usbplug",P[0]+d*0.011*U,(0.009*U,0.022*U,0.0055*U),PLASTW,0.002*U,(0,0,math.atan2(d.y,d.x)-math.pi/2))
     pts=crv([P[0]+d*0.022*U]+P[1:],8)
     sweep(pts,0.0022*U,0,10,False,"cable",(CABLE,None))
     if glow>0:
@@ -149,34 +152,129 @@ def wall_charger(c):
     box("socketplate",tuple(c),(0.40,0.05,0.40),WP,0.04)
     box("charger",tuple(c+Vector((0,-0.12,0))),(0.24,0.20,0.26),PLASTW,0.05)
     return c+Vector((0,-0.12,-0.13))
+
+# ---------------- detail kit (round 2: Levi wanted far more detail) ----------------
+def glass_mat(name,tint=(0.80,0.86,0.90),refl=0.55,rough=0.02):
+    m,nt,b_=NM(name); out=[n for n in nt.nodes if n.type=='OUTPUT_MATERIAL'][0]
+    tr=nt.nodes.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value=(*tint,1)
+    gl=nt.nodes.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value=rough
+    tc=nt.nodes.new('ShaderNodeTexCoord'); nz=nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=3.0; nz.inputs['Detail'].default_value=6.0
+    nt.links.new(tc.outputs['Object'],nz.inputs['Vector'])
+    rr=nt.nodes.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value=0.0; rr.inputs['To Max'].default_value=0.12
+    nt.links.new(nz.outputs['Fac'],rr.inputs['Value']); nt.links.new(rr.outputs['Result'],gl.inputs['Roughness'])      # faint smudges
+    fr=nt.nodes.new('ShaderNodeFresnel'); fr.inputs['IOR'].default_value=1.5
+    mf=nt.nodes.new('ShaderNodeMath'); mf.operation='MULTIPLY_ADD'; mf.inputs[1].default_value=refl; mf.inputs[2].default_value=0.04; nt.links.new(fr.outputs[0],mf.inputs[0])
+    mx=nt.nodes.new('ShaderNodeMixShader'); nt.links.new(mf.outputs[0],mx.inputs[0]); nt.links.new(tr.outputs[0],mx.inputs[1]); nt.links.new(gl.outputs[0],mx.inputs[2])
+    nt.links.new(mx.outputs[0],out.inputs['Surface']); return m
+WGLASS=glass_mat("windowglass")
+def moon_mat(es=5.0):
+    """a real-looking full moon: bright highlands, darker maria, crater speckle"""
+    m,nt,b=NM("moonsurf"); tc=N(nt,"ShaderNodeTexCoord")
+    n1=N(nt,"ShaderNodeTexNoise",Scale=2.2,Detail=4.0,Roughness=0.55); L(nt,tc.outputs["Object"],n1.inputs["Vector"])
+    vo=N(nt,"ShaderNodeTexVoronoi",Scale=14.0); L(nt,tc.outputs["Object"],vo.inputs["Vector"])
+    maria=ramp(nt,[(0.46,(0.98,0.97,0.93)),(0.60,(0.55,0.56,0.58))]); L(nt,n1.outputs["Fac"],maria.inputs["Fac"])
+    cr=ramp(nt,[(0.0,(0.62,0.62,0.64)),(0.12,(1,1,1))]); L(nt,vo.outputs["Distance"],cr.inputs["Fac"])
+    mx=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); mx.inputs[0].default_value=0.6
+    L(nt,maria.outputs["Color"],mx.inputs[6]); L(nt,cr.outputs["Color"],mx.inputs[7])
+    L(nt,mx.outputs[2],b.inputs["Base Color"]); L(nt,mx.outputs[2],b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value=es
+    b.inputs["Roughness"].default_value=0.9; return m
+def halo(c,r,col,es,name="halo",alpha=0.5):
+    """soft glow disc facing -y (the room): radial falloff, see-through"""
+    m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord"); gr=N(nt,"ShaderNodeTexGradient"); gr.gradient_type='SPHERICAL'
+    L(nt,tc.outputs["Object"],gr.inputs["Vector"]); rr=ramp(nt,[(0.0,(0,0,0)),(1.0,(1,1,1))]); L(nt,gr.outputs["Fac"],rr.inputs["Fac"])
+    out=[n for n in nt.nodes if n.type=='OUTPUT_MATERIAL'][0]
+    em=nt.nodes.new('ShaderNodeEmission'); em.inputs[0].default_value=(*col,1); em.inputs[1].default_value=es
+    tr=nt.nodes.new('ShaderNodeBsdfTransparent'); mx=nt.nodes.new('ShaderNodeMixShader')
+    pw=nt.nodes.new('ShaderNodeMath'); pw.operation='POWER'; pw.inputs[1].default_value=2.2; nt.links.new(rr.outputs[0],pw.inputs[0])
+    sc_=nt.nodes.new('ShaderNodeMath'); sc_.operation='MULTIPLY'; sc_.inputs[1].default_value=alpha; nt.links.new(pw.outputs[0],sc_.inputs[0])
+    nt.links.new(sc_.outputs[0],mx.inputs[0]); nt.links.new(tr.outputs[0],mx.inputs[1]); nt.links.new(em.outputs[0],mx.inputs[2]); nt.links.new(mx.outputs[0],out.inputs['Surface'])
+    bpy.ops.mesh.primitive_circle_add(vertices=48,radius=r,fill_type='NGON',location=tuple(c),rotation=(math.pi/2,0,0)); o=bpy.context.object; put(o,m)
+    o.visible_shadow=False; return o
+def quads_mesh(name,quads,m):
+    """many flat rectangles in one mesh: quads = list of (centre, sx, sz) facing -y"""
+    bm=bmesh.new()
+    for c,sx,sz in quads:
+        v=[bm.verts.new((c.x+dx*sx/2,c.y,c.z+dz*sz/2)) for dx,dz in ((-1,-1),(1,-1),(1,1),(-1,1))]; bm.faces.new(v)
+    o=from_bm(bm,name,[m]); return o
+def apartment_block(c,w,floors,rng,morning=0.0,fh=0.30,cols=None):
+    """an Israeli apartment block seen from afar: stone facade, slab bands, window grid (some lit, some with curtains), balconies, roof heaters, antennas"""
+    h=floors*fh+0.25; cols=cols or max(3,int(w/0.32))
+    STONE=nmat("stonefac%d"%rng.randrange(4),[(0.3,(0.20,0.19,0.17)),(0.8,(0.30,0.28,0.25))],scale=6.0,rough=0.9,bump=0.4)
+    box("blk",(c.x,c.y,c.z+h/2),(w,1.2,h),STONE,0.02)
+    lit,cool,dark,cur=[],[],[],[]
+    for f in range(floors):
+        z=c.z+0.22+f*fh
+        box("slab",(c.x,c.y-0.61,z-0.06),(w+0.02,0.03,0.025),simple("slabdark",(0.10,0.10,0.10),0.8,0.0),0.0)
+        for k in range(cols):
+            x=c.x-w/2+(k+0.5)*w/cols; q=(Vector((x,c.y-0.605,z+0.08)),w/cols*0.55,fh*0.5); r_=rng.random()
+            if r_<0.22*(1-morning): lit.append(q)
+            elif r_<0.30*(1-morning): cool.append(q)
+            elif r_<0.38: cur.append(q)
+            else: dark.append(q)
+        if f%2==1 and rng.random()<0.6:
+            k=rng.randrange(cols); x=c.x-w/2+(k+0.5)*w/cols
+            box("balc",(x,c.y-0.68,z-0.02),(w/cols*0.9,0.14,0.012),STONE,0.0)
+            box("rail",(x,c.y-0.75,z+0.03),(w/cols*0.9,0.006,0.08),simple("railm",(0.15,0.15,0.16),0.5,0.0,metal=0.6),0.0)
+    if lit: quads_mesh("winlit",lit,simple("winwarm",(1,0.8,0.5),0.4,0.0,emit=(1.0,0.72,0.38),es=3.0))
+    if cool: quads_mesh("wincool",cool,simple("wincool",(0.7,0.8,1),0.4,0.0,emit=(0.55,0.68,1.0),es=2.2))
+    if cur: quads_mesh("wincur",cur,simple("wincurt",(0.9,0.6,0.4),0.6,0.0,emit=(0.9,0.45,0.25),es=0.9))
+    if dark: quads_mesh("windark",dark,simple("windark",(0.02,0.025,0.035),0.08,0.0,coat=1.0))
+    top=c.z+h
+    for k in range(rng.randint(1,3)):       # solar water heaters with their tanks
+        x=c.x-w/2+0.25+rng.random()*(w-0.5)
+        o=obox("solarp",(x,c.y,top+0.08),(0.22,0.14,0.012),simple("solarblue",(0.04,0.06,0.12),0.15,0.1,coat=1.0),0.0,(math.radians(-35),0,0))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=16,radius=0.04,depth=0.22,location=(x,c.y+0.12,top+0.14),rotation=(0,math.pi/2,0)); put(bpy.context.object,simple("tankw",(0.6,0.6,0.58),0.5,0.1))
+    if rng.random()<0.7: sweep([Vector((c.x+w*0.3,c.y,top)),Vector((c.x+w*0.3,c.y,top+0.55))],0.008,0,6,False,"antenna",(simple("antm",(0.2,0.2,0.2),0.5,0.0,metal=0.8),None))
+    return top
+def city(morning=0.0):
+    rng=random.Random(11); base=WALLY+3.0
+    for row,(yy,zz,nb) in enumerate(((base+3.5,WC.z-4.2,9),(base+1.6,WC.z-4.6,7))):
+        x=WC.x-6.5
+        for k in range(nb):
+            w=rng.uniform(0.9,1.6); fl=rng.randint(8,18) if row==0 else rng.randint(5,11)
+            top=apartment_block(Vector((x+w/2,yy+rng.uniform(-0.3,0.3),zz)),w,fl,rng,morning)
+            if row==0 and fl>=16 and morning<0.5: sph(Vector((x+w/2,yy-0.6,top+0.05)),0.03,simple("aviared",(1,0.1,0.05),0.4,0.0,emit=(1,0.1,0.05),es=12),(1,1,1),8)
+            x+=w+rng.uniform(0.08,0.4)
+    SL=simple("streetglow",(1,0.7,0.4),0.4,0.0,emit=(1.0,0.62,0.30),es=8.0*(1-morning))
+    for k in range(6):
+        p=Vector((WC.x-5+k*2.0,base+0.6,WC.z-3.0)); sph(p,0.035,SL,(1,1,1),8)
+        halo(p+Vector((0,-0.05,0)),0.35,(1.0,0.6,0.3),1.2*(1-morning),"streethalo",0.6)
+    if morning<0.5:
+        STAR=simple("star",(1,1,1),0.4,0.0,emit=(0.9,0.93,1.0),es=6.0)
+        for k in range(40): sph(Vector((WC.x+rng.uniform(-6,6),WALLY+5.9,WC.z+rng.uniform(0.6,5.5))),0.012+0.01*rng.random(),STAR,(1,1,1),6)
 # ---------------- the bedroom on the table ----------------
 BED=Vector((0,2.0,0)); WALLY=12.9; WC=Vector((5.2,WALLY,6.6))
 def bedroom(teen="sleep",pillow=True,moon=0.0,morning=0.0):
-    rw,rh=26.0,15.0
+    rw,rh=26.0,24.0
     box("roomfloor",(0,4,0.05),(rw,18,0.1),FLOORW,0.02)
     box("rug",(-1.0,4.0,0.12),(8.0,6.5,0.05),RUG,0.2)
     hx0,hx1,hz0,hz1=WC.x-2.6,WC.x+2.6,WC.z-2.6,WC.z+2.6
     for (x0,x1,z0,z1) in ((-rw/2,hx0,0,rh),(hx1,rw/2,0,rh),(hx0,hx1,0,hz0),(hx0,hx1,hz1,rh)):
         box("backwall",((x0+x1)/2,WALLY+0.15,(z0+z1)/2),(x1-x0,0.3,z1-z0),WALL,0.0)
     box("sidewall",(rw/2,4,rh/2),(0.3,18,rh),WALL,0.02)
+    box("leftwall",(-rw/2,4,rh/2),(0.3,18,rh),WALL,0.02)
+    room_props(morning)
     box("skirting",(0,WALLY-0.04,0.35),(rw,0.12,0.6),simple("skirtwhite",(0.82,0.82,0.80),0.5,0.2),0.02)
     # outside the window: sky, a few far buildings with lit windows, the moon
     skyc=lerp(Vector((0.012,0.025,0.075)),Vector((1.0,0.72,0.45)),morning)
     sky=simple("nightsky",(0,0,0),0.5,0.0,emit=tuple(skyc),es=1.0+1.2*morning)
     box("skyplane",(WC.x,WALLY+6.0,WC.z),(14.0,0.05,12.0),sky,0.0)
-    r=random.Random(3); BW=simple("farbldg",(0.02,0.02,0.03),0.9,0.0)
-    LW=simple("farwin",(1,0.8,0.5),0.5,0.0,emit=(1.0,0.75,0.40),es=2.5*(1-morning))
-    for k in range(6):
-        bx_=WC.x-5+k*2.0+r.uniform(-0.3,0.3); bh_=r.uniform(3.0,6.5); bw_=r.uniform(1.2,1.9)
-        box("farb",(bx_,WALLY+4.5,WC.z-3.5+bh_/2),(bw_,0.5,bh_),BW,0.0)
-        for j in range(24):
-            if r.random()<0.3: box("farw",(bx_+r.uniform(-bw_/2+0.15,bw_/2-0.15),WALLY+4.24,WC.z-3.2+r.uniform(0,bh_-0.5)),(0.09,0.02,0.12),LW,0.0)
+    city(morning)
     if morning<0.5:
-        mx=lerp(WC.x-1.9,WC.x+1.9,moon); mz=WC.z+0.2+0.8*math.sin(math.pi*moon)
-        sph(Vector((mx,WALLY+3.5,mz)),0.42,simple("moon",(0.9,0.92,0.95),0.5,0.0,emit=(0.85,0.90,1.0),es=5.0),(1,0.1,1),32)
+        mx=lerp(WC.x-1.9,WC.x+1.9,moon); mz=WC.z+0.2+0.8*math.sin(math.pi*moon); mp=Vector((mx,WALLY+5.0,mz))
+        sph(mp,0.42,moon_mat(4.0),(1,0.15,1),48); bpy.context.object.rotation_euler=(0,0.4,0)
+        halo(mp+Vector((0,0.3,0)),1.6,(0.75,0.82,1.0),1.0,"moonhalo",0.55)
     FR=simple("winframe",(0.85,0.85,0.83),0.45,0.2)
-    for (dx,dz,sx,sz) in ((0,2.55,5.4,0.25),(0,-2.55,5.4,0.25),(-2.55,0,0.25,5.4),(2.55,0,0.25,5.4),(0,0,0.14,5.0),(0,0.3,5.0,0.12)):
-        box("wframe",tuple(WC+Vector((dx,0.05,dz))),(sx,0.3,sz),FR,0.03)
+    for (dx,dz,sx,sz) in ((0,2.55,5.4,0.25),(0,-2.55,5.4,0.25),(-2.55,0,0.25,5.4),(2.55,0,0.25,5.4)):
+        box("wframe",tuple(WC+Vector((dx,0.05,dz))),(sx,0.34,sz),FR,0.03)
+    for sx_ in (-1,1):                         # two sliding sashes, one a little in front of the other
+        cx=WC.x+sx_*1.22; yy=WALLY+(0.02 if sx_<0 else 0.12)
+        for (dx,dz,ax,az) in ((0,2.33,2.45,0.16),(0,-2.33,2.45,0.16),(-1.15,0,0.16,4.8),(1.15,0,0.16,4.8)):
+            box("sash",(cx+dx,yy,WC.z+dz),(ax,0.08,az),FR,0.02)
+        box("pane",(cx,yy,WC.z),(2.2,0.01,4.55),WGLASS,0.0)
+        box("seal",(cx,yy-0.045,WC.z-2.24),(2.2,0.012,0.03),simple("sealrub",(0.05,0.05,0.05),0.8,0.0),0.0)
+    box("handle",(WC.x+0.05,WALLY-0.1,WC.z),(0.06,0.06,0.42),simple("handlealu",(0.7,0.7,0.72),0.3,0.0,metal=1.0),0.02)
+    box("shutterbox",(WC.x,WALLY-0.12,WC.z+2.95),(5.6,0.5,0.45),FR,0.06)
     box("wsill",tuple(WC+Vector((0,-0.25,-2.72))),(5.8,0.6,0.16),FR,0.04)
     CUR=nmat("curtainfab",[(0.3,(0.22,0.16,0.24)),(0.8,(0.32,0.22,0.32))],scale=20.0,rough=0.95,bump=0.8)
     for sx in (-1,1):
@@ -206,10 +304,34 @@ def bedroom(teen="sleep",pillow=True,moon=0.0,morning=0.0):
     box("drawerline",tuple(ns+Vector((0,-1.12,1.45))),(2.2,0.02,0.03),simple("drawerdark",(0.06,0.04,0.02),0.7,0.2),0.0)
     sph(ns+Vector((0,-1.17,1.95)),0.1,simple("knobbrass",(0.75,0.55,0.25),0.3,0.1,metal=1.0),(1,0.6,1),12)
     top=ns+Vector((0,0,2.81))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32,radius=0.16,depth=0.5,location=tuple(top+Vector((0.75,-0.55,0.25)))); put(bpy.context.object,WGLASS)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32,radius=0.145,depth=0.3,location=tuple(top+Vector((0.75,-0.55,0.16)))); put(bpy.context.object,glass_mat("water",(0.75,0.85,0.92),0.4))
     sock=wall_charger(Vector((ns.x+1.75,WALLY-0.03,1.0)))
     return dict(top=top,ns=ns,bed=BED,zm=z_m,pz=pz,L=L_,W=W_,sock=sock)
+
+def room_props(morning=0.0):
+    """the room is lived in: poster, shelf with books and a plant, light switch, backpack, slippers, a glass of water, a book"""
+    rng=random.Random(7)
+    box("posterframe",(-5.2,WALLY-0.04,8.2),(3.0,0.08,4.0),simple("frameblk",(0.03,0.03,0.03),0.5,0.1),0.04)
+    PO=nmat("posterart",[(0.2,(0.05,0.10,0.25)),(0.5,(0.60,0.25,0.12)),(0.8,(0.95,0.75,0.35))],scale=1.6,detail=3.0,rough=0.6,bump=0.0)
+    box("poster",(-5.2,WALLY-0.09,8.2),(2.7,0.01,3.7),PO,0.0)
+    box("shelf",(-5.2,WALLY-0.45,5.4),(3.6,0.9,0.12),WOOD,0.03)
+    x=-6.8
+    for k in range(9):
+        th=rng.uniform(0.14,0.26); hh=rng.uniform(0.75,1.05)
+        col=rng.choice(((0.45,0.10,0.08),(0.10,0.22,0.40),(0.85,0.70,0.30),(0.15,0.35,0.20),(0.80,0.78,0.72)))
+        o=obox("book",(x+th/2+(0.12 if k==8 else 0),WALLY-0.45,5.46+hh/2),(th,0.62,hh),simple("bookc%d"%k,col,0.7,0.2),0.02,(0,0.25 if k==8 else 0,0))
+        x+=th+0.01
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=0.22,depth=0.36,location=(-4.1,WALLY-0.45,5.64)); put(bpy.context.object,simple("potclay",(0.55,0.28,0.16),0.8,0.4))
+    LEAF=simple("leafgreen",(0.08,0.25,0.07),0.6,0.2)
+    for k in range(9):
+        a=k*0.7; sph(Vector((-4.1+0.22*math.cos(a),WALLY-0.45+0.2*math.sin(a),6.0+0.08*k)),0.16,LEAF,(1,0.35,0.12),10); bpy.context.object.rotation_euler=(0.4*math.sin(a),0.5,a)
+    box("switch",(-3.0,WALLY-0.03,6.2),(0.32,0.05,0.48),simple("switchw",(0.85,0.85,0.83),0.5,0.1),0.04)
+    SL=nmat("slipper",[(0.3,(0.35,0.36,0.40)),(0.8,(0.45,0.46,0.50))],scale=60.0,rough=0.95,bump=0.8)
+    for k,(x,y,rz) in enumerate(((3.0,3.0,0.3),(3.6,2.6,-0.2))):
+        o=obox("slipper",(x,y,0.2),(0.6,1.4,0.22),SL,0.1,(0,0,rz)); o.modifiers.new("ss","SUBSURF").levels=2
 def pillow_at(c,sx=3.3,sy=1.7,sz=0.62,rz=0.0):
-    o=box("pillow",tuple(c),(sx*1.32,sy*1.32,sz*1.25),PILLOWM,0.0); o.rotation_euler=(0,0,rz)
+    o=obox("pillow",c,(sx*1.32,sy*1.32,sz*1.25),PILLOWM,0.0,(0,0,rz))
     ss=o.modifiers.new("ss","SUBSURF"); ss.levels=3; ss.render_levels=3
     d=o.modifiers.new("d","DISPLACE"); tx=bpy.data.textures.new("pilt",'CLOUDS'); tx.noise_scale=0.6; d.texture=tx; d.strength=0.06
     return o
@@ -229,7 +351,7 @@ def alarm_clock(c,shake=0.0):
     for a in range(12):
         t_=a*math.pi/6; box("tick",tuple(cc+Vector((0.21*math.cos(t_),0,0.21*math.sin(t_)))),(0.02,0.01,0.02),INK,0.0)
     for ang,ln in ((math.radians(90-6.5*30),0.13),(math.radians(90-30*6),0.19)):   # about 6:30
-        box("hand",tuple(cc+Vector((math.cos(ang)*ln/2,-0.005,math.sin(ang)*ln/2))),(ln,0.008,0.018),INK,0.0); bpy.context.object.rotation_euler=(0,-ang,0)
+        obox("hand",cc+Vector((math.cos(ang)*ln/2,-0.005,math.sin(ang)*ln/2)),(ln,0.008,0.018),INK,0.0,(0,-ang,0))
     BEL=simple("bellchrome",(0.85,0.85,0.88),0.2,0.0,metal=1.0)
     for sx in (-1,1):
         sph(c+j+Vector((sx*0.2,0.0,2*r+0.12+0.03*shake*math.sin(T*400*sx))),0.12,BEL,(1,1,0.65),20)
@@ -276,10 +398,12 @@ def battery_model(q,stress=0.0,grey=0.0,seed=1,jitter=0.0,sw=0.0):
     GR=nmat("graphite",[(0.3,(0.04,0.04,0.045)),(0.8,(0.12,0.12,0.13))],scale=10.0,detail=12.0,rough=0.45,bump=0.8,bscale=260.0,
             emit=(0.9,0.10,0.03),es=0.18*stress)
     for k,z in enumerate(zs):
-        o=box("graphsheet",(0,0,z+sp/2-0.04),(9.2,3.3,0.30),GR,0.05)
-        if sw>0: o.rotation_euler=(0,0.018*sw*(1 if k%2 else -1)*(1+0.5*math.sin(k*2.1)),0)
+        o=obox("graphsheet",(0,0,z+sp/2-0.04),(9.2,3.3,0.30),GR,0.05,(0,0.018*sw*(1 if k%2 else -1)*(1+0.5*math.sin(k*2.1)) if sw>0 else 0,0))
     box("foilcu",(0,0,top),(9.2,3.3,0.12),FOIL,0.02)
     box("tabcu",(2.5,0,top+0.7),(1.0,0.4,1.4),FOIL,0.04); box("tabal",(-2.5,0,top+0.7),(1.0,0.4,1.4),FOILA,0.04)
+    INKB=simple("tabink",(0.05,0.05,0.05),0.6,0.0)
+    txt("-",(2.5,-0.21,top+0.85),0.9,INKB,rot=(math.pi/2,0,0)); txt("+",(-2.5,-0.21,top+0.85),0.9,INKB,rot=(math.pi/2,0,0))
+    for sx in (-1,1): box("sealside",(sx*4.86,-1.78,(0.4+top)/2),(0.10,0.05,top-0.3),POUCH,0.02)
     r=random.Random(seed); n=230
     for i in range(n):
         cp=Vector((r.uniform(-4.2,4.2),r.uniform(-1.62,-1.30),r.uniform(1.0,SEPZ-0.5)))
@@ -309,6 +433,29 @@ def train_car(n_people,squeeze=0.0):
     for k in range(-8,9,2):
         sweep([Vector((k,2.6,9.4)),Vector((k,2.6,8.8))],0.03,0,6,False,"strap",(STR,None)); bpy.ops.mesh.primitive_torus_add(major_radius=0.18,minor_radius=0.04,location=(k,2.6,8.6),rotation=(math.pi/2,0,0)); put(bpy.context.object,STR)
     for k in range(-4,5): box("tlight",(k*2.4,2.5,10.58),(1.6,0.5,0.06),simple("tglow",(1,1,1),0.3,0.0,emit=(1.0,0.97,0.9),es=5.0),0.0)
+    # detail: ads above the windows, a route map, LED display, yellow door edges, glass partitions, vents, grab rails, moving tunnel lights
+    rng=random.Random(9)
+    for k in (-3,-1,1,3):
+        AD=nmat("adpanel%d"%k,[(0.2,rng.choice(((0.85,0.25,0.15),(0.15,0.35,0.70),(0.95,0.80,0.25),(0.20,0.60,0.35)))),(0.7,(0.95,0.95,0.92))],scale=2.5,detail=2.0,rough=0.6,bump=0.0)
+        box("adframe",(k*2.6,5.40,8.75),(2.3,0.05,0.95),FR,0.04); box("ad",(k*2.6,5.37,8.75),(2.15,0.01,0.8),AD,0.0)
+    box("routemap",(0,5.38,7.95),(5.4,0.02,0.32),simple("mapwhite",(0.92,0.92,0.90),0.6,0.0),0.02)
+    sweep([Vector((-2.5,5.36,7.95)),Vector((2.5,5.36,7.95))],0.025,0,8,False,"routeline",(simple("routered",(0.8,0.1,0.08),0.5,0.0),None))
+    for k in range(11): sph(Vector((-2.5+k*0.5,5.35,7.95)),0.05,simple("routedot",(0.95,0.95,0.95),0.5,0.0),(1,0.3,1),10)
+    for k in (-2,2):
+        box("ledbox",(k*2.6,5.35,9.75),(1.6,0.12,0.36),simple("ledblack",(0.02,0.02,0.02),0.4,0.0),0.03)
+        o=txt("תחנה הבאה",(k*2.6,5.28,9.75),0.2,simple("ledorange",(1,0.5,0.1),0.4,0.0,emit=(1.0,0.45,0.05),es=4.0),rot=(math.pi/2,0,0),he=True)
+    for k in (-2,0,2): box("doorline",(k*2.6,4.95,0.31),(2.0,0.6,0.01),simple("yellowline",(0.95,0.75,0.05),0.6,0.0),0.0)
+    PG=glass_mat("partglass",(0.85,0.9,0.92),0.4)
+    for k in (-3,-1,1,3):
+        for sx in (-1,1):
+            box("partition",(k*2.6+sx*1.2,4.6,3.2),(0.04,1.3,2.4),PG,0.0); sweep([Vector((k*2.6+sx*1.2,3.95,2.0)),Vector((k*2.6+sx*1.2,3.95,4.4))],0.05,0,8,False,"partpost",(POLEY,None))
+    for y in (1.0,4.0): sweep([Vector((-10.5,y,9.9)),Vector((10.5,y,9.9))],0.05,0,8,False,"ceilrail",(simple("railsteel",(0.75,0.75,0.77),0.25,0.0,metal=1.0),None))
+    for k in range(-4,5): box("vent",(k*2.4+1.2,2.5,10.58),(0.8,0.5,0.04),simple("ventgrey",(0.25,0.26,0.28),0.5,0.0),0.0)
+    SR=simple("tunnelstreak",(1,0.9,0.7),0.4,0.0,emit=(1.0,0.85,0.6),es=6.0)
+    for k in (-3,-1,1,3):
+        for j in range(2):
+            x=k*2.6-0.8+((T*3.0+j*0.5+k*0.13)%1.0)*1.6
+            box("streak",(x,5.47,6.6+0.5*(j-0.5)),(0.25,0.01,0.03),SR,0.0)
     r=random.Random(5); spots=[]
     for row,y in enumerate((1.0,2.3,3.5)):
         for i in range(8): spots.append(Vector((-6.8+i*1.95+r.uniform(-0.25,0.25)+0.9*(row%2),y+r.uniform(-0.2,0.2),0.3)))
