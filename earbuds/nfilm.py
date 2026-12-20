@@ -262,24 +262,24 @@ elif SC==6:    # thousands of times a second: a stopwatch hand races while the r
     box("swstand",(0,0.4,1.0),(2.5,1.5,2.0),OLDW,0.2)
     ph=-T*90
     for j,zz in enumerate((9.5,10.4)):
-        wave(Vector((-12,-1,zz)),Vector((12,-1,zz)),0.55,9,ph,WRED if j==0 else WBLUE,r=0.07,name="wfl%d"%j)
+        wave(Vector((-12,-1,zz)),Vector((12,-1,zz)),0.55,9,ph+(0 if j==0 else math.pi),WRED if j==0 else WBLUE,r=0.07,name="wfl%d"%j)
         if j==1: pass
     aim(light('AREA',(5,-14,14),3500,(1.0,0.95,0.88),8),(0,0,5))
     C=(Vector((-6,-24,9)).lerp(Vector((-1.5,-15,7.5)),e),Vector((0,0,6)),32); FST=4.5
 elif SC==7:    # steady noise works best: an air conditioner hums a smooth red wave, the blue cancels it into a flat line
     box("acwall",(0,6,7),(26,0.6,14),simple("wallpaint",(0.84,0.82,0.76),0.85,0.3),0.05)
-    box("ac",(-5,4.6,10.0),(10,2.6,3.2),PLAS,0.35)
+    box("ac",(-5,4.6,10.0),(10,2.6,3.2),PLAS,0.35); box("acbottom",(-5,3.4,8.6),(9.6,0.6,0.6),simple("acgrey",(0.75,0.75,0.73),0.5,0.2),0.2)
     for k in range(8): box("acslat",(-5,3.3,8.75+0.0*k),(9.4,0.3,0.12),simple("acslat",(0.7,0.7,0.68),0.5,0.2),0.02,rot=(math.radians(30),0,0)) if k==0 else None
     for k in range(7): box("acvent",(-9.2+k*1.4,3.25,10.9),(0.9,0.05,0.12),simple("acvent",(0.55,0.55,0.55),0.6,0.2),0.01)
     sph(Vector((-1.0,3.25,11.0)),0.1,simple("acled",(0.2,1,0.4),0.4,0.0,emit=(0.2,1.0,0.4),es=5),(1,1,1),8)
     ph=-T*14; k_=sm((T-0.25)/0.35)
-    wave(Vector((-5,3.0,8.6)),Vector((8,-2,6.0)),0.6,4,ph,WRED,r=0.08,name="wred")
+    wave(Vector((-5,3.0,8.6)),Vector((1.6,-2.2,3.4)),0.5,3.5,ph,WRED,r=0.08,name="wred")
     if k_>0:
-        wave(Vector((8,-2.3,6.0)),Vector((8,-2.3,6.0)).lerp(Vector((-5,2.7,8.6)),0.6*k_),0.6,4*0.6*k_+0.01,-ph,WBLUE,r=0.08,name="wblue")
-        wave(Vector((8,-2.0,5.2)),Vector((8,-2.0,5.2)).lerp(Vector((-5,3.0,7.8)),0.6*k_),0.0,1,0,WWHITE,r=0.06,taper=0.0,name="wflat")
-        sph(Vector((8.8,-2.2,6.0)),1.1,BUD,(1,1.15,0.85),24); sweep([Vector((9.0,-2.2,5.4)),Vector((9.3,-2.2,2.6))],0.35,0,12,False,"budstem",(BUD,None))
+        wave(Vector((1.6,-2.5,3.4)),Vector((1.6,-2.5,3.4)).lerp(Vector((-5,2.7,8.6)),0.6*k_),0.5,3.5*0.6*k_+0.01,-ph,WBLUE,r=0.08,name="wblue")
+        wave(Vector((1.6,-1.9,2.7)),Vector((1.6,-1.9,2.7)).lerp(Vector((-5,3.3,7.9)),0.6*k_),0.0,1,0,WWHITE,r=0.06,taper=0.0,name="wflat")
+        sph(Vector((2.4,-2.2,3.4)),1.0,BUD,(1,1.15,0.85),24); sweep([Vector((2.6,-2.2,2.8)),Vector((2.9,-2.2,0.4))],0.33,0,12,False,"budstem",(BUD,None))
     aim(light('AREA',(4,-14,14),3000,(1.0,0.95,0.88),9),(0,2,7))
-    C=(Vector((0,-20,9.5)).lerp(Vector((3.5,-18,8.5)),e),Vector((2.5,0.5,7.2)),30); FST=5.0
+    C=(Vector((-5,-19,8.5)).lerp(Vector((-1.5,-17,7.5)),e),Vector((-1.5,0.5,6.0)),30); FST=5.0
 elif SC==8:    # speech changes too fast: the man next to him talks, a jagged yellow wave; the blue can't keep up and some gets through
     PE,rig,l,r,hf=teen_in_seat(frame=22)
     seat((3.4,0,2.6)); PM,rm=seated(Vector((3.4,0,2.6)),frame=30,man=True,yaw=-25)
