@@ -381,31 +381,36 @@ def _bolt_pts(p0,p1,rr,lev=6,amp=0.45):
         npts=[pts[0]]
         for i in range(len(pts)-1):
             a,b=pts[i],pts[i+1]; m=(a+b)/2; L_=(b-a).length
-            off=Vector((rr.uniform(-1,1)*0.15,rr.uniform(-1,1)*0.35,rr.uniform(-1,1)*0.22))*L_*amp
+            off=Vector((rr.uniform(-1,1)*0.15,rr.uniform(-1,1)*0.35,rr.uniform(-1,1)*0.12))*L_*amp
             npts+= [m+off,b]
         pts=npts
     return pts
-def lightning(p0,p1,prog,seed=7,col=(0.70,0.84,1.0)):
+def lightning(p0,p1,prog,seed=7,col=(0.50,0.70,1.0)):
     """white electric bolt from p0 toward p1 (fractal zigzag), drawn up to prog; returns its main points for hit tests"""
     rr=random.Random(seed); pts=_bolt_pts(p0,p1,rr)
     k=max(2,int(len(pts)*prog)); main=pts[:k]
     core=simple("boltcore",(1,1,1),0.2,0.0,emit=(0.95,0.98,1.0),es=60.0); halo=wave_mat("bolthalo",col,1.3)
-    faint=simple("boltfaint",(1,1,1),0.2,0.0,emit=col,es=12.0)
+    faint=simple("boltfaint",(1,1,1),0.2,0.0,emit=col,es=18.0)
     if len(main)>=2:
-        sweep(main,0.035,0,6,False,"bolt",(core,None)); sweep(main,0.09,0,8,False,"bolthalo",(halo,None))
+        sweep(main,0.026,0,6,False,"bolt",(core,None),rfun=lambda j,k: 1.0+0.6*math.sin(j*1.7)**2)   # thin blinding core, no tube around it
         for t_ in range(0):          # (twins removed: they read as straight lines across the field)
             tw=_bolt_pts(main[0]+Vector((0,0.3*(t_*2-1),0.2)),main[-1]+Vector((0,0.2*(t_*2-1),0)),random.Random(seed+11+t_),lev=5,amp=0.4)
             sweep(tw,0.012,0,5,False,"boltt",(faint,None))
-        for i in range(4,len(main)-2,9):      # branches forking down onto the bundles
-            q=main[i]; br=_bolt_pts(q,q+Vector((rr.uniform(-1.5,1.5),rr.uniform(-1.2,1.2),-q.z+0.6)),random.Random(seed+i),lev=4,amp=0.6)
-            sweep(br,0.018,0,5,False,"boltbr",(core,None))
+        for i in range(3,len(main)-2,5):      # many fine branches forking down onto the bundles and sideways
+            q=main[i]; down=rr.random()<0.65
+            end=q+(Vector((rr.uniform(-1.5,1.5),rr.uniform(-1.2,1.2),-q.z+0.6)) if down else Vector((rr.uniform(-1.2,1.2),rr.uniform(-1.5,1.5),rr.uniform(-0.3,0.6))))
+            br=_bolt_pts(q,end,random.Random(seed+i),lev=4,amp=0.6)
+            sweep(br,0.014 if down else 0.009,0,5,False,"boltbr",(core,None))
+            if len(br)>6:
+                q2=br[len(br)//2]; br2=_bolt_pts(q2,q2+Vector((rr.uniform(-0.8,0.8),rr.uniform(-0.8,0.8),-0.6)),random.Random(seed+i+50),lev=3,amp=0.6)
+                sweep(br2,0.007,0,4,False,"boltbr2",(faint,None))
         gv=bpy.data.materials.new("boltglowvol"); gv.use_nodes=True; nt=gv.node_tree; out=nt.nodes["Material Output"]
         for n_ in list(nt.nodes):
             if n_.type=='BSDF_PRINCIPLED': nt.nodes.remove(n_)
         ev=nt.nodes.new("ShaderNodeEmission"); ev.inputs[0].default_value=(*col,1); ev.inputs[1].default_value=0.0
         vv=nt.nodes.new("ShaderNodeVolumePrincipled"); vv.inputs["Density"].default_value=0.0; vv.inputs["Emission Strength"].default_value=0.7; vv.inputs["Emission Color"].default_value=(*col,1)
         nt.links.new(vv.outputs[0],out.inputs["Volume"])
-        gl_=sweep(main,0.40,0,10,False,"boltglow",(gv,None)); gl_.visible_shadow=False          # soft electric glow around the bolt
+        gl_=sweep(main,0.32,0,10,False,"boltglow",(gv,None)); gl_.visible_shadow=False          # soft electric glow around the bolt
         SP=simple("sparkm",(1,1,1),0.2,0.0,emit=(0.85,0.93,1.0),es=30.0); rr2=random.Random(seed+5)
         for i in range(4,len(main)-2,9):                       # sparks where the branches land
             q=main[i]
@@ -460,9 +465,13 @@ elif SC==9:          # ours (new, between the ear and the field): a giant cut-op
     CAV=cavity_mat()
     th_max=2.6*2*math.pi; pts=[]; rads=[]
     for i in range(160):
-        th=0.35+(th_max-0.35)*i/159; R=8.0*math.exp(-0.10*th); z=3.4+6.2*(th/th_max)
-        pts.append(Vector((R*math.cos(th),R*math.sin(th)+0.0,z))); rads.append(3.05*math.exp(-0.085*th))
+        th=0.35+(th_max-0.35)*i/159; u_=th/th_max; R=7.6*(1-0.86*u_); z=3.0+6.4*u_**0.9      # a cone of 2.6 snail turns, tightly packed
+        pts.append(Vector((R*math.cos(th),R*math.sin(th)+0.0,z))); rads.append(3.0*(1-0.62*u_))
     sweep(pts,1.0,0,40,True,"cochlea",(BONE,BONECUT),rfun=lambda j,k: rads[j])
+    GH=bpy.data.materials.new("ghostshell"); GH.use_nodes=True; gnt=GH.node_tree; gb=gnt.nodes["Principled BSDF"]
+    gb.inputs["Base Color"].default_value=(0.90,0.86,0.80,1); gb.inputs["Roughness"].default_value=0.35; gb.inputs["Transmission Weight"].default_value=1.0; gb.inputs["IOR"].default_value=1.2
+    gb.inputs["Alpha"].default_value=float(os.environ.get('GHA','0.28'))
+    gh_=sweep(pts,1.0,0,40,"back","cochleaghost",(GH,GH),rfun=lambda j,k: rads[j]*1.004); gh_.visible_shadow=False
     # inside every cut turn: the chambers and the golden strip of hair cells
     GOLDF=nmat("coch_gold",[(0.3,(0.80,0.50,0.12)),(0.7,(0.96,0.72,0.28))],scale=40.0,rough=0.5,bump=0.8)
     MEM=simple("membr",(0.95,0.80,0.74),0.5,0.2); DUCT=nmat("ductpink",[(0.3,(0.80,0.40,0.40)),(0.8,(0.92,0.55,0.50))],scale=8.0,rough=0.5,bump=0.4)
@@ -490,21 +499,21 @@ elif SC==9:          # ours (new, between the ear and the field): a giant cut-op
             TECT=simple("tectorial",(0.85,0.80,0.78),0.4,0.0,trans=0.6)
             mem((inner+sgn*0.10*r_,p.z+0.24*r_),(p.x+sgn*0.32*r_,p.z+0.22*r_),0.01*r_,0.03*r_,TECT)   # the jelly flap over the hairs
     sweep([Vector((0,0,0.8)),Vector((0,0,9.8))],1.0,0,32,True,"modiolus",(BONE,BONECUT),rfun=lambda j,k:(1.4,0.3)[j])
-    NERV=simple("nervef",(0.92,0.84,0.55),0.5,0.3)
+    NERV=simple("nervef",(0.85,0.70,0.32),0.5,0.3)
     for i in range(1,len(pts)):                 # hearing nerve fibres fanning out from the bony core to every turn
         a_,b_=pts[i-1],pts[i]
         if (a_.y<0)!=(b_.y<0):
             u=a_.y/(a_.y-b_.y); p=a_.lerp(b_,u); sgn=1 if p.x>0 else -1
             for k_ in range(4):
                 z0=p.z-0.15*rads[i]+0.1*k_*rads[i]*0.5
-                sweep([Vector((0,-0.12,z0-0.4)),Vector((sgn*0.6,-0.12,z0)),Vector((p.x-sgn*0.75*rads[i],-0.12,z0+0.05))],0.06,0,6,False,"nerve",(NERV,None))
+                sweep([Vector((0,-0.12,z0-0.4)),Vector((sgn*0.6,-0.12,z0)),Vector((p.x-sgn*0.75*rads[i],-0.12,z0+0.05))],0.032,0,6,False,"nerve",(NERV,None))
     PL=nmat("plinthw",[(0.3,(0.10,0.08,0.07)),(0.8,(0.18,0.15,0.13))],scale=10,rough=0.55,bump=0.4)
     pb_=cylc((0,1.5,0.4),13.0,0.8,PL)
     BRASS=simple("brassplate",(0.62,0.45,0.18),0.35,0.3,metal=0.9)
     pl_=box("plate",(0,-11.3,0.55),(7.0,0.3,1.6),BRASS,0.1,rot=(0.35,0,0))
     t_=text3d("שבלול"[::-1],(0,-11.55,0.6),1.0,simple("engrave",(0.08,0.06,0.03),0.6,0.3),rot=(math.pi/2+0.35,0,0),font="rubik-he.ttf",ext=0.02)
-    tgt=Vector((-5.84,0,4.35)); cam0=Vector((4,-38,17)); cam1=tgt+Vector((0,-2.2,0.3))
-    C=(cam0.lerp(cam1,sm(T)**1.6),Vector((0,0,5.5)).lerp(tgt,sm(T*1.4)),30+22*sm(T)); FST=3.5
+    tgt=Vector((-6.2,0,3.6)); cam0=Vector((3,-26,24)); cam1=tgt+Vector((0.2,-2.4,0.4))
+    C=(cam0.lerp(cam1,sm(T)**1.6),Vector((0,1,4.0)).lerp(tgt,sm(T*1.4)),32+20*sm(T)); FST=3.5
     aim(light('AREA',(-20,-22,30),9000,(1.0,0.86,0.70),14),(0,0,4)); aim(light('AREA',(22,-10,10),2200,(0.7,0.8,1.0),18),(0,0,4))
 elif SC==2:          # inside: the music bends the golden bundles hard, back and forth, until a few snap
     ph=T*2*math.pi*2.2
@@ -528,7 +537,7 @@ elif SC==5:          # by the next day: all calm again in warm light, the bundle
     field(ny=6,wave=wv); field_light(warm=1.15); particles(200,((-14,-4,0.5),(14,14,4.5)),seed=11)
     C=(Vector((5-4*e,-6.5,6.5)),Vector((1,4.0,0.3)),40); FST=1.4
 elif SC==6:          # original: a white bolt (the sound) crosses the field; the bundles it hits go dark and snap
-    pts=lightning(Vector((-16,3.5,2.4)),Vector((16,4.5,2.2)),0.15+0.85*sm(T*1.3))
+    pts=lightning(Vector((-16,3.5,2.4)),Vector((16,4.5,2.2)),0.15+0.85*sm(T*1.3),seed=7+int(T*60)//3)
     head=pts[-1].x
     def dd(x,y): return 1.0 if (x<head-0.5 and abs(y-4)<2.6 and x>-15) else 0.0
     field(ny=6,dead=dd,sway=0.03); field_light(warm=0.8); particles(200,((-14,-4,0.5),(14,14,4.5)),seed=13)
@@ -560,7 +569,7 @@ elif SC==11:         # original's dive: down the ear canal, skin walls with fine
     cpts=[Vector((0.6*math.sin(t*0.25),t,0.5*math.sin(t*0.18))) for t in [i_*0.5 for i_ in range(61)]]
     sweep(cpts,3.2,3.0,48,False,"canal",(SKIN,None),caps=False,rfun=lambda j,k:1+0.08*math.sin(j*0.7+k*0.9))
     rr_=random.Random(4); HA=simple("canalhair",(0.35,0.22,0.14),0.6,0.2)
-    for i_ in range(90):            # a few fine hairs near the opening
+    for i_ in range(0):             # (hairs removed: they read as dark scribbles on the wall)
         t=rr_.uniform(0,9); a=rr_.uniform(0,2*math.pi); base=Vector((0.6*math.sin(t*0.25),t,0.5*math.sin(t*0.18)))+Vector((math.cos(a),0,math.sin(a)))*2.98
         tip=base+Vector((-math.cos(a)*0.4,0.5,-math.sin(a)*0.4))*rr_.uniform(0.25,0.45); sweep([base,tip],0.02,0,5,False,"chair",(HA,None))
     ED=simple("eardrum",(0.86,0.78,0.72),0.25,0.1,trans=0.4); dr=cylc((0,30.0,0),3.1,0.05,ED); dr.rotation_euler=(math.pi/2,0,0.2)
