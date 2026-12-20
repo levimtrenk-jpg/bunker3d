@@ -1,0 +1,105 @@
+name: school-film
+on:
+  workflow_dispatch:
+    inputs:
+      g0: { default: '0' }       # first shard (10 frames each, 15 fps)
+      g1: { default: '16' }      # last shard
+      res: { default: '60' }
+      smp: { default: '20' }
+      branch: { default: 'school-sample' }
+      gl: { default: '' }        # optional JSON list of shards, overrides g0..g1 for rendering
+      xenv: { default: '' }      # optional extra env for mfilm.py, e.g. TAGW=Skin,Lungs
+      prev_run: { default: '' }  # optional run id whose frames are reused for shards not rendered here
+      per: { default: '10' }     # frames per shard when rendering (assembly still spans g0*10..g1*10+9)
+      fw: { default: 'words.json' }  # narration take whose timing drives the frames (mtime FW)
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { m: '${{ steps.p.outputs.m }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          if [ -n '${{ inputs.gl }}' ]; then echo 'm=${{ inputs.gl }}' >> $GITHUB_OUTPUT
+          else cd school && python3 -c "
+          import json,subprocess
+          C=json.load(open('costs.json')); gs=list(range(${{ inputs.g0 }},${{ inputs.g1 }}+1))
+          def cost(g):
+              t=0
+              for f in range(g*${{ inputs.per }},g*${{ inputs.per }}+${{ inputs.per }}):
+                  r=subprocess.run(['python3','sshot.py',str(f)],capture_output=True,text=True).stdout.split()
+                  if r and r[0] not in ('end','none'): t+=C.get('S'+r[0],60)
+              return t
+          gs.sort(key=cost,reverse=True)   # heaviest shards start first so the last wave is short
+          print('m='+json.dumps(gs))" >> $GITHUB_OUTPUT; fi
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: { g: '${{ fromJSON(needs.plan.outputs.m) }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: git fetch -q --depth 1 origin humans-lib && mkdir -p humans/lib && git --work-tree=humans/lib checkout FETCH_HEAD -- . && git reset -q && ls humans/lib
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/pip, key: pip-bpy-5.3.0-py313 }
+      - run: |
+          for i in 1 2 3 4 5; do sudo apt-get update -qq && break || sleep 20; done
+          for i in 1 2 3 4 5; do sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0 fonts-dejavu-core && break || sleep 20; done
+          for i in 1 2 3; do pip install -q bpy==5.3.0 pillow numpy && break || sleep 20; done
+      - working-directory: school
+        run: |
+          mkdir -p out
+          for k in $(seq 0 $(( ${{ inputs.per }} - 1 ))); do
+            f=$(( ${{ matrix.g }} * ${{ inputs.per }} + k ))
+            r=$(python3 sshot.py $f)
+            if [ "$r" = "end" ]; then break; fi
+            if [ "$r" = "none" ]; then echo "$f none" >> out/skip.txt; continue; fi
+            read sc t <<< "$r"
+            s0=$(date +%s); mkdir -p /tmp/tx$f
+            [ -n '${{ inputs.xenv }}' ] && export ${{ inputs.xenv }}
+            JPG=1 SCN=$sc CT=$t RES=${{ inputs.res }} SMP=${{ inputs.smp }} TMPD=/tmp/tx$f OUT="$PWD/out/f$(printf %04d $f).png" python3 sfilm.py 2>&1 | tail -1
+            test -f out/f$(printf %04d $f).jpg || { echo "frame $f failed"; exit 1; }
+            echo "$f S$sc $(( $(date +%s) - s0 ))s" >> out/times.txt
+          done
+          mv out/times.txt out/times_${{ matrix.g }}.txt 2>/dev/null || true
+          touch out/keep_${{ matrix.g }}.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: 'hf-${{ matrix.g }}', path: 'school/out/*', retention-days: 3, if-no-files-found: error }
+  video:
+    needs: render
+    if: always()
+    permissions: { contents: write, actions: read }
+    runs-on: ubuntu-latest
+    steps:
+      - if: ${{ inputs.prev_run != '' }}
+        uses: actions/download-artifact@v4
+        with: { path: fr, pattern: 'hf-*', merge-multiple: true, run-id: '${{ inputs.prev_run }}', github-token: '${{ github.token }}' }
+      - uses: actions/download-artifact@v4
+        with: { path: fr, pattern: 'hf-*', merge-multiple: true }
+      - run: |
+          set -e
+          for i in 1 2 3 4 5 6; do (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg) && break || sleep 25; done
+          mkdir out; cat fr/times_*.txt | sort -n > out/times.txt || true
+          python3 - <<'PY'
+          import os,shutil
+          g0,g1=${{ inputs.g0 }},${{ inputs.g1 }}
+          a,b=g0*10,g1*10+9; last=None; miss=[]
+          fs=set(os.listdir('fr'))
+          top=max([int(f[1:5]) for f in fs if f.startswith('f') and f.endswith('.jpg')]+[a])
+          for f in range(a,min(b,top)+1):
+              n='f%04d.jpg'%f
+              if n in fs: last=n; continue
+              if last: shutil.copy('fr/'+last,'fr/'+n)       # frames under the follow card (or a lost frame): hold the last one
+              miss.append(f)
+          open('out/held.txt','w').write(' '.join(map(str,miss)))
+          print('held',len(miss))
+          PY
+          ffmpeg -v error -framerate 15 -start_number $(( ${{ inputs.g0 }} * 10 )) -i fr/f%04d.jpg -vf "atadenoise=0a=0.05:0b=0.10:1a=0.05:1b=0.10:2a=0.05:2b=0.10:s=5,scale=1080:1920:flags=lanczos,minterpolate=fps=30:mi_mode=blend" -c:v libx264 -crf 22 -maxrate 14M -bufsize 28M -pix_fmt yuv420p out/clean.mp4
+          ls -la out
+          cd out && git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
+          git init -q -b ${{ inputs.branch }} && git add . && git commit -qm frames
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ inputs.branch }}
