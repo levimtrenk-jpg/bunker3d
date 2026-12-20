@@ -90,8 +90,11 @@ def ripples(T,n=25,seed=3):
         x=r.uniform(-26,26); y=r.uniform(-10,10); u=(T*2.5+r.random())%1.0
         bpy.ops.mesh.primitive_torus_add(major_radius=0.2+1.1*u,minor_radius=0.015*(1-u)+0.004,location=(x,y,GZ+0.02),major_segments=32,minor_segments=6)
         put(bpy.context.object,m); bpy.context.object.visible_shadow=False
+TEEN_EXTRA=[]
 def teen(loc,yaw=90,frame=20,hands="umbrella"):
+    before=set(bpy.data.objects)
     PE=human("boy",loc,yaw=yaw,s=U,frame=frame,suffix="teen",outfit=True); rig=rig_of(PE)
+    TEEN_EXTRA[:]=[o for o in bpy.data.objects if o not in before and o.parent is None and o is not PE]   # cap etc. live in world space
     if hands=="umbrella": arm_to(rig,'r',(-0.30,-0.12,1.12),(-0.16,-0.30,1.32),"umb")
     elif hands=="wheel":
         for sd_,sx in (('l',1),('r',-1)): arm_to(rig,sd_,(sx*0.26,-0.25,1.05),(sx*0.18,-0.50,1.20),"whl")
@@ -160,7 +163,7 @@ def contraption(st,hand=None,spin=0.0,night=False,wipe=0.0,lift=0.0):
         ex=Vector((-sx_*0.85-3.2*k_,1.4,base+1.0)); sweep([ex+Vector((1,0,0)),ex],0.25,0,10,False,"exhaust",(RIB,None))
         if SC>=7:
             for j in range(6):
-                u=((T*1.5+j/6)%1.0); sm_=simple("exsmoke%d"%j,(0.6,0.6,0.62),0.9,0.0); sm_.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value=0.5*(1-u)
+                u=((T*1.5+j/6)%1.0); sm_=simple("exsmoke%d"%j,(0.6,0.6,0.62),0.9,0.0); sm_.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value=0.28*(1-u)
                 sph(ex+Vector((-1.5-6*u,1.2*u+0.6*math.sin(j*2.1),2.2*u+0.4*math.cos(j*1.3))),0.35+1.2*u,sm_,(1,1,1),12)
     # steering wheel
     if st>=7.2:
@@ -186,8 +189,11 @@ lift=2.2*sm((st-5)/0.6)
 hands="umbrella" if st<6.5 else "wheel"
 PE,rig=teen((0.6,0,GZ+lift+(0.5 if st>=5 else 0.0)),yaw=90,frame=20,hands=hands)
 if hands=="umbrella":      # stand him so the umbrella in his hand is right under the middle of the canopy
-    h_=hand_r(rig); PE.location.x-=h_.x; PE.location.y-=h_.y; bpy.context.view_layer.update()
-else: PE.location.x-=1.5
+    h_=hand_r(rig); dx,dy=-h_.x,-h_.y
+else: dx,dy=-1.5,0.0
+PE.location.x+=dx; PE.location.y+=dy
+for o in TEEN_EXTRA: o.location.x+=dx; o.location.y+=dy
+bpy.context.view_layer.update()
 sx_,R_,base=contraption(st,hand=hand_r(rig) if hands=="umbrella" else None,spin=-T*12 if SC in (8,10) else 0.0,night=NIGHT,wipe=T*2.2,lift=lift)
 rain(420 if SC!=11 else 200,T=T,seed=SC,hole=(sx_*1.0,R_*1.0,base+10.5) if st>=2.6 else None)
 ripples(T,seed=SC)
@@ -200,6 +206,12 @@ key=(1.0 if not NIGHT else 0.25)
 aim(light('AREA',(-30,-30,40),16000*key,(0.80,0.88,1.0),20),(0,0,4))        # cool overcast key
 aim(light('AREA',(30,25,20),6000*key,(1.0,0.80,0.60),14),(0,0,4))           # warm rim from behind
 aim(light('AREA',(20,-35,10),3000*key,(0.85,0.90,1.0),20),(0,0,4))
+if SC==2:      # wet feet: a puddle under him and splashes round his shoes
+    sph(Vector((0.4,-0.3,GZ+0.01)),2.4,PUD,(1.5,1.0,0.01),32)
+    r=random.Random(int(T*30)); DR=simple("splashdrop",(0.85,0.92,1.0),0.05,0.0,coat=1.0)
+    for i in range(26):
+        a=r.uniform(0,6.3); d=r.uniform(0.6,2.0); hgt=r.uniform(0.1,1.0)
+        sph(Vector((0.4+d*math.cos(a),-0.3+d*math.sin(a),GZ+hgt)),r.uniform(0.05,0.12),DR,(1,1,1.3),8)
 if SC==8 and T>0.55:        # brakes: sparks at the wheels
     SP=simple("sparkglow",(1,0.7,0.2),0.3,0.0,emit=(1.0,0.65,0.2),es=12.0); r=random.Random(int(T*40))
     for (wx,wy) in ((-sx_*0.62,-R_*0.98),(sx_*0.62,-R_*0.98)):
@@ -217,7 +229,7 @@ CAMS={1:((-14,-24,9),(-6,-20,8),(1,0,7),34),
       8:((10,-30,6),(28,-26,5),(4,0,4),32),
       9:((34,-14,5),(30,-20,7),(8,0,4),36),
       10:((16,-22,10),(34,-56,22),(0,0,5),34),
-      11:((18,2.5,9.5),(15,1.0,9.2),(0.5,0,9.2),46)}
+      11:((-5.5,2.6,12.6),(-4.5,2.0,12.2),(9,-0.5,9.8),28)}
 if SC==11:
     il=light('AREA',(-2,0,base+9.0),700,(1.0,0.85,0.65),3); aim(il,(2,0,base+7)); il.visible_transmission=False; il.visible_glossy=False
     aim(light('AREA',(10,-6,base+12),1500,(1.0,0.90,0.80),4),(1,0,base+9))     # soft light on his face through the windscreen      # warm light inside: he is dry
