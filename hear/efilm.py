@@ -160,12 +160,12 @@ def ear_point(rig,h,up,fw,sd,L,side):
         ev=o.evaluated_get(dg); me=ev.to_mesh(); mw=o.matrix_world
         for v in me.vertices:
             p=mw@v.co; d=p-h; u_=d.dot(up); f_=d.dot(fw); s_=d.dot(sd)*side
-            if 0.15*L<u_<0.75*L and -0.45*L<f_<0.35*L and 0.3*L<s_<0.95*L: best.append((s_,p))
+            if 0.25*L<u_<0.60*L and -0.30*L<f_<0.0*L and 0.3*L<s_<0.95*L: best.append((s_,p))
         ev.to_mesh_clear()
     best.sort(key=lambda x:-x[0]); pts=[p for _,p in best[:40]]
     if not pts: return h+up*(0.4*L)+sd*(side*0.6*L)
     c=sum(pts,Vector())/len(pts); print("EARMEAS",len(best),round(best[0][0]/L,2))
-    return c+fw*(0.10*L)-sd*(side*0.10*L)
+    return c-sd*(side*0.06*L)-up*(0.11*L)+fw*(0.05*L)
 EARW=simple("earbudw",(0.93,0.93,0.91),0.25,0.1,coat=0.6)
 EARG=simple("earbudgrille",(0.12,0.12,0.13),0.6,0.4)
 def earbud(h,up,fw,sd,L,side=1,out=0.0,ear=None):
@@ -331,79 +331,95 @@ def bedroom_set(c,fw,sd,T):
     B("nightstand",-0.9*U*0+(-0.2*U),-0.25*U,0.25*U,0.5*U,0.5*U,0.5*U,WOODB,0.03*U)
     W.node_tree.nodes["Background"].inputs[0].default_value=(0.55,0.62,0.75,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.5
 
-if SC==2:            # a sound wave crosses the field, bundles bend hard in its path; behind it, a few snap
-    wy=-1+9*T
-    def wv(x,y): d=y-wy; return 0.95*math.exp(-(d/2.4)**2)+0.03*math.sin(x*0.7+T*30)
-    def dd(x,y): return 0.55 if (y<wy-1.5 and abs(x-0.5)<3.2) else 0.0
-    field(ny=6,wave=wv,dead=dd); soundwave(wy,amp=1.0)
-    field_light()
-    C=(Vector((-2+3*e,-7.5,9.5)),Vector((0+1*e,3.6,0.4)),40); FST=1.3
+
+# ---------- small details for the field: tip links, floating particles, fibres, lightning ----------
+def particles(n,box_,seed=3,r=(0.02,0.06)):
+    """floating specks in the inner-ear fluid, soft and see-through"""
+    PM=simple("fluidspeck",(0.95,0.80,0.70),0.3,0.0,trans=0.6,emit=(1.0,0.75,0.55),es=0.15)
+    rr=random.Random(seed); bm=bmesh.new()
+    for i in range(n):
+        p=Vector((rr.uniform(box_[0][0],box_[1][0]),rr.uniform(box_[0][1],box_[1][1]),rr.uniform(box_[0][2],box_[1][2])))
+        bmesh.ops.create_icosphere(bm,subdivisions=3,radius=rr.uniform(*r),matrix=Matrix.Translation(p))
+    o=from_bm(bm,"specks",[PM],True,0); o.visible_shadow=False; return o
+def lightning(p0,p1,prog,seed=7,col=(0.85,0.92,1.0)):
+    """a white branching bolt from p0 toward p1, drawn up to prog (0..1); returns its points for hit tests"""
+    rr=random.Random(seed); n=34; pts=[]
+    d=p1-p0; side=Vector((0,0,1)).cross(d).normalized()
+    for i in range(n+1):
+        u=i/n; j=0 if i in (0,n) else 1
+        pts.append(p0+d*u+side*rr.uniform(-0.9,0.9)*j+Vector((0,0,rr.uniform(-0.45,0.45)*j)))
+    k=max(2,int(len(pts)*prog)); main=pts[:k]
+    core=simple("boltcore",(1,1,1),0.2,0.0,emit=(1.0,1.0,1.0),es=40.0); halo=wave_mat("bolthalo",col,6.0)
+    if len(main)>=2:
+        sweep(main,0.045,0,6,False,"bolt",(core,None)); h_=sweep(main,0.30,0,8,False,"bolthalo",(halo,None))
+        for i in range(2,len(main)-1,4):      # side branches dropping onto the bundles
+            q=main[i]; br=[q]
+            for t in range(5): br.append(br[-1]+Vector((rr.uniform(-0.6,0.6),rr.uniform(-0.6,0.6),-0.45)))
+            sweep(br,0.035,0,5,False,"boltbr",(core,None))
+        light('POINT',tuple(main[-1]),9000,col,0.5)
+    return main
+def tip_links(bm,c,fw,kind,bend,seed):
+    pass
+
+if SC==1:            # original: realistic ear with a white earbud, see-through sound rings pulse, the camera pushes in
+    # ours: the teen at OUR desk (wood, green wall), profile close on his ear; the push ends inside the ear canal
+    WOODD=nmat("deskwood",[(0.3,(0.36,0.20,0.09)),(0.8,(0.52,0.32,0.16))],scale=8.0,rough=0.7,bump=0.5)
+    WALLG=nmat("wallgreen",[(0.3,(0.30,0.50,0.44)),(0.8,(0.38,0.58,0.50))],scale=10.0,rough=0.9,bump=0.25)
+    PE=human("boy",(0,9.0,-26.5),yaw=0,s=35.0,frame=20,suffix="teen",desk=26.5/35,outfit=True); rig=rig_of(PE)
+    box("desktop",(0,-2,-0.3),(34,16,0.6),WOODD,0.15); box("wallb",(0,34,10),(120,1.0,90),WALLG,0.1)
+    for sx in (-1,1): box("dleg",(sx*16,-2,-14),(1.0,1.0,27),simple("legm2",(0.2,0.21,0.23),0.5,0.3,metal=0.8),0.1)
+    h,up,fw,sd,LL=head_frame(rig); ep=ear_point(rig,h,up,fw,sd,LL,-1); ear=earbud(h,up,fw,sd,LL,side=-1,ear=ep)
+    sound_rings(ear-sd*0.15*LL,-sd,LL,T,es=1.6,rmax=1.1,thick=0.0035)
+    # our room around him: green walls on every side the camera can see, a shelf and a window glow behind his head
+    for dv in (sd,-sd,-fw):
+        c_=h+dv*70; c_.z=10; box("wallr",tuple(c_),(2.0 if abs(dv.x)>0.5 else 160,160 if abs(dv.x)>0.5 else 2.0,90),WALLG,0.1)
+    shc=h+sd*68+up*2*LL; box("shelf",tuple(shc),(4 if abs(sd.x)>0.5 else 30,30 if abs(sd.x)>0.5 else 4,1.0),WOODD,0.1)
+    for k in range(5): box("book",tuple(shc+fw*(k*2.2-4)+Vector((0,0,3.2))),(3 if abs(sd.x)>0.5 else 1.6,1.6 if abs(sd.x)>0.5 else 3,5+k%2),simple("bookc%d"%k,[(0.55,0.18,0.12),(0.15,0.30,0.50),(0.70,0.55,0.20),(0.20,0.40,0.25),(0.45,0.30,0.50)][k],0.8,0.4),0.1)
+    wn=h+sd*68-fw*25+up*1*LL; box("winroom",tuple(wn),(1 if abs(sd.x)>0.5 else 22,22 if abs(sd.x)>0.5 else 1,26),simple("winday",(0.9,0.9,0.85),0.3,0.0,emit=(1.0,0.90,0.75),es=1.2),0.1)
+    ph=box("phonedesk",(4,-3,0.08),(2.6,5.2,0.16),simple("phoneb",(0.03,0.03,0.035),0.35,0.2),0.15)
+    box("phonescrd",(4,-3,0.17),(2.4,5.0,0.02),simple("screenph",(0.05,0.08,0.15),0.2,0.0,emit=(0.30,0.50,1.0),es=0.7),0.1)
+    cam0=ear-sd*(4.8*LL)+fw*(1.4*LL)+up*(0.4*LL); C=(cam0.lerp(ear-sd*(1.8*LL)+fw*(0.15*LL),sm(T*1.1)),ear+fw*(0.3*LL)*(1-e),34+16*e); FST=2.4
+    aim(light('AREA',tuple(h-sd*20+fw*25+up*18),12000,(1.0,0.86,0.70),14),tuple(h))
+    aim(light('AREA',tuple(h-sd*35-fw*20+up*5),3500,(0.70,0.80,1.0),18),tuple(h))
+    aim(light('AREA',tuple(h+sd*20-fw*15+up*20),5000,(1.0,0.75,0.50),8),tuple(h))
+    aim(light('AREA',tuple(h+sd*30+up*40),20000,(1.0,0.92,0.82),40),tuple(h+sd*40))
+elif SC==2:          # inside: the music bends the golden bundles hard, back and forth, until a few snap
+    ph=T*2*math.pi*2.2
+    def wv(x,y): return 0.75*math.sin(ph-x*0.25)
+    def dd(x,y): return 0.5 if (T>0.6 and abs(x+0.5)<2.0 and 1<y<5) else 0.0
+    field(ny=6,wave=wv,dead=dd); field_light(); particles(260,((-14,-4,0.5),(14,14,4.5)))
+    C=(Vector((-3+4*e,-7.0,7.5-1.5*e)),Vector((0,3.6,0.6)),40); FST=1.3
 elif SC==3:          # gentle sway with the music, golden signals run down into the cells: this is how you hear
     ph=T*2*math.pi*1.5
     def wv(x,y): return 0.22*math.sin(ph-x*0.35)
     def gl(x,y): return max(0.0,math.sin(ph-x*0.35))**3
-    field(ny=6,wave=wv,glow=gl); field_light()
+    field(ny=6,wave=wv,glow=gl); field_light(); particles(260,((-14,-4,0.5),(14,14,4.5)),seed=5)
     C=(Vector((3-5*e,-6.0,9.0)),Vector((0,3.6,0.2)),42); FST=1.2
-elif SC==6:          # next day: everything calm, but the snapped bundles are still lying there
-    def dd(x,y): return 1.0 if (abs(x-1.6)<4.5 and 2<y<7) else 0.0
-    field(ny=6,dead=dd,sway=0.02); field_light()
-    C=(Vector((1.6-3+4*e,-6.5+1.5*e,9.0-1*e)),Vector((1.6,3.8,0.2)),42); FST=1.3
-elif SC in (7,8):    # wide: the whole field; 7 = counter rises, 8 = the dark patch spreads
+elif SC==4:          # original: close on one bundle bending hard, yellow hairs blurred in front (the warning sign)
+    bnd=1.05*abs(math.sin(T*math.pi*3))
+    def wv(x,y): return bnd if (abs(x)<0.5 and abs(y)<0.5) else 0.25*math.sin(T*9+x)
+    field(nx=6,ny=4,wave=wv); field_light(); particles(140,((-6,-4,0.3),(6,6,3.5)),seed=9)
+    C=(Vector((-1.6,-4.8,1.9)),Vector((0.2,0.3,0.7)),58); FST=1.0
+elif SC==5:          # by the next day: all calm again in warm light, the bundles barely move (feels like nothing happened)
+    def wv(x,y): return 0.06*math.sin(T*6+x*0.4)
+    field(ny=6,wave=wv); field_light(warm=1.15); particles(200,((-14,-4,0.5),(14,14,4.5)),seed=11)
+    C=(Vector((5-4*e,-6.5,6.5)),Vector((1,4.0,0.3)),40); FST=1.4
+elif SC==6:          # original: a white bolt (the sound) crosses the field; the bundles it hits go dark and snap
+    pts=lightning(Vector((-16,3.5,2.6)),Vector((16,4.5,2.4)),0.15+0.85*sm(T*1.3))
+    head=pts[-1].x
+    def dd(x,y): return 1.0 if (x<head-0.5 and abs(y-4)<2.6 and x>-15) else 0.0
+    field(ny=6,dead=dd,sway=0.03); field_light(warm=0.8); particles(200,((-14,-4,0.5),(14,14,4.5)),seed=13)
+    C=(Vector((-4+6*e,-8.5,8.0)),Vector((-1+4*e,4.0,0.6)),36); FST=1.6
+elif SC in (7,8):    # wide: the whole field; 7 = counter rises over the dark patch, 8 = the dark patch spreads
     R=(4.5+12*e) if SC==8 else 4.5
     def dd(x,y): return 1.0 if math.hypot(x-1.6,(y-4)*1.6)<R else 0.0
-    field(nx=18,ny=12,dead=dd,sway=0.02); field_light()
-    C=(Vector((0,-2+3*e,40-3*e)),Vector((0,10,0)),50); FST=8.0
+    field(nx=18,ny=12,dead=dd,sway=0.02); field_light(); particles(400,((-30,-6,0.5),(30,30,5)),seed=17)
+    C=(Vector((0,-2+3*e,40-3*e+ (6*e if SC==8 else 0))),Vector((0,10,0)),50 if SC==7 else 50-12*e); FST=8.0
     if SC==7:      # the number rolls up to 15,000 and hangs over the field
         n=int(15000*sm(T*1.7)); n=15000 if T>0.6 else n//10*10
         GOLD=simple("countgold",(0.95,0.52,0.06),0.3,0.2,metal=0.9,emit=(1.0,0.50,0.08),es=1.0)
         cam=Vector(C[0]); tg=Vector((0,8,9)); d=(cam-tg).normalized()
-        t3=text3d("{:,}".format(n),tg,3.6,GOLD,rot=(math.atan2(d.z,-d.y)+math.pi/2*0,0,0),ext=0.5)
-        t3.rotation_euler=(math.pi/2-math.atan2(d.z,-d.y)*1.0+0.0,0,0)
-
-elif SC in (1,9):    # bus: teen by the window, white earbud, thumb on the volume; rings pulse; 1 dives at the ear, 9 turns it up more
-    PE,rig=sit_teen((0,0,0.54*35-19.95),yaw=0)
-    h,up,fw,sd,LL=head_frame(rig); pv=rig.matrix_world@rig.pose.bones['pelvis'].head
-    fwb=Vector((round(fw.x),round(fw.y),0)).normalized(); sdb=Vector((0,0,1)).cross(fwb)
-    bus_set(pv-fwb*0.0,fwb,sdb); phone_in_hands(rig,LL)
-    ep=ear_point(rig,h,up,fw,sd,LL,-1); ear=earbud(h,up,fw,sd,LL,side=-1,ear=ep)
-    sound_rings(ear-sd*0.15*LL,-sd,LL,T,es=2.0 if SC==9 else 1.4,rmax=0.9,thick=0.0035)
-    print("EAR",tuple(round(c,2) for c in ear),"HEAD",tuple(round(c,2) for c in h),"L",round(LL,3))
-    if SC==1: C=(ear+(-sd*(6.5*LL)+fw*(6.5*LL)+up*0.2*LL)*(1-0.78*e),ear+fw*(1.2*LL)*(1-e)-up*(1.2*LL)*(1-e),30+16*e); FST=2.8
-    else: C=(h+fw*(7.5-1.5*e)*LL-sd*4*LL+up*0.3*LL,h-up*1.6*LL,30); FST=3.0
-    aim(light('AREA',tuple(h+sd*25+up*25+fw*20),9000,(1.0,0.86,0.70),14),tuple(h))
-    aim(light('AREA',tuple(h-sd*40+fw*25+up*5),7000,(1.0,0.90,0.78),20),tuple(h))
-    aim(light('AREA',tuple(h+fw*-30+up*10),900,(1.0,0.75,0.55),8),tuple(h))
-
-if SC==4:            # quiet street at dusk: he pulls the earbud out, thin ringing rings around his head, everything muffled
-    PE=human("boy",(0,0,0),yaw=0,s=35.0,bvh='82_08',a=30,frame=20,suffix="teen",outfit=True); rig=rig_of(PE)
-    h,up,fw,sd,LL=head_frame(rig); ep=ear_point(rig,h,up,fw,sd,LL,-1)
-    sh=rig.matrix_world@rig.pose.bones['upperarm_r'].head
-    out=0.2+0.8*sm(T*2)
-    aim_local(rig,'r',sh-sd*2.2*LL+fw*0.5*LL-up*(0.3+0.6*out)*LL,ep-sd*(0.5+1.4*out)*LL+fw*0.4*LL-up*(0.2+0.8*out)*LL,20,"pull")
-    h,up,fw,sd,LL=head_frame(rig); ep=ear_point(rig,h,up,fw,sd,LL,-1)
-    hr=rig.matrix_world@rig.pose.bones['hand_r'].tail
-    earbud(h,up,fw,sd,LL,side=-1,out=0,ear=hr+sd*0.1*LL)
-    for q in (-1,1):           # high thin ringing: small fast rings coming out of both ears
-        eq=ear_point(rig,h,up,fw,sd,LL,q)
-        for k in range(4):
-            u=((T*2.4+k/4)%1.0)
-            sound_rings(eq+sd*q*0.1*LL,sd*q,LL,0.0,n=1,col=(0.85,0.92,1.0),es=2.4*(1-u)**1.3,rmax=0.01,thick=0.005) if False else None
-            r=(0.35+1.1*u)*LL; qm=(sd*q).to_track_quat('Z','Y').to_matrix(); c0=eq+sd*q*(0.15+0.5*u)*LL
-            m=simple("ringhi%d%d"%(k,q+1),(0.9,0.95,1.0),0.3,0.0,emit=(0.85,0.92,1.0),es=2.6*(1-u)**1.3)
-            sweep([c0+qm@Vector((r*math.cos(a_),r*math.sin(a_),0)) for a_ in [2*math.pi*i/40 for i in range(41)]],0.006*LL,0,5,False,"ringh",(m,None))
-    street_set(Vector((h.x,h.y,0)),Vector((round(fw.x),round(fw.y),0)).normalized(),Vector((round(sd.x),round(sd.y),0)).normalized())
-    C=(h+fw*(9*LL)-sd*(5*LL)-up*(1.5*LL)+fw*(-2*LL)*e,h-up*(1.0*LL),34); FST=3.2
-    aim(light('AREA',tuple(h-sd*25+fw*15+up*15),5000,(0.75,0.82,1.0),16),tuple(h))
-    aim(light('AREA',tuple(h+sd*20-fw*20+up*12),6000,(1.0,0.72,0.45),10),tuple(h))
-elif SC==5:          # next morning: he sits up in bed in warm sunlight, a bird hops on the sill; hearing is back
-    PE,rig=sit_teen((0,0,0.62*35-19.95),yaw=0,phone_=False)
-    for o in list(bpy.data.objects):        # no cap in bed
-        if o.type=='MESH' and any(m and m.name.startswith(("capblack","capeyelet")) for m in o.data.materials): bpy.data.objects.remove(o,do_unlink=True)
-    h,up,fw,sd,LL=head_frame(rig); pv=rig.matrix_world@rig.pose.bones['pelvis'].head
-    fwb=Vector((round(fw.x),round(fw.y),0)).normalized(); sdb=Vector((0,0,1)).cross(fwb)
-    bedroom_set(Vector((pv.x,pv.y,0))-fwb*0.4*35-sdb*0.6*35,fwb,sdb,T)
-    C=(h+fw*(9.5*LL)-sd*(1.0*LL)+up*(1.8*LL)-fw*(1.5*LL)*e,h+sd*(1.6*LL)-up*(0.5*LL),26); FST=4.0
-    aim(light('AREA',tuple(h-sd*30+fw*20+up*10),2500,(0.75,0.82,1.0),18),tuple(h)); aim(light('AREA',tuple(h+sd*25+fw*8+up*12),9000,(1.0,0.82,0.58),10),tuple(h))
+        t3=text3d("{:,}".format(n),tg,3.6,GOLD,ext=0.5); t3.rotation_euler=(math.pi/2-math.atan2(d.z,-d.y),0,0)
 
 if os.environ.get('CHK'): exec(open(os.environ['CHK']).read())
 finish()
