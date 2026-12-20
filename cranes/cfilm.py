@@ -133,6 +133,15 @@ def ground(lot=True):
     box("lot",(0,0,GZ+0.01),(16,16,0.05),DIRT if lot else CONC,0.02)
     for x in (-23,-15): box("sidewalk",(x+4,0,GZ+0.08),(0.8,40,0.15),CONC,0.02)
     for i in range(14): box("lane",(-10.5,-18+i*3,GZ+0.02),(0.18,1.4,0.02),simple("lanewhite",(0.9,0.9,0.85),0.6,0.0),0.0)
+    rr=random.Random(7); CC=[(0.75,0.1,0.08),(0.1,0.25,0.6),(0.9,0.9,0.88),(0.15,0.15,0.16),(0.85,0.6,0.1)]
+    for i in range(7):     # small cars on the street, trees on the pavement: the city is alive
+        y=-17+i*5.3+rr.uniform(-1,1); x=-12.2 if i%2 else -8.8; col=CC[i%5]
+        box("carbody",(x,y,GZ+0.35),(1.1,2.2,0.5),simple("carpaint%d"%i,col,0.35,0.2),0.15)
+        box("carcab",(x,y-0.1,GZ+0.75),(1.0,1.2,0.4),WINDK,0.12)
+    for i in range(6):
+        x=-15.6 if i%2 else -7.0; y=-16+i*6.5
+        cylc(Vector((x,y,GZ+0.6)),0.12,1.2,simple("trunk",(0.30,0.20,0.12),0.8,0.5))
+        sph(Vector((x,y,GZ+1.6)),0.8,nmat("leaves",[(0.3,(0.10,0.28,0.08)),(0.8,(0.20,0.42,0.12))],scale=12.0,rough=0.8,bump=0.9),(1,1,1.1),14)
 def neighbours():
     rr=random.Random(3)
     for (x,y,w,d,h) in ((-22,8,8,8,14),(-21,-9,7,9,9),(17,10,9,8,18),(18,-8,8,7,11),(4,17,10,6,8)):
