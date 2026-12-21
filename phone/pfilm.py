@@ -590,6 +590,10 @@ if SC==1:      # night: the teen asleep, the phone charging on the nightstand; t
     alarm_clock(R['top']+Vector((-0.75,0.55,0)))
     lamp_night(R)
     C=(Vector((10.5,0.5,7.0)).lerp(Vector((6.9,8.0,4.6)),e),Vector((1.8,10.6,3.0)).lerp(R['top']+Vector((-0.2,0,0.1)),e),30); FST=4.0
+    if os.environ.get("OPEN")=="B":   # Instagram trial opening (Levi 21.12): a different first shot. Low on the nightstand, close on the
+        # charging phone, sliding along the cable toward the lit screen; the sleeper is a soft shape behind it (shallow focus)
+        ph=R['top']+Vector((-0.15,-0.25,0.06))
+        C=(ph+Vector((-0.55,-1.55,1.0)).lerp(Vector((-0.35,-1.05,0.72)),e),ph+Vector((0.0,0.05,0.0)).lerp(Vector((0.02,0.04,0.0)),e),40); FST=2.2
 elif SC==2:    # inside the phone: the opened phone, then the battery with a corner cut away (the layers), then much closer: the layers themselves
     if T<0.35:
         u=T/0.35; phone_open(); lab_lights()
