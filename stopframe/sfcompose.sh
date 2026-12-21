@@ -6,11 +6,12 @@ HERE=$(cd "$(dirname "$0")" && pwd); FONT=/home/user/fonts/rubik-all.ttf; SFX=$H
 W=$(mktemp -d)
 for i in $(seq 0 $((NF-1))); do
   n=$(printf %04d $i); k=plain
-  case $i in $NN) k=N;; esac
+  case $i in $((NN-3))|$((NN-2))) k=E2;; $((NN-1))) k=N-1;; $NN) k=N;; $((NN+1))) k=N+1;; $((NN+2))|$((NN+3))) k=L2;; esac
   TOPTEXT="$TOP" python3 "$HERE/sfover.py" "$FR/f$n.png" "$W/o$n.jpg" $k $FONT
 done
 # sound: hum bed, click at f11, spring+whoosh at f38, plate at f76, small bounce at f84
-ms(){ python3 -c "print(int($1*1000/30))"; }
+SPD=${SPD:-1}
+ms(){ python3 -c "print(int($1*1000/30/$SPD))"; }
 ffmpeg -v error -y \
  -f lavfi -t $DUR -i "anoisesrc=color=brown:amplitude=0.05,lowpass=f=300,volume=0.6" \
  -f lavfi -t $DUR -i "sine=f=100:sample_rate=48000,volume=0.02" \
