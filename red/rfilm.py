@@ -78,7 +78,10 @@ def apple(c,s=1.0,m=None,rz=0.0,name="apple"):
     sweep([c+Vector((0,0,1.52*s)),c+Vector((0.03*s,0,1.80*s)),c+Vector((0.10*s,0,1.98*s))],0.040*s,0,8,False,"stem",(STEM,None))
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.30*s,location=tuple(c+Vector((0.30*s,0,1.86*s))),segments=16,ring_count=8); lf=bpy.context.object; lf.scale=(1.0,0.42,0.06); lf.rotation_euler=(0,math.radians(-22),rz); put(lf,LEAF)
     return o
-def word(txt,c,size,m,rot=(math.pi/2,0,0)): return text3d(txt[::-1],Vector(c),size,m,rot=rot,font="rubik-he.ttf",ext=0.12)
+ENW={"אדום":"RED","עצור":"STOP"}   # EN=1: English version of the video
+def word(txt,c,size,m,rot=(math.pi/2,0,0)):
+    if os.environ.get("EN") and txt in ENW: return text3d(ENW[txt],Vector(c),size*0.85,m,rot=rot,font="rubik-la.ttf",ext=0.12)
+    return text3d(txt[::-1],Vector(c),size,m,rot=rot,font="rubik-he.ttf",ext=0.12)
 def bubble(c,r=2.2,toward=None):
     """thought bubble: a flattened white disc of puffs, facing -y, with two small puffs trailing down to `toward`"""
     c=Vector(c)

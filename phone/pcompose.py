@@ -41,7 +41,7 @@ SHIM="aevalsrc='0.25*sin(2*PI*880*t)*sin(2*PI*6*t)':d=1.0:s=44100,afade=t=in:d=0
 HUMB="aevalsrc='0.2*sin(2*PI*140*t)+0.1*sin(2*PI*210*t)':d=1.2:s=44100,afade=t=in:d=0.2,afade=t=out:st=0.9:d=0.3"
 ev=[]
 for st_,s_,a_,b_,en_ in E['shots'][1:]: ev.append((WSH,st_-0.08,0.04))
-RING="aevalsrc='0.35*sin(2*PI*1800*t)*(0.5+0.5*sign(sin(2*PI*14*t)))':d=0.9:s=44100,afade=t=out:st=0.6:d=0.3"
+RING="aevalsrc='0.35*sin(2*PI*1800*t)*gt(sin(2*PI*14*t),0)':d=0.9:s=44100,afade=t=out:st=0.6:d=0.3"
 ev+=[(SHIM,shot_at(2,0.15),0.04),(HUMB,shot_at(3,0.2),0.04),(HUMB,shot_at(4,0.3),0.05),(THUD,shot_at(5,0.05),0.08),(POP,shot_at(6,0.62),0.07),(RING,shot_at(7,0.80,1),0.06)]
 if CIN is not None: ev+=[(p_,t_,v_*0.12) for t_,p_,v_ in FC.sfx(CIN,CTAP)]
 ev=[e for e in ev if e[1]<DUR-0.2]
