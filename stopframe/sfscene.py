@@ -1,0 +1,247 @@
+# Stop-at-the-right-frame: toast. Units = cm. Run: python3 sfscene.py OUT.png FRAME [RES%] [SAMPLES]
+import bpy, bmesh, math, sys, random, os
+from mathutils import Vector, Matrix, Euler
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+OUT=sys.argv[1]; FR=int(sys.argv[2]); RES=int(sys.argv[3]) if len(sys.argv)>3 else 50; SMP=int(sys.argv[4]) if len(sys.argv)>4 else 32
+N=46; NF=100
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.samples=SMP; sc.cycles.use_denoising=True
+sc.render.resolution_x=1080; sc.render.resolution_y=1920; sc.render.resolution_percentage=RES
+sc.render.fps=30; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'
+W=bpy.data.worlds.new('w'); sc.world=W; W.use_nodes=True
+W.node_tree.nodes['Background'].inputs[0].default_value=(0.02,0.06,0.04,1); W.node_tree.nodes['Background'].inputs[1].default_value=0.6
+WORLD_STR=0.15
+def N_(nt,t,**kw):
+    n=nt.nodes.new(t)
+    for k,v in kw.items(): n.inputs[k].default_value=v
+    return n
+def L(nt,a,b): nt.links.new(a,b)
+def mat(name,col,rough=0.5,metal=0.0,coat=0.0):
+    m=bpy.data.materials.new(name); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value=(*col,1); b.inputs['Roughness'].default_value=rough; b.inputs['Metallic'].default_value=metal; b.inputs['Coat Weight'].default_value=coat
+    return m
+def light(kind,loc,energy,col,size=10,rot=(0,0,0)):
+    d=bpy.data.lights.new('l',kind); d.energy=energy; d.color=col
+    if kind=='AREA': d.size=size
+    o=bpy.data.objects.new('l',d); o.location=loc; o.rotation_euler=rot; sc.collection.objects.link(o); return o
+def aim(o,t):
+    d=Vector(t)-o.location; o.rotation_euler=d.to_track_quat('-Z','Y').to_euler()
+# ---------- stage (our giant table + pine backdrop)
+from common.stage import build_stage, TOP
+def put(o): return o
+build_stage(W,sc,mat,put,lambda *a,**k: None)   # lights are ours below
+STAGE_OBJS=set(bpy.data.objects)
+for o in list(bpy.data.objects):
+    if o.type in ('MESH','CURVE') and o.location.z>-1 and max(o.dimensions)<25 and abs(o.location.x)<31: bpy.data.objects.remove(o)
+for o in list(bpy.data.objects):   # remove scale props from stage near our set (pencil/coin/eraser/pins)
+    if o.type=='MESH' and o.data.materials and o.data.materials[0].name.split('.')[0] in ('pen','wd','coin','eras','pp','nail','crack','stain','stain2'):
+        if o.location.z>-0.5 and abs(o.location.x)<30 and abs(o.location.y)<20: bpy.data.objects.remove(o)
+for m in bpy.data.materials:
+    if m.name.startswith('dome'):
+        for n in m.node_tree.nodes:
+            if n.type=='EMISSION': n.inputs[1].default_value=0.22
+# ---------- materials
+def steel():
+    m=bpy.data.materials.new('steel'); m.use_nodes=True; nt=m.node_tree; b=nt.nodes['Principled BSDF']
+    tc=N_(nt,'ShaderNodeTexCoord'); mp=N_(nt,'ShaderNodeMapping'); mp.inputs['Scale'].default_value=(0.02,1,1); L(nt,tc.outputs['Object'],mp.inputs['Vector'])
+    nz=N_(nt,'ShaderNodeTexNoise',Scale=900.0,Detail=6.0); L(nt,mp.outputs['Vector'],nz.inputs['Vector'])
+    sm=N_(nt,'ShaderNodeTexNoise',Scale=0.4,Detail=8.0); L(nt,tc.outputs['Object'],sm.inputs['Vector'])
+    rr=nt.nodes.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value=0.38; rr.inputs['To Max'].default_value=0.55; L(nt,sm.outputs['Fac'],rr.inputs['Value'])
+    L(nt,rr.outputs['Result'],b.inputs['Roughness'])
+    bm=N_(nt,'ShaderNodeBump',Strength=0.25,Distance=0.002); L(nt,nz.outputs['Fac'],bm.inputs['Height']); L(nt,bm.outputs['Normal'],b.inputs['Normal'])
+    b.inputs['Base Color'].default_value=(0.62,0.62,0.6,1); b.inputs['Metallic'].default_value=0.85
+    b.inputs['Anisotropic'].default_value=0.6
+    return m
+def ceramic():
+    m=bpy.data.materials.new('ceramic'); m.use_nodes=True; nt=m.node_tree; b=nt.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value=(0.86,0.83,0.77,1); b.inputs['Roughness'].default_value=0.42; b.inputs['Coat Weight'].default_value=0.25; b.inputs['Coat Roughness'].default_value=0.35
+    tc=N_(nt,'ShaderNodeTexCoord'); nz=N_(nt,'ShaderNodeTexNoise',Scale=6.0,Detail=10.0); L(nt,tc.outputs['Object'],nz.inputs['Vector'])
+    bm=N_(nt,'ShaderNodeBump',Strength=0.08,Distance=0.01); L(nt,nz.outputs['Fac'],bm.inputs['Height']); L(nt,bm.outputs['Normal'],b.inputs['Normal'])
+    return m
+def bread():
+    # toasted face: golden centre, darker toward crust edge (uses 'edge' attribute baked as vertex color), pores via voronoi
+    m=bpy.data.materials.new('bread'); m.use_nodes=True; nt=m.node_tree; b=nt.nodes['Principled BSDF']
+    tc=N_(nt,'ShaderNodeTexCoord'); at=nt.nodes.new('ShaderNodeAttribute'); at.attribute_name='crust'
+    vo=N_(nt,'ShaderNodeTexVoronoi',Scale=2.6,Randomness=1.0); vo.feature='F1'; L(nt,tc.outputs['Object'],vo.inputs['Vector'])
+    vo2=N_(nt,'ShaderNodeTexVoronoi',Scale=7.0,Randomness=1.0); L(nt,tc.outputs['Object'],vo2.inputs['Vector'])
+    nz=N_(nt,'ShaderNodeTexNoise',Scale=0.35,Detail=6.0); L(nt,tc.outputs['Object'],nz.inputs['Vector'])
+    pore=nt.nodes.new('ShaderNodeMapRange'); pore.inputs['From Min'].default_value=0.0; pore.inputs['From Max'].default_value=0.18; L(nt,vo.outputs['Distance'],pore.inputs['Value'])
+    pore2=nt.nodes.new('ShaderNodeMapRange'); pore2.inputs['From Min'].default_value=0.0; pore2.inputs['From Max'].default_value=0.12; L(nt,vo2.outputs['Distance'],pore2.inputs['Value'])
+    pm=nt.nodes.new('ShaderNodeMath'); pm.operation='MULTIPLY'; L(nt,pore.outputs['Result'],pm.inputs[0]); L(nt,pore2.outputs['Result'],pm.inputs[1])
+    # toast colour: mix of noise browning
+    rmp=nt.nodes.new('ShaderNodeValToRGB'); e=rmp.color_ramp.elements
+    e[0].position=0.3; e[0].color=(0.34,0.12,0.03,1); e[1].position=0.75; e[1].color=(0.7,0.36,0.1,1)
+    L(nt,nz.outputs['Fac'],rmp.inputs[0])
+    crustc=(0.16,0.055,0.018,1)
+    mx=nt.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.inputs[7].default_value=crustc
+    L(nt,at.outputs['Fac'],mx.inputs[0]); L(nt,rmp.outputs['Color'],mx.inputs[6])
+    dk=nt.nodes.new('ShaderNodeMix'); dk.data_type='RGBA'; dk.blend_type='MULTIPLY'; dk.inputs[0].default_value=0.55
+    pc=nt.nodes.new('ShaderNodeValToRGB'); pc.color_ramp.elements[0].color=(0.35,0.2,0.1,1); pc.color_ramp.elements[1].color=(1,1,1,1); pc.color_ramp.elements[1].position=0.5
+    L(nt,pm.outputs[0],pc.inputs[0]); L(nt,mx.outputs[2],dk.inputs[6]); L(nt,pc.outputs['Color'],dk.inputs[7]); L(nt,dk.outputs[2],b.inputs['Base Color'])
+    bm=N_(nt,'ShaderNodeBump',Strength=0.6,Distance=0.08); L(nt,pm.outputs[0],bm.inputs['Height']); L(nt,bm.outputs['Normal'],b.inputs['Normal'])
+    b.inputs['Roughness'].default_value=0.88; b.inputs['Subsurface Weight'].default_value=0.05
+    return m
+# ---------- toast profile (cm) and objects
+def _catmull(P,n):
+    out=[]; m=len(P)
+    for i in range(m):
+        p0,p1,p2,p3=P[(i-1)%m],P[i],P[(i+1)%m],P[(i+2)%m]
+        for j in range(n):
+            t=j/n; t2=t*t; t3=t2*t
+            out.append(tuple(0.5*((2*p1[k])+(-p0[k]+p2[k])*t+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t2+(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t3) for k in range(2)))
+    return out
+def toast_profile():
+    half=[(0,-5.6),(4.3,-5.6),(5.0,-5.0),(5.15,-3.0),(5.05,1.6),(5.5,2.5),(6.2,3.3),(6.25,4.5),(5.3,5.6),(3.1,6.25)]
+    full=half+[(0,6.45)]+[(-x,y) for x,y in reversed(half[1:])]
+    return _catmull(full,5)
+TP=toast_profile()
+def _edge(co):
+    return min((co.x-x)**2+(co.y-y)**2 for x,y in TP)<0.05
+def toast_obj(name):
+    cx=sum(x for x,y in TP)/len(TP); cy=sum(y for x,y in TP)/len(TP)
+    rings=[1.0,0.95,0.9,0.84,0.74,0.6,0.42,0.22]
+    bm=bmesh.new(); n=len(TP); layers=[]
+    for z in (0.0,1.3):
+        R=[[bm.verts.new((cx+(x-cx)*r,cy+(y-cy)*r,z)) for x,y in TP] for r in rings]
+        layers.append(R)
+        for ra,rb in zip(R,R[1:]):
+            for i in range(n):
+                f=bm.faces.new((ra[i],ra[(i+1)%n],rb[(i+1)%n],rb[i]) if z>0 else (rb[i],rb[(i+1)%n],ra[(i+1)%n],ra[i]))
+        c=bm.verts.new((cx,cy,z)); last=R[-1]
+        for i in range(n): bm.faces.new((last[i],last[(i+1)%n],c) if z>0 else (c,last[(i+1)%n],last[i]))
+    A,B=layers[0][0],layers[1][0]
+    for i in range(n): bm.faces.new((A[i],A[(i+1)%n],B[(i+1)%n],B[i]))
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
+    me=bpy.data.meshes.new(name); bm.to_mesh(me)
+    crust=[]
+    for z in (0,1):
+        for ri,r in enumerate(rings):
+            crust+= [ {0:1.0,1:1.0,2:0.55,3:0.15}.get(ri,0.0) ]*n
+        crust.append(0.0)
+    bm.free()
+    o=bpy.data.objects.new(name,me); sc.collection.objects.link(o)
+    for p in me.polygons: p.use_smooth=True
+    sd=o.modifiers.new('ss','SUBSURF'); sd.levels=1; sd.render_levels=2
+    tx=bpy.data.textures.new('tn','CLOUDS'); tx.noise_scale=1.4
+    dp=o.modifiers.new('dp','DISPLACE'); dp.texture=tx; dp.strength=0.22; dp.mid_level=0.5
+    at=me.attributes.new('crust','FLOAT','POINT')
+    for i,v in enumerate(crust): at.data[i].value=v
+    o.data.materials.append(bread()); return o
+def outline_obj(name,s=1.03,w=0.09):
+    cu=bpy.data.curves.new(name,'CURVE'); cu.dimensions='3D'; sp=cu.splines.new('POLY'); sp.points.add(len(TP)-1)
+    for i,(x,y) in enumerate(TP): sp.points[i].co=(x*s,y*s,0.65,1)
+    sp.use_cyclic_u=True; cu.bevel_depth=w; cu.bevel_resolution=3
+    o=bpy.data.objects.new(name,cu); sc.collection.objects.link(o)
+    m=bpy.data.materials.new('outline'); m.use_nodes=True; nt=m.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    em=nt.nodes.new('ShaderNodeEmission'); em.inputs[1].default_value=1.4; out=nt.nodes.new('ShaderNodeOutputMaterial'); L(nt,em.outputs[0],out.inputs[0])
+    o.data.materials.append(m); o.visible_shadow=False; o.visible_diffuse=False; o.visible_glossy=False
+    return o,em
+# ---------- toaster (two-slot, brushed steel, black base)
+def rbox(name,size,loc,bw,m,seg=6):
+    bpy.ops.mesh.primitive_cube_add(location=loc); o=bpy.context.object; o.name=name; o.scale=(size[0]/2,size[1]/2,size[2]/2); bpy.ops.object.transform_apply(scale=True)
+    md=o.modifiers.new('b','BEVEL'); md.width=bw; md.segments=seg; md.limit_method='NONE'
+    for p in o.data.polygons: p.use_smooth=True
+    o.data.materials.append(m); return o
+TX,TY=-9.0,14.0   # toaster centre on table
+ST=steel(); BLK=mat('blk',(0.025,0.025,0.027),0.55); 
+body=rbox('toaster',(17,28,18),(TX,TY,10.4),3.2,ST,8)
+base=rbox('tbase',(18.2,29.2,1.6),(TX,TY,0.8),0.7,BLK)
+for dx in (-3.4,3.4):   # slots cut into the body, orange glow deep inside
+    bpy.ops.mesh.primitive_cube_add(location=(TX+dx,TY,19.0)); ct=bpy.context.object; ct.scale=(1.3,11.2,2.5); ct.hide_render=True; ct.display_type='WIRE'
+    bo=body.modifiers.new('cut','BOOLEAN'); bo.object=ct; bo.operation='DIFFERENCE'
+    body.modifiers.move(len(body.modifiers)-1,0)
+    rbox('slotfloor',(2.5,22.2,0.3),(TX+dx,TY,16.6),0.05,mat('slotin',(0.02,0.015,0.012),0.9))
+    for sy in (-1,1):
+        g=rbox('coil',(0.25,21,3.0),(TX+dx+sy*1.05,TY,17.4),0.05,mat('gl',(0,0,0),1))
+        gb=g.data.materials[0].node_tree.nodes['Principled BSDF']; gb.inputs['Emission Color'].default_value=(1.0,0.3,0.05,1); gb.inputs['Emission Strength'].default_value=4
+lev=rbox('lever',(5.5,2.2,1.6),(TX,TY-14.9,13.5),0.5,BLK)
+bpy.ops.mesh.primitive_cylinder_add(radius=1.5,depth=1.4,location=(TX+4.5,TY-14.4,6.5),rotation=(math.pi/2,0,0),vertices=48); kb=bpy.context.object; kb.data.materials.append(BLK)
+rbox('trayslot',(10,0.4,0.6),(TX,TY-14.0,2.6),0.15,BLK)
+# ---------- plate
+def plate(loc):
+    prof=[(0,0.0),(7.5,0.0),(8.2,0.25),(8.6,0.6),(11.5,1.4),(12.4,1.9),(12.5,2.05),(12.2,2.05),(11.3,1.6),(8.4,0.95),(7.9,0.7),(0,0.7)]
+    bm=bmesh.new(); prev=None
+    vs=[bm.verts.new((r,0,z)) for r,z in prof]
+    for a,b_ in zip(vs,vs[1:]): bm.edges.new((a,b_))
+    bmesh.ops.spin(bm,geom=bm.verts[:]+bm.edges[:],cent=(0,0,0),axis=(0,0,1),angle=2*math.pi,steps=96,use_duplicate=False)
+    bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=0.001)
+    me=bpy.data.meshes.new('plate'); bm.to_mesh(me); bm.free(); o=bpy.data.objects.new('plate',me); sc.collection.objects.link(o); o.location=loc
+    for p in me.polygons: p.use_smooth=True
+    o.modifiers.new('ss','SUBSURF').levels=2
+    o.data.materials.append(ceramic()); return o
+PX,PY=16.0,8.0
+plate((PX,PY,0))
+# crumbs on plate + table near toaster
+cm=mat('crumb',(0.45,0.22,0.08),0.9); random.seed(5)
+for i in range(26):
+    cx,cy=(TX+random.uniform(-10,12),TY-15+random.uniform(-4,2)) if i<12 else (PX+random.uniform(-7,7),PY+random.uniform(-7,7))
+    cz=0.12 if i<12 else 0.85
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=random.uniform(0.08,0.22),location=(cx,cy,cz)); c=bpy.context.object; c.scale=(1,random.uniform(0.6,1.3),0.6); c.data.materials.append(cm)
+# butter knife + small butter dish for story/scale
+kn=rbox('knife',(1.6,19,0.25),(PX+15,PY+1,0.2),0.1,steel(),3); kn.rotation_euler=(0,0,math.radians(12))
+# ---------- flight path: slot -> target (on rising leg) -> apex -> plate
+import mathutils
+P0=Vector((TX+3.4,TY,12.0)); TARGET=Vector((3.0,7.5,40.0)); APEX=Vector((9.0,7.0,47.0)); LAND=Vector((PX,PY,1.6))
+def ease_launch(f):
+    # f in frames -> (pos, rot)
+    if f<=11: return P0, Euler((0,0,0))
+    if f<=38:   # slow creep: toast rises 6cm out of slot, wobbling
+        k=(f-11)/27; z=P0.z+6.0*(k**0.8); return Vector((P0.x,P0.y,z)), Euler((math.radians(1.5*math.sin(f*1.7)),0,0))
+    if f<=60:   # sudden burst through target (N=46) to apex
+        k=(f-38)/22.0
+        u=1-(1-k)**2.2      # fast start, decelerate to apex
+        p0=Vector((P0.x,P0.y,P0.z+6)); 
+        # quadratic bezier p0 -> ctrl -> APEX that passes TARGET at f=N
+        kn_=(N-38)/22.0; un=1-(1-kn_)**2.2
+        ctrl=(TARGET-(1-un)**2*p0-un**2*APEX)/(2*(1-un)*un)
+        p=(1-u)**2*p0+2*(1-u)*u*ctrl+u**2*APEX
+        spin=u*math.radians(300)
+        return p, Euler((math.radians(-90)+spin*0.0, 0, 0))
+    k=min(1,(f-60)/16.0); u=k*k
+    p=APEX.lerp(LAND,u); p.z=APEX.z+(LAND.z-APEX.z)*u
+    return p, Euler((0,0,0))
+# Toast orientation: we place toast with its face vertical (in slot), rotating about Y while flying.
+def toast_pose(f):
+    p,_=ease_launch(f)
+    if f<=38: ang=0.0
+    elif f<=60:
+        k=(f-38)/22.0; u=1-(1-k)**2.2; ang=u*math.radians(531)
+    else:
+        k=min(1,(f-60)/16.0); ang=math.radians(531)+k*math.radians(189)
+    return p, ang
+TO=toast_obj('toast')
+def place_toast(f):
+    p,ang=toast_pose(f)
+    if f<=60+16-1 or True:
+        # local: profile in XY plane, thickness along Z. In slot: face plane = YZ plane (thin along X).
+        base=Euler((0,math.radians(90),0)).to_matrix().to_4x4()   # Z->X thickness
+        base=Euler((math.radians(90),0,0)).to_matrix().to_4x4()   # profile up = Z, thickness along -Y? choose: face toward camera
+        # face toward camera (-Y): profile XY -> XZ, thickness Z -> -Y
+        R=Matrix.Rotation(ang,4,'Y')@base
+        if f>=76: R=Matrix.Rotation(math.radians(-90),4,'X')@Matrix.Rotation(math.radians(90),4,'X')  # lying flat on plate
+        TO.matrix_world=Matrix.Translation(p)@R@Matrix.Translation((0,0,-0.65))
+place_toast(FR)
+# outline = toast pose at N (exact match by construction)
+OL,OEM=outline_obj('outline')
+pN,aN=toast_pose(N)
+OL.matrix_world=Matrix.Translation(pN)@Matrix.Rotation(aN,4,'Y')@Euler((math.radians(90),0,0)).to_matrix().to_4x4()@Matrix.Translation((0,0,-0.65))
+if FR==N: OEM.inputs[0].default_value=(0.0,1.0,0.06,1); OEM.inputs[1].default_value=3.0
+else: OEM.inputs[0].default_value=(1,1,1,1)
+# ---------- camera: slow push-in + slight arc (outline is a 3D object, so it stays matched)
+cd=bpy.data.cameras.new('c'); cd.lens=50; cd.dof.use_dof=True; cd.dof.aperture_fstop=1.8; cd.sensor_width=36
+cam=bpy.data.objects.new('cam',cd); sc.collection.objects.link(cam); sc.camera=cam
+t=FR/NF
+cam.location=Vector((-12+10*t, -105+10*t, 58-4*t))
+tgt=Vector((3.0,9.0,19.0)); aim(cam,tgt)
+cd.dof.focus_distance=(cam.location-pN).length
+if os.environ.get('CLOSE'):
+    cam.location=pN+Vector((0,-30,4)); aim(cam,pN); cd.dof.focus_distance=30
+# ---------- lights: one warm key from left (window), soft cool fill right, warm rim behind
+light('AREA',(-80,-20,55),230000,(1.0,0.86,0.7),size=16,rot=(0,0,0)); aim(bpy.data.objects[-1],(0,0,15))
+light('AREA',(60,-50,30),3500,(0.75,0.88,1.0),size=50); aim(bpy.data.objects[-1],(0,0,15))
+light('AREA',(10,60,60),22000,(1.0,0.7,0.45),size=30); aim(bpy.data.objects[-1],(0,0,20))
+W.node_tree.nodes['Background'].inputs[1].default_value=WORLD_STR
+sc.render.filepath=OUT; sc.render.image_settings.file_format='PNG'
+bpy.ops.render.render(write_still=True)
+print('OK',FR)

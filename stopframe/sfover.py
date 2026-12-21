@@ -1,0 +1,34 @@
+# Overlay texts on rendered frames. python3 sfover.py IN.png OUT.jpg KIND(N-2|N-1|N|N+1|N+2|plain) FONT
+import sys
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+IN,OUT,KIND,F=sys.argv[1:5]
+W,H=1080,1920
+im=Image.open(IN).convert('RGB').resize((W,H),Image.LANCZOS).convert('RGBA')
+def font(s): return ImageFont.truetype(F,s,layout_engine=ImageFont.Layout.RAQM)
+def text(im,t,size,center,angle,fg,box=None,shadow=True):
+    f=font(size); lines=t.split('\n'); lh=size*1.2
+    lw=max(f.getbbox(l)[2]-f.getbbox(l)[0] for l in lines); pad=28
+    tw,th=int(lw+pad*2),int(lh*len(lines)+pad*1.2)
+    L=Image.new('RGBA',(tw+60,th+60),(0,0,0,0)); d=ImageDraw.Draw(L)
+    if box:
+        sh=Image.new('RGBA',L.size,(0,0,0,0)); ImageDraw.Draw(sh).rounded_rectangle([34,38,tw+34,th+38],radius=24,fill=(0,0,0,120))
+        L=Image.alpha_composite(L,sh.filter(ImageFilter.GaussianBlur(9))); d=ImageDraw.Draw(L)
+        d.rounded_rectangle([30,30,tw+30,th+30],radius=24,fill=box)
+    elif shadow:
+        sh=Image.new('RGBA',L.size,(0,0,0,0)); sd=ImageDraw.Draw(sh)
+        for i,l in enumerate(lines): sd.text((30+tw/2+3,30+pad*0.6+lh*i+lh/2+5),l,font=f,fill=(0,0,0,210),anchor='mm',direction='rtl')
+        L=Image.alpha_composite(L,sh.filter(ImageFilter.GaussianBlur(7))); d=ImageDraw.Draw(L)
+    for i,l in enumerate(lines):
+        d.text((30+tw/2,30+pad*0.6+lh*i+lh/2),l,font=f,fill=fg,anchor='mm',direction='rtl',stroke_width=0 if box else 3,stroke_fill=(20,20,20))
+    L=L.rotate(angle,resample=Image.BICUBIC,expand=True)
+    im.alpha_composite(L,(int(center[0]-L.width/2),int(center[1]-L.height/2)))
+text(im,'רק 1% מצליחים',84,(W/2,190),0,(255,255,255))
+if KIND=='N':
+    text(im,'מזל טוב, אתם\nבמועדון ה-1%',70,(300,700),8,(255,214,60))
+    text(im,'אחרי כמה ניסיונות\nהצלחתם?',58,(815,850),-7,(255,255,255))
+    text(im,'הטוסטר הקופץ הומצא ב-1919,\nכי במפעל של הממציא\nתמיד שרפו את הטוסט',38,(770,1085),4,(30,30,30),box=(250,246,236,240))
+    text(im,'עקבו לעוד תוכן מעניין',56,(W/2,1700),-3,(255,255,255))
+elif KIND!='plain':
+    t={'N-2':'כמעט','N-1':'פריים אחד מוקדם','N+1':'פריים אחד מאוחר','N+2':'כמעט'}[KIND]
+    text(im,t,72,(W/2,720),-5,(255,90,90))
+im.convert('RGB').save(OUT,quality=92)
