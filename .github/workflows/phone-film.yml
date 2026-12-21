@@ -15,6 +15,7 @@ on:
 jobs:
   plan:
     runs-on: ubuntu-latest
+    env: { FW: '${{ inputs.fw }}' }
     outputs: { m: '${{ steps.p.outputs.m }}' }
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +36,7 @@ jobs:
   render:
     needs: plan
     runs-on: ubuntu-latest
+    env: { FW: '${{ inputs.fw }}' }
     timeout-minutes: 120
     strategy:
       fail-fast: false
