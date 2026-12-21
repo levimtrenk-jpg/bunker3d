@@ -124,6 +124,7 @@ def rprism(name,w,h,r,z0,z1,m,bev=0.0,seg=4,n=10):
     for p in me.polygons: p.use_smooth=True
     o.modifiers.new("wn","WEIGHTED_NORMAL")
     return o
+LEDT="Next stop: Allenby" if os.environ.get("EN") else "התחנה הבאה אלנבי"; LEDS=0.8 if os.environ.get("EN") else 1.0   # EN=1: English LED sign
 def lock_screen_png(clock,pct,charging,paused,bright,path):
     from PIL import Image, ImageDraw, ImageFilter, ImageFont
     W_,H_=620,1280; im=Image.new('RGB',(W_,H_)); px=im.load()
@@ -138,8 +139,9 @@ def lock_screen_png(clock,pct,charging,paused,bright,path):
     fl=os.path.join(here,'..','popcorn','rubik-la.ttf'); fh=os.path.join(here,'..','popcorn','rubik-he.ttf')
     F=lambda p,s: ImageFont.truetype(p,s)
     d.rounded_rectangle((W_/2-78,30,W_/2+78,78),radius=24,fill=(0,0,0))                         # the camera pill
-    day="ןושאר םוי"
-    d.text((W_/2,190),day,font=F(fh,34),fill=(235,235,245),anchor="mm")
+    EN_=os.environ.get("EN")          # EN=1: English version of the video
+    day="Sunday" if EN_ else "ןושאר םוי"
+    d.text((W_/2,190),day,font=F(fl if EN_ else fh,34),fill=(235,235,245),anchor="mm")
     d.text((W_/2,300),clock,font=F(fl,168),fill=(245,245,252),anchor="mm")
     col=(70,215,95) if (pct>=80 or charging) else (245,245,250)
     bx,by,bw_,bh_=W_/2-70,430,140,56
@@ -151,7 +153,7 @@ def lock_screen_png(clock,pct,charging,paused,bright,path):
         d.polygon([(W_/2+8,by+6),(W_/2-14,by+31),(W_/2,by+31),(W_/2-8,by+52),(W_/2+14,by+25),(W_/2,by+25)],fill=(255,255,255))
     if paused:
         for dx in (-12,8): d.rounded_rectangle((W_/2+dx,by+12,W_/2+dx+8,by+bh_-12),radius=3,fill=(255,255,255))
-        d.text((W_/2,600),"80%-ב הנעט",font=F(fh,30),fill=(210,215,230),anchor="mm")
+        d.text((W_/2,600),"Charging on hold" if EN_ else "80%-ב הנעט",font=F(fl if EN_ else fh,30),fill=(210,215,230),anchor="mm")
     for cx in (110,W_-110):          # flashlight and camera buttons, home bar
         d.ellipse((cx-44,H_-190,cx+44,H_-102),fill=(40,40,58))
     d.rounded_rectangle((W_/2-120,H_-40,W_/2+120,H_-30),radius=5,fill=(230,230,235))
@@ -933,7 +935,7 @@ def train_car(n_people,squeeze=0.0):
     # displays, route map, ads, door, signs
     for x in (-6.0,6.0):
         box("led",(x,4.2,9.6),(2.6,0.15,0.5),pro_paint("ledbox",(0.03,0.03,0.035),rough=0.4),0.05)
-        txt("התחנה הבאה אלנבי",(x,4.11,9.6),0.24,simple("pro_ledamber",(1,0.55,0.1),0.4,0.0,emit=(1.0,0.5,0.08),es=5.0),rot=(math.pi/2,0,0),he=True)
+        txt(LEDT,(x,4.11,9.6),0.24*LEDS,simple("pro_ledamber",(1,0.55,0.1),0.4,0.0,emit=(1.0,0.5,0.08),es=5.0),rot=(math.pi/2,0,0),he=not os.environ.get("EN"))
     box("routemap",(0,5.38,8.3),(6.0,0.02,0.5),pro_paint("map",(0.94,0.94,0.92),rough=0.6),0.02)
     sweep([Vector((-2.7,5.36,8.3)),Vector((2.7,5.36,8.3))],0.04,0,8,False,"routeline",(RED,None))
     for k in range(14): sph(Vector((-2.7+k*0.415,5.35,8.3)),0.065,simple("pro_routedot",(0.98,0.98,0.98),0.4,0.0),(1,0.3,1),10)
@@ -1048,7 +1050,7 @@ def train_car(n_people,squeeze=0.0):
             bpy.ops.mesh.primitive_torus_add(major_radius=0.33,minor_radius=0.08,location=(x,sy*2.3,8.15),rotation=(math.pi/2,0,math.pi/2)); put(bpy.context.object,RED)
     for x in (-12.0,12.0):
         box("ledbox",(x,0,WT+0.6),(0.3,4.2,0.9),pro_paint("ledbox",(0.03,0.03,0.035),rough=0.4),0.05)
-        for sx in (-1,1): txt("התחנה הבאה אלנבי",(x+sx*0.17,0,WT+0.6),0.42,simple("pro_ledamber",(1,0.55,0.1),0.4,0.0,emit=(1.0,0.5,0.08),es=5.0),rot=(math.pi/2,0,sx*math.pi/2),he=True)
+        for sx in (-1,1): txt(LEDT,(x+sx*0.17,0,WT+0.6),0.42*LEDS,simple("pro_ledamber",(1,0.55,0.1),0.4,0.0,emit=(1.0,0.5,0.08),es=5.0),rot=(math.pi/2,0,sx*math.pi/2),he=not os.environ.get("EN"))
     box("routemap",(-5.0,HW-0.04,WT-0.4),(9.0,0.03,0.6),pro_paint("map",(0.94,0.94,0.92),rough=0.6),0.02)
     for sy in (-1,1):
         for k in range(-4,5): box("ad",(k*7.0+3.5,sy*(HW-0.02),WT-0.4),(5.0,0.02,0.6),nmat("pro_ad%d"%(k+5),[(0.2,((0.85,0.25,0.15),(0.15,0.35,0.70),(0.95,0.80,0.25),(0.20,0.60,0.35))[(k+5)%4]),(0.7,(0.95,0.95,0.92))],scale=2.0,detail=2.0,rough=0.6,bump=0.0),0.0)
