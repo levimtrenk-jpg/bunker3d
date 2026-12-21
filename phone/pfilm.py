@@ -590,22 +590,28 @@ if SC==1:      # night: the teen asleep, the phone charging on the nightstand; t
     alarm_clock(R['top']+Vector((-0.75,0.55,0)))
     lamp_night(R)
     C=(Vector((10.5,0.5,7.0)).lerp(Vector((6.9,8.0,4.6)),e),Vector((1.8,10.6,3.0)).lerp(R['top']+Vector((-0.2,0,0.1)),e),30); FST=4.0
-elif SC==2:    # inside the phone: the real battery (silver pouch with its label), then much closer: the layers inside, lithium waiting in the cathode
-    if T<0.45:
-        u=T/0.45; phone_open(); lab_lights()
+elif SC==2:    # inside the phone: the opened phone, then the battery with a corner cut away (the layers), then much closer: the layers themselves
+    if T<0.35:
+        u=T/0.35; phone_open(); lab_lights()
         for l_ in [o for o in bpy.data.objects if o.type=='LIGHT' and o.name.startswith('Area')][-3:]: l_.location.y-=13
-        C=(Vector((0.3,-3.6,33.0)).lerp(Vector((0.2,-3.1,28.0)),sm(u)),Vector((0,-2.4,1.0)),32); FST=9.0
+        C=(Vector((0.3,-3.6,33.0)).lerp(Vector((0.6,-5.0,24.0)),sm(u)),Vector((0.4,-5.0,1.0)),32); FST=9.0
+    elif T<0.62:
+        u=(T-0.35)/0.27
+        MAT=pro_paint("benchmat",(0.10,0.10,0.11),rough=0.85,var=0.05,bscale=200.0,bump=0.08); box("mat",(4,-3,0.04),(120,120,0.08),MAT,0.0)
+        cut_cell(Vector((0.4,-5.0,0.08))); lab_lights()
+        for l_ in [o for o in bpy.data.objects if o.type=='LIGHT' and o.name.startswith('Area')][-3:]: l_.location.y-=13
+        cc=Vector((0.4+9.4*0.12,-5.0+14.2*0.08,0.5))
+        C=(cc+Vector((8.0,7.0,9.5)).lerp(Vector((3.4,3.0,2.8)),sm(u)),cc+Vector((-0.3,-0.3,-0.2)),40); FST=4.0
     else:
-        u=(T-0.45)/0.55; battery_stack(0.0); stack_lights()
+        u=(T-0.62)/0.38; battery_stack(0.0); stack_lights()
         C=(Vector((-8.0,-23.0,17.0)).lerp(Vector((-6.5,-20.5,15.5)),sm(u)),Vector((0,-3.0,10.0)),45); FST=7.0
 elif SC==3:    # charging: the beads cross the separator into the graphite; then the same idea as people squeezing into one carriage
     if T<0.42:
         u=T/0.42; battery_stack(0.04+0.55*sm(u)); stack_lights()
         C=(Vector((5.5,-19.0,15.0)).lerp(Vector((4.5,-16.5,14.0)),sm(u)),Vector((0,-3.0,11.0)),45); FST=6.0
     else:
-        u=(T-0.42)/0.58; train_car(5+int(5*sm(u*1.3)),squeeze=sm(u))
-        aim(light('AREA',(-6,-14,11),2600,(1.0,0.95,0.88),10),(0,2.5,5)); aim(light('AREA',(10,-6,8),700,(0.70,0.80,1.0),8),(0,2.5,5))
-        C=(Vector((-1.2,-14.5,5.2)).lerp(Vector((0,-12.0,5.0)),sm(u)),Vector((0,2.6,4.8)),32); FST=6.0
+        u=(T-0.42)/0.58; train_car(6+int(4*sm(u*1.3)),squeeze=sm(u))
+        C=(Vector((-22.5,-1.2,8.5)).lerp(Vector((-21.8,-1.0,8.4)),sm(u)),Vector((-6.0,0.6,6.2)),20); FST=6.0
 elif SC==4:    # full to the end: the graphite swells and glows, beads squeezed and shaking, a few go grey (the battery tires a little faster)
     s_=sm(T/0.45); battery_stack(1.0,stress=s_,grey=sm((T-0.4)/0.45),jitter=1.0); stack_lights(0.9)
     C=(Vector((2.5,-13.5,14.5)).lerp(Vector((2.0,-12.0,14.0)),e),Vector((0.5,-3.0,12.0)),45); FST=4.5

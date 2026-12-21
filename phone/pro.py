@@ -37,7 +37,7 @@ def pro_fabric(name,c1,c2,scale=90.0,sheen=0.7,rough=0.88,weave=0.35,stripes=Non
     col=_mix(nt,0.25,col,_mix(nt,h,(0.82,0.82,0.82),(1.06,1.06,1.06)),'MULTIPLY')
     if stripes:
         sc_,per,wd=stripes; sx=N(nt,"ShaderNodeSeparateXYZ"); L(nt,v,sx.inputs[0])
-        st=math_(nt,'MODULO',math_(nt,'MULTIPLY',sx.outputs["X"],vb=1.0/per),vb=1.0)
+        st=math_(nt,'FLOORED_MODULO',math_(nt,'MULTIPLY',sx.outputs["X"],vb=1.0/per),vb=1.0)
         msk=math_(nt,'LESS_THAN',st,vb=wd); col=_mix(nt,msk,col,sc_)
     L(nt,col,b.inputs["Base Color"]); b.inputs["Roughness"].default_value=rough
     b.inputs["Sheen Weight"].default_value=sheen; b.inputs["Sheen Roughness"].default_value=0.45; b.inputs["Specular IOR Level"].default_value=0.25
@@ -313,9 +313,9 @@ def bedroom(teen="sleep",pillow=True,moon=0.0,morning=0.0,duvet='sleep',PE=None)
     box("skirting",(0,WALLY-0.03,0.25),(rw,0.06,0.5),FLOORT,0.01)
     room_props(morning)
     # outside: night sky, Israeli apartment blocks, the moon
-    skyc=lerp(Vector((0.010,0.020,0.060)),Vector((1.0,0.72,0.45)),morning)
+    skyc=lerp(Vector((0.010,0.020,0.060)),Vector((0.30,0.50,0.85)),morning)
     m,nt,b_=NM("pro_sky"); tc=N(nt,"ShaderNodeTexCoord"); gr=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["Generated"],gr.inputs[0])
-    cr=ramp(nt,[(0.0,tuple(lerp(Vector((0.05,0.05,0.10)),Vector((1.0,0.80,0.60)),morning))),(0.55,tuple(skyc))]); L(nt,gr.outputs["Z"],cr.inputs["Fac"])
+    cr=ramp(nt,[(0.0,tuple(lerp(Vector((0.05,0.05,0.10)),Vector((1.0,0.82,0.62)),morning))),(0.25,tuple(lerp(Vector((0.03,0.04,0.09)),Vector((0.75,0.78,0.85)),morning))),(0.6,tuple(skyc))]); L(nt,gr.outputs["Z"],cr.inputs["Fac"])
     b_.inputs["Base Color"].default_value=(0,0,0,1); L(nt,cr.outputs["Color"],b_.inputs["Emission Color"]); b_.inputs["Emission Strength"].default_value=1.0+1.4*morning
     sky=box("skyplane",(WC.x,WALLY+400.0*U,60.0*U),(1400.0*U,0.05,400.0*U),m,0.0)
     city(morning)
@@ -488,21 +488,24 @@ class Acc:
 def jstone(name,c1,c2):
     """Jerusalem stone facade: ashlar blocks with lighter joints, each block a touch different"""
     m,nt,b=NM("pro_"+name); v=_coord(nt,"Object")
-    br=N(nt,"ShaderNodeTexBrick"); br.offset=0.5; br.inputs["Scale"].default_value=2.4; br.inputs["Mortar Size"].default_value=0.015
+    br=N(nt,"ShaderNodeTexBrick"); br.offset=0.5; br.inputs["Scale"].default_value=0.3; br.inputs["Mortar Size"].default_value=0.012
     br.inputs["Brick Width"].default_value=0.9; br.inputs["Row Height"].default_value=0.42
     br.inputs["Color1"].default_value=(*c1,1); br.inputs["Color2"].default_value=(*c2,1); br.inputs["Mortar"].default_value=(*(min(1,x*1.15) for x in c1),1); L(nt,v,br.inputs["Vector"])
-    n=_noise(nt,v,14.0,8.0,0.65)
-    L(nt,_mix(nt,0.4,br.outputs["Color"],_mix(nt,n.outputs["Fac"],(0.8,0.8,0.8),(1.08,1.06,1.04)),'MULTIPLY'),b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value=0.9; _bump(nt,b,math_(nt,'ADD',br.outputs["Fac"],math_(nt,'MULTIPLY',n.outputs["Fac"],vb=0.6)),-0.5,0.03)
+    n=_noise(nt,v,1.2,8.0,0.65); st=_noise(nt,v,0.08,4.0,0.6)
+    c=_mix(nt,0.45,br.outputs["Color"],_mix(nt,n.outputs["Fac"],(0.82,0.80,0.78),(1.08,1.06,1.04)),'MULTIPLY')
+    c=_mix(nt,0.35,c,_mix(nt,st.outputs["Fac"],(0.78,0.76,0.74),(1.04,1.03,1.02)),'MULTIPLY')       # weathering streaks
+    L(nt,c,b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value=0.9; _bump(nt,b,math_(nt,'ADD',br.outputs["Fac"],math_(nt,'MULTIPLY',n.outputs["Fac"],vb=0.4)),-0.6,0.05)
     return m
 def interior_mat(name,warm,es,curtain=0.0):
-    """a lit room seen through a window: a bright ceiling-lamp gradient, a darker floor band, sometimes a curtain"""
-    m,nt,b=NM("pro_"+name); tc=N(nt,"ShaderNodeTexCoord"); sx=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["Generated"],sx.inputs[0])
-    cr=ramp(nt,[(0.0,tuple(x*0.25 for x in warm)),(0.35,tuple(x*0.7 for x in warm)),(0.85,warm),(1.0,tuple(x*0.85 for x in warm))]); L(nt,sx.outputs["Z"],cr.inputs["Fac"])
-    col=cr.outputs["Color"]
+    """a lit room seen through a window: each window its own brightness and warmth, sometimes a curtain or blind"""
+    m,nt,b=NM("pro_"+name); v=_coord(nt,"Object")
+    vo=N(nt,"ShaderNodeTexVoronoi",Scale=0.12); L(nt,v,vo.inputs["Vector"])
+    sep=N(nt,"ShaderNodeSeparateColor"); L(nt,vo.outputs["Color"],sep.inputs[0])
+    col=_mix(nt,sep.outputs["Red"],tuple(x*0.45 for x in warm),warm)
     if curtain>0:
-        cw=N(nt,"ShaderNodeTexWave",Scale=6.0,Distortion=0.5); cw.bands_direction='X'; L(nt,tc.outputs["Generated"],cw.inputs["Vector"])
-        col=_mix(nt,curtain,col,_mix(nt,cw.outputs["Fac"],tuple(x*0.35 for x in warm),tuple(x*0.75 for x in warm)))
+        cw=N(nt,"ShaderNodeTexWave",Scale=1.6,Distortion=0.6); cw.bands_direction='X'; L(nt,v,cw.inputs["Vector"])
+        col=_mix(nt,curtain,col,_mix(nt,cw.outputs["Fac"],tuple(x*0.3 for x in warm),tuple(x*0.7 for x in warm)))
     b.inputs["Base Color"].default_value=(0.02,0.02,0.02,1); L(nt,col,b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value=es
     b.inputs["Roughness"].default_value=0.1; b.inputs["Coat Weight"].default_value=1.0; return m
 def building(acc,c,w,floors,rng,morning,depth=12.0):
@@ -525,9 +528,11 @@ def building(acc,c,w,floors,rng,morning,depth=12.0):
                 if rng.random()<0.5: A(POT,(x+cw*0.3,c.y-1.2,z+0.35),(0.4,0.4,0.45))
                 if rng.random()<0.3: A(CLOTH_LINE,(x,c.y-1.2,z+1.6),(cw*0.7,0.6,0.5))
                 ww=2.2; wh=2.15; zb=z+0.15
-            lit=rng.random()<0.34*(1-morning)
+            lit=rng.random()<0.45*(1-morning)
             m=INTW[rng.randrange(len(INTW))] if lit else WINDARK
             A(m,(x,c.y-0.01,zb+wh/2),(ww,0.04,wh))
+            for sx_ in (-1,1): A(REVEAL,(x+sx_*(ww/2+0.07),c.y-0.13,zb+wh/2),(0.14,0.26,wh+0.14))
+            A(REVEAL,(x,c.y-0.13,zb+wh+0.07),(ww+0.28,0.26,0.14)); A(REVEAL,(x,c.y-0.18,zb-0.05),(ww+0.36,0.36,0.1))
             for dz in (0.0,wh): A(FRAMEW,(x,c.y-0.04,zb+dz),(ww+0.08,0.06,0.06))
             for dx in (-ww/2,0.0,ww/2): A(FRAMEW,(x+dx,c.y-0.04,zb+wh/2),(0.06,0.06,wh))
             r_=rng.random()
@@ -547,11 +552,12 @@ def building(acc,c,w,floors,rng,morning,depth=12.0):
     A(TANK,(c.x-w*0.3,c.y+7,top+1.2),(1.3,1.3,1.8))
     return top
 def city(morning=0.0):
-    global DARKSTONE,BALC,RAIL,RAILB,POT,WINDARK,FRAMEW,SHUT,SHUTG,SHBOX,ACU,PANEL,TANK,INTW,STONES_C,CLOTH_LINE,PIPE
+    global REVEAL,DARKSTONE,BALC,RAIL,RAILB,POT,WINDARK,FRAMEW,SHUT,SHUTG,SHBOX,ACU,PANEL,TANK,INTW,STONES_C,CLOTH_LINE,PIPE
     STONES_C=[jstone("jstone%d"%i,c1,c2) for i,(c1,c2) in enumerate((((0.62,0.55,0.44),(0.57,0.50,0.40)),((0.66,0.60,0.50),(0.60,0.55,0.46)),((0.58,0.52,0.43),(0.53,0.47,0.39))))]
     DARKSTONE=pro_paint("darkstone",(0.42,0.37,0.30),rough=0.9); BALC=pro_paint("balc",(0.60,0.56,0.48),rough=0.9)
     RAIL=pro_metal("railm",(0.20,0.20,0.21),rough=0.5); RAILB=RAIL; POT=pro_paint("pot",(0.45,0.22,0.12),rough=0.85); PIPE=pro_paint("pipe",(0.55,0.55,0.53),rough=0.6)
     CLOTH_LINE=pro_fabric("laundry",(0.6,0.55,0.5),(0.7,0.65,0.6),scale=40.0)
+    REVEAL=pro_paint("reveal",(0.66,0.60,0.50),rough=0.9,var=0.08,bscale=20.0,bump=0.2)
     WINDARK=simple("pro_windark",(0.01,0.012,0.02),0.06,0.0,coat=1.0); FRAMEW=pro_paint("framew",(0.72,0.71,0.68),rough=0.5)
     SHUT=pro_paint("shutters",(0.60,0.56,0.48),rough=0.6); SHUTG=simple("pro_shutgap",(0.08,0.07,0.06),0.8,0.0); SHBOX=pro_paint("shbox",(0.70,0.68,0.62),rough=0.6)
     ACU=pro_paint("acunit",(0.80,0.80,0.78),rough=0.5); PANEL=pro_paint("solarpanel",(0.04,0.05,0.09),rough=0.25); TANK=pro_paint("tank",(0.84,0.84,0.82),rough=0.5)
@@ -559,7 +565,7 @@ def city(morning=0.0):
     acc=Acc(); rng=random.Random(11)
     X0=WC.x/U; Y0=WALLY/U
     # the room is on the 3rd floor (street 9 m below the room floor). Across the street, a row behind, a far hillside
-    rows=((Y0+34.0,-12.0,(14,22),(3,5),7.0),(Y0+65.0,-8.0,(12,22),(4,7),4.0),(Y0+110.0,-2.0,(10,20),(4,8),3.0),(Y0+175.0,6.0,(10,18),(3,6),2.0))
+    rows=((Y0+28.0,-12.0,(14,22),(3,4),7.0),(Y0+65.0,-8.0,(12,22),(4,7),4.0),(Y0+110.0,-2.0,(10,20),(4,8),3.0),(Y0+175.0,6.0,(10,18),(3,6),2.0))
     for yy,z0,(wmin,wmax),(fmin,fmax),gap in rows:
         x=X0-60.0
         while x<X0+60.0:
@@ -567,6 +573,8 @@ def city(morning=0.0):
             building(acc,Vector((x+w/2,yy+rng.uniform(-3,3),z0+rng.uniform(-1,1))),w,fl,rng,morning)
             x+=w+rng.uniform(gap,gap*2.2)
     acc.build("city")
+    if morning>0.3:
+        sun=light('SUN',(0,0,0),6.0*morning,(1.0,0.86,0.68),0.0); sun.data.angle=math.radians(1.0); sun.rotation_euler=(math.radians(66),0,math.radians(25))
     GR=pro_paint("asphalt",(0.05,0.05,0.055),rough=0.85); box("street",(WC.x,(Y0+16)*U,-12.05*U),(200*U,50*U,0.1*U),GR,0.0)
     box("ground",(WC.x,(Y0+120)*U,-8.0*U),(400*U,200*U,0.1*U),pro_paint("ground",(0.08,0.08,0.07),rough=0.9),0.0)
     LAMP=simple("pro_sodium",(1,0.7,0.35),0.4,0.0,emit=(1.0,0.62,0.28),es=40.0*(1-morning))
@@ -575,10 +583,10 @@ def city(morning=0.0):
         sweep([p,p+Vector((0,0,8.0*U)),p+Vector((0,1.4*U,8.3*U))],0.08*U,0,8,False,"lamppole",(RAIL,None))
         sph(p+Vector((0,1.6*U,8.2*U)),0.25*U,LAMP,(1.4,1,0.45),12)
         if morning<0.5: halo(p+Vector((0,1.4*U,8.0*U)),2.6*U,(1.0,0.62,0.28),1.0,"lamphalo",0.45)
-        lt=light('POINT',tuple(p+Vector((0,1.6*U,7.8*U))),260.0*(1-morning)*U*U,(1.0,0.62,0.28),0.5); lt.visible_glossy=True
-    for yy,a in (((Y0+40)*U,0.16*(1-0.6*morning)),((Y0+80)*U,0.25*(1-0.6*morning)),((Y0+140)*U,0.35*(1-0.5*morning))):     # night air between the rows
+        lt=light('POINT',tuple(p+Vector((0,1.6*U,7.8*U))),480.0*(1-morning)*U*U,(1.0,0.62,0.28),0.5); lt.visible_glossy=True
+    for yy,a in (((Y0+40)*U,0.16*(1-0.75*morning)),((Y0+80)*U,0.25*(1-0.7*morning)),((Y0+140)*U,0.35*(1-0.6*morning))):     # night air between the rows
         m,nt,b=NM("pro_haze%d"%int(yy)); out=[n for n in nt.nodes if n.type=='OUTPUT_MATERIAL'][0]
-        tr=nt.nodes.new('ShaderNodeBsdfTransparent'); em=nt.nodes.new('ShaderNodeEmission'); em.inputs[0].default_value=(lerp(Vector((0.05,0.07,0.14)),Vector((0.9,0.75,0.6)),morning)[:]+(1,)); em.inputs[1].default_value=1.0
+        tr=nt.nodes.new('ShaderNodeBsdfTransparent'); em=nt.nodes.new('ShaderNodeEmission'); em.inputs[0].default_value=(lerp(Vector((0.05,0.07,0.14)),Vector((0.80,0.84,0.92)),morning)[:]+(1,)); em.inputs[1].default_value=1.0
         mx=nt.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value=a; L(nt,tr.outputs[0],mx.inputs[1]); L(nt,em.outputs[0],mx.inputs[2]); L(nt,mx.outputs[0],out.inputs['Surface'])
         o=box("haze",(WC.x,yy,40.0*U),(600.0*U,0.02,120.0*U),m,0.0); o.visible_shadow=False
     if morning<0.5:
@@ -926,3 +934,147 @@ def lamp_night(R,k=1.0,morning=0.0):
     if morning>0:
         aim(light('AREA',(WC.x-1.0,WALLY+3.0,WC.z+2.5),14000*morning,(1.0,0.78,0.52),4.0),(0.5,6.0,1.0))
         aim(light('AREA',(-10,-8,13),2200*morning,(0.85,0.85,0.95),12),(1,7,2))
+
+# ============================ Red Line carriage, round 4b: a full car seen from inside, at real scale ============================
+def hide_stage(world=(0.004,0.005,0.008),es=0.3):
+    for o in STAGE_OBJS:
+        o.hide_render=True
+        if o.type=='LIGHT': o.data.energy=0.0
+    bg=W.node_tree.nodes["Background"]; bg.inputs[0].default_value=(*world,1); bg.inputs[1].default_value=es
+def sit_on(PE,rig,seat):
+    """move a sitting character so his pelvis rests on the seat point"""
+    bpy.context.view_layer.update(); pv=rig.matrix_world@rig.pose.bones['pelvis'].head
+    PE.location+=seat-pv; bpy.context.view_layer.update()
+def train_car(n_people,squeeze=0.0):
+    """Tel Aviv Red Line (Alstom Citadis) car, 1 m = 5 units: 2.65 m wide, 2.3 m high. x runs along the car.
+       White panels, curved ceiling with two LED strips, windows on both sides with the tunnel going by,
+       blue moquette seats in facing pairs, red poles, red bars with hanging handles, double doors with yellow edges, displays."""
+    hide_stage()
+    WH=pro_paint("trainwhite",(0.86,0.86,0.85),rough=0.42,var=0.03,bscale=300.0,bump=0.03)
+    GRY=pro_paint("traingrey",(0.36,0.37,0.39),rough=0.5,var=0.04)
+    RED=pro_paint("trainred",(0.66,0.05,0.06),rough=0.32,var=0.04,bscale=600.0,bump=0.02)
+    FLOOR=pro_tiles("trainfloor",(0.30,0.31,0.33),(0.29,0.30,0.32),size=60.0,gw=0.0,rough=(0.45,0.7))
+    SEAT=pro_fabric("seatmoquette",(0.05,0.09,0.28),(0.09,0.15,0.40),scale=60.0,sheen=0.5,weave=0.7,stripes=((0.62,0.08,0.10),0.30,0.07))
+    X0,X1,HW,WT=-36.0,36.0,6.6,9.8          # car ends, half width, wall top
+    box("tfloor",(0,0,-0.15),(X1-X0,2*HW+0.6,0.3),FLOOR,0.0)
+    for sy in (-1,1):
+        y=sy*(HW+0.15)
+        box("wall_low",(0,y,2.1),(X1-X0,0.3,4.2),WH,0.0)
+        box("wall_top",(0,y,WT-0.4),(X1-X0,0.3,0.8),WH,0.0)
+        box("sill",(0,y-sy*0.25,4.25),(X1-X0,0.5,0.12),GRY,0.03)
+        x=X0+3.5
+        while x<X1:
+            box("pillar",(x,y-sy*0.05,6.75),(0.9,0.4,5.1),WH,0.08)
+            box("winglass",(x+3.5,y,6.75),(6.2,0.03,5.0),WGLASS,0.0)
+            x+=7.0
+    # ceiling: one curved panel across the car, two LED strips, vents
+    o,_=grid_obj("ceiling",(0,0,WT),X1-X0,2*HW+0.6,4,30,WH,shape=lambda x,y: 1.6*(1-(y/(HW+0.3))**2))
+    o.data.polygons.foreach_set("use_smooth",[True]*len(o.data.polygons)); thicken(o,0.1,1)
+    LED=simple("pro_led",(1,1,1),0.3,0.0,emit=(1.0,0.97,0.92),es=3.5)
+    for sy in (-1,1):
+        z=WT+1.6*(1-(2.9/(HW+0.3))**2)-0.06
+        box("ledstrip",(0,sy*2.9,z),(X1-X0-2,0.5,0.06),LED,0.02)
+    for k in range(-5,6): box("vent",(k*6.5,0,WT+1.55),(2.0,1.0,0.05),pro_paint("vent",(0.55,0.56,0.58),rough=0.5),0.02)
+    # tunnel walls outside both sides, lights streaking by
+    TUN=pro_paint("tunnelwall",(0.09,0.09,0.10),rough=0.95,var=0.18,bscale=30.0,bump=0.4)
+    LMP=simple("pro_tunlamp",(1,0.9,0.7),0.4,0.0,emit=(1.0,0.82,0.55),es=9.0)
+    for sy in (-1,1):
+        box("tunnel",(0,sy*12.0,6.0),(200,0.6,30),TUN,0.0)
+        for k in range(-12,13):
+            x=k*8.0-((T*60)%8.0); box("tunlamp",(x,sy*11.6,8.5),(2.4,0.1,0.18),LMP,0.03)
+        box("cable",(0,sy*11.6,4.5),(200,0.2,0.2),pro_metal("tcable",(0.2,0.2,0.21),rough=0.6),0.0)
+    # end wall with the cab door
+    box("endwall",(X1,0,6),(0.3,2*HW,12),WH,0.0); box("cabdoor",(X1-0.2,0,4.8),(0.1,3.6,9.4),GRY,0.05)
+    box("endwin",(X1-0.25,0,7.0),(0.05,2.8,2.6),WGLASS,0.0)
+    # doors on the +y side (double, yellow edges, glass)
+    for dx in (-5.0,14.0):
+        for s_ in (-1,1):
+            box("doorleaf",(dx+s_*1.6,HW+0.05,4.9),(3.1,0.2,9.6),GRY,0.04)
+            box("doorglass",(dx+s_*1.6,HW-0.06,6.3),(2.3,0.03,5.4),WGLASS,0.0)
+            box("dooryel",(dx+s_*0.1,HW-0.08,4.9),(0.18,0.05,9.6),simple("pro_dooryel",(0.95,0.75,0.06),0.5,0.0),0.0)
+        box("doorstrip",(dx,HW-1.0,0.02),(6.4,0.25,0.02),simple("pro_yellowstrip",(0.95,0.75,0.06),0.6,0.0),0.0)
+        box("doorbtn",(dx+3.6,HW-0.1,5.0),(0.5,0.08,0.5),pro_paint("doorbtn",(0.1,0.55,0.25),rough=0.4),0.08)
+    # seats in facing pairs (2 + 2), at both ends of the standing area
+    def seat(x,y,face):
+        box("seatbase",(x,y,1.1),(2.4,2.3,2.2),GRY,0.08)
+        s=box("seat",(x+face*0.1,y,2.35),(2.4,2.2,0.45),SEAT,0.15); s.modifiers.new("ss","SUBSURF").levels=1
+        b=box("seatback",(x-face*1.05,y,4.4),(0.45,2.2,3.6),SEAT,0.15); b.modifiers.new("ss","SUBSURF").levels=1
+        box("seatshell",(x-face*1.32,y,4.4),(0.12,2.3,3.8),GRY,0.04)
+        box("grab",(x-face*1.35,y,6.35),(0.25,1.2,0.25),RED,0.1)
+    for (xa,xb) in ((-29.0,-21.5),(21.5,29.0)):
+        for y in (-5.3,-2.95,2.95,5.3):
+            seat(xa,y,1); seat(xb,y,-1)
+    # red poles and bars with hanging handles
+    poles=[(-19.0,-1.9),(-19.0,1.9),(-6.5,0.6),(0.0,-1.2),(6.0,1.0),(12.0,-0.6),(19.0,-1.9),(19.0,1.9)]
+    for (x,y) in poles: sweep([Vector((x,y,0.0)),Vector((x,y,WT+1.4))],0.18,0,16,False,"redpole",(RED,None))
+    for sy in (-1,1):
+        sweep([Vector((X0+2,sy*2.3,9.2)),Vector((X1-2,sy*2.3,9.2))],0.15,0,12,False,"redbar",(RED,None))
+        for k in range(-16,17):
+            x=k*2.1+sy*0.5
+            sweep([Vector((x,sy*2.3,9.2)),Vector((x,sy*2.3,8.5))],0.06,0,6,False,"strap",(RED,None))
+            bpy.ops.mesh.primitive_torus_add(major_radius=0.33,minor_radius=0.08,location=(x,sy*2.3,8.15),rotation=(math.pi/2,0,math.pi/2)); put(bpy.context.object,RED)
+    for x in (-12.0,12.0):
+        box("ledbox",(x,0,WT+0.6),(0.3,4.2,0.9),pro_paint("ledbox",(0.03,0.03,0.035),rough=0.4),0.05)
+        for sx in (-1,1): txt("הבאה: אלנבי",(x+sx*0.17,0,WT+0.6),0.42,simple("pro_ledamber",(1,0.55,0.1),0.4,0.0,emit=(1.0,0.5,0.08),es=5.0),rot=(math.pi/2,0,sx*math.pi/2),he=True)
+    box("routemap",(-5.0,HW-0.04,WT-0.4),(9.0,0.03,0.6),pro_paint("map",(0.94,0.94,0.92),rough=0.6),0.02)
+    for sy in (-1,1):
+        for k in range(-4,5): box("ad",(k*7.0+3.5,sy*(HW-0.02),WT-0.4),(5.0,0.02,0.6),nmat("pro_ad%d"%(k+5),[(0.2,((0.85,0.25,0.15),(0.15,0.35,0.70),(0.95,0.80,0.25),(0.20,0.60,0.35))[(k+5)%4]),(0.7,(0.95,0.95,0.92))],scale=2.0,detail=2.0,rough=0.6,bump=0.0),0.0)
+    # lights inside the car
+    for x in (-24.0,-12.0,0.0,12.0,24.0):
+        l=light('AREA',(x,0,WT+1.2),520,(1.0,0.96,0.90),5.0); l.rotation_euler=(0,0,0)
+    # passengers: two seated facing the camera, the rest standing in the aisle and by the doors, every one different
+    r=random.Random(5)
+    plan=[("woman",(-21.4,-4.1),-90,"sit",None),("man",(-21.4,4.1),-90,"sit",None),
+          ("man",(-16.8,1.3),160,"79_36",300),("girl",(-15.8,3.4),-150,"82_08",30),("boy",(-15.0,-3.4),-30,"40_10",60),
+          ("woman",(-13.6,1.4),-110,"79_36",500),("man",(-12.5,-1.7),40,"82_08",200),("girl",(-11.2,3.6),-60,"82_08",120),
+          ("boy",(-10.2,0.2),170,"40_10",400),("woman",(-9.0,-3.2),-125,"79_38",250)]
+    hold=[False,False,False,True,True,False,True,False,True,False]
+    for k,(who,(x,y),yaw,pose,a_) in enumerate(plan[:max(2,n_people)]):
+        for (px,py) in poles:                                      # keep clear of every pole
+            d=Vector((x-px,y-py))
+            if d.length<2.0: d=d.normalized() if d.length>0 else Vector((0,1)); x,y=px+d.x*2.0,py+d.y*2.0
+        sc=U*r.uniform(0.95,1.04)*(1.04 if who in ("boy","girl") else 1.0)
+        if pose=="sit":
+            PE=human(who,(0,0,0),yaw=yaw,s=sc,bvh='13_01',a=1822,frame=20,suffix="t%d"%k); rig=rig_of(PE)
+            sit_on(PE,rig,Vector((x,y,2.75)))
+        else:
+            PE=human(who,(x,y,0.0),yaw=yaw+r.uniform(-8,8),s=sc,bvh=pose,a=a_,frame=10+k*7,suffix="t%d"%k)
+        PE.scale=(sc*r.uniform(0.97,1.07),sc*r.uniform(0.97,1.05),sc)
+        vary_person(PE,k,r)
+        if hold[k]:
+            rig=rig_of(PE); bpy.context.view_layer.update()
+            sh=rig.matrix_world@rig.pose.bones['upperarm_r'].head
+            sy=1 if y>0 else -1; hx=round((sh.x-sy*0.5)/2.1)*2.1+sy*0.5
+            strap=Vector((hx,sy*2.3,8.3))
+            aim_local(rig,'r',sh.lerp(strap,0.5)+Vector((0,0,0.2)),strap,0,"strap%d"%k)
+
+def cut_cell(c,w=9.4,l=14.2,t=1.5,n=16):
+    """the same battery, with one corner cut away: the thin layers inside show on the cut faces
+       (aluminium foil, dark cathode, white separator, black graphite, copper foil, ...)"""
+    PM=pouch_mat()
+    CA=pro_paint("cutcath",(0.10,0.11,0.13),rough=0.8,var=0.08,bscale=400.0,bump=0.3)
+    AN=pro_paint("cutanode",(0.03,0.03,0.035),rough=0.5,var=0.06,bscale=400.0,bump=0.25)
+    SE=pro_paint("cutsep",(0.90,0.90,0.91),rough=0.8,var=0.03)
+    AL=pro_metal("cutal",(0.80,0.81,0.83),rough=0.5,aniso=0.1); CU=pro_metal("cutcu",(0.85,0.45,0.24),rough=0.45,aniso=0.1)
+    seq=[AL,CA,SE,AN,CU,AN,SE,CA]
+    x0,x1,y0,y1=c.x-w/2,c.x+w/2,c.y-l/2,c.y+l/2; xc,yc=c.x+w*0.12,c.y+l*0.08
+    def L_(z,h,m,name):
+        box(name,((x0+xc)/2,c.y,z),(xc-x0,l,h),m,0.0)
+        box(name,((xc+x1)/2,(y0+yc)/2,z),(x1-xc,yc-y0,h),m,0.0)
+    dz=t/n
+    for k in range(n): L_(c.z+0.04+dz*(k+0.5),dz*0.98,seq[k%len(seq)],"cutlayer")
+    L_(c.z+0.02,0.04,PM,"pouchbot"); L_(c.z+t+0.06,0.05,PM,"pouchtop")
+    for sx in (-0.28,0.28): box("tab",(c.x+sx*w,y1+0.5,c.z+0.3),(w*0.16,1.0,0.03),pro_metal("nickel",(0.70,0.70,0.68),rough=0.3,aniso=0.2),0.01)
+def label_overlay(path,items):
+    """Hebrew labels on a still (the film gets the same labels in pcompose): items = [(text, x, y, size, arrow_to or None)] in 0..1 frame coords"""
+    from PIL import Image, ImageDraw, ImageFont
+    im=Image.open(path).convert('RGB'); W_,H_=im.size; d=ImageDraw.Draw(im)
+    fh=os.path.join(here,'..','popcorn','rubik-he.ttf')
+    for t_,x,y,sz,arr in items:
+        f=ImageFont.truetype(fh,int(sz*W_)); s_=t_[::-1]
+        bb=d.textbbox((0,0),s_,font=f); tw,th=bb[2]-bb[0],bb[3]-bb[1]; px,py=x*W_-tw/2,y*H_-th/2
+        d.rounded_rectangle((px-0.025*W_,py-0.012*H_,px+tw+0.025*W_,py+th+0.02*H_),radius=int(0.02*W_),fill=(18,18,22))
+        d.text((px,py-bb[1]),s_,font=f,fill=(255,255,255))
+        if arr:
+            ax,ay=arr[0]*W_,arr[1]*H_; d.line((x*W_,py+th+0.02*H_,ax,ay),fill=(255,255,255),width=max(2,int(0.004*W_))); d.ellipse((ax-6,ay-6,ax+6,ay+6),outline=(255,210,120),width=3)
+    im.save(path)
