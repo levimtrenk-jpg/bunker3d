@@ -11,11 +11,12 @@ for i in $(seq 0 $((NF-1))); do
 done
 # sound: hum bed, click at f11, spring+whoosh at f38, plate at f76, small bounce at f84
 SPD=${SPD:-1}
-ms(){ python3 -c "print(int($1*1000/30/$SPD))"; }
+ROT=${ROT:-0}
+ms(){ python3 -c "d=$NF/30; print(int(((($1/30/$SPD)-$ROT/30)%d)*1000))"; }
 ffmpeg -v error -y \
  -f lavfi -t $DUR -i "anoisesrc=color=brown:amplitude=0.05,lowpass=f=300,volume=0.6" \
  -f lavfi -t $DUR -i "sine=f=100:sample_rate=48000,volume=0.02" \
- -i $SFX/click.mp3 -i $SFX/cc0/oga/spring_04.mp3 -i $SFX/whoosh.mp3 -i $SFX/whoosh-short.mp3 -i $SFX/cc0/oga/dishes_02.mp3 -i $SFX/cc0/oga/dishes_02.mp3 \
+ -i $SFX/click.mp3 -i $SFX/cc0/oga/spring_04.mp3 -i ${WRISE:-$SFX/whoosh.mp3} -i $SFX/whoosh-short.mp3 -i $SFX/cc0/oga/dishes_02.mp3 -i $SFX/cc0/oga/dishes_02.mp3 \
  -filter_complex "[0][1]amix=2:normalize=0,afade=t=out:st=0.55:d=0.15[bed];\
 [2]silenceremove=start_periods=1:start_threshold=-40dB,adelay=$(ms 19)|$(ms 19),volume=0.9[c];\
 [3]silenceremove=start_periods=1:start_threshold=-40dB,adelay=$(ms 20)|$(ms 20),volume=0.9[s];\
