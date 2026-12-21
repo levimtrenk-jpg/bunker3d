@@ -367,7 +367,7 @@ def teen_sleep(R):
     return PE,rig,h
 def lamp_night(R,k=1.0,morning=0.0):
     aim(light('AREA',(WC.x-1.0,WALLY+3.0,WC.z+2.0),2600*k*(1-morning),(0.55,0.66,1.0),3.5),(1.5,6.0,1.0))     # moonlight through the window
-    aim(light('AREA',(-10,-8,13),260*k,(0.45,0.52,0.80),12),(1,7,2))                                        # dim blue room fill
+    aim(light("AREA",(-10,-8,13),120*k,(0.45,0.52,0.80),12),(1,7,2))                                        # dim blue room fill
     if morning>0:
         aim(light('AREA',(WC.x-1.0,WALLY+3.0,WC.z+2.5),14000*morning,(1.0,0.78,0.52),4.0),(0.5,6.0,1.0))
         aim(light('AREA',(-10,-8,13),2200*morning,(0.85,0.85,0.95),12),(1,7,2))
@@ -575,7 +575,10 @@ def heat_haze(c,k=1.0,n=6):
         x=c.x+(i-(n-1)/2)*0.32; ph=T*7+i*1.3
         P=crv([Vector((x+0.07*math.sin(ph+z*2.6),c.y+0.05*math.cos(ph+z),c.z+z)) for z in [j*0.3 for j in range(7)]],4)
         o=sweep(P,0.006,0,6,False,"haze",(m,None)); o.visible_shadow=False
+exec(open(os.path.join(here,'pro.py')).read())
+_pre_stage=set(bpy.data.objects)
 stage_on()
+STAGE_OBJS=[o for o in bpy.data.objects if o not in _pre_stage]
 def tmin(h0,m0,h1,m1,u):
     a=h0*60+m0; b=h1*60+m1+(24*60 if h1<h0 else 0); t=int(a+(b-a)*u)%(24*60); return "%02d:%02d"%(t//60,t%60)
 def aim_local(rig,side,elbow_w,hand_w,frame,tag):
@@ -594,29 +597,28 @@ elif SC==2:    # inside the phone: the real battery (silver pouch with its label
         C=(Vector((0.3,-3.6,33.0)).lerp(Vector((0.2,-3.1,28.0)),sm(u)),Vector((0,-2.4,1.0)),32); FST=9.0
     else:
         u=(T-0.45)/0.55; battery_stack(0.0); stack_lights()
-        C=(Vector((-5.0,-26.0,29.0)).lerp(Vector((-4.0,-24.0,27.0)),sm(u)),Vector((0,-2.0,9.5)),45); FST=10.0
+        C=(Vector((-8.0,-23.0,17.0)).lerp(Vector((-6.5,-20.5,15.5)),sm(u)),Vector((0,-3.0,10.0)),45); FST=7.0
 elif SC==3:    # charging: the beads cross the separator into the graphite; then the same idea as people squeezing into one carriage
     if T<0.42:
         u=T/0.42; battery_stack(0.04+0.55*sm(u)); stack_lights()
-        C=(Vector((3.0,-20.0,22.0)).lerp(Vector((2.0,-17.5,20.0)),sm(u)),Vector((0,-2.6,11.0)),45); FST=8.0
+        C=(Vector((5.5,-19.0,15.0)).lerp(Vector((4.5,-16.5,14.0)),sm(u)),Vector((0,-3.0,11.0)),45); FST=6.0
     else:
-        u=(T-0.42)/0.58; train_car(4+int(5*sm(u*1.3)),squeeze=sm(u))
+        u=(T-0.42)/0.58; train_car(5+int(5*sm(u*1.3)),squeeze=sm(u))
         aim(light('AREA',(-6,-14,11),2600,(1.0,0.95,0.88),10),(0,2.5,5)); aim(light('AREA',(10,-6,8),700,(0.70,0.80,1.0),8),(0,2.5,5))
         C=(Vector((-1.2,-14.5,5.2)).lerp(Vector((0,-12.0,5.0)),sm(u)),Vector((0,2.6,4.8)),32); FST=6.0
 elif SC==4:    # full to the end: the graphite swells and glows, beads squeezed and shaking, a few go grey (the battery tires a little faster)
     s_=sm(T/0.45); battery_stack(1.0,stress=s_,grey=sm((T-0.4)/0.45),jitter=1.0); stack_lights(0.9)
-    C=(Vector((6.0,-19.0,24.0)).lerp(Vector((5.0,-17.0,22.0)),e),Vector((0.5,-2.4,12.5)),45); FST=8.0
-elif SC==5:    # hot: the phone under his pillow on the bed, orange heat glows out from under it
-    R=bedroom(pillow=False); PE,rig,h=teen_sleep(R)
-    pc=Vector((R['bed'].x+0.40,R['bed'].y+R['L']-1.10,R['zm']+0.02))
+    C=(Vector((2.5,-13.5,14.5)).lerp(Vector((2.0,-12.0,14.0)),e),Vector((0.5,-3.0,12.0)),45); FST=4.5
+elif SC==5:    # hot: the phone under his pillow, orange heat glows out from under it
+    R=bedroom()
+    pc=Vector((R['bed'].x+0.30,R['bed'].y+R['L']-1.15,R['zm']+0.03))
     pr,scr,port,pd=phone_at(pc,rot=math.radians(100),pct=88,clock="00:15",bright=0.6)
-    t=R['top']
+    PE,rig,h=teen_sleep(R,under=pc)
     cable([port,port+pd*0.35,Vector((R['W']/2+0.1,pc.y+0.3,R['zm']+0.05)),Vector((R['W']/2+0.35,pc.y+0.5,R['zm']-0.6)),Vector((R['W']/2+0.6,WALLY-0.6,0.4)),R['sock']+Vector((0,0,-0.3)),R['sock']])
-    pillow_at(Vector((R['bed'].x+0.15,R['bed'].y+R['L']-1.25,R['pz']+0.04)),rz=0.06)
     k=sm(T/0.55)
-    for dx,dy in ((0.9,-0.2),(1.7,0.25),(1.2,0.6)):
-        light('POINT',(pc.x+dx-0.9,pc.y+dy,R['zm']+0.12),(3+22*k),(1.0,0.38,0.10),0.25)
-    heat_haze(Vector((pc.x+0.2,pc.y-0.2,R['pz']+0.45)),k)
+    for dx,dy in ((0.9,-0.2),(1.7,0.25),(1.2,0.6),(-0.4,-0.5)):
+        l_=light('POINT',(pc.x+dx-0.9,pc.y+dy,R['zm']+0.10),(4+30*k),(1.0,0.36,0.08),0.2); l_.visible_glossy=False
+    heat_haze(Vector((pc.x+0.2,pc.y-0.2,R['pz']+0.55)),k)
     lamp_night(R)
     C=(Vector((6.2,5.2,5.6)).lerp(Vector((5.4,6.2,5.0)),e),Vector((0.4,10.9,2.8)),28); FST=3.6
 elif SC==6:    # the phone is smart: it reaches 100, the bolt goes out and the light in the cable stops
@@ -640,6 +642,8 @@ elif SC==7:    # it learns when you wake: holds at 80 most of the night (moon cr
     C=(Vector((4.3,7.6,4.9)).lerp(Vector((4.3,8.1,4.8)),e),Vector((4.6,12.0,4.15)),28); FST=4.0
 elif SC==8:    # morning: he sits on the edge of the bed with the phone at 100
     R=bedroom(morning=1.0)
+    Pm=pillow_cloth(Vector((R['bed'].x-0.6,R['bed'].y+R['L']-1.3,R['zm']+0.05)),cols=[R['mattress']],rz=0.25)
+    duvet_on_cols(R,[R['mattress'],Pm],None,'morning')
     PS=human("boy",(0,0,0),yaw=90,s=U,bvh='13_01',a=1822,frame=20,suffix="sit"); rig=rig_of(PS)
     bpy.context.view_layer.update(); pv=rig.matrix_world@rig.pose.bones['pelvis'].head
     PS.location+=Vector((R['W']/2-0.55,R['bed'].y+R['L']-4.2,R['zm']+0.35))-pv; bpy.context.view_layer.update()
