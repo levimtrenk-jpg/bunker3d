@@ -6,7 +6,7 @@ HERE=$(cd "$(dirname "$0")" && pwd); FONT=/home/user/fonts/rubik-all.ttf; SFX=$H
 W=$(mktemp -d)
 for i in $(seq 0 $((NF-1))); do
   n=$(printf %04d $i); k=plain
-  case $i in $((NN-3))|$((NN-2))) k=E2;; $((NN-1))) k=N-1;; $NN) k=N;; $((NN+1))) k=N+1;; $((NN+2))|$((NN+3))) k=L2;; esac
+  case $i in $((NN-3))) k=E3;; $((NN-2))) k=E2;; $((NN-1))) k=N-1;; $NN) k=N;; $((NN+1))) k=N+1;; $((NN+2))) k=L2;; $((NN+3))) k=L3;; esac
   TOPTEXT="$TOP" python3 "$HERE/sfover.py" "$FR/f$n.png" "$W/o$n.jpg" $k $FONT
 done
 # sound: hum bed, click at f11, spring+whoosh at f38, plate at f76, small bounce at f84
