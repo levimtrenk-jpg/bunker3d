@@ -79,13 +79,13 @@ def pro_wood(name,c1,c2,c3,scale=1.0,rough=0.5,stretch=7.0,axis='X'):
     vv=N(nt,"ShaderNodeMix",data_type='VECTOR'); vv.inputs[0].default_value=0.25; L(nt,v,vv.inputs[4]); L(nt,wn.outputs["Color"],vv.inputs[5])
     gr=N(nt,"ShaderNodeTexWave",Scale=1.4,Distortion=2.5,Detail=6.0); gr.bands_direction='Y' if axis=='X' else 'X'; gr.wave_profile='SAW'; L(nt,vv.outputs[1],gr.inputs["Vector"])
     st=_noise(nt,v,0.6,6.0,0.6)
-    cr=ramp(nt,[(0.0,c2),(0.6,c3),(0.92,c1),(1.0,c2)]); L(nt,gr.outputs["Fac"],cr.inputs["Fac"])
+    cr=ramp(nt,[(0.0,c2),(0.7,c3),(0.95,tuple((a+b)/2 for a,b in zip(c1,c2))),(1.0,c2)]); L(nt,gr.outputs["Fac"],cr.inputs["Fac"])
     c=_mix(nt,0.35,cr.outputs["Color"],_mix(nt,st.outputs["Fac"],(0.8,0.8,0.8),(1.08,1.08,1.08)),'MULTIPLY')
     po=_noise(nt,_coord(nt,"Object",(scale*40,scale*400,scale*400) if axis=='X' else (scale*400,scale*40,scale*400)),1.0,2.0,0.5)
     c=_mix(nt,0.2,c,_mix(nt,po.outputs["Fac"],(0.7,0.7,0.7),(1.04,1.04,1.04)),'MULTIPLY')
     L(nt,c,b.inputs["Base Color"]); _rough(nt,b,po.outputs["Fac"],rough,rough+0.15)
     b.inputs["Coat Weight"].default_value=0.12; b.inputs["Coat Roughness"].default_value=0.4
-    _bump(nt,b,math_(nt,'ADD',gr.outputs["Fac"],math_(nt,'MULTIPLY',po.outputs["Fac"],vb=0.7)),0.12,0.003)
+    _bump(nt,b,math_(nt,'ADD',math_(nt,'MULTIPLY',gr.outputs["Fac"],vb=0.3),po.outputs["Fac"]),0.05,0.002)
     return m
 def pro_metal(name,col,rough=0.28,aniso=0.6,brush=600.0,axis='X',var=0.12):
     """brushed / blasted metal: fine directional scratches, roughness that varies, a hint of fingerprints"""
@@ -164,7 +164,7 @@ def screen_mat(clock,pct,charging,paused,bright):
     L(nt,tc.outputs["UV"],im.inputs["Vector"])
     b.inputs["Base Color"].default_value=(0.004,0.004,0.006,1); L(nt,im.outputs["Color"],b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value=1.6*bright
     b.inputs["Roughness"].default_value=0.02; b.inputs["Coat Weight"].default_value=1.0
-    sm_=_noise(nt,_coord(nt,"Object"),6.0,6.0,0.65); _rough(nt,b,sm_.outputs["Fac"],0.0,0.12)        # faint smudges on the glass
+    sm_=_noise(nt,_coord(nt,"Object"),6.0,6.0,0.65); _rough(nt,b,sm_.outputs["Fac"],0.04,0.16)        # faint smudges on the glass
     cr=N(nt,"ShaderNodeMapRange"); cr.inputs["To Min"].default_value=0.02; cr.inputs["To Max"].default_value=0.16; L(nt,sm_.outputs["Fac"],cr.inputs["Value"]); L(nt,cr.outputs["Result"],b.inputs["Coat Roughness"])
     return m
 TI=pro_metal("titanium",(0.42,0.41,0.40),rough=0.32,aniso=0.5,brush=900.0,axis='Y')
@@ -575,8 +575,8 @@ def city(morning=0.0):
         sweep([p,p+Vector((0,0,8.0*U)),p+Vector((0,1.4*U,8.3*U))],0.08*U,0,8,False,"lamppole",(RAIL,None))
         sph(p+Vector((0,1.6*U,8.2*U)),0.25*U,LAMP,(1.4,1,0.45),12)
         if morning<0.5: halo(p+Vector((0,1.4*U,8.0*U)),2.6*U,(1.0,0.62,0.28),1.0,"lamphalo",0.45)
-        lt=light('POINT',tuple(p+Vector((0,1.6*U,7.8*U))),700.0*(1-morning)*U*U,(1.0,0.62,0.28),0.5); lt.visible_glossy=True
-    for yy,a in (((Y0+40)*U,0.16),((Y0+80)*U,0.25),((Y0+140)*U,0.35)):     # night air between the rows
+        lt=light('POINT',tuple(p+Vector((0,1.6*U,7.8*U))),260.0*(1-morning)*U*U,(1.0,0.62,0.28),0.5); lt.visible_glossy=True
+    for yy,a in (((Y0+40)*U,0.16*(1-0.6*morning)),((Y0+80)*U,0.25*(1-0.6*morning)),((Y0+140)*U,0.35*(1-0.5*morning))):     # night air between the rows
         m,nt,b=NM("pro_haze%d"%int(yy)); out=[n for n in nt.nodes if n.type=='OUTPUT_MATERIAL'][0]
         tr=nt.nodes.new('ShaderNodeBsdfTransparent'); em=nt.nodes.new('ShaderNodeEmission'); em.inputs[0].default_value=(lerp(Vector((0.05,0.07,0.14)),Vector((0.9,0.75,0.6)),morning)[:]+(1,)); em.inputs[1].default_value=1.0
         mx=nt.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value=a; L(nt,tr.outputs[0],mx.inputs[1]); L(nt,em.outputs[0],mx.inputs[2]); L(nt,mx.outputs[0],out.inputs['Surface'])
@@ -828,7 +828,7 @@ def vary_person(PE,k,rng):
         nm=o.name.lower(); tint=None
         if any(t in nm for t in ("casualsuit","sweater","t-shirt","shirt")): tint=top
         elif any(t in nm for t in ("pants","short02")): tint=bot
-        elif "shoes" in nm: tint=rng.choice(((0.9,0.9,0.9),(0.1,0.1,0.1),(0.5,0.3,0.15)))
+        elif "shoes" in nm: tint=tuple(c*0.7 for c in bot)
         elif "hair" in nm or "ponytail" in nm or "bob" in nm: tint=hair
         if tint is None: continue
         for sl in o.material_slots:
@@ -917,3 +917,12 @@ def train_car(n_people,squeeze=0.0):
             sh=rig.matrix_world@rig.pose.bones['upperarm_r'].head
             strap=Vector((sh.x+r.uniform(-0.3,0.3),1.0 if p.y<2.5 else 4.0,8.2))
             aim_local(rig,'r',sh.lerp(strap,0.5)+Vector((0.15,0,0.1)),strap,0,"strap%d"%k)
+
+def lamp_night(R,k=1.0,morning=0.0):
+    """moonlight through the window onto the bed (soft, cool), a faint cool bounce from the ceiling, morning sun when it comes"""
+    l=light('AREA',(WC.x-1.0,WALLY+3.0,WC.z+1.5),6500*k*(1-morning),(0.55,0.66,1.0),5.0); aim(l,(0.5,6.0,2.5)); l.visible_glossy=False
+    l=light('AREA',(3.0,5.0,16.0),380*k*(1-morning),(0.50,0.58,0.90),6.0); aim(l,(0.0,6.5,2.5)); l.visible_glossy=False
+    aim(light('AREA',(-10,-8,13),110*k,(0.45,0.52,0.80),12),(1,7,2))
+    if morning>0:
+        aim(light('AREA',(WC.x-1.0,WALLY+3.0,WC.z+2.5),14000*morning,(1.0,0.78,0.52),4.0),(0.5,6.0,1.0))
+        aim(light('AREA',(-10,-8,13),2200*morning,(0.85,0.85,0.95),12),(1,7,2))

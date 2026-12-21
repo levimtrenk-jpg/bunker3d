@@ -618,7 +618,6 @@ elif SC==5:    # hot: the phone under his pillow, orange heat glows out from und
     k=sm(T/0.55)
     for dx,dy in ((0.9,-0.2),(1.7,0.25),(1.2,0.6),(-0.4,-0.5)):
         l_=light('POINT',(pc.x+dx-0.9,pc.y+dy,R['zm']+0.10),(4+30*k),(1.0,0.36,0.08),0.2); l_.visible_glossy=False
-    heat_haze(Vector((pc.x+0.2,pc.y-0.2,R['pz']+0.55)),k)
     lamp_night(R)
     C=(Vector((6.2,5.2,5.6)).lerp(Vector((5.4,6.2,5.0)),e),Vector((0.4,10.9,2.8)),28); FST=3.6
 elif SC==6:    # the phone is smart: it reaches 100, the bolt goes out and the light in the cable stops
