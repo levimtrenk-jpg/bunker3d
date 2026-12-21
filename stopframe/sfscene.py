@@ -127,7 +127,7 @@ def toast_obj(name):
     at=me.attributes.new('crust','FLOAT','POINT')
     for i,v in enumerate(crust): at.data[i].value=v
     o.data.materials.append(bread()); return o
-def outline_obj(name,s=1.03,w=0.09):
+def outline_obj(name,s=1.03,w=0.1):
     cu=bpy.data.curves.new(name,'CURVE'); cu.dimensions='3D'; sp=cu.splines.new('POLY'); sp.points.add(len(TP)-1)
     for i,(x,y) in enumerate(TP): sp.points[i].co=(x*s,y*s,0.65,1)
     sp.use_cyclic_u=True; cu.bevel_depth=w; cu.bevel_resolution=3
@@ -158,6 +158,22 @@ for dx in (-3.4,3.4):   # slots cut into the body, orange glow deep inside
 lev=rbox('lever',(5.5,2.2,1.6),(TX,TY-14.9,13.5),0.5,BLK)
 bpy.ops.mesh.primitive_cylinder_add(radius=1.5,depth=1.4,location=(TX+4.5,TY-14.4,6.5),rotation=(math.pi/2,0,0),vertices=48); kb=bpy.context.object; kb.data.materials.append(BLK)
 rbox('trayslot',(10,0.4,0.6),(TX,TY-14.0,2.6),0.15,BLK)
+FY=TY-14.0   # front face y
+DK=mat('groove',(0.015,0.015,0.017),0.7)
+rbox('levgroove',(1.3,0.6,11.0),(TX,FY-0.05,11.5),0.25,DK)               # vertical slot the lever rides in
+rbox('seam',(17.25,28.25,0.14),(TX,TY,5.2),2.9,DK,6)                     # panel seam around the body
+CH=mat('chrome',(0.9,0.9,0.9),0.12,metal=1.0)
+bpy.ops.mesh.primitive_torus_add(major_radius=1.75,minor_radius=0.22,location=(TX+4.5,FY-0.15,6.5),rotation=(math.pi/2,0,0)); bpy.context.object.data.materials.append(CH)
+rbox('ind',(0.25,0.2,1.0),(TX+4.5,FY-1.62,7.3),0.05,mat('ind',(0.9,0.9,0.88),0.4))
+LED=mat('led',(0,0,0),0.5); lb=LED.node_tree.nodes['Principled BSDF']; lb.inputs['Emission Color'].default_value=(1.0,0.55,0.1,1); lb.inputs['Emission Strength'].default_value=5
+for k,z in enumerate((12.2,10.4,8.6)):   # cancel / defrost / bagel buttons
+    rbox('btn',(1.9,0.6,1.2),(TX-4.6,FY-0.25,z),0.25,BLK,3)
+    rbox('ledd',(0.35,0.2,0.35),(TX-3.2,FY-0.25,z),0.1,LED if k==0 else mat('ledoff',(0.08,0.05,0.03),0.5),2)
+rbox('badge',(5.0,0.15,1.0),(TX,FY-0.08,3.9),0.2,mat('badge',(0.12,0.12,0.13),0.35,metal=0.6))
+for sx in (-1,1):
+    for sy in (-1,1): rbox('foot',(1.6,1.6,0.6),(TX+sx*7.5,TY+sy*12.5,0.3),0.3,BLK,3)
+base.location.z=1.1
+# cord removed: from this camera it reads as a floating stick
 # ---------- plate
 def plate(loc):
     prof=[(0,0.0),(7.5,0.0),(8.2,0.25),(8.6,0.6),(11.5,1.4),(12.4,1.9),(12.5,2.05),(12.2,2.05),(11.3,1.6),(8.4,0.95),(7.9,0.7),(0,0.7)]
@@ -226,7 +242,7 @@ place_toast(FR)
 OL,OEM=outline_obj('outline')
 pN,aN=toast_pose(N)
 OL.matrix_world=Matrix.Translation(pN)@Matrix.Rotation(aN,4,'Y')@Euler((math.radians(90),0,0)).to_matrix().to_4x4()@Matrix.Translation((0,0,-0.65))
-if FR==N: OEM.inputs[0].default_value=(0.0,1.0,0.06,1); OEM.inputs[1].default_value=3.0
+if FR==N: OEM.inputs[0].default_value=(0.02,1.0,0.12,1); OEM.inputs[1].default_value=1.4
 else: OEM.inputs[0].default_value=(1,1,1,1)
 # ---------- camera: slow push-in + slight arc (outline is a 3D object, so it stays matched)
 cd=bpy.data.cameras.new('c'); cd.lens=50; cd.dof.use_dof=True; cd.dof.aperture_fstop=1.8; cd.sensor_width=36
@@ -243,5 +259,12 @@ light('AREA',(60,-50,30),3500,(0.75,0.88,1.0),size=50); aim(bpy.data.objects[-1]
 light('AREA',(10,60,60),22000,(1.0,0.7,0.45),size=30); aim(bpy.data.objects[-1],(0,0,20))
 W.node_tree.nodes['Background'].inputs[1].default_value=WORLD_STR
 sc.render.filepath=OUT; sc.render.image_settings.file_format='PNG'
+if os.environ.get('NOCORD'):
+    for o in bpy.data.objects:
+        if o.name.startswith('cord'): o.hide_render=True
+if os.environ.get('LIST'):
+    import mathutils
+    for o in bpy.data.objects:
+        if o.type in ('MESH','CURVE') and 5<o.location.x-TX<14 and o.location.z>8: print('OBJ',o.name,tuple(round(v,1) for v in o.location),tuple(round(v,1) for v in o.dimensions))
 bpy.ops.render.render(write_still=True)
 print('OK',FR)
