@@ -194,7 +194,7 @@ def plate(loc):
     for p in me.polygons: p.use_smooth=True
     o.modifiers.new('ss','SUBSURF').levels=2
     o.data.materials.append(ceramic()); return o
-PX,PY=16.0,14.0
+PX,PY=12.5,14.0
 plate((PX,PY,0))
 # crumbs on plate + table near toaster
 cm=mat('crumb',(0.45,0.22,0.08),0.9); random.seed(5)
@@ -206,33 +206,30 @@ for i in range(26):
 
 # ---------- flight path: slot -> target (on rising leg) -> apex -> plate
 import mathutils
-P0=Vector((TX+3.4,TY,12.0)); TARGET=Vector((3.0,13.5,40.0)); APEX=Vector((9.0,13.0,47.0)); LAND=Vector((PX,PY,1.6))
+P0=Vector((TX+3.4,TY,17.0)); TARGET=Vector((2.0,13.5,33.5)); APEX=Vector((7.0,13.0,39.5)); LAND=Vector((PX,PY,1.6))
+L0,LA,LF=39,59,77     # launch, apex, landing frames (N=46 sits 7 frames after launch, in the fast part)
 def ease_launch(f):
-    # f in frames -> (pos, rot)
-    if f<=11: return P0, Euler((0,0,0))
-    if f<=38:   # slow creep: toast rises 6cm out of slot, wobbling
-        k=(f-11)/27; z=P0.z+6.0*(k**0.8); return Vector((P0.x,P0.y,z)), Euler((math.radians(1.5*math.sin(f*1.7)),0,0))
-    if f<=60:   # sudden burst through target (N=46) to apex
-        k=(f-38)/22.0
-        u=1-(1-k)**2.2      # fast start, decelerate to apex
-        p0=Vector((P0.x,P0.y,P0.z+6)); 
-        # quadratic bezier p0 -> ctrl -> APEX that passes TARGET at f=N
-        kn_=(N-38)/22.0; un=1-(1-kn_)**2.2
+    if f<=L0:   # toast peeks out of the slot and creeps up; a fake little hop at 20-26
+        k=max(0.0,f/L0); z=P0.z+4.0*k**1.5
+        if 20<=f<=26: z+=2.2*math.sin(math.pi*(f-20)/6.0)
+        return Vector((P0.x,P0.y,z)), None
+    p0=Vector((P0.x,P0.y,P0.z+4.0))
+    if f<=LA:
+        k=(f-L0)/(LA-L0); u=1-(1-k)**2.2
+        kn_=(N-L0)/(LA-L0); un=1-(1-kn_)**2.2
         ctrl=(TARGET-(1-un)**2*p0-un**2*APEX)/(2*(1-un)*un)
-        p=(1-u)**2*p0+2*(1-u)*u*ctrl+u**2*APEX
-        spin=u*math.radians(300)
-        return p, Euler((math.radians(-90)+spin*0.0, 0, 0))
-    k=min(1,(f-60)/16.0); u=k*k
-    p=APEX.lerp(LAND,u); p.z=APEX.z+(LAND.z-APEX.z)*u
-    return p, Euler((0,0,0))
-# Toast orientation: we place toast with its face vertical (in slot), rotating about Y while flying.
+        return (1-u)**2*p0+2*(1-u)*u*ctrl+u**2*APEX, None
+    k=min(1.0,(f-LA)/(LF-LA)); 
+    xy=APEX.lerp(LAND,k*k*(3-2*k)); z=APEX.z+(LAND.z-APEX.z)*k*k
+    return Vector((xy.x,xy.y,z)), None
+SPIN=math.radians(547)
 def toast_pose(f):
     p,_=ease_launch(f)
-    if f<=38: ang=0.0
-    elif f<=60:
-        k=(f-38)/22.0; u=1-(1-k)**2.2; ang=u*math.radians(531)
+    if f<=L0: ang=0.0
+    elif f<=LA:
+        k=(f-L0)/(LA-L0); ang=(1-(1-k)**2.2)*SPIN
     else:
-        k=min(1,(f-60)/16.0); ang=math.radians(531)+k*math.radians(189)
+        k=min(1,(f-LA)/(LF-LA)); ang=SPIN+k*(math.radians(720)-SPIN)
     return p, ang
 TO=toast_obj('toast')
 def _smooth(x): x=max(0.0,min(1.0,x)); return x*x*(3-2*x)
@@ -240,14 +237,14 @@ FLAT=Matrix.Identity(4)
 def toast_matrix(f):
     p,ang=toast_pose(f)
     base=Euler((math.radians(90),0,0)).to_matrix().to_4x4()      # profile XY -> XZ (faces camera), thickness along Y
-    w=_smooth((f-38)/7.0)                                           # 0 in the slot, 1 from frame 45 (before N=46)
+    w=_smooth((f-L0)/6.0)                                           # 0 in the slot, 1 from frame 45 (before N=46)
     yaw=math.radians(90)*(1-w)                                      # in the slot the slice is turned to fit the slot
     tilt=math.radians(-28)*w
     R=Matrix.Rotation(ang*w,4,'Y')@Matrix.Rotation(yaw,4,'Z')@Matrix.Rotation(tilt,4,'X')@base
-    if f>=68:   # blend into lying flat on the plate, then a small bounce
-        q=R.to_quaternion().slerp(FLAT.to_quaternion(),_smooth((f-68)/8.0)); R=q.to_matrix().to_4x4()
-    if f>=76:
-        k=f-76; p=Vector((LAND.x,LAND.y,LAND.z+max(0.0,1.3*math.sin(min(k,9)/9*math.pi))*(1 if k<9 else 0)))
+    if f>=LF-8:   # blend into lying flat on the plate, then a small bounce
+        q=R.to_quaternion().slerp(FLAT.to_quaternion(),_smooth((f-(LF-8))/8.0)); R=q.to_matrix().to_4x4()
+    if f>=LF:
+        k=f-LF; p=Vector((LAND.x,LAND.y,LAND.z+max(0.0,1.3*math.sin(min(k,9)/9*math.pi))*(1 if k<9 else 0)))
     return Matrix.Translation(p)@R@Matrix.Translation((0,0,-0.8))
 TO.rotation_mode='QUATERNION'
 def place_toast(f): TO.matrix_world=toast_matrix(f)

@@ -1,0 +1,41 @@
+#!/bin/bash
+# sfcompose.sh FRAMES_DIR OUT.mp4 [TOPTEXT]  -> overlays + sound + 30fps CFR encode + green-frame check
+set -e
+FR="$1"; OUT="$2"; TOP="${3:-רק 1% מצליחים}"
+HERE=$(cd "$(dirname "$0")" && pwd); FONT=/home/user/fonts/rubik-all.ttf; SFX=$HERE/../sfxlib
+W=$(mktemp -d)
+for i in $(seq 0 99); do
+  n=$(printf %04d $i); k=plain
+  case $i in 44) k=N-2;; 45) k=N-1;; 46) k=N;; 47) k=N+1;; 48) k=N+2;; esac
+  TOPTEXT="$TOP" python3 "$HERE/sfover.py" "$FR/f$n.png" "$W/o$n.jpg" $k $FONT
+done
+# sound: hum bed, click at f11, spring+whoosh at f38, plate at f76, small bounce at f84
+ms(){ python3 -c "print(int($1*1000/30))"; }
+ffmpeg -v error -y \
+ -f lavfi -t 3.3334 -i "anoisesrc=color=brown:amplitude=0.05,lowpass=f=300,volume=0.6" \
+ -f lavfi -t 3.3334 -i "sine=f=100:sample_rate=48000,volume=0.02" \
+ -i $SFX/click.mp3 -i $SFX/cc0/oga/spring_04.mp3 -i $SFX/whoosh-short.mp3 -i $SFX/cc0/oga/dishes_02.mp3 -i $SFX/cc0/oga/dishes_02.mp3 \
+ -filter_complex "[0][1]amix=2:normalize=0,afade=t=out:st=1.25:d=0.2[bed];\
+[2]silenceremove=start_periods=1:start_threshold=-40dB,adelay=$(ms 11)|$(ms 11),volume=0.9[c];\
+[3]silenceremove=start_periods=1:start_threshold=-40dB,adelay=$(ms 38)|$(ms 38),volume=0.9[s];\
+[4]silenceremove=start_periods=1:start_threshold=-40dB,adelay=$(ms 39)|$(ms 39),volume=0.7[w];\
+[5]silenceremove=start_periods=1:start_threshold=-40dB,atrim=0:0.45,afade=t=out:st=0.3:d=0.15,adelay=$(ms 76)|$(ms 76),volume=0.8[p];\
+[6]silenceremove=start_periods=1:start_threshold=-40dB,atrim=0:0.2,afade=t=out:st=0.1:d=0.1,adelay=$(ms 84)|$(ms 84),volume=0.35[p2];\
+[bed][c][s][w][p][p2]amix=6:normalize=0:duration=first,loudnorm=I=-16:TP=-1.5,aresample=48000" \
+ -t 3.3334 -c:a aac -b:a 192k "$W/a.m4a"
+ffmpeg -v error -y -framerate 30 -i "$W/o%04d.jpg" -i "$W/a.m4a" -map 0:v -map 1:a -c:v libx264 -preset slow -crf 15 -pix_fmt yuv420p -r 30 -fps_mode cfr \
+ -force_key_frames "expr:eq(n,44)+eq(n,46)" -movflags +faststart -shortest "$OUT"
+# check: frame 46 must be the green one (outline green pixels), 45/47 not
+for n in 45 46 47; do ffmpeg -v error -y -i "$OUT" -vf "select=eq(n\,$n)" -vsync 0 -frames:v 1 "$W/chk$n.png"; done
+python3 - "$W" <<'PY'
+import sys
+from PIL import Image
+W=sys.argv[1]
+def green(p):
+    im=Image.open(p).convert('RGB').resize((270,480)); return sum(1 for r,g,b in im.getdata() if g>160 and r<90 and b<120)
+r={n:green(f'{W}/chk{n}.png') for n in (45,46,47)}; print('green pixels',r)
+assert r[46]>40 and r[45]<10 and r[47]<10, 'GREEN FRAME CHECK FAILED'
+print('green frame OK at 46')
+PY
+ffprobe -v error -count_frames -select_streams v -show_entries stream=nb_read_frames,r_frame_rate -of csv=p=0 "$OUT"
+rm -rf "$W"

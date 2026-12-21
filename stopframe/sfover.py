@@ -31,7 +31,7 @@ def text(im,t,size,center,angle,fg,box=None,shadow=True):
         d.text((30+tw/2,30+pad*0.6+lh*i+lh/2),l,font=f,fill=fg,anchor='mm',direction='rtl',stroke_width=0 if box else 3,stroke_fill=(20,20,20))
     L=L.rotate(angle,resample=Image.BICUBIC,expand=True)
     im.alpha_composite(L,(int(center[0]-L.width/2),int(center[1]-L.height/2)))
-text(im,'רק 1% מצליחים',84,(W/2,190),0,(255,255,255))
+text(im,os.environ.get('TOPTEXT','רק 1% מצליחים'),84,(W/2,190),0,(255,255,255))
 if KIND=='N':
     text(im,'מזל טוב, אתם\nבמועדון ה-1%',70,(245,680),7,(255,214,60))
     text(im,'אחרי כמה ניסיונות\nהצלחתם?',58,(815,850),-7,(255,255,255))
