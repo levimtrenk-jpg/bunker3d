@@ -275,6 +275,10 @@ if os.environ.get('CLOSE'):
 # ---------- lights: one warm key from left (window), soft cool fill right, warm rim behind
 light('AREA',(-80,-20,55),230000,(1.0,0.86,0.7),size=34,rot=(0,0,0)); aim(bpy.data.objects[-1],(0,0,15))
 light('AREA',(-90,-40,110),260000,(1.0,0.86,0.7),size=40); aim(bpy.data.objects[-1],(0,10,70))
+light('AREA',(-60,-70,175),380000,(1.0,0.88,0.74),size=50); aim(bpy.data.objects[-1],(5,13,100))
+light('AREA',(50,40,150),90000,(1.0,0.8,0.6),size=16); aim(bpy.data.objects[-1],(5,13,100))
+_tp=ease_launch(FR)[0]
+light('AREA',tuple(cam.location+Vector((-25,0,25))),70000,(1.0,0.9,0.8),size=40); aim(bpy.data.objects[-1],tuple(_tp))
 light('AREA',(60,-50,30),3500,(0.75,0.88,1.0),size=50); aim(bpy.data.objects[-1],(0,0,15))
 light('AREA',(10,60,60),22000,(1.0,0.7,0.45),size=30); aim(bpy.data.objects[-1],(0,0,20))
 light('AREA',(45,55,95),60000,(1.0,0.82,0.6),size=14); aim(bpy.data.objects[-1],(5,13,70))
