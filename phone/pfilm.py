@@ -594,7 +594,7 @@ elif SC==2:    # inside the phone: the opened phone, then the battery with a cor
     if T<0.35:
         u=T/0.35; phone_open(); lab_lights()
         for l_ in [o for o in bpy.data.objects if o.type=='LIGHT' and o.name.startswith('Area')][-3:]: l_.location.y-=13
-        C=(Vector((0.3,-3.6,33.0)).lerp(Vector((0.6,-5.0,24.0)),sm(u)),Vector((0.4,-5.0,1.0)),32); FST=9.0
+        C=(Vector((0.3,-3.6,33.0)).lerp(Vector((0.6,-9.0,23.0)),sm(u)),Vector((0.0,-2.4,1.0)).lerp(Vector((0.4,-4.2,1.0)),sm(u)),32); FST=9.0
     elif T<0.62:
         u=(T-0.35)/0.27
         MAT=pro_paint("benchmat",(0.10,0.10,0.11),rough=0.85,var=0.05,bscale=200.0,bump=0.08); box("mat",(4,-3,0.04),(120,120,0.08),MAT,0.0)

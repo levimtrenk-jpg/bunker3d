@@ -900,7 +900,7 @@ def train_car(n_people,squeeze=0.0):
     # displays, route map, ads, door, signs
     for x in (-6.0,6.0):
         box("led",(x,4.2,9.6),(2.6,0.15,0.5),pro_paint("ledbox",(0.03,0.03,0.035),rough=0.4),0.05)
-        txt("הבאה: אלנבי",(x,4.11,9.6),0.24,simple("pro_ledamber",(1,0.55,0.1),0.4,0.0,emit=(1.0,0.5,0.08),es=5.0),rot=(math.pi/2,0,0),he=True)
+        txt("התחנה הבאה אלנבי",(x,4.11,9.6),0.24,simple("pro_ledamber",(1,0.55,0.1),0.4,0.0,emit=(1.0,0.5,0.08),es=5.0),rot=(math.pi/2,0,0),he=True)
     box("routemap",(0,5.38,8.3),(6.0,0.02,0.5),pro_paint("map",(0.94,0.94,0.92),rough=0.6),0.02)
     sweep([Vector((-2.7,5.36,8.3)),Vector((2.7,5.36,8.3))],0.04,0,8,False,"routeline",(RED,None))
     for k in range(14): sph(Vector((-2.7+k*0.415,5.35,8.3)),0.065,simple("pro_routedot",(0.98,0.98,0.98),0.4,0.0),(1,0.3,1),10)
@@ -1015,7 +1015,7 @@ def train_car(n_people,squeeze=0.0):
             bpy.ops.mesh.primitive_torus_add(major_radius=0.33,minor_radius=0.08,location=(x,sy*2.3,8.15),rotation=(math.pi/2,0,math.pi/2)); put(bpy.context.object,RED)
     for x in (-12.0,12.0):
         box("ledbox",(x,0,WT+0.6),(0.3,4.2,0.9),pro_paint("ledbox",(0.03,0.03,0.035),rough=0.4),0.05)
-        for sx in (-1,1): txt("הבאה: אלנבי",(x+sx*0.17,0,WT+0.6),0.42,simple("pro_ledamber",(1,0.55,0.1),0.4,0.0,emit=(1.0,0.5,0.08),es=5.0),rot=(math.pi/2,0,sx*math.pi/2),he=True)
+        for sx in (-1,1): txt("התחנה הבאה אלנבי",(x+sx*0.17,0,WT+0.6),0.42,simple("pro_ledamber",(1,0.55,0.1),0.4,0.0,emit=(1.0,0.5,0.08),es=5.0),rot=(math.pi/2,0,sx*math.pi/2),he=True)
     box("routemap",(-5.0,HW-0.04,WT-0.4),(9.0,0.03,0.6),pro_paint("map",(0.94,0.94,0.92),rough=0.6),0.02)
     for sy in (-1,1):
         for k in range(-4,5): box("ad",(k*7.0+3.5,sy*(HW-0.02),WT-0.4),(5.0,0.02,0.6),nmat("pro_ad%d"%(k+5),[(0.2,((0.85,0.25,0.15),(0.15,0.35,0.70),(0.95,0.80,0.25),(0.20,0.60,0.35))[(k+5)%4]),(0.7,(0.95,0.95,0.92))],scale=2.0,detail=2.0,rough=0.6,bump=0.0),0.0)
