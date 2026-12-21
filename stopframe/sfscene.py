@@ -3,7 +3,7 @@ import bpy, bmesh, math, sys, random, os
 from mathutils import Vector, Matrix, Euler
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 OUT=sys.argv[1]; FR=int(sys.argv[2]); RES=int(sys.argv[3]) if len(sys.argv)>3 else 50; SMP=int(sys.argv[4]) if len(sys.argv)>4 else 32
-N=46; NF=100
+N=92; NF=150
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.samples=SMP; sc.cycles.use_denoising=True
 sc.render.resolution_x=1080; sc.render.resolution_y=1920; sc.render.resolution_percentage=RES
@@ -206,38 +206,39 @@ for i in range(26):
 
 # ---------- flight path: slot -> target (on rising leg) -> apex -> plate
 import mathutils
-P0=Vector((TX+3.4,TY,17.0)); TARGET=Vector((2.0,13.5,33.5)); APEX=Vector((7.0,13.0,39.5)); LAND=Vector((PX,PY,1.6))
-L0,LA,LF=39,59,77     # launch, apex, landing frames (N=46 sits 7 frames after launch, in the fast part)
+P0=Vector((TX+3.4,TY,17.0)); LAND=Vector((PX,PY,1.6))
+L0,LA,LH,LF=20,60,66,110   # flick, apex, hang end, landing
+ZA=108.0
+GRAV=(ZA-LAND.z)/float((LF-LH)**2)
 def ease_launch(f):
-    if f<=L0:   # toast peeks out of the slot and creeps up; a fake little hop at 20-26
-        k=max(0.0,f/L0); z=P0.z+4.0*k**1.5
-        if 20<=f<=26: z+=2.2*math.sin(math.pi*(f-20)/6.0)
+    if f<=L0:   # toast peeks and creeps, small fake hop at 9-14
+        k=max(0.0,f/L0); z=P0.z+3.0*k**1.5
+        if 9<=f<=14: z+=2.0*math.sin(math.pi*(f-9)/5.0)
         return Vector((P0.x,P0.y,z)), None
-    p0=Vector((P0.x,P0.y,P0.z+4.0))
-    if f<=LA:
-        k=(f-L0)/(LA-L0); u=1-(1-k)**2.2
-        kn_=(N-L0)/(LA-L0); un=1-(1-kn_)**2.2
-        ctrl=(TARGET-(1-un)**2*p0-un**2*APEX)/(2*(1-un)*un)
-        return (1-u)**2*p0+2*(1-u)*u*ctrl+u**2*APEX, None
-    k=min(1.0,(f-LA)/(LF-LA)); 
-    xy=APEX.lerp(LAND,k*k*(3-2*k)); z=APEX.z+(LAND.z-APEX.z)*k*k
-    return Vector((xy.x,xy.y,z)), None
-SPIN=math.radians(547)
+    z0=P0.z+3.0
+    x0,xl=P0.x,LAND.x
+    if f<=LA:   # flick: very fast up, decelerating (ballistic)
+        k=(f-L0)/(LA-L0); z=z0+(ZA-z0)*(1-(1-k)**2)
+        x=x0+(xl-x0)*0.45*k
+    elif f<=LH:  # brief hang at the top
+        z=ZA-0.6*((f-LA)/(LH-LA))**2; x=x0+(xl-x0)*(0.45+0.05*(f-LA)/(LH-LA))
+    else:        # sudden accelerating drop to the plate
+        k=min(1.0,(f-LH)/(LF-LH)); z=ZA-0.6-(ZA-0.6-LAND.z)*k*k
+        x=x0+(xl-x0)*(0.5+0.5*k)
+    y=P0.y+(LAND.y-P0.y)*_smooth((f-L0)/(LF-L0))
+    return Vector((x,y,z)), None
 def toast_pose(f):
     p,_=ease_launch(f)
     if f<=L0: ang=0.0
-    elif f<=LA:
-        k=(f-L0)/(LA-L0); ang=(1-(1-k)**2.2)*SPIN
-    else:
-        k=min(1,(f-LA)/(LF-LA)); ang=SPIN+k*(math.radians(720)-SPIN)
+    else: ang=math.radians(2.2*360)*_smooth((f-L0)/(LF-L0)) + math.radians(30)*math.sin((f-L0)/12.0)
     return p, ang
-TO=toast_obj('toast')
 def _smooth(x): x=max(0.0,min(1.0,x)); return x*x*(3-2*x)
+TO=toast_obj('toast')
 FLAT=Matrix.Identity(4)
 def toast_matrix(f):
     p,ang=toast_pose(f)
     base=Euler((math.radians(90),0,0)).to_matrix().to_4x4()      # profile XY -> XZ (faces camera), thickness along Y
-    w=_smooth((f-L0)/6.0)                                           # 0 in the slot, 1 from frame 45 (before N=46)
+    w=_smooth((f-L0)/5.0)                                           # 0 in the slot, 1 from frame 45 (before N=46)
     yaw=math.radians(90)*(1-w)                                      # in the slot the slice is turned to fit the slot
     tilt=math.radians(-28)*w
     R=Matrix.Rotation(ang*w,4,'Y')@Matrix.Rotation(yaw,4,'Z')@Matrix.Rotation(tilt,4,'X')@base
@@ -263,16 +264,20 @@ else: OEM.inputs[0].default_value=(1,1,1,1)
 cd=bpy.data.cameras.new('c'); cd.lens=56; cd.dof.use_dof=True; cd.dof.aperture_fstop=1.4; cd.sensor_width=36
 cam=bpy.data.objects.new('cam',cd); sc.collection.objects.link(cam); sc.camera=cam
 t=FR/NF
-cam.location=Vector((-12+10*t, -98+10*t, 66-4*t))
-tgt=Vector((1.5,15.0,20.0)); aim(cam,tgt)
-cd.dof.focus_distance=(cam.location-pN).length
+fz=20.0
+for ff in range(0,FR+1):
+    tz=max(20.0,ease_launch(ff)[0].z-6.0); fz+= (tz-fz)*0.16
+cam.location=Vector((-12+8*t, -98+8*t+0.0*fz, 46+fz*1.0))
+tgt=Vector((1.5,15.0,fz)); aim(cam,tgt)
+cd.dof.focus_distance=(cam.location-ease_launch(FR)[0]).length
 if os.environ.get('CLOSE'):
     cam.location=pN+Vector((0,-30,4)); aim(cam,pN); cd.dof.focus_distance=30
 # ---------- lights: one warm key from left (window), soft cool fill right, warm rim behind
 light('AREA',(-80,-20,55),230000,(1.0,0.86,0.7),size=34,rot=(0,0,0)); aim(bpy.data.objects[-1],(0,0,15))
+light('AREA',(-90,-40,110),260000,(1.0,0.86,0.7),size=40); aim(bpy.data.objects[-1],(0,10,70))
 light('AREA',(60,-50,30),3500,(0.75,0.88,1.0),size=50); aim(bpy.data.objects[-1],(0,0,15))
 light('AREA',(10,60,60),22000,(1.0,0.7,0.45),size=30); aim(bpy.data.objects[-1],(0,0,20))
-light('AREA',(45,55,75),45000,(1.0,0.82,0.6),size=10); aim(bpy.data.objects[-1],(5,13,40))
+light('AREA',(45,55,95),60000,(1.0,0.82,0.6),size=14); aim(bpy.data.objects[-1],(5,13,70))
 W.node_tree.nodes['Background'].inputs[1].default_value=WORLD_STR
 sc.render.filepath=OUT; sc.render.image_settings.file_format='PNG'
 if os.environ.get('NOCORD'):

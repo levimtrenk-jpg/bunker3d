@@ -1,12 +1,12 @@
 #!/bin/bash
 # sfcompose.sh FRAMES_DIR OUT.mp4 [TOPTEXT]  -> overlays + sound + 30fps CFR encode + green-frame check
 set -e
-FR="$1"; OUT="$2"; TOP="${3:-רק 1% מצליחים}"
+FR="$1"; OUT="$2"; TOP="${3:-רק 1% מצליחים}"; NN=${NN:-92}; NF=${NF:-150}; DUR=$(python3 -c "print($NF/30)")
 HERE=$(cd "$(dirname "$0")" && pwd); FONT=/home/user/fonts/rubik-all.ttf; SFX=$HERE/../sfxlib
 W=$(mktemp -d)
-for i in $(seq 0 99); do
+for i in $(seq 0 $((NF-1))); do
   n=$(printf %04d $i); k=plain
-  case $i in 44) k=N-2;; 45) k=N-1;; 46) k=N;; 47) k=N+1;; 48) k=N+2;; esac
+  case $i in $((NN-1))) k=N-1;; $NN) k=N;; $((NN+1))) k=N+1;; esac
   TOPTEXT="$TOP" python3 "$HERE/sfover.py" "$FR/f$n.png" "$W/o$n.jpg" $k $FONT
 done
 # sound: hum bed, click at f11, spring+whoosh at f38, plate at f76, small bounce at f84
