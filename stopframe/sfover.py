@@ -4,6 +4,15 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 IN,OUT,KIND,F=sys.argv[1:5]
 W,H=1080,1920
 im=Image.open(IN).convert('RGB').resize((W,H),Image.LANCZOS).convert('RGBA')
+import json, os
+J=IN+'.json'
+if os.path.exists(J):
+    d=json.load(open(J)); P=[tuple(p) for p in d['pts']]; P=P+[P[0]]
+    ol=Image.new('RGBA',(W,H),(0,0,0,0)); od=ImageDraw.Draw(ol)
+    col=(0,215,70,255) if d['green'] else (255,255,255,255)
+    od.line(P,fill=(0,0,0,150),width=11,joint='curve')
+    od.line(P,fill=col,width=7,joint='curve')
+    im=Image.alpha_composite(im,ol)
 def font(s): return ImageFont.truetype(F,s,layout_engine=ImageFont.Layout.RAQM)
 def text(im,t,size,center,angle,fg,box=None,shadow=True):
     f=font(size); lines=t.split('\n'); lh=size*1.2
@@ -24,7 +33,7 @@ def text(im,t,size,center,angle,fg,box=None,shadow=True):
     im.alpha_composite(L,(int(center[0]-L.width/2),int(center[1]-L.height/2)))
 text(im,'רק 1% מצליחים',84,(W/2,190),0,(255,255,255))
 if KIND=='N':
-    text(im,'מזל טוב, אתם\nבמועדון ה-1%',70,(265,745),8,(255,214,60))
+    text(im,'מזל טוב, אתם\nבמועדון ה-1%',70,(245,680),7,(255,214,60))
     text(im,'אחרי כמה ניסיונות\nהצלחתם?',58,(815,850),-7,(255,255,255))
     text(im,'הטוסטר הקופץ הומצא ב-1919,\nכי במפעל של הממציא\nתמיד שרפו את הטוסט',38,(770,1085),4,(30,30,30),box=(250,246,236,240))
     text(im,'עקבו לעוד תוכן מעניין',56,(W/2,1700),-3,(255,255,255))
