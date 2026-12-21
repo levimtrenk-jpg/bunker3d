@@ -241,11 +241,30 @@ def frozen_copy(objs,name="collider",decimate=0.35):
     if decimate<1.0:
         d=c.modifiers.new("dec","DECIMATE"); d.ratio=decimate
     c.hide_render=True; return c
+# per-machine cache (one render shard draws several frames, each in a new Blender): cloth results and particle meshes
+import hashlib, pickle
+import numpy as np
+PCACHE=os.environ.get("PCACHE","/tmp/pcache"); os.makedirs(PCACHE,exist_ok=True)
+def _cohash(h,ob):
+    me=ob.data; co=np.empty(len(me.vertices)*3,dtype=np.float32); me.vertices.foreach_get("co",co)
+    h.update(np.round(co,4).tobytes()); h.update(np.round(np.array(ob.matrix_world,dtype=np.float32),4).tobytes())
+def _ckey(o,cols,params):
+    h=hashlib.sha1(); _cohash(h,o)
+    for c in cols: _cohash(h,c)
+    h.update(repr(params).encode()); return h.hexdigest()[:20]
 def bake_cloth(o,colliders,frames=45,quality=7,mass=0.4,tension=12.0,bending=2.0,dist=0.05,pins=None,pin_stiff=1.0,pressure=0.0,shrink=0.0,self_col=False,friction=8.0,keep_frame=None):
     """simulate the cloth o falling onto the colliders, then freeze the result as a plain mesh"""
     for c in colliders:
         if not any(m.type=='COLLISION' for m in c.modifiers): c.modifiers.new("col","COLLISION")
         c.collision.thickness_outer=dist; c.collision.cloth_friction=friction; c.collision.damping=0.6
+    key=_ckey(o,colliders,(frames,quality,mass,tension,bending,dist,tuple(pins) if pins else None,pin_stiff,pressure,shrink,self_col,friction))
+    cf=os.path.join(PCACHE,"cloth_"+key+".npy")
+    if os.path.exists(cf):                       # same cloth, same bodies, same settings: the simulation gives the same result
+        co=np.load(cf)
+        if len(co)==len(o.data.vertices)*3:
+            o.data.vertices.foreach_set("co",co); o.data.update()
+            for p in o.data.polygons: p.use_smooth=True
+            return o
     md=o.modifiers.new("cloth","CLOTH"); s=md.settings; s.quality=quality; s.mass=mass
     s.tension_stiffness=tension; s.compression_stiffness=tension; s.shear_stiffness=tension*0.5; s.bending_stiffness=bending
     s.air_damping=1.5; s.time_scale=1.0; s.shrink_min=shrink
@@ -259,6 +278,8 @@ def bake_cloth(o,colliders,frames=45,quality=7,mass=0.4,tension=12.0,bending=2.0
     dg=bpy.context.evaluated_depsgraph_get(); ev=o.evaluated_get(dg); me=bpy.data.meshes.new_from_object(ev)
     o.modifiers.remove(md); old=o.data; o.data=me
     for p in me.polygons: p.use_smooth=True
+    if len(me.vertices)==len(old.vertices):
+        co=np.empty(len(me.vertices)*3,dtype=np.float32); me.vertices.foreach_get("co",co); np.save(cf,co)
     S.frame_set(f0); return o
 def grid_obj(name,c,sx,sy,nx,ny,m,z=None,uv=True,shape=None):
     """flat grid of quads centred on c (in the XY plane), optional shape(x,y)->z offset"""
@@ -782,6 +803,9 @@ def battery_stack(q,stress=0.0,grey=0.0,jitter=0.0,seed=2):
     while x<STK_X1+0.4:
         k,w=pat[i%len(pat)]; layers.append((k,x,x+w)); x+=w; i+=1
     swell=1.0+0.08*stress; rng=random.Random(seed); H=STK_H; FY=-3.0
+    sk=hashlib.sha1(repr((seed,[(k,round(a,4),round(b_,4)) for k,a,b_ in layers],H,FY,STK_X0,STK_X1)).encode()).hexdigest()[:16]
+    sf=os.path.join(PCACHE,"stack_"+sk+".blend"); rf=os.path.join(PCACHE,"stack_"+sk+".rng")
+    hit=os.path.exists(sf) and os.path.exists(rf)
     bmC=bmesh.new(); bmA=bmesh.new(); bmG=bmesh.new()
     for li,(k,a,b_) in enumerate(layers):
         cx=(a+b_)/2; w=(b_-a)*(swell if k=='a' else 1.0)
@@ -791,7 +815,8 @@ def battery_stack(q,stress=0.0,grey=0.0,jitter=0.0,seed=2):
             box("sep",(cx,0.0,H/2+0.3),(w,6.0,H),SE,0.01)
         else:
             box("layer_"+k,(cx,0.1,H/2+0.3),(w,5.6,H),CB if k=='c' else AB,0.0)
-            n=int(w*H*(34 if k=='c' else 30))
+            n=int((b_-a)*H*(34 if k=='c' else 30))      # count from the unswollen width, so the cached particles fit every frame
+            if hit: continue
             for _ in range(n):
                 z=rng.uniform(0.45,H+0.15); xx=rng.uniform(a+0.06,b_-0.06)
                 if k=='c':
@@ -799,9 +824,17 @@ def battery_stack(q,stress=0.0,grey=0.0,jitter=0.0,seed=2):
                 else:
                     r=rng.uniform(0.10,0.2); rot=Euler((rng.uniform(-0.3,0.3),rng.uniform(-0.25,0.25),rng.uniform(0,6.3)))
                     ico_into(bmA,Vector((xx,FY+0.12+rng.uniform(-0.05,0.12),z)),r,(0.26,1.0,1.0),rot,sub=1)
-    for bm_,nm,mm in ((bmC,"cathparticles",CP),(bmA,"graphflakes",GP)):
-        me=bpy.data.meshes.new(nm); bm_.to_mesh(me); bm_.free(); o=link(bpy.data.objects.new(nm,me)); me.materials.append(mm)
-        for p in me.polygons: p.use_smooth=(nm=="cathparticles")
+    if hit:
+        with bpy.data.libraries.load(sf) as (src,dst): dst.meshes=["cathparticles_c","graphflakes_c"]
+        mes=dst.meshes; rng.setstate(pickle.load(open(rf,"rb"))); bmC.free(); bmA.free()
+    else:
+        mes=[]
+        for bm_,nm in ((bmC,"cathparticles_c"),(bmA,"graphflakes_c")):
+            me=bpy.data.meshes.new(nm); bm_.to_mesh(me); bm_.free(); mes.append(me)
+            for p in me.polygons: p.use_smooth=(nm=="cathparticles_c")
+        bpy.data.libraries.write(sf,set(mes)); pickle.dump(rng.getstate(),open(rf,"wb"))
+    for me,nm,mm in ((mes[0],"cathparticles",CP),(mes[1],"graphflakes",GP)):
+        o=link(bpy.data.objects.new(nm,me)); me.materials.append(mm)
     # the pouch around the stack and the electrolyte-wet base
     PM=pouch_mat(); box("stackbase",(0,0,0.15),(12.6,6.4,0.3),PM,0.05)
     for sx in (-1,1): box("pouchwall",(sx*6.25,0,H/2+0.3),(0.12,6.2,H+0.4),PM,0.03)

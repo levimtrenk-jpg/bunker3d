@@ -44,6 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: git fetch -q --depth 1 origin humans-lib && mkdir -p humans/lib && git --work-tree=humans/lib checkout FETCH_HEAD -- . && git reset -q && ls humans/lib
+      - run: git fetch -q --depth 1 origin phone-cache && mkdir -p /tmp/pcache && git --work-tree=/tmp/pcache checkout FETCH_HEAD -- . && git reset -q && ls /tmp/pcache || true   # built particle meshes (7 min per frame otherwise)
       - uses: actions/setup-python@v5
         with: { python-version: '3.13' }
       - uses: actions/cache@v4
