@@ -33,7 +33,13 @@ def wt(prefix,k=0):
 if __name__=='__main__':
     print('end %.2f s, frames %d, pop %.2f'%(VEND,NFR,POP))
     for st,s,t0,t1,en in shots: print('%6.2f %6.2f %4.2fs  S%s'%(st,en,en-st,s))
-    LAB=[]
+    def sh(scn,u,k=0):
+        x=[q for q in shots if q[1]==scn][k]; return x[0]+(x[4]-x[0])*u
+    LAB=[["שכבות דקות בתוך הסוללה",sh(2,0.355),sh(2,0.615),540,330],      # cut cell phase of S2
+         ["מוגדל פי אלפי מונים",sh(2,0.625),sh(2,1.0)-0.03,540,300],       # particle stack phase
+         ["הנקודות הזוהרות הן ליתיום",sh(2,0.66),sh(2,1.0)-0.03,540,470],
+         ["הליתיום עובר לצד השני",wt('עוברים'),sh(3,1.0)-0.05,540,330],
+         ["הצד מלא עד הסוף",wt('מלא'),wt('מהר.')+0.1,540,330]]
     json.dump(LAB,open(os.path.join(D,'labels.json'),'w'),ensure_ascii=False)
     json.dump({'tempo':TEMPO,'cuts':cuts,'head':HEAD,'pop_at':POP,'end':VEND,'fps':FPS,'nfr':NFR,
                'shots':shots,'words':[[fin(a),fin(b),w] for a,b,w in W]},open(os.path.join(D,'edit.json'),'w'),ensure_ascii=False,indent=0)
