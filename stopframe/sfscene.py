@@ -42,6 +42,8 @@ for m in bpy.data.materials:
             if n.type=='EMISSION': n.inputs[1].default_value=0.22
 for o in bpy.data.objects:
     if o.type=='MESH' and o.location.z<-17 and max(o.dimensions)>500: o.visible_camera=False
+for o in bpy.data.objects:
+    if o.type=='MESH' and o.location.z<-1.0 and max(o.dimensions)<200: o.visible_camera=False
 # ---------- materials
 def steel():
     m=bpy.data.materials.new('steel'); m.use_nodes=True; nt=m.node_tree; b=nt.nodes['Principled BSDF']
@@ -107,7 +109,7 @@ def toast_obj(name):
     cx=sum(x for x,y in TP)/len(TP); cy=sum(y for x,y in TP)/len(TP)
     rings=[1.0,0.96,0.9,0.8,0.68,0.54,0.38,0.2]
     bm=bmesh.new(); n=len(TP); layers=[]
-    for z in (0.0,1.6):
+    for z in (0.0,1.6):  # thickness 1.6 (centre 0.8)
         R=[[bm.verts.new((cx+(x-cx)*r,cy+(y-cy)*r,z)) for x,y in TP] for r in rings]
         layers.append(R)
         for ra,rb in zip(R,R[1:]):
@@ -233,34 +235,39 @@ def toast_pose(f):
         k=min(1,(f-60)/16.0); ang=math.radians(531)+k*math.radians(189)
     return p, ang
 TO=toast_obj('toast')
-def place_toast(f):
+def _smooth(x): x=max(0.0,min(1.0,x)); return x*x*(3-2*x)
+FLAT=Matrix.Identity(4)
+def toast_matrix(f):
     p,ang=toast_pose(f)
-    if f<=60+16-1 or True:
-        # local: profile in XY plane, thickness along Z. In slot: face plane = YZ plane (thin along X).
-        base=Euler((0,math.radians(90),0)).to_matrix().to_4x4()   # Z->X thickness
-        base=Euler((math.radians(90),0,0)).to_matrix().to_4x4()   # profile up = Z, thickness along -Y? choose: face toward camera
-        # face toward camera (-Y): profile XY -> XZ, thickness Z -> -Y
-        R=Matrix.Rotation(ang,4,'Y')@Matrix.Rotation(math.radians(-28),4,'X')@base
-        if f>=76: R=Matrix.Rotation(math.radians(-90),4,'X')@Matrix.Rotation(math.radians(90),4,'X')  # lying flat on plate
-        TO.matrix_world=Matrix.Translation(p)@R@Matrix.Translation((0,0,-0.65))
+    base=Euler((math.radians(90),0,0)).to_matrix().to_4x4()      # profile XY -> XZ (faces camera), thickness along Y
+    w=_smooth((f-38)/7.0)                                           # 0 in the slot, 1 from frame 45 (before N=46)
+    yaw=math.radians(90)*(1-w)                                      # in the slot the slice is turned to fit the slot
+    tilt=math.radians(-28)*w
+    R=Matrix.Rotation(ang*w,4,'Y')@Matrix.Rotation(yaw,4,'Z')@Matrix.Rotation(tilt,4,'X')@base
+    if f>=68:   # blend into lying flat on the plate, then a small bounce
+        q=R.to_quaternion().slerp(FLAT.to_quaternion(),_smooth((f-68)/8.0)); R=q.to_matrix().to_4x4()
+    if f>=76:
+        k=f-76; p=Vector((LAND.x,LAND.y,LAND.z+max(0.0,1.3*math.sin(min(k,9)/9*math.pi))*(1 if k<9 else 0)))
+    return Matrix.Translation(p)@R@Matrix.Translation((0,0,-0.8))
+TO.rotation_mode='QUATERNION'
+def place_toast(f): TO.matrix_world=toast_matrix(f)
 for ff in (FR-1,FR+1,FR):
-    place_toast(ff); sc.frame_set(ff) if False else None
-    TO.keyframe_insert('location',frame=ff); TO.rotation_mode='QUATERNION'; TO.keyframe_insert('rotation_quaternion',frame=ff)
+    place_toast(ff); TO.keyframe_insert('location',frame=ff); TO.keyframe_insert('rotation_quaternion',frame=ff)
 sc.frame_set(FR); place_toast(FR)
 sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.12
 # outline = toast pose at N (exact match by construction)
 OL,OEM=outline_obj('outline')
 pN,aN=toast_pose(N)
-OL.matrix_world=Matrix.Translation(pN)@Matrix.Rotation(aN,4,'Y')@Matrix.Rotation(math.radians(-28),4,'X')@Euler((math.radians(90),0,0)).to_matrix().to_4x4()@Matrix.Translation((0,0,-0.65))
+OL.matrix_world=toast_matrix(N)
 OL.hide_render=True
 if FR==N: OEM.inputs[0].default_value=(0.02,1.0,0.12,1); OEM.inputs[1].default_value=1.4
 else: OEM.inputs[0].default_value=(1,1,1,1)
 # ---------- camera: slow push-in + slight arc (outline is a 3D object, so it stays matched)
-cd=bpy.data.cameras.new('c'); cd.lens=50; cd.dof.use_dof=True; cd.dof.aperture_fstop=1.4; cd.sensor_width=36
+cd=bpy.data.cameras.new('c'); cd.lens=56; cd.dof.use_dof=True; cd.dof.aperture_fstop=1.4; cd.sensor_width=36
 cam=bpy.data.objects.new('cam',cd); sc.collection.objects.link(cam); sc.camera=cam
 t=FR/NF
 cam.location=Vector((-12+10*t, -98+10*t, 66-4*t))
-tgt=Vector((3.0,15.0,17.0)); aim(cam,tgt)
+tgt=Vector((1.5,15.0,20.0)); aim(cam,tgt)
 cd.dof.focus_distance=(cam.location-pN).length
 if os.environ.get('CLOSE'):
     cam.location=pN+Vector((0,-30,4)); aim(cam,pN); cd.dof.focus_distance=30
@@ -268,11 +275,15 @@ if os.environ.get('CLOSE'):
 light('AREA',(-80,-20,55),230000,(1.0,0.86,0.7),size=34,rot=(0,0,0)); aim(bpy.data.objects[-1],(0,0,15))
 light('AREA',(60,-50,30),3500,(0.75,0.88,1.0),size=50); aim(bpy.data.objects[-1],(0,0,15))
 light('AREA',(10,60,60),22000,(1.0,0.7,0.45),size=30); aim(bpy.data.objects[-1],(0,0,20))
+light('AREA',(45,55,75),45000,(1.0,0.82,0.6),size=10); aim(bpy.data.objects[-1],(5,13,40))
 W.node_tree.nodes['Background'].inputs[1].default_value=WORLD_STR
 sc.render.filepath=OUT; sc.render.image_settings.file_format='PNG'
 if os.environ.get('NOCORD'):
     for o in bpy.data.objects:
         if o.name.startswith('cord'): o.hide_render=True
+if os.environ.get('LIST2'):
+    for o in bpy.data.objects:
+        if o.type in ('MESH','CURVE') and o.visible_camera and o.location.z<0: print('VIS',o.name,tuple(round(v,1) for v in o.location),tuple(round(v,1) for v in o.dimensions))
 if os.environ.get('LIST'):
     import mathutils
     for o in bpy.data.objects:
@@ -283,7 +294,7 @@ import json
 pts=[]
 mw=OL.matrix_world
 for x,y in TP:
-    v=mw@Vector((x*1.03,y*1.03,0.65)); c=world_to_camera_view(sc,cam,v); pts.append((c.x*1080,(1-c.y)*1920))
+    v=mw@Vector((x*1.03,y*1.03,0.8)); c=world_to_camera_view(sc,cam,v); pts.append((c.x*1080,(1-c.y)*1920))
 json.dump({'pts':pts,'green':FR==N},open(OUT+'.json','w'))
 bpy.ops.render.render(write_still=True)
 print('OK',FR)
