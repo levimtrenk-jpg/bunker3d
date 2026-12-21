@@ -2,9 +2,10 @@ name: stopframe-film
 on:
   workflow_dispatch:
     inputs:
-      gl: { default: '[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]' }  # shards of 5 frames
+      gl: { default: '[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]' }  # shards of PER frames
+      per: { default: '5' }   # repo runner cap is 20 jobs at once, so 20 shards x 5
       res: { default: '100' }
-      smp: { default: '64' }
+      smp: { default: '32' }
       branch: { default: 'stopframe-frames' }
 jobs:
   render:
@@ -26,8 +27,8 @@ jobs:
       - working-directory: stopframe
         run: |
           mkdir -p out
-          for k in 0 1 2 3 4; do
-            f=$(( ${{ matrix.g }} * 5 + k )); s0=$(date +%s)
+          for k in $(seq 0 $(( ${{ inputs.per }} - 1 ))); do
+            f=$(( ${{ matrix.g }} * ${{ inputs.per }} + k )); s0=$(date +%s)
             python3 sfscene.py "$PWD/out/f$(printf %04d $f).png" $f ${{ inputs.res }} ${{ inputs.smp }} 2>&1 | tail -1
             test -f out/f$(printf %04d $f).png || { echo "frame $f failed"; exit 1; }
             echo "$f $(( $(date +%s) - s0 ))s" >> out/times_${{ matrix.g }}.txt
