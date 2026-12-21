@@ -121,20 +121,20 @@ def runs_img(t_,size,col):
     ims=[]
     for r in parts:
         f=ImageFont.truetype(FLA if re.match(r'^[\dA-Za-z,.°+":]+$',r) else FHE,size); d0=ImageDraw.Draw(Image.new('RGBA',(8,8)))
-        bb=d0.textbbox((0,0),r,font=f); asc,desc=f.getmetrics(); im=Image.new('RGBA',(max(1,bb[2]-bb[0])+(int(size*0.28) if r.endswith(' ') or r.startswith(' ') else 0),asc+desc),(0,0,0,0))
-        ImageDraw.Draw(im).text((-bb[0]+(int(size*0.28) if r.endswith(' ') else 0),0),r.strip(),font=f,fill=col); ims.append(im)
+        bb=d0.textbbox((0,0),r,font=f); asc,desc=f.getmetrics(); im=Image.new('RGBA',(max(1,bb[2]-bb[0])+(int(size*0.14)*(r.endswith(' ')+r.startswith(' '))),asc+desc),(0,0,0,0))
+        ImageDraw.Draw(im).text((-bb[0]+(int(size*0.14) if r.endswith(' ') else 0),0),r.strip(),font=f,fill=col); ims.append(im)
     W_=sum(i.width for i in ims)+3*(len(ims)-1); H_=max(i.height for i in ims); out=Image.new('RGBA',(W_,H_),(0,0,0,0)); x=W_
     for i in ims: x-=i.width; out.alpha_composite(i,(x,H_-i.height)); x-=3
     return out
-def label(t_,col=YEL):
+def label(t_,col=YEL,ptr=True):
     ti=runs_img(t_,74,col); bb=ti.getbbox() or (0,0,ti.width,ti.height); ti=ti.crop(bb)
     w_,h_=ti.width+64,ti.height+44; im=Image.new('RGBA',(w_,h_+34),(0,0,0,0)); d=ImageDraw.Draw(im)
     d.rounded_rectangle((0,0,w_-1,h_),26,fill=(12,12,12,215),outline=col,width=5)
-    d.polygon([(w_//2-20,h_-2),(w_//2+20,h_-2),(w_//2,h_+30)],fill=col)
+    if ptr: d.polygon([(w_//2-20,h_-2),(w_//2+20,h_-2),(w_//2,h_+30)],fill=col)
     im.alpha_composite(ti,(32,22)); return im
 LABI={}
 NPROF=os.environ.get('NPROF','')                  # the real number of videos in the profile on upload day
-ENDL=label(f'עוד {NPROF} סרטונים כאלה בפרופיל') if NPROF else None
+ENDL=label(f'עוד {NPROF} סרטונים כאלה בפרופיל',ptr=False) if NPROF else None
 H2=tl(os.environ.get('H2T','עושה משהו בלילה'),YEL,104)
 def overlay(fr,t,raw):
     if HA<=t<HE+0.2:      # hook: two lines, the second lands on "הוא"
