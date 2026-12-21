@@ -43,15 +43,18 @@ ev=[]
 for st_,s_,a_,b_,en_ in E['shots'][1:]: ev.append((WSH,st_-0.08,0.04))
 RING="aevalsrc='0.35*sin(2*PI*1800*t)*gt(sin(2*PI*14*t),0)':d=0.9:s=44100,afade=t=out:st=0.6:d=0.3"
 ev+=[(SHIM,shot_at(2,0.15),0.04),(HUMB,shot_at(3,0.2),0.04),(HUMB,shot_at(4,0.3),0.05),(THUD,shot_at(5,0.05),0.08),(POP,shot_at(6,0.62),0.07),(RING,shot_at(7,0.80,1),0.06)]
-if CIN is not None: ev+=[(p_,t_,v_*0.12) for t_,p_,v_ in FC.sfx(CIN,CTAP)]
+SFXONLY=os.environ.get('SFXONLY')          # English versions: the effects track alone (no narration, no card sounds)
+if CIN is not None and not SFXONLY: ev+=[(p_,t_,v_*0.12) for t_,p_,v_ in FC.sfx(CIN,CTAP)]
 ev=[e for e in ev if e[1]<DUR-0.2]
-inp=['-i',f'{TMP}/voice.wav']; fc=''; labs='[0:a]'
+inp=['-i',f'{TMP}/voice.wav']; fc='[0:a]volume=0[v0];' if SFXONLY else ''; labs='[v0]' if SFXONLY else '[0:a]'
 for j,(src,at,g) in enumerate(ev):
     if src.startswith('a') and not os.path.exists(src): inp+=['-f','lavfi','-i',src]
     else: inp+=['-i',src]
     ms=int(at*1000); fc+=f'[{j+1}:a]aformat=channel_layouts=mono,aresample=44100,volume={g},adelay={ms}|{ms}[e{j}];'; labs+=f'[e{j}]'
 fc+=f'{labs}amix=inputs={len(ev)+1}:duration=first:normalize=0,atrim=0:{DUR:.3f}[au]'
 subprocess.check_call(['ffmpeg','-y','-v','error']+inp+['-filter_complex',fc,'-map','[au]','-ar','48000',f'{TMP}/raw.wav'])
+if SFXONLY:
+    import shutil; shutil.copy(f'{TMP}/raw.wav',OUTF); print('sfx track',OUTF); sys.exit()
 # two-pass loudness: -15 LUFS integrated, true peak under -1.5 dBTP
 o=subprocess.run(['ffmpeg','-hide_banner','-i',f'{TMP}/raw.wav','-af','loudnorm=I=-15:TP=-2.0:LRA=11:print_format=json','-f','null','-'],capture_output=True,text=True).stderr
 J=json.loads(o[o.rindex('{'):o.rindex('}')+1])
