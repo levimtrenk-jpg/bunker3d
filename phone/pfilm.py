@@ -69,18 +69,18 @@ def woodmat(name,cols,s=5.0,sx=0.12,rough=0.5,bump=0.12):
     mp.inputs["Scale"].default_value=(s*sx,s,s); L(nt,tc.outputs["Object"],mp.inputs["Vector"])
     n=N(nt,"ShaderNodeTexNoise",Scale=1.0,Detail=12.0,Roughness=0.62); L(nt,mp.outputs["Vector"],n.inputs["Vector"])
     cr=ramp(nt,cols); L(nt,n.outputs["Fac"],cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value=rough; b.inputs["Coat Weight"].default_value=0.25
+    b.inputs["Roughness"].default_value=rough; b.inputs["Coat Weight"].default_value=0.0
     bm=N(nt,"ShaderNodeBump",Strength=bump,Distance=0.01); L(nt,n.outputs["Fac"],bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
     return m
 # ---------------- materials ----------------
-WOOD=woodmat("woodfurn",[(0.25,(0.20,0.11,0.05)),(0.55,(0.36,0.21,0.10)),(0.8,(0.46,0.29,0.15))])
-FLOORW=woodmat("floorboards",[(0.25,(0.17,0.10,0.05)),(0.55,(0.30,0.19,0.10)),(0.8,(0.40,0.27,0.15))],s=3.0,sx=0.08,rough=0.6)
+WOOD=woodmat("woodfurn",[(0.25,(0.20,0.11,0.05)),(0.55,(0.36,0.21,0.10)),(0.8,(0.46,0.29,0.15))],rough=0.78,bump=0.25)
+FLOORW=woodmat("floorboards",[(0.25,(0.17,0.10,0.05)),(0.55,(0.30,0.19,0.10)),(0.8,(0.40,0.27,0.15))],s=3.0,sx=0.08,rough=0.8,bump=0.3)
 WALL=nmat("bedroomwall",[(0.3,(0.50,0.55,0.60)),(0.8,(0.56,0.61,0.66))],scale=4.0,rough=0.92,bump=0.08,bscale=300.0)
 RUG=nmat("rugwool",[(0.3,(0.20,0.24,0.32)),(0.8,(0.30,0.34,0.44))],scale=40.0,rough=0.95,bump=0.9,bscale=900.0)
 SHEET=nmat("sheetcotton",[(0.3,(0.70,0.73,0.78)),(0.8,(0.82,0.84,0.88))],scale=30.0,rough=0.9,bump=0.35,bscale=600.0)
 BLANKET=nmat("blanketknit",[(0.3,(0.16,0.28,0.42)),(0.8,(0.24,0.38,0.54))],scale=60.0,rough=0.95,bump=0.8,bscale=900.0)
 PILLOWM=nmat("pillowcotton",[(0.3,(0.80,0.82,0.85)),(0.8,(0.90,0.91,0.93))],scale=30.0,rough=0.9,bump=0.3,bscale=600.0)
-ALU=simple("phonealu",(0.12,0.12,0.13),0.3,0.1,bscale=900.0,metal=0.85)
+ALU=simple("phonealu",(0.14,0.14,0.15),0.55,0.35,bscale=1400.0,metal=0.7)
 GLASSB=simple("phoneglass",(0.005,0.006,0.008),0.04,0.0,coat=1.0)
 CABLE=nmat("cablewhite",[(0.3,(0.80,0.80,0.78)),(0.8,(0.88,0.88,0.86))],scale=80.0,rough=0.45,bump=0.1)
 PLASTW=simple("plugwhite",(0.86,0.86,0.84),0.45,0.1)
@@ -90,14 +90,14 @@ YELB=simple("screenbolt",(1,0.85,0.2),0.3,0.0,emit=(1.0,0.82,0.15),es=2.0)
 CATH=nmat("cathode",[(0.3,(0.10,0.13,0.20)),(0.8,(0.20,0.25,0.36))],scale=14.0,detail=12.0,rough=0.85,bump=1.0,bscale=260.0)
 GRAPH_S=0.0
 SEPM=nmat("separator",[(0.3,(0.80,0.82,0.84)),(0.8,(0.92,0.93,0.94))],scale=50.0,rough=0.7,bump=0.4)
-FOIL=simple("foilcopper",(0.78,0.42,0.22),0.3,0.1,metal=1.0); FOILA=simple("foilalu",(0.75,0.76,0.78),0.3,0.1,metal=1.0)
-LITH=simple("lithion",(1.0,0.80,0.35),0.25,0.0,emit=(1.0,0.70,0.22),es=4.0)
+FOIL=simple("foilcopper",(0.70,0.38,0.20),0.5,0.4,bscale=600.0,metal=0.9); FOILA=simple("foilalu",(0.70,0.71,0.73),0.5,0.4,bscale=600.0,metal=0.9)
+LITH=simple("lithion",(1.0,0.70,0.28),0.35,0.0,emit=(1.0,0.60,0.14),es=5.0)
 LITHG=simple("lithgrey",(0.30,0.29,0.28),0.6,0.1)
-POUCH=simple("pouchalu",(0.55,0.56,0.60),0.35,0.25,bscale=300.0,metal=0.8)
-TRAINW=nmat("trainwall",[(0.3,(0.70,0.72,0.73)),(0.8,(0.80,0.82,0.83))],scale=8.0,rough=0.55,bump=0.1)
+POUCH=nmat("pouchalu",[(0.3,(0.48,0.49,0.52)),(0.8,(0.60,0.61,0.64))],scale=8.0,rough=0.6,bump=0.9,bscale=120.0,dist=0.05)
+TRAINW=nmat("trainwall",[(0.3,(0.72,0.73,0.74)),(0.8,(0.80,0.81,0.82))],scale=40.0,rough=0.82,bump=0.2,bscale=500.0)
 TRAINF=nmat("trainfloor",[(0.3,(0.18,0.19,0.21)),(0.8,(0.26,0.27,0.29))],scale=30.0,rough=0.8,bump=0.6)
-SEATB=nmat("trainseat",[(0.3,(0.10,0.18,0.42)),(0.8,(0.16,0.26,0.55))],scale=60.0,rough=0.95,bump=1.0)
-POLEY=simple("trainpole",(0.86,0.64,0.12),0.3,0.1,metal=0.7)
+SEATB=nmat("trainseat",[(0.25,(0.30,0.03,0.04)),(0.5,(0.12,0.12,0.13)),(0.8,(0.55,0.06,0.07))],scale=55.0,rough=0.95,bump=1.0)
+POLEY=simple("trainpole",(0.62,0.62,0.64),0.42,0.4,bscale=1200.0,metal=0.85)
 def txt(body,c,size,m,rot=(0,0,0),he=False):
     o=text3d(body[::-1] if he else body,Vector(c),size,m,rot=rot,font="rubik-he.ttf" if he else "rubik-la.ttf",ext=0.0)
     o.data.bevel_depth=0.0; o.data.extrude=0.0; return o
@@ -220,11 +220,7 @@ def apartment_block(c,w,floors,rng,morning=0.0,fh=0.30,cols=None):
     if cur: quads_mesh("wincur",cur,simple("wincurt",(0.9,0.6,0.4),0.6,0.0,emit=(0.9,0.45,0.25),es=0.9))
     if dark: quads_mesh("windark",dark,simple("windark",(0.02,0.025,0.035),0.08,0.0,coat=1.0))
     top=c.z+h
-    for k in range(rng.randint(1,3)):       # solar water heaters with their tanks
-        x=c.x-w/2+0.25+rng.random()*(w-0.5)
-        o=obox("solarp",(x,c.y,top+0.08),(0.22,0.14,0.012),simple("solarblue",(0.04,0.06,0.12),0.15,0.1,coat=1.0),0.0,(math.radians(-35),0,0))
-        bpy.ops.mesh.primitive_cylinder_add(vertices=16,radius=0.04,depth=0.22,location=(x,c.y+0.12,top+0.14),rotation=(0,math.pi/2,0)); put(bpy.context.object,simple("tankw",(0.6,0.6,0.58),0.5,0.1))
-    if rng.random()<0.7: sweep([Vector((c.x+w*0.3,c.y,top)),Vector((c.x+w*0.3,c.y,top+0.55))],0.008,0,6,False,"antenna",(simple("antm",(0.2,0.2,0.2),0.5,0.0,metal=0.8),None))
+    box("parapet",(c.x,c.y-0.55,top+0.03),(w+0.02,0.06,0.06),STONE,0.01)
     return top
 def city(morning=0.0):
     rng=random.Random(11); base=WALLY+3.0
@@ -233,15 +229,10 @@ def city(morning=0.0):
         for k in range(nb):
             w=rng.uniform(0.9,1.6); fl=rng.randint(8,18) if row==0 else rng.randint(5,11)
             top=apartment_block(Vector((x+w/2,yy+rng.uniform(-0.3,0.3),zz)),w,fl,rng,morning)
-            if row==0 and fl>=16 and morning<0.5: sph(Vector((x+w/2,yy-0.6,top+0.05)),0.03,simple("aviared",(1,0.1,0.05),0.4,0.0,emit=(1,0.1,0.05),es=12),(1,1,1),8)
             x+=w+rng.uniform(0.08,0.4)
-    SL=simple("streetglow",(1,0.7,0.4),0.4,0.0,emit=(1.0,0.62,0.30),es=8.0*(1-morning))
-    for k in range(6):
-        p=Vector((WC.x-5+k*2.0,base+0.6,WC.z-3.0)); sph(p,0.035,SL,(1,1,1),8)
-        halo(p+Vector((0,-0.05,0)),0.35,(1.0,0.6,0.3),1.2*(1-morning),"streethalo",0.6)
     if morning<0.5:
         STAR=simple("star",(1,1,1),0.4,0.0,emit=(0.9,0.93,1.0),es=6.0)
-        for k in range(40): sph(Vector((WC.x+rng.uniform(-6,6),WALLY+5.9,WC.z+rng.uniform(0.6,5.5))),0.012+0.01*rng.random(),STAR,(1,1,1),6)
+        for k in range(25): sph(Vector((WC.x+rng.uniform(-6,6),WALLY+5.9,WC.z+rng.uniform(1.5,5.5))),0.008+0.006*rng.random(),STAR,(1,1,1),6)
 # ---------------- the bedroom on the table ----------------
 BED=Vector((0,2.0,0)); WALLY=12.9; WC=Vector((5.2,WALLY,6.6))
 def bedroom(teen="sleep",pillow=True,moon=0.0,morning=0.0):
@@ -272,7 +263,6 @@ def bedroom(teen="sleep",pillow=True,moon=0.0,morning=0.0):
         for (dx,dz,ax,az) in ((0,2.33,2.45,0.16),(0,-2.33,2.45,0.16),(-1.15,0,0.16,4.8),(1.15,0,0.16,4.8)):
             box("sash",(cx+dx,yy,WC.z+dz),(ax,0.08,az),FR,0.02)
         box("pane",(cx,yy,WC.z),(2.2,0.01,4.55),WGLASS,0.0)
-        box("seal",(cx,yy-0.045,WC.z-2.24),(2.2,0.012,0.03),simple("sealrub",(0.05,0.05,0.05),0.8,0.0),0.0)
     box("handle",(WC.x+0.05,WALLY-0.1,WC.z),(0.06,0.06,0.42),simple("handlealu",(0.7,0.7,0.72),0.3,0.0,metal=1.0),0.02)
     box("shutterbox",(WC.x,WALLY-0.12,WC.z+2.95),(5.6,0.5,0.45),FR,0.06)
     box("wsill",tuple(WC+Vector((0,-0.25,-2.72))),(5.8,0.6,0.16),FR,0.04)
@@ -344,7 +334,7 @@ def nightstand_cable(R,port,pdir):
     return P
 def alarm_clock(c,shake=0.0):
     c=Vector(c); j=Vector((0.02*math.sin(T*260),0,0.01*abs(math.sin(T*300))))*shake; r=0.3
-    RED=simple("clockred",(0.55,0.06,0.05),0.3,0.25)
+    RED=nmat("clockred",[(0.3,(0.45,0.05,0.04)),(0.8,(0.55,0.08,0.06))],scale=40.0,rough=0.62,bump=0.25,bscale=700.0)
     bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=r,depth=0.22,location=tuple(c+j+Vector((0,0,r+0.08))),rotation=(math.pi/2,0,0)); o=bpy.context.object; put(o,RED); bevel(o,0.04,3)
     bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=r*0.86,depth=0.02,location=tuple(c+j+Vector((0,-0.115,r+0.08))),rotation=(math.pi/2,0,0)); put(bpy.context.object,simple("clockface",(0.93,0.92,0.88),0.35,0.0))
     INK=simple("tickink",(0.04,0.04,0.04),0.5,0.0); cc=c+j+Vector((0,-0.13,r+0.08))
@@ -352,7 +342,7 @@ def alarm_clock(c,shake=0.0):
         t_=a*math.pi/6; box("tick",tuple(cc+Vector((0.21*math.cos(t_),0,0.21*math.sin(t_)))),(0.02,0.01,0.02),INK,0.0)
     for ang,ln in ((math.radians(90-6.5*30),0.13),(math.radians(90-30*6),0.19)):   # about 6:30
         obox("hand",cc+Vector((math.cos(ang)*ln/2,-0.005,math.sin(ang)*ln/2)),(ln,0.008,0.018),INK,0.0,(0,-ang,0))
-    BEL=simple("bellchrome",(0.85,0.85,0.88),0.2,0.0,metal=1.0)
+    BEL=simple("bellchrome",(0.70,0.70,0.72),0.45,0.3,bscale=900.0,metal=0.9)
     for sx in (-1,1):
         sph(c+j+Vector((sx*0.2,0.0,2*r+0.12+0.03*shake*math.sin(T*400*sx))),0.12,BEL,(1,1,0.65),20)
         sweep([c+j+Vector((sx*0.18,0,0.12)),c+j+Vector((sx*0.26,0,0.0))],0.025,0,8,False,"clockleg",(BEL,None))
@@ -388,6 +378,7 @@ SEPZ=7.6; SHEETS=12
 def gaps_z(sw=0.0):
     sp=0.56*(1+0.08*sw); return [SEPZ+0.45+k*sp for k in range(SHEETS)],sp
 def battery_model(q,stress=0.0,grey=0.0,seed=1,jitter=0.0,sw=0.0):
+    _before=set(bpy.data.objects)
     zs,sp=gaps_z(sw); top=zs[-1]+0.4
     box("pouchback",(0,1.75,(0.3+top)/2+0.2),(9.6,0.2,top+0.5),POUCH,0.1)
     for sx in (-1,1): box("pouchside",(sx*4.75,0,(0.3+top)/2+0.2),(0.2,3.6,top+0.5),POUCH,0.08)
@@ -413,13 +404,128 @@ def battery_model(q,stress=0.0,grey=0.0,seed=1,jitter=0.0,sw=0.0):
         if jitter>0 and u>0.99: p+=Vector((math.sin(T*90+i*1.7),0,math.cos(T*80+i))) *0.045*jitter
         m=LITHG if (grey>0 and u>0.99 and r.random()<0.16*grey) else LITH
         sph(p,0.15,m,(1,1,1),12)
+    # the phone around it: aluminium frame, back glass, logic board with chips, camera module, flex cable, USB-C port
+    PCB=nmat("pcbboard",[(0.3,(0.02,0.07,0.04)),(0.8,(0.04,0.12,0.07))],scale=30.0,rough=0.7,bump=0.3)
+    CHIP=nmat("chipblack",[(0.3,(0.03,0.03,0.035)),(0.8,(0.07,0.07,0.08))],scale=60.0,rough=0.75,bump=0.2)
+    SHLD=simple("shieldtin",(0.62,0.63,0.66),0.55,0.5,bscale=900.0,metal=0.85)
+    BACKG=nmat("backglass",[(0.3,(0.05,0.05,0.06)),(0.8,(0.09,0.09,0.10))],scale=20.0,rough=0.55,bump=0.1)
+    for sx in (-1,1): box("frail",(sx*5.4,0.05,(top+7.6)/2-0.6),(0.6,3.9,top+8.4),ALU,0.25)
+    box("frailb",(0,0.05,-0.75),(11.4,3.9,0.9),ALU,0.3); box("frailt",(0,0.05,top+7.4),(11.4,3.9,0.9),ALU,0.3)
+    box("backglass",(0,2.05,(top+7.0)/2-0.3),(11.0,0.12,top+7.8),BACKG,0.2)
+    box("pcb",(0,1.0,top+4.3),(9.8,0.16,4.4),PCB,0.08)
+    rng=random.Random(4)
+    box("soc",(1.2,0.82,top+4.6),(2.2,0.25,2.2),CHIP,0.06)
+    box("shield1",(-2.6,0.8,top+3.4),(2.6,0.3,1.6),SHLD,0.05); box("shield2",(3.6,0.8,top+3.2),(1.6,0.3,1.4),SHLD,0.05)
+    for k in range(26):
+        box("smd",(rng.uniform(-4.4,4.4),0.86,top+rng.uniform(2.4,6.2)),(rng.choice((0.12,0.2,0.3)),0.1,rng.choice((0.08,0.12,0.2))),rng.choice((CHIP,SHLD,simple("capbrown",(0.45,0.30,0.18),0.7,0.1))),0.01)
+    for (cx,cz,r) in ((-3.3,top+5.6,0.62),(-3.3,top+4.1,0.5)):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=40,radius=r,depth=0.5,location=(cx,0.6,cz),rotation=(math.pi/2,0,0)); put(bpy.context.object,CHIP)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=40,radius=r*0.62,depth=0.52,location=(cx,0.58,cz),rotation=(math.pi/2,0,0)); put(bpy.context.object,simple("lensglass",(0.02,0.03,0.05),0.1,0.0,coat=1.0))
+    box("flex",(0,0.7,top+1.9),(2.2,0.06,1.6),simple("flexamber",(0.55,0.30,0.08),0.6,0.2),0.02)
+    box("usbc",(0,0.3,-0.75),(1.4,0.5,0.95),simple("portdark",(0.03,0.03,0.03),0.6,0.0),0.15)
+    E=bpy.data.objects.new("battroot",None); link(E); E.rotation_euler=(-math.pi/2,0,0); E.location=(0,0,2.1)
+    for o in bpy.data.objects:
+        if o not in _before and o is not E and o.parent is None and o.type!='LIGHT': o.parent=E
+    bpy.context.view_layer.update()
+
+
+# ---------------- a real phone battery (round 3, per Levi: it must look like a battery) ----------------
+def bands_mat(name,c1,c2,scale,direction='Z',rough=0.7,bump=0.4,emit=None,es=0.0):
+    """fine layered texture (graphite sheets): wave bands"""
+    m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord"); wv=N(nt,"ShaderNodeTexWave",Scale=scale,Distortion=4.0,Detail=6.0)
+    wv.bands_direction=direction; L(nt,tc.outputs["Object"],wv.inputs["Vector"])
+    cr=ramp(nt,[(0.2,c1),(0.8,c2)]); L(nt,wv.outputs["Fac"],cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value=rough
+    bm=N(nt,"ShaderNodeBump",Strength=bump,Distance=0.02); L(nt,wv.outputs["Fac"],bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    if emit: b.inputs["Emission Color"].default_value=(*emit,1); b.inputs["Emission Strength"].default_value=es
+    return m
+def phone_open(shift=-13.0):
+    _b=set(bpy.data.objects)
+    """an opened phone lying on the table, back removed: the silver battery pouch with its label, tabs, protection board, logic board, cameras"""
+    PCB=nmat("pcbboard",[(0.3,(0.02,0.07,0.04)),(0.8,(0.04,0.12,0.07))],scale=30.0,rough=0.7,bump=0.3)
+    CHIP=nmat("chipblack",[(0.3,(0.03,0.03,0.035)),(0.8,(0.07,0.07,0.08))],scale=60.0,rough=0.75,bump=0.2)
+    SHLD=simple("shieldtin",(0.62,0.63,0.66),0.55,0.5,bscale=900.0,metal=0.85)
+    INSIDE=nmat("chassisin",[(0.3,(0.16,0.16,0.17)),(0.8,(0.24,0.24,0.25))],scale=20.0,rough=0.7,bump=0.3)
+    box("chassis",(0,11.5,0.35),(11.6,24.0,0.7),INSIDE,0.6)
+    for sx in (-1,1): box("frail",(sx*5.55,11.5,1.0),(0.5,24.0,2.0),ALU,0.22)
+    for sy in (-1,1): box("frailt",(0,11.5+sy*11.75,1.0),(11.6,0.5,2.0),ALU,0.22)
+    PO=nmat("batpouch",[(0.3,(0.58,0.59,0.62)),(0.8,(0.70,0.71,0.74))],scale=5.0,rough=0.55,bump=1.2,bscale=90.0,dist=0.04)
+    box("pouch",(0,7.6,1.15),(9.8,14.6,0.95),PO,0.35)
+    box("pouchseal",(0,15.05,1.0),(9.8,0.6,0.25),PO,0.1)
+    LAB=nmat("batlabel",[(0.3,(0.03,0.03,0.035)),(0.8,(0.06,0.06,0.07))],scale=40.0,rough=0.65,bump=0.1)
+    box("label",(0,7.0,1.64),(8.6,10.4,0.02),LAB,0.15)
+    WI=simple("labelink",(0.85,0.85,0.85),0.7,0.0)
+    for k,(t_,sz) in enumerate((("Li-ion Polymer Battery",0.55),("3.87V  4500mAh  17.4Wh",0.42),("Rechargeable",0.36))):
+        txt(t_,(0,9.6-k*0.9,1.66),sz,WI)
+    for k in range(3): box("labline",(0,6.6-k*0.5,1.66),(7.0,0.06,0.005),WI,0.0)
+    for k,t_ in enumerate(("Do not puncture or heat","Do not disassemble")): txt(t_,(0,4.6-k*0.6,1.66),0.3,WI)
+    NI=simple("nickeltab",(0.72,0.72,0.74),0.45,0.4,metal=0.9)
+    for sx in (-1.6,1.6): box("tab",(sx,15.6,1.05),(1.1,0.9,0.06),NI,0.02)
+    box("protpcb",(0,16.3,1.15),(6.0,0.9,0.18),PCB,0.05)
+    for k in range(6): box("protic",(-2.2+k*0.9,16.3,1.28),(0.5,0.4,0.1),CHIP,0.02)
+    box("flexb",(2.6,17.2,1.2),(1.6,1.6,0.05),simple("flexamber",(0.55,0.30,0.08),0.6,0.2),0.02)
+    box("pcb",(0,20.3,1.0),(10.2,5.6,0.16),PCB,0.08)
+    rng=random.Random(4)
+    box("soc",(1.4,20.0,1.2),(2.2,2.2,0.25),CHIP,0.06)
+    box("shield1",(-2.3,19.2,1.22),(2.6,1.6,0.3),SHLD,0.05); box("shield2",(3.9,21.6,1.22),(1.6,1.4,0.3),SHLD,0.05)
+    for k in range(30):
+        box("smd",(rng.uniform(-4.6,4.6),rng.uniform(17.8,22.8),1.12),(rng.choice((0.12,0.2,0.3)),rng.choice((0.08,0.12,0.2)),0.1),rng.choice((CHIP,SHLD,simple("capbrown",(0.45,0.30,0.18),0.7,0.1))),0.01)
+    for (cx,cy,r) in ((-3.4,22.0,0.66),(-3.4,20.4,0.54)):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=40,radius=r,depth=0.7,location=(cx,cy,1.4)); put(bpy.context.object,CHIP)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=40,radius=r*0.62,depth=0.72,location=(cx,cy,1.41)); put(bpy.context.object,simple("lensglass",(0.02,0.03,0.05),0.1,0.0,coat=1.0))
+    box("speaker",(-2.5,-0.2,0.9),(3.0,0.6,0.8),CHIP,0.1); box("usbc",(1.6,-0.3,0.9),(1.4,0.5,0.6),simple("portdark",(0.03,0.03,0.03),0.6,0.0),0.15)
+    box("backglass",(14.0,11.0,0.12),(11.0,23.5,0.22),nmat("backglass",[(0.3,(0.05,0.05,0.06)),(0.8,(0.09,0.09,0.10))],scale=20.0,rough=0.55,bump=0.1),0.6)
+    E=bpy.data.objects.new("phoneopenroot",None); link(E); E.location=(0,shift,0)
+    for o in bpy.data.objects:
+        if o not in _b and o is not E and o.parent is None and o.type!='LIGHT': o.parent=E
+    bpy.context.view_layer.update()
+STK_X0,STK_X1,STK_H=-5.6,5.6,20.0
+def battery_stack(q,stress=0.0,grey=0.0,jitter=0.0,seed=2):
+    """a cut through the battery, much enlarged: thin aluminium and copper foils, cathode (grainy), white separator, graphite anode (fine layers);
+       lithium ions (glowing beads) live in the cathode and cross the separator into the graphite while charging"""
+    CA=nmat("cathode2",[(0.3,(0.10,0.12,0.17)),(0.8,(0.22,0.25,0.33))],scale=26.0,detail=14.0,rough=0.85,bump=1.2,bscale=300.0)
+    AN=bands_mat("graphite2",(0.025,0.025,0.03),(0.10,0.10,0.11),3.2,'X',rough=0.5,bump=0.6,emit=(0.9,0.10,0.03),es=0.22*stress)
+    SE=nmat("separator2",[(0.3,(0.80,0.81,0.82)),(0.8,(0.93,0.93,0.94))],scale=90.0,rough=0.8,bump=0.5)
+    AL=simple("foilal2",(0.70,0.71,0.73),0.45,0.5,bscale=700.0,metal=0.9); CU=simple("foilcu2",(0.70,0.38,0.20),0.45,0.5,bscale=700.0,metal=0.9)
+    pat=[('al',0.16),('c',1.15),('s',0.26),('a',1.25),('cu',0.16),('a',1.25),('s',0.26),('c',1.15)]
+    layers=[]; x=STK_X0-0.4; i=0
+    while x<STK_X1+0.4:
+        k,w=pat[i%len(pat)]; layers.append((k,x,x+w)); x+=w; i+=1
+    swell=1.0+0.10*stress
+    for k,a,b in layers:
+        cx=(a+b)/2; w=(b-a)*(swell if k=='a' else 1.0)
+        m={'al':AL,'cu':CU,'c':CA,'a':AN,'s':SE}[k]
+        box("layer_"+k,(cx,0,STK_H/2+0.3),(w,6.0,STK_H),m,0.01)
+    box("stackbase",(0,0,0.15),(12.4,6.4,0.3),POUCH,0.05)
+    rng=random.Random(seed)
+    for li,(k,a,b) in enumerate(layers):
+        if k!='c': continue
+        # the anode across the separator next to this cathode
+        if li+2<len(layers) and layers[li+1][0]=='s' and layers[li+2][0]=='a': an=layers[li+2]
+        elif li-2>=0 and layers[li-1][0]=='s' and layers[li-2][0]=='a': an=layers[li-2]
+        else: continue
+        for n in range(46):
+            z=rng.uniform(0.8,STK_H-0.4)
+            cp=Vector((rng.uniform(a+0.18,b-0.18),-3.02,z)); ap=Vector((rng.uniform(an[1]+0.18,an[2]-0.18),-3.02,z+rng.uniform(-0.3,0.3)))
+            t0=rng.uniform(0,0.82); u=sm((q-t0)/0.18)
+            p=cp.lerp(ap,u)+Vector((0,0,0.25*math.sin(math.pi*u)))
+            if jitter>0 and u>0.99: p+=Vector((math.sin(T*90+n*1.7),0,math.cos(T*80+n)))*0.04*jitter
+            mm=LITHG if (grey>0 and u>0.99 and rng.random()<0.16*grey) else LITH
+            sph(p,0.13,mm,(1,1,1),12)
+def stack_lights(k=1.0):
+    aim(light('AREA',(-12,-16,16),3800*k,(1.0,0.95,0.88),9),(0,-3,10)); aim(light('AREA',(12,-12,6),1300*k,(0.70,0.80,1.0),8),(0,-3,10))
+    aim(light('AREA',(0,-10,26),900*k,(0.9,0.9,1.0),8),(0,-3,10))
 def lab_lights(k=1.0):
-    aim(light('AREA',(-9,-14,15),3200*k,(1.0,0.95,0.88),9),(0,0,7)); aim(light('AREA',(10,-6,10),900*k,(0.70,0.80,1.0),8),(0,0,7))
-    aim(light('AREA',(0,9,16),1600*k,(0.8,0.85,1.0),8),(0,0,7))
+    aim(light('AREA',(-10,-2,22),4200*k,(1.0,0.95,0.88),9),(0,8,1.5)); aim(light('AREA',(12,6,14),1100*k,(0.70,0.80,1.0),8),(0,8,1.5))
+    aim(light('AREA',(0,24,12),1400*k,(0.8,0.85,1.0),8),(0,8,1.5))
 def train_car(n_people,squeeze=0.0):
     box("tfloor",(0,2.5,0.15),(22,6.4,0.3),TRAINF,0.05)
     box("tback",(0,5.6,5.5),(22,0.3,10.8),TRAINW,0.1)
     box("troof",(0,2.5,10.8),(22,6.6,0.4),TRAINW,0.2)
+    TUN=nmat("tunnelwall",[(0.3,(0.06,0.06,0.065)),(0.8,(0.12,0.12,0.13))],scale=4.0,rough=0.95,bump=0.8,bscale=150.0)
+    box("tunnel",(0,9.0,14.0),(60,0.6,30),TUN,0.0)
+    for k in range(-5,6): sph(Vector((k*5.0,8.6,12.5)),0.18,simple("tunlamp",(1,0.9,0.7),0.4,0.0,emit=(1.0,0.85,0.6),es=6.0),(1,0.3,0.6),10)
+    box("cable_tray",(0,8.6,13.2),(60,0.3,0.25),simple("traydark",(0.15,0.15,0.16),0.6,0.0,metal=0.5),0.0)
     for sx in (-1,1): box("tend",(sx*11,2.5,5.5),(0.3,6.6,10.8),TRAINW,0.1)
     WN=simple("tunnelwin",(0.02,0.02,0.03),0.05,0.0,emit=(0.03,0.04,0.06),es=0.5)
     FR=simple("tframe",(0.30,0.32,0.35),0.4,0.0,metal=0.6)
@@ -427,7 +533,7 @@ def train_car(n_people,squeeze=0.0):
         box("twin",(k*2.6,5.44,6.6),(2.0,0.05,2.2),WN,0.15); box("twfr",(k*2.6,5.42,6.6),(2.2,0.04,2.4),FR,0.15)
     for k in (-2,0,2): box("tdoor",(k*2.6,5.42,4.4),(1.9,0.05,7.6),simple("tdoorg",(0.55,0.57,0.60),0.4,0.0,metal=0.4),0.1); box("tdoorline",(k*2.6,5.40,4.4),(0.04,0.04,7.6),FR,0.0)
     for k in (-3,-1,1,3): box("tseat",(k*2.6,4.6,2.1),(2.2,1.3,0.45),SEATB,0.15); box("tseatb",(k*2.6,5.2,3.2),(2.2,0.3,1.9),SEATB,0.15)
-    for k in (-6.5,-2,2,6.5): sweep([Vector((k,1.6,0.3)),Vector((k,1.6,10.6))],0.09,0,12,False,"tpole",(POLEY,None))
+    for k in (-8.6,8.6): sweep([Vector((k,1.6,0.3)),Vector((k,1.6,10.6))],0.09,0,12,False,"tpole",(POLEY,None))
     sweep([Vector((-10.5,2.6,9.4)),Vector((10.5,2.6,9.4))],0.07,0,10,False,"trail",(POLEY,None))
     STR=simple("tstrap",(0.92,0.92,0.90),0.5,0.0)
     for k in range(-8,9,2):
@@ -456,15 +562,13 @@ def train_car(n_people,squeeze=0.0):
         for j in range(2):
             x=k*2.6-0.8+((T*3.0+j*0.5+k*0.13)%1.0)*1.6
             box("streak",(x,5.47,6.6+0.5*(j-0.5)),(0.25,0.01,0.03),SR,0.0)
-    r=random.Random(5); spots=[]
-    for row,y in enumerate((1.0,2.3,3.5)):
-        for i in range(8): spots.append(Vector((-6.8+i*1.95+r.uniform(-0.25,0.25)+0.9*(row%2),y+r.uniform(-0.2,0.2),0.3)))
-    order=sorted(range(len(spots)),key=lambda i:abs(spots[i].x)+0.8*abs(spots[i].y-2.3))
+    r=random.Random(5)
+    spots=[Vector((x+(1.15 if row==1 else 0.0)+r.uniform(-0.15,0.15),y,0.3)) for row,y in enumerate((0.9,2.05,3.15)) for x in (-2.3,0.0,2.3)]
+    order=[4,3,5,1,7,0,2,6,8]
     people=["man","woman","boy","girl"]; bvhs=[("82_08",30),("40_10",60),("82_08",90)]
     for k in range(min(n_people,len(spots))):
-        p=spots[order[k]].copy(); p.x*=1.0-0.45*squeeze
-        b_,a_=bvhs[k%3]
-        human(people[k%4],tuple(p),yaw=r.uniform(-50,50)+(180 if r.random()<0.25 else 0),s=U*r.uniform(0.86,0.98),bvh=b_,a=a_,frame=10+k*7+int(T*20),suffix="t%d"%k)
+        p=spots[order[k]]; b_,a_=bvhs[k%3]
+        human(people[k%4],tuple(p),yaw=r.uniform(-35,35)+(180 if k in (2,6) else 0),s=U*r.uniform(0.88,0.97),bvh=b_,a=a_,frame=10+k*7+int(T*20),suffix="t%d"%k)
 def heat_haze(c,k=1.0,n=6):
     m=simple("hazeglow",(1.0,0.55,0.25),0.5,0.0,emit=(1.0,0.45,0.15),es=0.7*k); m.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value=0.10*k
     for i in range(n):
@@ -483,20 +587,25 @@ if SC==1:      # night: the teen asleep, the phone charging on the nightstand; t
     alarm_clock(R['top']+Vector((-0.75,0.55,0)))
     lamp_night(R)
     C=(Vector((10.5,0.5,7.0)).lerp(Vector((6.9,8.0,4.6)),e),Vector((1.8,10.6,3.0)).lerp(R['top']+Vector((-0.2,0,0.1)),e),30); FST=4.0
-elif SC==2:    # inside the battery: cut open, the lithium beads waiting in the bottom layer
-    battery_model(0.02); lab_lights()
-    C=(Vector((-2.6,-20,10.5)).lerp(Vector((-1.4,-17.5,9.2)),e),Vector((0,0,7.4)),36); FST=6.0
+elif SC==2:    # inside the phone: the real battery (silver pouch with its label), then much closer: the layers inside, lithium waiting in the cathode
+    if T<0.45:
+        u=T/0.45; phone_open(); lab_lights()
+        for l_ in [o for o in bpy.data.objects if o.type=='LIGHT' and o.name.startswith('Area')][-3:]: l_.location.y-=13
+        C=(Vector((0.3,-3.6,33.0)).lerp(Vector((0.2,-3.1,28.0)),sm(u)),Vector((0,-2.4,1.0)),32); FST=9.0
+    else:
+        u=(T-0.45)/0.55; battery_stack(0.0); stack_lights()
+        C=(Vector((-5.0,-26.0,29.0)).lerp(Vector((-4.0,-24.0,27.0)),sm(u)),Vector((0,-2.0,9.5)),45); FST=10.0
 elif SC==3:    # charging: the beads cross the separator into the graphite; then the same idea as people squeezing into one carriage
     if T<0.42:
-        u=T/0.42; battery_model(0.04+0.55*sm(u)); lab_lights()
-        C=(Vector((1.5,-18.5,9.0)).lerp(Vector((2.2,-17.5,10.5)),sm(u)),Vector((0,0,8.0)),36); FST=6.0
+        u=T/0.42; battery_stack(0.04+0.55*sm(u)); stack_lights()
+        C=(Vector((3.0,-20.0,22.0)).lerp(Vector((2.0,-17.5,20.0)),sm(u)),Vector((0,-2.6,11.0)),45); FST=8.0
     else:
         u=(T-0.42)/0.58; train_car(4+int(5*sm(u*1.3)),squeeze=sm(u))
         aim(light('AREA',(-6,-14,11),2600,(1.0,0.95,0.88),10),(0,2.5,5)); aim(light('AREA',(10,-6,8),700,(0.70,0.80,1.0),8),(0,2.5,5))
         C=(Vector((-1.2,-14.5,5.2)).lerp(Vector((0,-12.0,5.0)),sm(u)),Vector((0,2.6,4.8)),32); FST=6.0
-elif SC==4:    # full to the end: the graphite swells and bends, glows hot, a few beads go grey (the battery tires a little faster)
-    s_=sm(T/0.45); battery_model(1.0,stress=s_,grey=sm((T-0.4)/0.45),jitter=1.0,sw=s_); lab_lights(0.9)
-    C=(Vector((2.5,-15.5,13.5)).lerp(Vector((2.0,-13.5,12.6)),e),Vector((0,0,11.0)),36); FST=5.0
+elif SC==4:    # full to the end: the graphite swells and glows, beads squeezed and shaking, a few go grey (the battery tires a little faster)
+    s_=sm(T/0.45); battery_stack(1.0,stress=s_,grey=sm((T-0.4)/0.45),jitter=1.0); stack_lights(0.9)
+    C=(Vector((6.0,-19.0,24.0)).lerp(Vector((5.0,-17.0,22.0)),e),Vector((0.5,-2.4,12.5)),45); FST=8.0
 elif SC==5:    # hot: the phone under his pillow on the bed, orange heat glows out from under it
     R=bedroom(pillow=False); PE,rig,h=teen_sleep(R)
     pc=Vector((R['bed'].x+0.40,R['bed'].y+R['L']-1.10,R['zm']+0.02))
