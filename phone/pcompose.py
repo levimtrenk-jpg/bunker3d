@@ -33,7 +33,8 @@ SH={s[1]:s for s in E['shots']}
 def shot_at(scn,u,k=0):
     s=[x for x in E['shots'] if x[1]==scn][k]; return s[0]+(s[4]-s[0])*u
 WSH=os.path.join(SX,'whoosh-short.mp3')
-sys.path.insert(0,os.path.join(R,'common')); import follow_pop as FP
+sys.path.insert(0,os.path.join(R,'common')); import follow_card11 as FC   # follow card v11 (Levi 21.12), replaces follow_pop v6
+CIN,CTAP=E.get('card_in'),E.get('tap')
 THUD="aevalsrc='0.8*sin(2*PI*(120-60*t)*t)*exp(-16*t)':d=0.3:s=44100"
 POP="aevalsrc='0.5*sin(2*PI*(600+900*t)*t)*exp(-14*t)':d=0.25:s=44100"
 SHIM="aevalsrc='0.25*sin(2*PI*880*t)*sin(2*PI*6*t)':d=1.0:s=44100,afade=t=in:d=0.2,afade=t=out:st=0.7:d=0.3"
@@ -42,7 +43,7 @@ ev=[]
 for st_,s_,a_,b_,en_ in E['shots'][1:]: ev.append((WSH,st_-0.08,0.04))
 RING="aevalsrc='0.35*sin(2*PI*1800*t)*(0.5+0.5*sign(sin(2*PI*14*t)))':d=0.9:s=44100,afade=t=out:st=0.6:d=0.3"
 ev+=[(SHIM,shot_at(2,0.15),0.04),(HUMB,shot_at(3,0.2),0.04),(HUMB,shot_at(4,0.3),0.05),(THUD,shot_at(5,0.05),0.08),(POP,shot_at(6,0.62),0.07),(RING,shot_at(7,0.80,1),0.06)]
-for o_,p_,v_ in FP.SFX: ev.append((p_,E['pop_at']+o_,v_*0.12))
+if CIN is not None: ev+=[(p_,t_,v_*0.12) for t_,p_,v_ in FC.sfx(CIN,CTAP)]
 ev=[e for e in ev if e[1]<DUR-0.2]
 inp=['-i',f'{TMP}/voice.wav']; fc=''; labs='[0:a]'
 for j,(src,at,g) in enumerate(ev):
@@ -132,6 +133,8 @@ def label(t_,col=YEL):
     d.polygon([(w_//2-20,h_-2),(w_//2+20,h_-2),(w_//2,h_+30)],fill=col)
     im.alpha_composite(ti,(32,22)); return im
 LABI={}
+NPROF=os.environ.get('NPROF','')                  # the real number of videos in the profile on upload day
+ENDL=label(f'עוד {NPROF} סרטונים כאלה בפרופיל') if NPROF else None
 H2=tl(os.environ.get('H2T','עושה משהו בלילה'),YEL,104)
 def overlay(fr,t,raw):
     if HA<=t<HE+0.2:      # hook: two lines, the second lands on "הוא"
@@ -144,7 +147,10 @@ def overlay(fr,t,raw):
         if a_<=t<b_:
             if txt_ not in LABI: LABI[txt_]=label(txt_)
             al=ease((t-a_)/0.15)*(1-ease((t-(b_-0.15))/0.15)); paste(fr,LABI[txt_],x_,y_-30*(1-ease((t-a_)/0.25)),back((t-a_)/0.25)*0.2+0.8,al)
-    FP.draw_pop(fr,t-E['pop_at'])
+    if CIN is not None: FC.draw(fr,t,CIN,CTAP)
+    if NPROF and t>=E['end']-1.0:                  # profile-entry line in the last second (Levi 21.12 04:29)
+        a=ease((t-(E['end']-1.0))/0.2); paste(fr,ENDL,540,330,back((t-(E['end']-1.0))/0.3)*0.2+0.8,a)
+    if CIN is not None and FC.visible(t,CIN,CTAP): return fr   # the card carries the line, no captions under it
     for a,b,w in caps:
         if a<=t<b:
             txt=w
