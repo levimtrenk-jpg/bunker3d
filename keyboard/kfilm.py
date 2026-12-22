@@ -62,169 +62,234 @@ WALNUT=nmat("walnutcase",[(0.25,(0.12,0.06,0.03)),(0.55,(0.22,0.11,0.05)),(0.85,
 IVORY=nmat("ivorykey",[(0.3,(0.80,0.76,0.66)),(0.8,(0.88,0.85,0.77))],scale=20.0,rough=0.5,bump=0.15,bscale=300.0)
 EBONY=simple("ebonykey",(0.03,0.025,0.022),0.45,0.2)
 
-# ============================ the 1870s typewriter ============================
-OY=1.6; ZS=6.2; PR=0.9            # basket centre (y), strike point height, platen radius
-PC=Vector((0,OY+PR,ZS))           # platen axis centre; its front face is the strike point S
-SP=Vector((0,OY-0.02,ZS))
-BR=3.2; BZ=3.0                    # pivot arc radius and height
-ROWS=["ZXCVBNM","ASDFGHJKL","QWERTYUIOP","2345678965"]
-def key_pos(r,i,n):
-    x=(i-(n-1)/2)*1.36+0.32*(r-1); y=-6.0+r*1.22; z=2.25+r*0.55
-    return Vector((x,y,z))
-def keycap(c,ch,mat_ring=None,lift=0.0,pressed=0.0,tilt=(0,0,0),stem=True,glow=None):
-    c=Vector(c)+Vector((0,0,lift-0.35*pressed))
-    if stem: sweep([c-Vector((0,0,0.05)),Vector((c.x,c.y+0.35,1.4))],0.06,0,8,False,"keystem",(STEEL,None))
-    bpy.ops.mesh.primitive_cylinder_add(vertices=40,radius=0.47,depth=0.16,location=tuple(c),rotation=tilt); cap=put(bpy.context.object,KEYG)
+# ============================ printed textures (PIL) ============================
+def _font(sz,mono=True):
+    from PIL import ImageFont
+    for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf","/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"):
+        if os.path.exists(f): return ImageFont.truetype(f,sz)
+    return ImageFont.truetype(os.path.join(here,'..','popcorn','rubik-la.ttf'),sz)
+def bouquet(d,cx,cy,s,seed):
+    """painted flower bouquet like the S&G decals: leaves, roses, small blossoms"""
+    import random as R_; r=R_.Random(seed)
+    for i in range(26):
+        a=r.uniform(0,6.28); L_=r.uniform(0.45,1.0)*s
+        x=cx+math.cos(a)*L_; y=cy+math.sin(a)*L_*0.75
+        d.ellipse((x-s*0.16,y-s*0.07,x+s*0.16,y+s*0.07),fill=(r.randint(30,60),r.randint(90,130),r.randint(30,55)))
+    cols=[(200,40,45),(230,120,130),(240,200,80),(245,240,225),(180,60,140),(235,140,60)]
+    for i in range(14):
+        x=cx+r.gauss(0,s*0.38); y=cy+r.gauss(0,s*0.28); rr=r.uniform(0.12,0.24)*s; c=r.choice(cols)
+        for k in range(9):
+            a=k*0.7+r.random(); px=x+math.cos(a)*rr*0.5; py=y+math.sin(a)*rr*0.5
+            d.ellipse((px-rr*0.55,py-rr*0.55,px+rr*0.55,py+rr*0.55),fill=tuple(max(0,v-r.randint(0,40)) for v in c))
+        d.ellipse((x-rr*0.3,y-rr*0.3,x+rr*0.3,y+rr*0.3),fill=tuple(min(255,v+30) for v in c))
+def scroll_border(d,W_,H_,m,gold=(190,140,55)):
+    d.rectangle((m,m,W_-m,H_-m),outline=gold,width=6); d.rectangle((m+18,m+18,W_-m-18,H_-m-18),outline=gold,width=2)
+    for (cx,cy,sx,sy) in ((m+18,m+18,1,1),(W_-m-18,m+18,-1,1),(m+18,H_-m-18,1,-1),(W_-m-18,H_-m-18,-1,-1)):
+        for k in range(5):
+            rr=30+k*22; d.arc((cx-rr,cy-rr,cx+rr,cy+rr),0 if sx>0 and sy>0 else (90 if sx<0 and sy>0 else (270 if sx>0 else 180)),(90 if sx>0 and sy>0 else (180 if sx<0 and sy>0 else (360 if sx>0 else 270))),fill=gold,width=3)
+        for k in range(6):
+            x=cx+sx*(40+k*30); y=cy+sy*(14+8*math.sin(k)); d.ellipse((x-9,y-5,x+9,y+5),outline=gold,width=2)
+def panel_tex(path,two=True,seed=1):
+    from PIL import Image, ImageDraw, ImageFilter
+    import random as R_; r=R_.Random(seed)
+    W_,H_=900,1100 if two else 900; im=Image.new('RGB',(W_,H_),(10,9,8)); d=ImageDraw.Draw(im)
+    for i in range(4000):
+        x=r.randint(0,W_); y=r.randint(0,H_); v=r.randint(6,24); d.point((x,y),fill=(v,v-1,v-2))
+    scroll_border(d,W_,H_,30)
+    if two:
+        d.line((60,H_*0.36,W_-60,H_*0.36),fill=(190,140,55),width=4)
+        bouquet(d,W_/2,H_*0.20,150,seed); bouquet(d,W_/2,H_*0.64,170,seed+5)
+    else: bouquet(d,W_/2,H_/2,170,seed)
+    for i in range(60):    # wear: a few scratches through the paint
+        x=r.randint(0,W_); y=r.randint(0,H_); d.line((x,y,x+r.randint(-60,60),y+r.randint(-8,8)),fill=(40,36,30),width=1)
+    im=im.filter(ImageFilter.GaussianBlur(0.8)); im.save(path); return path
+def paper_tex(path,lines,fresh=None,under=None):
+    from PIL import Image, ImageDraw, ImageFilter
+    import random as R_; r=R_.Random(3)
+    W_,H_=900,1200; im=Image.new('RGB',(W_,H_),(226,220,204)); d=ImageDraw.Draw(im)
+    for i in range(9000):
+        x=r.randint(0,W_); y=r.randint(0,H_); v=r.randint(205,235); d.point((x,y),fill=(v,v-5,v-18))
+    f=_font(40)
+    for j,s in enumerate(lines):
+        x=90
+        for ch in s:     # each letter slightly uneven, like real type
+            d.text((x,170+j*62+r.uniform(-2,2)),ch,font=f,fill=(int(25+r.uniform(0,30)),)*3); x+=24.5
+    if under:
+        x=90
+        for i,ch in enumerate(under):
+            col=(10,10,14) if (fresh and i==len(under)-1) else (int(30+r.uniform(0,25)),)*3
+            d.text((x,H_-140),ch,font=f,fill=col); x+=24.5
+    im=im.filter(ImageFilter.GaussianBlur(0.6)); im.save(path); return path
+def tex_mat(name,path,rough=0.6,base=None):
+    m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord"); im=N(nt,"ShaderNodeTexImage"); im.image=bpy.data.images.load(path,check_existing=True)
+    L(nt,tc.outputs["UV"],im.inputs["Vector"]); L(nt,im.outputs["Color"],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=rough
+    n=N(nt,"ShaderNodeTexNoise",Scale=300.0,Detail=6.0); L(nt,tc.outputs["Object"],n.inputs["Vector"])
+    bp=N(nt,"ShaderNodeBump",Strength=0.15,Distance=0.01); L(nt,n.outputs["Fac"],bp.inputs["Height"]); L(nt,bp.outputs["Normal"],b.inputs["Normal"])
+    return m
+def tplane(name,c,w,h,rot,m):
+    bpy.ops.mesh.primitive_plane_add(size=1,location=tuple(c),rotation=rot); o=bpy.context.object; o.name=name; o.scale=(w,h,1); put(o,m); return o
+
+# ============================ Sholes & Glidden "Type-Writer", 1874 ============================
+IV=nmat("ivorycap",[(0.3,(0.80,0.77,0.68)),(0.8,(0.88,0.85,0.77))],scale=25.0,rough=0.5,bump=0.1,bscale=400.0)
+PC=Vector((0,1.9,15.1)); PR=1.1; SP=Vector((0,PC.y,PC.z-PR-0.03))
+RR=2.4; RZ=9.0; NBAR=44
+SG_ROWS=["AX&CVBN?;R","ZSDFGHJKLM","QWE.TYIUOP","23456789-,"]     # the real 1874 rows, front to back
+def sg_key(r,i):
+    return Vector(((i-4.5)*1.1+0.22*(r-1.5),-6.5+r*1.05,1.75+r*0.48))
+def sg_cap(c,ch,lift=0.0,pressed=0.0,tilt=(0,0,0),glow=None,stem=True):
+    c=Vector(c)+Vector((0,0,lift-0.30*pressed))
+    if stem and lift<0.2: sweep([c-Vector((0,0,0.05)),Vector((c.x,c.y+0.2,0.9))],0.06,0,8,False,"keystem",(STEEL,None))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40,radius=0.40,depth=0.14,location=tuple(c),rotation=tilt); cap=put(bpy.context.object,IV)
     for p in cap.data.polygons: p.use_smooth=True
-    bpy.ops.mesh.primitive_torus_add(major_radius=0.5,minor_radius=0.065,location=tuple(c+Vector((0,0,0.02))),rotation=tilt,major_segments=40,minor_segments=10)
-    put(bpy.context.object,mat_ring or CHROME)
-    if glow is not None:
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.64,minor_radius=0.06,location=tuple(c+Vector((0,0,-0.02))),rotation=tilt,major_segments=40,minor_segments=8)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.42,minor_radius=0.05,location=tuple(c+Vector((0,0,0.02))),rotation=tilt,major_segments=40,minor_segments=8); put(bpy.context.object,CHROME)
+    if glow is not None and glow>0.01:
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.50,minor_radius=0.06,location=tuple(c+Vector((0,0,-0.04))),rotation=tilt,major_segments=40,minor_segments=8)
         put(bpy.context.object,simple("sunring",(1.0,0.7,0.3),0.4,0.0,emit=(1.0,0.62,0.25),es=30.0*glow)); bpy.context.object.visible_shadow=False
-    t=text3d(ch,tuple(c+Vector((0,0,0.085))),0.66,KEYW,rot=tilt,ext=0.004); t.data.bevel_depth=0.0
-    return cap
-def bar_dir(k,N,th):
-    a=math.radians(198+(342-198)*k/(N-1)); rad=Vector((math.cos(a),math.sin(a),0))
-    P=Vector((0,OY,BZ))+rad*BR; L_=(SP-P).length
-    return P,rad,L_,(rad*math.cos(th)+Vector((0,0,1))*math.sin(th))
-TH0=math.radians(-34); TH1=None
-def typebar(k,N,u,mat=None):
-    """bar k of N; u 0 = resting in the basket, 1 = slug on the paper"""
-    P,rad,L_,_=bar_dir(k,N,0)
-    th1=math.atan2((SP-P).z,-(SP-P).dot(rad))      # angle above the inward horizontal
-    th1=math.pi-th1
-    th=TH0+(th1-TH0)*u
-    d=rad*math.cos(th)+Vector((0,0,1))*math.sin(th)
-    tip=P+d*(L_-0.18)
-    side=Vector((0,0,1)).cross(rad).normalized()
-    m=mat or STEEL
-    # flat bar: a thin plate along d, wider near the pivot (like the real stamped bars)
-    bm=bmesh.new(); up=d.cross(side).normalized()
-    pts=[(0.0,0.12),(0.15,0.08),(0.85,0.055),(1.0,0.06)]
-    vs=[]
-    for f,w in pts:
-        q=P+d*(L_-0.18)*f
-        vs.append([bm.verts.new(q+side*sx*0.04+up*sy*w) for sx,sy in ((-1,-1),(1,-1),(1,1),(-1,1))])
+    t=text3d(ch,tuple(c+Vector((0,0,0.075))),0.52,INK,rot=tilt,ext=0.002); t.data.bevel_depth=0.0
+def sg_bar(k,u,m=None,wire=True):
+    a=2*math.pi*(k+0.5)/NBAR; rad=Vector((math.cos(a),math.sin(a),0)); P=Vector((0,PC.y,RZ))+rad*RR
+    L_=(SP-P).length; th0=math.radians(-78); th1=math.pi-math.atan2((SP-P).z,RR)
+    th=th0+(th1-th0)*u; d=rad*math.cos(th)+Vector((0,0,1))*math.sin(th)
+    side=Vector((0,0,1)).cross(rad).normalized(); up=d.cross(side).normalized()
+    bm=bmesh.new(); vs=[]
+    for f,w in ((0.0,0.13),(0.12,0.09),(0.9,0.06),(1.0,0.07)):
+        q=P+d*(L_-0.2)*f; vs.append([bm.verts.new(q+side*sx*0.045+up*sy*w) for sx,sy in ((-1,-1),(1,-1),(1,1),(-1,1))])
     for j in range(len(vs)-1):
         for i in range(4): bm.faces.new((vs[j][i],vs[j][(i+1)%4],vs[j+1][(i+1)%4],vs[j+1][i]))
     bm.faces.new(vs[0][::-1]); bm.faces.new(vs[-1])
-    from_bm(bm,"typebar",[m],False,0)
-    o=box("typeslug",tuple(tip),(0.14,0.30,0.22),m,0.03); o.location=tip; o.rotation_euler=d.to_track_quat('Y','Z').to_euler()
-    return tip,d
-def typewriter(press=None,jam=None,lifted=None,glowrow=None,plate1874=False,swaps=None,keys=True):
-    # base plinth + side frames + back
-    box("plinth",(0,0,0.45),(16.8,13.4,0.9),ENAMEL,0.25)
+    from_bm(bm,"typebar",[m or STEEL],False,0)
+    tip=P+d*(L_-0.12); o=box("typeslug",tuple(tip),(0.16,0.30,0.20),m or STEEL,0.03); o.location=tip; o.rotation_euler=d.to_track_quat('Z','Y').to_euler()
+    if wire:
+        q=P+d*(L_*0.28); sweep([q,Vector((q.x*0.8,q.y*0.8+0.3,0.85))],0.022,0,6,False,"pullwire",(STEEL,None))
+    return tip
+def sg(cut=False,press=None,jam=None,lifted=None,glowrow=None,plate=False,under="THE KE",fresh=False,keys=True):
+    # base and keyboard tray
+    box("sgbase",(0,-0.6,0.45),(13.2,13.4,0.9),ENAMEL,0.2)
+    box("sgkeybed",(0,-4.6,1.15),(12.4,5.0,0.5),ENAMEL,0.12,rot=(math.atan2(1.4,4.2),0,0))
+    box("sgfrontwood",(0,-7.45,0.85),(12.2,0.45,0.55),WALNUT,0.1)
+    # side panels with gold borders and a small bouquet
+    side_m=tex_mat("sgsidepaint",panel_tex('/tmp/kb_side.png',two=False,seed=7),rough=0.55)
+    prof=[(-7.2,0.9),(-7.2,1.4),(-2.6,3.2),(-2.2,3.6),(-1.3,13.2),(-1.0,13.7),(5.6,13.7),(5.6,0.9)]
     for sx in (-1,1):
-        bm=bmesh.new(); prof=[(-6.6,0.9),(-6.6,1.7),(-1.6,3.7),(0.6,6.0),(1.4,7.1),(4.9,7.1),(6.1,5.6),(6.1,0.9)]
-        a=[bm.verts.new((sx*7.9,y,z)) for y,z in prof]; b=[bm.verts.new((sx*8.4,y,z)) for y,z in prof]
-        bm.faces.new(a); bm.faces.new(b[::-1])
-        for i in range(len(prof)): bm.faces.new((a[i],a[(i+1)%len(prof)],b[(i+1)%len(prof)],b[i]))
-        bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
-        o=from_bm(bm,"sideframe",[ENAMEL],False,0); md=o.modifiers.new("b","BEVEL"); md.width=0.12; md.segments=3
-        # gold pinstripe following the frame edge, a hair inside it
-        pin=[Vector((sx*8.42,y*0.93,0.9+(z-0.9)*0.9+0.15)) for y,z in prof[1:-1]]
-        sweep(pin,0.035,0,6,False,"pinstripe",(GOLD,None))
-        sweep([Vector((sx*8.42,-6.0,1.25)),Vector((sx*8.42,5.6,1.25))],0.03,0,6,False,"pinstripe",(GOLD,None))
-    box("backpanel",(0,5.85,3.6),(16.0,0.5,5.4),ENAMEL,0.15)
-    box("frontrail",(0,-6.55,1.15),(16.0,0.35,0.6),ENAMEL,0.1)
-    t=text3d("THE  TYPE-WRITER",(0,-6.74,1.15),0.42,GOLD,rot=(math.pi/2,0,0),ext=0.004)
-    # sloping key deck under the levers
-    deck=box("keydeck",(0,-3.9,1.75),(15.4,6.2,0.18),ENAMEL,0.05,rot=(math.atan2(2.0,5.0),0,0))
-    # crescent that the resting bars lie on
-    bpy.ops.mesh.primitive_torus_add(major_radius=6.9,minor_radius=0.18,location=(0,OY,1.55),major_segments=96,minor_segments=10); seg=bpy.context.object; put(seg,ENAMEL)
-    bm=bmesh.new(); bm.from_mesh(seg.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.y>-1.5],context='VERTS'); bm.to_mesh(seg.data); bm.free()
-    # platen, knobs, paper, ribbon, carriage
-    bpy.ops.mesh.primitive_cylinder_add(vertices=64,radius=PR,depth=14.6,location=tuple(PC),rotation=(0,math.pi/2,0)); put(bpy.context.object,RUBBER)
-    for p in bpy.context.object.data.polygons: p.use_smooth=True
+        if cut and sx<0: continue
+        bm=bmesh.new(); A=[bm.verts.new((sx*6.25,y,z)) for y,z in prof]; B=[bm.verts.new((sx*6.6,y,z)) for y,z in prof]
+        bm.faces.new(A); bm.faces.new(B[::-1])
+        for i in range(len(prof)): bm.faces.new((A[i],A[(i+1)%len(prof)],B[(i+1)%len(prof)],B[i]))
+        bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]); o=from_bm(bm,"sgside",[ENAMEL],False,0); md=o.modifiers.new("b","BEVEL"); md.width=0.1; md.segments=3
+        tplane("sgsidedecal",(sx*6.62,2.2,8.2),5.6,7.6,(math.pi/2,0,sx*math.pi/2),side_m)
+    # front panel: black japanning, gold scrollwork, two painted bouquets (like the museum machine)
+    if not cut:
+        fm=tex_mat("sgfrontpaint",panel_tex('/tmp/kb_front.png',two=True,seed=3),rough=0.55)
+        ang=math.atan2(1.0,9.6); c=Vector((0,-1.78,8.4))
+        box("sgfrontpanel",tuple(c+Vector((0,0.14,0))),(12.5,0.22,9.7),ENAMEL,0.05,rot=(-ang,0,0))
+        tplane("sgfrontdecal",c+Vector((0,-0.0,0)),12.3,9.5,(math.pi/2-ang,0,0),fm)
+        box("sgslope",(0,-2.45,3.15),(12.5,0.9,0.25),ENAMEL,0.06,rot=(math.radians(-40),0,0))
+    box("sgback",(0,5.45,7.3),(12.5,0.3,12.8),ENAMEL,0.08)
+    # top deck round the opening under the platen
+    for (cx,cy,w,d_) in ((0,-0.5,13.2,1.8),(0,4.6,13.2,2.0),(-4.9,2.0,3.4,3.4),(4.9,2.0,3.4,3.4)):
+        box("sgdeck",(cx,cy,13.75),(w,d_,0.3),ENAMEL,0.06)
+    # spring drum on the right, small lever on the left
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64,radius=1.7,depth=0.8,location=(6.95,1.0,9.6),rotation=(0,math.pi/2,0)); put(bpy.context.object,ENAMEL)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32,radius=0.45,depth=0.9,location=(7.05,1.0,9.6),rotation=(0,math.pi/2,0)); put(bpy.context.object,CHROME)
+    # carriage: rails, end plates, platen, knobs, paper
+    for y in (0.2,3.6): box("sgrail",(0,y,14.2),(17.5,0.35,0.35),CHROME,0.08)
     for sx in (-1,1):
-        bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=0.75,depth=0.55,location=(sx*7.65+sx*1.1,PC.y,PC.z),rotation=(0,math.pi/2,0)); put(bpy.context.object,RUBBER)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=32,radius=0.32,depth=0.6,location=(sx*7.65+sx*1.45,PC.y,PC.z),rotation=(0,math.pi/2,0)); put(bpy.context.object,CHROME)
-    box("carriagerail",(0,PC.y+1.35,ZS+0.55),(17.2,0.45,0.35),CHROME,0.08)
-    box("carriagerail2",(0,PC.y+1.35,ZS-0.35),(17.2,0.35,0.30),ENAMEL,0.06)
-    sweep(catmull([Vector((-8.4,PC.y-0.2,ZS+0.6)),Vector((-9.4,PC.y-1.0,ZS+1.2)),Vector((-10.2,PC.y-2.4,ZS+1.0)),Vector((-10.4,PC.y-3.2,ZS+0.7))],8),0.11,0,10,False,"returnlever",(CHROME,None))
-    sph(Vector((-10.4,PC.y-3.3,ZS+0.7)),0.28,CHROME,(1,1,1),20)
-    pr=PR+0.03; bm=bmesh.new(); prof=[]
-    for j in range(25):
-        ph=math.radians(-90+180*j/24); prof.append((PC.y-pr*math.cos(ph),PC.z+pr*math.sin(ph)))
-    for j in range(1,7): prof.append((PC.y+0.11*j,PC.z+pr+0.95*j))
-    W_=10.4
-    A=[bm.verts.new((-W_/2,y,z)) for y,z in prof]; B=[bm.verts.new((W_/2,y,z)) for y,z in prof]
-    for i in range(len(prof)-1): bm.faces.new((A[i],B[i],B[i+1],A[i+1]))
-    from_bm(bm,"paper",[PAPER],True,0)
-    # typed lines on the sheet above the platen (printed ink, lying on the paper)
-    ln=["Dear Sir,","the new machine writes","faster than any pen."]
-    for j,s in enumerate(ln):
-        jj=2-j; y=PC.y+0.11*(1.4+jj*1.5)-0.03; z=PC.z+pr+0.95*(1.4+jj*1.5)
-        tt=text3d(s,(-4.6+len(s)*0.135,y,z),0.42,INK,rot=(math.pi/2-math.atan2(0.11,0.95),0,0),ext=0.002,font='rubik-la.ttf'); tt.data.bevel_depth=0.0
-        tt.location.x=-4.4; tt.data.align_x='LEFT'
-    # ribbon: two spools and the band across the strike point
+        box("sgcarend",(sx*8.0,1.9,14.8),(0.35,4.0,1.6),ENAMEL,0.1)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=0.8,depth=0.6,location=(sx*8.6,PC.y,PC.z),rotation=(0,math.pi/2,0)); put(bpy.context.object,RUBBER)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=0.25,depth=0.7,location=(sx*9.0,PC.y,PC.z),rotation=(0,math.pi/2,0)); put(bpy.context.object,CHROME)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64,radius=PR,depth=15.4,location=tuple(PC),rotation=(0,math.pi/2,0)); pl=put(bpy.context.object,RUBBER)
+    for p in pl.data.polygons: p.use_smooth=True
+    sweep(catmull([Vector((-8.4,PC.y-1.2,14.9)),Vector((-9.4,PC.y-2.2,15.4)),Vector((-9.8,PC.y-3.4,15.3))],8),0.1,0,10,False,"returnlever",(CHROME,None))
+    # paper: comes from the back, under the platen (typed there, out of sight), up the front and back over the top
+    pm=tex_mat("paperprinted",paper_tex('/tmp/kb_paper_%s.png'%(under or "x").replace(" ","_"),["Dear Sir,","","The new machine writes","faster than any pen."],fresh=fresh,under=under),rough=0.9)
+    pr=PR+0.03; pts=[]
+    for j in range(31):
+        ph=math.radians(-60-270*j/30)     # from behind, round underneath, up the front, over the top
+        pts.append((PC.y+pr*math.cos(ph)*-1.0,PC.z+pr*math.sin(ph)))
+    pts=pts[::-1]
+    top=pts[-1]
+    for j in range(1,8): pts.append((top[0]+0.45*j,top[1]+1.05*j))
+    W_=10.0; verts=[];faces=[];uvs=[]
+    Ls=[0.0]
+    for i in range(1,len(pts)): Ls.append(Ls[-1]+math.dist(pts[i],pts[i-1]))
+    for i,(y,z) in enumerate(pts):
+        verts+= [(-W_/2,y,z),(W_/2,y,z)]
+    for i in range(len(pts)-1): faces.append((2*i,2*i+1,2*i+3,2*i+2))
+    me=bpy.data.meshes.new("paper"); me.from_pydata(verts,[],faces); uv=me.uv_layers.new()
+    for f in me.polygons:
+        for li,vi in zip(f.loop_indices,f.vertices):
+            uv.data[li].uv=(0.0 if vi%2==0 else 1.0, Ls[vi//2]/Ls[-1])
+    o=bpy.data.objects.new("paper",me); link(o); o.data.materials.append(pm)
+    sol=o.modifiers.new("t","SOLIDIFY"); sol.thickness=0.02
+    # inside: the circle of type bars hanging under the platen
+    bpy.ops.mesh.primitive_torus_add(major_radius=RR,minor_radius=0.16,location=(0,PC.y,RZ),major_segments=96,minor_segments=10); put(bpy.context.object,STEEL)
+    for k in range(4):
+        a=k*math.pi/2+math.pi/4; p=Vector((0,PC.y,RZ))+Vector((math.cos(a),math.sin(a),0))*RR
+        sweep([p,Vector((p.x*1.25,p.y+(p.y-PC.y)*0.25,0.9))],0.14,0,10,False,"ringpost",(ENAMEL,None))
+    hot={}
+    if press: hot[press[0]]=press[1]
+    if jam: hot[jam[0]]=jam[2]; hot[jam[1]]=jam[3]
+    if cut:     # light inside the open case so the bars read
+        aim(light('AREA',(-4.5,-3.0,6.0),900,(1.0,0.88,0.72),3),(0,PC.y,10)); aim(light('AREA',(3,PC.y-1,4.0),400,(0.8,0.85,1.0),2),(0,PC.y,12))
+    for k in range(NBAR): sg_bar(k,hot.get(k,0.0),HOT if k in hot else None,wire=cut)
+    box("sgribbon",(0,PC.y,SP.z-0.25),(9.6,0.5,0.025),RIBB,0.0)
     for sx in (-1,1):
-        bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=1.0,depth=0.35,location=(sx*5.2,OY+0.4,ZS-0.9)); put(bpy.context.object,CHROME)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=0.75,depth=0.5,location=(sx*5.2,OY+0.4,ZS-0.62)); put(bpy.context.object,RIBB)
-    box("ribbonred",(0,SP.y-0.06,ZS-0.12),(10.0,0.03,0.22),RIBR,0.0)
-    box("ribbonblack",(0,SP.y-0.06,ZS+0.10),(10.0,0.03,0.22),RIBB,0.0)
-    box("ribbonguide",(0,SP.y-0.12,ZS-0.42),(1.2,0.05,0.18),CHROME,0.02)
-    # the type bar basket: 40 bars fanned round the strike point, hinged in one curved steel segment
-    seg_pts=[Vector((0,OY,BZ))+Vector((math.cos(math.radians(a_)),math.sin(math.radians(a_)),0))*BR for a_ in range(192,350,4)]
-    sweep(seg_pts,0.13,0,16,False,"segmentarc",(ENAMEL,None))
-    seg_pts2=[Vector((0,OY,BZ-0.35))+Vector((math.cos(math.radians(a_)),math.sin(math.radians(a_)),0))*(BR+0.15) for a_ in range(192,350,4)]
-    sweep(seg_pts2,0.16,0,12,False,"segmentbase",(ENAMEL,None))
-    NB=40; hot={}
-    if press is not None: hot[press[0]]=press[1]
-    if jam: hot[jam[0]]=jam[2]; hot[jam[1]]=jam[2]-0.05
-    tips={}
-    for k in range(NB):
-        u=hot.get(k,0.0); tips[k]=typebar(k,NB,u,HOT if k in hot else None)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=40,radius=0.9,depth=0.5,location=(sx*5.0,PC.y,SP.z-0.5)); put(bpy.context.object,RIBB)
     # keys
     if keys:
-        for r,row in enumerate(ROWS):
+        for r,row in enumerate(SG_ROWS):
             for i,ch in enumerate(row):
-                c=key_pos(r,i,len(row)); lf=0.0; tl=(0,0,0); dx=Vector((0,0,0))
+                c=sg_key(r,i); lf=0.0; dx=Vector((0,0,0)); tl=(0,0,0)
                 if lifted and (r,i) in lifted: lf,dx,tl=lifted[(r,i)]
                 g=None
-                if glowrow is not None and r==2 and i<6: g=max(0.0,min(1.0,(glowrow*6.0-i)))
-                pressed=1.0 if (press is not None and r==2 and ch==press[2]) else 0.0
-                keycap(c+dx,ch,lift=lf,tilt=tl,stem=(lf<0.3),glow=g,pressed=pressed*press[1] if press else 0.0)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=0.16,depth=11.0,location=(0.2,-7.15,1.65),rotation=(0,math.pi/2,0)); put(bpy.context.object,WALNUT)  # space bar (wood)
-    if plate1874:
-        box("plate1874",(5.2,-6.76,0.46),(3.4,0.06,0.70),BRASS,0.03)
-        t=text3d("1874",(5.2,-6.80,0.46),0.55,INK,rot=(math.pi/2,0,0),ext=0.004); t.data.bevel_depth=0.0
-    return tips
+                if glowrow is not None and r==2 and i<6: g=max(0.0,min(1.0,glowrow*6.0-i))
+                pz=press[2].get((r,i),0.0) if press and len(press)>2 else 0.0
+                sg_cap(c+dx,ch,lift=lf,tilt=tl,glow=g,pressed=pz)
+        sweep([Vector((-5.2,-7.25,1.5)),Vector((5.2,-7.25,1.5))],0.18,0,16,False,"spacebar",(WALNUT,None))
+    if plate:
+        box("plate1874",(0,-7.72,0.85),(3.2,0.05,0.42),BRASS,0.02)
+        t=text3d("PATENTED 1874",(0,-7.76,0.85),0.26,INK,rot=(math.pi/2,0,0),ext=0.002); t.data.bevel_depth=0.0
+    t=text3d("TYPE-WRITER",(0,-7.69,0.55)if not plate else (0,-7.69,0.40),0.001,GOLD)   # placeholder kept tiny
 def key_lights(c,k=1.0):
     aim(light('AREA',tuple(c+Vector((-22,-24,26))),9000*k,(1.0,0.86,0.68),14),tuple(c))
     aim(light('AREA',tuple(c+Vector((26,-14,8))),1600*k,(0.70,0.80,1.0),16),tuple(c))
     aim(light('AREA',tuple(c+Vector((8,26,18))),5000*k,(1.0,0.74,0.48),8),tuple(c))
 
-# ============================ the 1868 piano-like prototype ============================
+# ============================ 1868: the piano-like patent model ============================
 def prototype(c):
-    c=Vector(c)
-    box("protocase",tuple(c+Vector((0,0,2.2))),(16,8,2.0),WALNUT,0.2)
+    c=Vector(c); TOP=10.0
+    box("prototop",tuple(c+Vector((0,0,TOP))),(16,13,0.8),WALNUT,0.15)
     for sx in (-1,1):
         for sy in (-1,1):
-            p=c+Vector((sx*7.2,sy*3.2,0))
-            sweep(catmull([p,p+Vector((0,0,0.6)),p+Vector((0,0,1.2))],4),0.32,0,16,False,"protoleg",(WALNUT,None),rfun=lambda j,k:1.0+0.25*math.sin(j*1.3))
-    # front row: long ivory keys A..M; back row: raised ebony keys N..Z (both in alphabet order)
+            box("protoleg",tuple(c+Vector((sx*7.4,sy*5.9,TOP/2))),(1.0,1.0,TOP),WALNUT,0.1)
+        box("protostretch",tuple(c+Vector((sx*7.4,0,1.4))),(0.8,12.0,0.8),WALNUT,0.08)
+    for sy in (-1,1): box("protostretch",tuple(c+Vector((0,sy*5.9,1.4))),(14.0,0.8,0.8),WALNUT,0.08)
+    box("protokeyframe",tuple(c+Vector((0,-6.2,6.6))),(15.2,1.0,1.0),WALNUT,0.1)
+    # two tiers of long wooden key levers, ivory tips with letters: A..M below, N..Z raised behind (like a piano)
     for i,ch in enumerate("ABCDEFGHIJKLM"):
-        x=(i-6)*1.12+c.x; box("ivk",(x,c.y-4.3,c.z+3.3),(1.0,3.0,0.42),IVORY,0.06)
-        t=text3d(ch,(x,c.y-5.1,c.z+3.52),0.78,INK,rot=(0,0,0),ext=0.004); t.data.bevel_depth=0.0
+        x=c.x+(i-6)*1.12
+        box("protolever",(x,c.y-7.6,6.35),(0.78,4.2,0.35),WALNUT,0.05)
+        box("protoivory",(x,c.y-9.3,6.62),(0.92,1.2,0.22),IVORY,0.05)
+        t=text3d(ch,(x,c.y-9.3,6.745),0.62,INK,rot=(0,0,0),ext=0.002); t.data.bevel_depth=0.0
     for i,ch in enumerate("NOPQRSTUVWXYZ"):
-        x=(i-6)*1.12+c.x+0.0; box("ebk",(x,c.y-3.0,c.z+3.75),(0.72,1.9,0.5),EBONY,0.05)
-        t=text3d(ch,(x,c.y-3.4,c.z+4.01),0.58,KEYW,rot=(0,0,0),ext=0.004); t.data.bevel_depth=0.0
-    box("protorail",(c.x,c.y-2.0,c.z+3.9),(15.6,0.4,0.8),WALNUT,0.08)
-    # a small iron frame with the platen and a sheet on top, behind the keys
-    for sx in (-1,1):
-        sweep([c+Vector((sx*6.0,1.5,3.2)),c+Vector((sx*6.0,1.5,7.0))],0.22,0,12,False,"protopost",(ENAMEL,None))
-    bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=0.7,depth=12.6,location=tuple(c+Vector((0,1.5,7.2))),rotation=(0,math.pi/2,0)); put(bpy.context.object,RUBBER)
-    bm=bmesh.new(); prof=[(1.5-0.74*math.cos(math.radians(-90+180*j/16)),7.2+0.74*math.sin(math.radians(-90+180*j/16))) for j in range(17)]+[(1.5+0.1*j,7.94+0.8*j) for j in range(1,7)]
-    A=[bm.verts.new((c.x-4.5,c.y+y,c.z+z)) for y,z in prof]; B=[bm.verts.new((c.x+4.5,c.y+y,c.z+z)) for y,z in prof]
-    for i in range(len(prof)-1): bm.faces.new((A[i],B[i],B[i+1],A[i+1]))
-    from_bm(bm,"protopaper",[PAPER],True,0)
-    for k in range(28):     # upstrike: a ring of bars under the platen, all aimed up at one point
-        a_=2*math.pi*k/28; p=c+Vector((2.6*math.cos(a_),1.5+2.6*math.sin(a_)*0.55,3.35))
-        sweep([p,c+Vector((0.35*math.cos(a_),1.5+0.35*math.sin(a_)*0.55,6.4))],0.05,0,6,False,"protobar",(STEEL,None))
-    bpy.ops.mesh.primitive_torus_add(major_radius=2.6,minor_radius=0.14,location=tuple(c+Vector((0,1.5,3.35))),major_segments=64,minor_segments=8); bpy.context.object.scale=(1,0.55,1); put(bpy.context.object,ENAMEL)
-    t=text3d("A B C D",(c.x-1.8,c.y+1.5+0.1*3,c.z+7.94+0.8*3),0.45,INK,rot=(math.pi/2-0.12,0,0),ext=0.002); t.data.bevel_depth=0.0
-
+        x=c.x+(i-6)*1.12
+        box("protolever",(x,c.y-7.2,7.05),(0.6,2.8,0.35),WALNUT,0.05)
+        box("protoebony",(x,c.y-8.2,7.32),(0.7,0.9,0.24),EBONY,0.05)
+        t=text3d(ch,(x,c.y-8.2,7.445),0.5,KEYW,rot=(0,0,0),ext=0.002); t.data.bevel_depth=0.0
+    # strings from the levers up to the type ring
+    for i in range(13):
+        x=c.x+(i-6)*1.12; sweep([Vector((x,c.y-5.6,6.4)),Vector((x*0.25,c.y-1.0,TOP-0.6))],0.025,0,6,False,"protowire",(STEEL,None))
+    # brass toothed ring on top with the bars inside, carriage and paper above
+    bpy.ops.mesh.primitive_torus_add(major_radius=2.6,minor_radius=0.18,location=tuple(c+Vector((0,0,TOP+0.5))),major_segments=96,minor_segments=10); put(bpy.context.object,BRASS)
+    for k in range(48):
+        a=2*math.pi*k/48; box("prototeeth",tuple(c+Vector((2.85*math.cos(a),2.85*math.sin(a),TOP+0.5))),(0.22,0.3,0.25),BRASS,0.02,rot=(0,0,a))
+    for k in range(26):
+        a=2*math.pi*k/26; p=c+Vector((2.4*math.cos(a),2.4*math.sin(a),TOP+0.4))
+        sweep([p,c+Vector((0.5*math.cos(a),0.5*math.sin(a),TOP+0.4))],0.05,0,6,False,"protobar",(STEEL,None))
+    for sx in (-1,1): box("protopost",tuple(c+Vector((sx*5.5,1.0,TOP+1.6))),(0.5,0.5,2.4),ENAMEL,0.05)
+    box("protocarriage",tuple(c+Vector((0,1.0,TOP+2.8))),(12.5,0.6,0.5),CHROME,0.08)
+    pm=tex_mat("paperproto",paper_tex('/tmp/kb_paper_proto.png',["A B C D"]),rough=0.9)
+    tplane("protopaper",c+Vector((0,3.6,TOP+0.95)),7.0,3.6,(0,0,0),pm)
 # ============================ the phone ============================
 def phone_tex(path):
     from PIL import Image, ImageDraw, ImageFont
@@ -251,63 +316,61 @@ def phone(c,yaw=0.0):
     bpy.ops.mesh.primitive_plane_add(size=1,location=tuple(c+Vector((0,0,0.445))),rotation=(0,0,yaw)); sc=bpy.context.object; sc.scale=(3.3,7.2,1); put(sc,m)
     return o
 
-# ============================ scenes ============================
-SC=SCN; T=CT; C=None; FST=float(os.environ.get("FST","3.0"))
+# ============================ scenes (SCN = shot id, e.g. 3b) ============================
+SC=os.environ.get("SHOT",str(SCN)); T=CT; C=None; FST=float(os.environ.get("FST","3.0"))
 e=sm(T)
 stage_on()
-if SC==1:     # hook: the top row lifts off and starts sorting itself into ABC
+PHONE=Vector((4.6,-14.6,0.0))
+def flying(moves,T,h=2.6):
     lifted={}
-    order="QWERTYUIOP"; tgt="EIOPQRTUWY"
-    for i,ch in enumerate(order):
-        j=tgt.index(ch); fr=key_pos(2,i,10); to=key_pos(2,j,10)
-        u=sm((T-0.05*i)*1.5); h=(2.6+0.5*(i%3))*math.sin(math.pi*u)
-        lifted[(2,i)]=(h,(to-fr)*u,(0.12*math.sin(6*u+i),0.10*math.cos(5*u+i),0))
-    typewriter(lifted=lifted)
-    C=(Vector((3.0,-20.5,11.5))+Vector((-1.2,3.0,-1.2))*e,Vector((0.0,-2.6,4.8)),34); FST=5.0
-    key_lights(Vector((0,-2,3)))
-elif SC==2:   # the first machine looked like a piano: two rows, A B C D in order
-    prototype(Vector((0,0,0)))
-    C=(Vector((-10,-24,12))+Vector((6,2.0,-1.5))*e,Vector((-2+3*e,-2.5,4.4)),34); FST=5.0
-    key_lights(Vector((0,-2,3)))
-elif SC==3:   # press a key: its bar flies up and hits the paper
-    k=21
-    u=sm(T/0.75)
-    tips=typewriter(press=(k,u,"Y"))
-    zz=ZS+0.5; yy=PC.y-math.sqrt(max(0.0,(PR+0.035)**2-0.5**2)); rx=math.pi/2-math.asin(0.5/(PR+0.035))
-    for i_,ch in enumerate("THE KE"):
-        if ch!=" ": t_=text3d(ch,(-0.34*(6-i_),yy,zz),0.34,INK,rot=(rx,0,0),ext=0.002); t_.data.bevel_depth=0.0
-    if T>0.72: t_=text3d("Y",(0.0,yy-0.003,zz),0.34,simple("inkfresh",(0.02,0.02,0.03),0.7,0.0),rot=(rx,0,0),ext=0.002); t_.data.bevel_depth=0.0
-    C=(Vector((10.5,-3.8,8.8))+Vector((-0.8,0.6,-0.3))*e,Vector((0.2,OY-0.8,5.0)),38); FST=3.5
-    key_lights(Vector((0,OY,ZS)),0.8)
-elif SC==4:   # two neighbours fast: the bars collide and jam
-    u=0.84+0.08*sm(T/0.5)
-    typewriter(jam=(19,22,u))
-    C=(Vector((-9.5,-3.2,8.6))+Vector((0.8,0.6,-0.3))*e,Vector((0.0,OY-0.5,5.6)),46); FST=3.0
-    key_lights(Vector((0,OY,ZS)),0.8)
-elif SC==6:   # letters used together most are moved apart: T and H, E and R fly to new places
-    lifted={}
-    moves=[((2,4),(2,1),0),((1,5),(0,6),0.15),((2,2),(1,0),0.3),((2,3),(2,8),0.45)]
     for (fr,to,dl) in moves:
-        u=sm((T-dl)*1.6); a=key_pos(fr[0],fr[1],len(ROWS[fr[0]])); b=key_pos(to[0],to[1],len(ROWS[to[0]]))
-        lifted[fr]=(2.4*math.sin(math.pi*u),(b-a)*u,(0.3*math.sin(5*u),0.25*math.sin(4*u+1),0))
-    typewriter(lifted=lifted)
-    C=(Vector((-6.0,-20.5,12.5))+Vector((2.5,2.5,-1.0))*e,Vector((0.0,-3.6,3.6)),36); FST=5.0
-    key_lights(Vector((0,-2,3)))
-elif SC==7:   # 1874: the machine goes on sale with Q W E R T Y
-    typewriter(glowrow=T,plate1874=True)
-    C=(Vector((15,-23,12))+Vector((-3,3,-1.5))*e,Vector((0.5,-2.0,3.2)),34); FST=6.0
-    key_lights(Vector((0,0,3)),1.1)
-elif SC==8:   # today: no bars to jam, the same row sits in your phone
-    typewriter()
-    phone(Vector((5.0,-13.8,0.0)),yaw=0.30)
-    C=(Vector((11,-27,8.5))+Vector((-2,2.5,-1.5))*e,Vector((3.0,-9.5,1.4)),38); FST=4.0
-    key_lights(Vector((6,-8,1)),1.0)
-elif SC==9:   # close on the phone: QWERTY, 150 years later
-    typewriter()
-    phone(Vector((5.0,-13.8,0.0)),yaw=0.30)
-    C=(Vector((5.6,-21.0,4.6))+Vector((0.2,0.8,-0.5))*e,Vector((5.0,-15.2,0.45)),46); FST=2.4
-    key_lights(Vector((9,-12,1)),0.7)
-
+        u=sm((T-dl)*1.7); a=sg_key(*fr); b=sg_key(*to)
+        lifted[fr]=(h*math.sin(math.pi*u),(b-a)*u,(0.10*math.sin(5*u),0.10*math.sin(4*u+1),0))
+    return lifted
+TOPROW=[((2,i),(2,"EIOPQTUWY.".index("QWE.TYIUOP"[i]) if "QWE.TYIUOP"[i]!='.' else 9),0.05*i) for i in range(10)]
+def cam(a,b,tg,lens,f=4.0):
+    global C,FST; C=(Vector(a).lerp(Vector(b),e),Vector(tg),lens); FST=f
+if SC in ("1","1a"):
+    sg(lifted=flying(TOPROW,T)); cam((10,-27,10),(8,-23,9.5),(0,-3,7.0),32,6.0); key_lights(Vector((0,-3,6)))
+elif SC=="1b":
+    sg(lifted=flying(TOPROW,0.55+0.3*T)); cam((3.0,-14.5,7.5),(2.2,-13.0,7.0),(0,-5.0,4.6),40,3.2); key_lights(Vector((0,-5,4)),0.7)
+elif SC=="2a":
+    prototype(Vector((0,0,0))); cam((-17,-27,18),(-14,-26,17),(0,-2,7),32,6.0); key_lights(Vector((0,-2,6)))
+elif SC=="2b":
+    prototype(Vector((0,0,0))); cam((-10,-15,10.5),(-7.5,-14.5,10.0),(-3.5+2*e,-8.8,6.8),40,2.8); key_lights(Vector((-3,-8,7)),0.7)
+elif SC=="2c":
+    prototype(Vector((0,0,0))); cam((2.5,-7.5,22),(1.5,-6.5,21),(0,0,10.6),36,4.0); key_lights(Vector((0,0,10)),0.8)
+elif SC=="3a":
+    sg(press=(22,0.0,{(2,5):sm(T/0.5)})); cam((3.2,-12.5,5.2),(2.8,-12.0,4.8),(0.6,-4.4,2.9),50,2.4); key_lights(Vector((0.5,-4.4,3)),0.6)
+elif SC=="3b":
+    sg(cut=True,press=(22,sm(T),{(2,5):1.0})); cam((-10,-13,9.5),(-9,-12,10.0),(0,1.4,9.8),32,5.0); key_lights(Vector((0,1,8)),0.9)
+elif SC=="3c":
+    sg(cut=True,press=(22,1.0 if T<0.6 else 0.85,{(2,5):1.0}),under="THE KEY",fresh=True)
+    cam((-3.2,-3.2,9.6),(-2.9,-2.9,10.0),(0,PC.y,SP.z-0.3),36,3.0); key_lights(Vector((0,PC.y,13)),0.6)
+elif SC=="4a":
+    sg(cut=True,jam=(21,22,0.55+0.3*e,0.5+0.3*e),press=(None,0,{(2,4):1.0,(2,5):1.0})); cam((-10,-13,10.5),(-9,-12,11.0),(0,1.4,10.6),32,5.0); key_lights(Vector((0,1,8)),0.9)
+elif SC=="4b":
+    sg(cut=True,jam=(21,22,0.97,0.94)); cam((-3.6,-3.4,10.6),(-3.3,-3.1,11.0),(0,PC.y,SP.z-0.4),40,2.8); key_lights(Vector((0,PC.y,13)),0.6)
+elif SC=="4c":
+    sg(press=(None,0,{(2,4):1.0,(2,5):1.0})); cam((-3.2,-12.5,5.4),(-2.8,-12.0,5.0),(0.0,-4.4,3.0),46,2.6); key_lights(Vector((0,-4.4,3)),0.6)
+elif SC in ("6","6a"):
+    mv=[((2,4),(0,8),0.0),((1,5),(3,1),0.12),((2,1),(1,9),0.24),((2,2),(0,0),0.36)]
+    sg(lifted=flying(mv,T,3.0)); cam((-8,-21,12),(-6.5,-19.5,11.5),(0,-4.5,4.0),36,5.0); key_lights(Vector((0,-4,4)))
+elif SC=="6b":
+    mv=[((2,4),(0,8),0.0),((1,5),(3,1),0.0)]
+    sg(lifted=flying(mv,0.45+0.2*T,3.0)); cam((1.2,-13.5,8.2),(0.8,-12.8,7.8),(0,-4.8,4.6),40,3.0); key_lights(Vector((0,-4.8,4)),0.7)
+elif SC in ("7","7a"):
+    sg(plate=True); cam((16,-28,15),(13,-25,14),(0,-0.5,7.5),32,7.0); key_lights(Vector((0,0,7)),1.1)
+elif SC=="7b":
+    sg(glowrow=0.3+0.7*T); cam((-2.2,-13.8,8.6),(-1.6,-13.0,8.2),(0.0,-4.4,3.0),40,3.2); key_lights(Vector((0,-4.4,3)),0.7)
+elif SC=="7c":
+    sg(plate=True); cam((1.4,-12.5,2.4),(1.0,-12.0,2.2),(0,-7.6,0.8),50,2.4); key_lights(Vector((0,-7.6,1)),0.5)
+elif SC in ("8","8a"):
+    sg(); phone(PHONE,yaw=-0.3); cam((14,-34,11),(12,-31,10),(2.5,-8,4.5),34,6.0); key_lights(Vector((6,-8,3)),1.0)
+elif SC=="8b":
+    sg(); phone(PHONE,yaw=-0.3); cam((4.0,-22.6,4.6),(4.1,-21.8,4.1),(4.5,-16.6,0.45),46,2.4); key_lights(Vector((4.5,-15,1)),0.6)
+elif SC=="8c":
+    sg(); phone(PHONE,yaw=-0.3); cam((4.6,-15.8,13.5),(4.6,-15.6,12.5),(4.6,-14.8,0.4),40,4.0); key_lights(Vector((4.6,-14.6,1)),0.6)
 if os.environ.get('CHK'): exec(open(os.environ['CHK']).read())
 finish()
 lightcheck(C[0],C[1])
