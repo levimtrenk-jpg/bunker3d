@@ -17,7 +17,7 @@ def newmat(name, col, rough=0.5):
 def nn(m, kind): return m.node_tree.nodes.new(kind)
 def ln(m, a, b): m.node_tree.links.new(a, b)
 
-def skin_mat(name="skin", col=(0.66, 0.42, 0.31), night=False):
+def skin_mat(name="skin", col=(0.50, 0.30, 0.20), night=False):
     m = newmat(name, col, 0.45); b = _p(m)
     b.inputs["Subsurface Weight"].default_value = 0.35
     b.inputs["Subsurface Radius"].default_value = (1.0, 0.38, 0.22)
@@ -396,7 +396,7 @@ def build(o_up=1.0, o_lo=1.0, pull=0.0, look=(0, 0), crust=0.0, crust_dry=1.0, c
     if crust > 0:
         x, zu, zl = margin(0.985, o_up, o_lo, pull)
         cy = -0.090 if o_up > 0.3 else -0.128
-        blob("crust", (x + 0.004, cy, (zu + zl) / 2 - 0.004), (0.030 * crust, 0.018 * crust, 0.022 * crust), cm, seed=seed, lump=0.5)
+        blob("crust", (x + 0.004, cy, (zu + zl) / 2 - 0.004), (0.026 * crust, 0.020 * crust, 0.020 * crust), cm, seed=seed, lump=0.38)
         blob("crust2", (x - 0.012, cy - 0.006, zl - 0.006), (0.011 * crust, 0.009 * crust, 0.009 * crust), cm, seed=seed + 5, lump=0.5)
     rnd = random.Random(seed + 20)
     for k in range(crumbs):
@@ -417,12 +417,12 @@ def finger(tip, base, up=(0, -1, 0), name="finger"):
     ns["link"] = lambda o: link(o)
     src2 = open(_o.path.join(here, "..", "eye", "finger_lib.py")).read()
     exec(src2, ns)
-    ns["SKIN"] = ns["skin_mat"]("fingerskin", col=(0.74, 0.48, 0.38), scale=1400, st=0.6, sss=0.35, rough=0.42, lines=0.5)
+    ns["SKIN"] = ns["skin_mat"]("fingerskin", col=(0.52, 0.31, 0.21), scale=1400, st=0.9, sss=0.25, rough=0.52, lines=0.8, wrinkle=0.4)
     tip = Vector(tip) / 10; base = Vector(base) / 10
     obs = ns["finger_obj"](name, base, tip, r0=0.0098, r1=0.0086, up=up, curl=0.002)
     for o in obs:
         o.scale = (8.5, 8.5, 8.5)
         for ms in o.material_slots:
             if ms.material and "nail" in ms.material.name:
-                b = ms.material.node_tree.nodes["Principled BSDF"]; b.inputs["Coat Weight"].default_value = 0.25; b.inputs["Roughness"].default_value = 0.32
+                b = ms.material.node_tree.nodes["Principled BSDF"]; b.inputs["Coat Weight"].default_value = 0.15; b.inputs["Roughness"].default_value = 0.38
     return obs

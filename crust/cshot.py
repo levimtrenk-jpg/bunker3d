@@ -48,8 +48,8 @@ t0 = time.time()
 sc = reset()
 if S in ("1a", "1b", "2", "3", "8", "11", "12", "13", "14", "15a"):
     o_up = 1.0; o_lo = 1.0; pull = 0.0; crust = 0.0; dry = 1.0; crumbs = 0; night = False; look = (0, 0)
-    if S == "1a": o_up = o_lo = max(0.0, (T - 0.35) / 0.65); crust = 1.0; crumbs = 7
-    if S in ("1b", "2"): crust = 1.0; crumbs = 7; o_up = 0.85
+    if S == "1a": o_up = o_lo = max(0.0, (T - 0.35) / 0.65); crust = 1.1; crumbs = 9
+    if S in ("1b", "2"): crust = 1.1; crumbs = 9; o_up = 0.85
     if S == "11": o_up = o_lo = 0.0; crust = 0.4 + 0.6 * T; dry = T; crumbs = int(7 * T); night = True
     if S == "12": crust = 0.0; look = (-8, 0)
     if S == "13": look = (-18, 0)
@@ -78,14 +78,14 @@ if S in ("1a", "1b", "2", "3", "8", "11", "12", "13", "14", "15a"):
             p = E.margin_point(s_, 'l', o_up, o_lo, pull, 0.003) + E.Vector((0, -0.002, 0.006))
             E.blob("thread%d" % k, p, (0.006, 0.0025, 0.0025), wm, seed=k, lump=0.3, subdiv=2)
     if S == "14":
-        E.finger((0.05, -0.205, -0.10), (0.16, -0.30, -0.95), up=(0.0, -1.0, 0.15))
+        E.finger((0.05, -0.205, -0.10), (0.16, -0.30, -0.95), up=(1.0, -0.35, 0.0))
         # mirror frame (dark wood + bevelled edge) in the foreground, left and bottom, out of focus
         for loc, sz in (((-0.26, -0.60, 0.0), (0.03, 0.03, 1.2)), ((0.0, -0.60, -0.42), (0.6, 0.03, 0.03))):
             bpy.ops.mesh.primitive_cube_add(location=loc); fr = bpy.context.active_object; fr.scale = sz
             fr.data.materials.append(E.newmat("frame", (0.12, 0.08, 0.05), 0.4))
     (night_light if night else morning_light)()
-    if S in ("1a", "1b", "11"): camera((0.0, -1.25, 0.02), (0.0, -0.1, 0.0), lens=100, fstop=14)
-    if S == "2": camera((0.26, -0.62, 0.03), (0.095, -0.095, -0.008), lens=100, fstop=16)
+    if S in ("1a", "1b", "11"): camera((0.02, -1.75, 0.10), (0.02, -0.1, 0.075), lens=100, fstop=16)
+    if S == "2": camera((0.10, -0.80, 0.01), (0.075, -0.10, -0.012), lens=100, fstop=16)
     if S == "12": camera((0.02, -1.3, 0.03), (0.0, -0.1, 0.0), lens=85, fstop=11)
     if S == "3": camera((0.0, -1.05, -0.12), (0.0, -0.12, -0.08), lens=100, fstop=11)
     if S == "8": camera((0.0, -1.25, 0.02), (0.0, -0.1, 0.0), lens=100, fstop=14)
@@ -99,6 +99,10 @@ if S in ("10", "17"):
     if S == "10": HS.camera((mid.x + 0.10, mid.y - 0.42, mid.z + 0.78), (mid.x, mid.y + 0.04, mid.z - 0.02), lens=45, fstop=2.2)
     else: HS.camera((mid.x + 0.03, mid.y - 0.12, mid.z + 0.42), (mid.x, mid.y + 0.0, mid.z), lens=85, fstop=2.8)
     bpy.context.scene.world.node_tree.nodes['Background'].inputs[0].default_value = (0.004, 0.006, 0.012, 1)
+if S == "1c":
+    import humanscene as HS
+    rig, mid, fwd, up, side = HS.rub_scene(T)
+    HS.camera(tuple(mid + fwd * 0.60 + side * 0.20 - up * 0.04), tuple(mid - up * 0.05 - side * 0.02), lens=70, fstop=2.4)
 if S in ("4", "15b", "16"):
     import humanscene as HS
     kind = {"4": "day", "15b": "xray", "16": "cry"}[S]; who = {"4": "woman", "15b": "man", "16": "boy"}[S]
@@ -119,6 +123,15 @@ if S in ("5", "6", "7"):
     if S == "5": camera((0.25, -2.1, 1.5), (0.0, 0.4, 0.2), lens=35, fstop=4.0)
     if S == "6": camera((0.25, -2.4, 0.24), (0.0, -0.58, 0.17), lens=100, fstop=8.0)
     if S == "7": camera((0.10, -1.25, 0.16), (0.0, -0.55, 0.06), lens=70, fstop=5.6)
+    from bpy_extras.object_utils import world_to_camera_view
+    import json
+    bpy.context.view_layer.update()
+    lab = {}
+    for nm, zz in (("oil", 0.0 + 0.09 + 0.26 + 0.025), ("water", 0.09 + 0.13), ("mucus", 0.045)):
+        for xx in (-0.35, 0.0, 0.35):
+            p = Vector((xx, -0.60, TF.curv(xx, -0.6) + zz)); v = world_to_camera_view(bpy.context.scene, bpy.context.scene.camera, p)
+            if 0.05 < v.x < 0.95 and 0.05 < v.y < 0.95: lab[nm] = (v.x, 1 - v.y); break
+    json.dump(lab, open(OUT + ".labels.json", "w"))
 bpy.context.scene.render.filepath = OUT
 t1 = time.time(); bpy.ops.render.render(write_still=True)
 print("TIMING build %.1fs render %.1fs" % (t1 - t0, time.time() - t1))

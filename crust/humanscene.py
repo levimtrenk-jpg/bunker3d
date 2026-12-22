@@ -16,8 +16,28 @@ def keys(rig, vals):
             for k, v in vals.items():
                 if k in kb: kb[k].value = v
 
+def darken(rig, mul=(0.74, 0.64, 0.58)):
+    """deeper, warmer skin tone (Levi 22.12: faces a bit darker): multiply the skin base colour inside the body group"""
+    done = set()
+    for o in rig.children_recursive:
+        if o.type != 'MESH' or not o.name.endswith(".body"): continue
+        for ms in o.material_slots:
+            for nd in ms.material.node_tree.nodes:
+                if nd.type != 'GROUP' or nd.node_tree.name in done: continue
+                t = nd.node_tree; done.add(t.name)
+                for b in [n for n in t.nodes if n.type == 'BSDF_PRINCIPLED']:
+                    inp = b.inputs["Base Color"]
+                    mx = t.nodes.new("ShaderNodeMix"); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs["Factor"].default_value = 1.0
+                    mx.inputs["B"].default_value = (*mul, 1)
+                    if inp.links:
+                        src = inp.links[0].from_socket; t.links.new(src, mx.inputs["A"])
+                    else:
+                        mx.inputs["A"].default_value = inp.default_value
+                    t.links.new(mx.outputs[2], inp)
+
 def load(name="man", vals=None, loc=(0, 0, 0), yaw=0.0):
     rig = hload.load_character(name, lib=HL, location=loc, yaw=yaw)
+    darken(rig)
     hload.hold(rig, os.path.join(MC, "82_08.bvh"), 30)
     bpy.context.scene.frame_set(1)
     if vals: keys(rig, vals)
@@ -284,10 +304,12 @@ def ducts(cl, cr, rad, fwd, up, side, glow=6.0, flow=0.5, tree=None, depth=0.004
             q, n, i, d = tree.find_nearest(p); return q - n * dd
         for a in (upP, loP):
             pts = [under(a.lerp(sac, k / 8), 0.0025 + 0.002 * k / 8) for k in range(9)]
-            tube("canal", pts, 0.0010, em, taper=False)
+            tube("canal", pts, 0.0014, em, taper=False)
         pts = [under(sac.lerp(bottom, k / 14), depth) for k in range(15)] + [under(bottom.lerp(exitp, k / 6), depth + 0.004 * k / 6) for k in range(1, 7)]
+        for it in range(4):
+            pts = [pts[0]] + [(pts[i - 1] + pts[i] * 2 + pts[i + 1]) / 4 for i in range(1, len(pts) - 1)] + [pts[-1]]
         sac = pts[0]
-        tube("nld", pts, 0.0017, em, taper=False)
+        tube("nld", pts, 0.0024, em, taper=False)
         E.blob("sac", sac, (0.003, 0.003, 0.005), em, seed=2, lump=0.1, subdiv=3)
         paths.append(pts)
         # droplets flowing down the duct
@@ -338,10 +360,10 @@ def face_scene(kind="day", name="man", T=0.5):
         area("rim", tuple(mid - fwd * 0.6 + up * 0.5 - side * 0.4), tuple(mid), 40, 0.6, (0.8, 0.85, 1.0))
     if kind == "cry": tears(rig, cl, cr, rad, fwd, up, side, tree)
     if kind in ("xray", "xsleep"):
-        xray_skin(rig, mid - up * 0.025 + fwd * 0.01, r0=0.035, r1=0.06, amt=0.78)
-        ducts(cl, cr, rad, fwd, up, side, glow=2.6, flow=T, tree=tree)
+        xray_skin(rig, mid - up * 0.016 + fwd * 0.01, r0=0.024, r1=0.042, amt=0.80)
+        ducts(cl, cr, rad, fwd, up, side, glow=1.8, flow=T, tree=tree)
         dk = mat("cavity", (0.06, 0.02, 0.025), 0.6)
-        E.blob("cavity", mid - up * 0.03 - fwd * 0.022, (0.04, 0.03, 0.05), dk, seed=1, lump=0.1, subdiv=3)
+        E.blob("cavity", mid - up * 0.035 - fwd * 0.050, (0.040, 0.030, 0.065), dk, seed=1, lump=0.1, subdiv=3)
         if kind == "xsleep":
             cm = E.crust_mat(1.0)
             cm.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (1.0, 0.75, 0.3, 1)
@@ -350,3 +372,26 @@ def face_scene(kind="day", name="man", T=0.5):
                 q, n = on_skin(tree, c + side * sg * rad * 1.1 + fwd * rad * 0.6, 0.0015)
                 E.blob("crust", q, (0.0035, 0.003, 0.0035), cm, seed=4, lump=0.45, subdiv=3)
     return rig, mid, fwd, up, side, cam_loc
+
+
+# ---------------------------------------------------------------- morning eye rub (Levi 22.12)
+def rub_scene(T=0.5, name="woman"):
+    """waking man rubs the inner corner of his right eye with the knuckle of a loose fist; T drives a small circle"""
+    import hacts
+    bedroom(False)
+    rig = load(name, {"eyeBlinkRight": 0.9, "eyeBlinkLeft": 0.55, "eyeSquintLeft": 0.4, "browDownRight": 0.4,
+                      "browInnerUp": 0.3, "jawOpen": 0.10, "mouthPressRight": 0.2, "cheekSquintRight": 0.5})
+    rig.location = (0.35, 0.65, 0.0); rig.rotation_euler = (0, 0, math.radians(-15))
+    a = 2 * math.pi * T
+    hand = (-0.020 + 0.005 * math.cos(a), -0.12, 1.665 + 0.005 * math.sin(a))
+    eo, ho = hacts.aim_arm(rig, "r", (-0.15, -0.25, 1.30), hand, 1, 2, 100, 101, tag="rub")
+    con = rig.pose.bones["hand_r"].constraints.new('DAMPED_TRACK'); con.target = ho; con.track_axis = 'TRACK_Y'; con.influence = 0.8
+    hacts.fingers(rig, "r", "grip", 1, 2, 100, 101)
+    hd = rig.pose.bones["head"]; hd.rotation_mode = 'XYZ'; hd.rotation_euler = (math.radians(6), math.radians(-8), math.radians(4))
+    bpy.context.scene.frame_set(50); bpy.context.view_layer.update()
+    cl, cr, rad, hb = eye_info(rig)
+    mid, fwd, up, side = axes(rig, cl, cr)
+    area("window", tuple(mid + side * 1.4 + fwd * 0.6 + up * 0.5), tuple(mid), 260, 0.9, (1.0, 0.86, 0.68))
+    area("fill", tuple(mid - side * 1.0 + fwd * 0.9), tuple(mid), 18, 1.5, (0.7, 0.78, 1.0))
+    area("rim", tuple(mid - fwd * 0.8 + up * 0.6 - side * 0.5), tuple(mid), 60, 0.6, (1.0, 0.9, 0.8))
+    return rig, mid, fwd, up, side
