@@ -69,10 +69,14 @@ subprocess.check_call(['ffmpeg','-y','-v','error']+inp+['-filter_complex',fc,'-m
 if SFXONLY:
     import shutil; shutil.copy(f'{TMP}/raw.wav',OUTF); print('sfx track',OUTF); sys.exit()
 # two-pass loudness: -15 LUFS integrated, true peak under -1.5 dBTP
-o=subprocess.run(['ffmpeg','-hide_banner','-i',f'{TMP}/raw.wav','-af','loudnorm=I=-15:TP=-2.0:LRA=11:print_format=json','-f','null','-'],capture_output=True,text=True).stderr
+o=subprocess.run(['ffmpeg','-hide_banner','-i',f'{TMP}/raw.wav','-af','loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json','-f','null','-'],capture_output=True,text=True).stderr
 J=json.loads(o[o.rindex('{'):o.rindex('}')+1])
-lf=f"loudnorm=I=-15:TP=-2.0:LRA=11:measured_I={J['input_i']}:measured_TP={J['input_tp']}:measured_LRA={J['input_lra']}:measured_thresh={J['input_thresh']}:offset={J['target_offset']}:linear=true"
-subprocess.check_call(['ffmpeg','-y','-v','error','-i',f'{TMP}/raw.wav','-af',lf+',alimiter=limit=0.80:level=false','-ar','48000',f'{TMP}/mix.wav'])
+lf=f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={J['input_i']}:measured_TP={J['input_tp']}:measured_LRA={J['input_lra']}:measured_thresh={J['input_thresh']}:offset={J['target_offset']}:linear=true"
+subprocess.check_call(['ffmpeg','-y','-v','error','-i',f'{TMP}/raw.wav','-af',lf+',alimiter=limit=0.89:level=false','-ar','48000',f'{TMP}/mix0.wav'])
+# second pass: lift to -14 LUFS (Levi 21.12), true peak held under -1 dBTP by the limiter
+o2=subprocess.run(['ffmpeg','-hide_banner','-i',f'{TMP}/mix0.wav','-af','ebur128','-f','null','-'],capture_output=True,text=True).stderr
+I0=float(re.findall(r'I:\s+(-?[\d.]+) LUFS',o2)[-1]); g=-13.8-I0
+subprocess.check_call(['ffmpeg','-y','-v','error','-i',f'{TMP}/mix0.wav','-af',f'volume={g:.2f}dB,alimiter=limit=0.84:level=false:attack=2:release=60','-ar','48000',f'{TMP}/mix.wav'])
 # ---------------- captions ----------------
 YEL=(255,217,61,255); WH=(255,255,255,255)
 KEY=('הסדר','פסנתר','התנגשו','ונתקעו','1874','150','הטלפון')
