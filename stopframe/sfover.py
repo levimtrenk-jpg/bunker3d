@@ -25,20 +25,23 @@ def text(im,t,size,center,angle,fg,box=None,shadow=True):
         d.rounded_rectangle([30,30,tw+30,th+30],radius=24,fill=box)
     elif shadow:
         sh=Image.new('RGBA',L.size,(0,0,0,0)); sd=ImageDraw.Draw(sh)
-        for i,l in enumerate(lines): sd.text((30+tw/2+3,30+pad*0.6+lh*i+lh/2+5),l,font=f,fill=(0,0,0,210),anchor='mm',direction='rtl')
+        for i,l in enumerate(lines): sd.text((30+tw/2+3,30+pad*0.6+lh*i+lh/2+5),l,font=f,fill=(0,0,0,210),anchor='mm',direction=('rtl' if any('\u0590'<=ch<='\u05ff' for ch in l) else 'ltr'))
         L=Image.alpha_composite(L,sh.filter(ImageFilter.GaussianBlur(7))); d=ImageDraw.Draw(L)
     for i,l in enumerate(lines):
-        d.text((30+tw/2,30+pad*0.6+lh*i+lh/2),l,font=f,fill=fg,anchor='mm',direction='rtl',stroke_width=0 if box else 3,stroke_fill=(20,20,20))
+        d.text((30+tw/2,30+pad*0.6+lh*i+lh/2),l,font=f,fill=fg,anchor='mm',direction=('rtl' if any('\u0590'<=ch<='\u05ff' for ch in l) else 'ltr'),stroke_width=0 if box else 3,stroke_fill=(20,20,20))
     L=L.rotate(angle,resample=Image.BICUBIC,expand=True)
     im.alpha_composite(L,(int(center[0]-L.width/2),int(center[1]-L.height/2)))
-text(im,os.environ.get('TOPTEXT','רק 1% מצליחים'),84,(W/2,190),0,(255,255,255))
+EN=os.environ.get('LANGV')=='en'
+T=lambda he,en: en if EN else he
+text(im,os.environ.get('TOPTEXT',T('רק 1% מצליחים','Only 1% can stop it in time')),(58 if EN else 84),(W/2,190),0,(255,255,255))
 if KIND=='N':
-    text(im,'תפסתם!',96,(250,1380),-8,(90,235,120))
-    text(im,'מזל טוב, אתם במועדון ה-1%',58,(540,335),3,(255,214,60))
-    text(im,'אחרי כמה ניסיונות הצלחתם?',50,(540,520),-4,(255,255,255))
-    text(im,'הטוסטר הקופץ הומצא ב-1919,\nכי במפעל של הממציא\nתמיד שרפו את הטוסט',38,(560,740),3,(30,30,30),box=(250,246,236,240))
-    text(im,'תעקבו לעוד תוכן מעניין',56,(W/2,1700),-3,(255,255,255))
+    text(im,T('תפסתם!','Got it!'),96,(250,1380),-8,(90,235,120))
+    text(im,T('מזל טוב, אתם במועדון ה-1%','Welcome to the 1% club'),58,(540,335),3,(255,214,60))
+    text(im,T('אחרי כמה ניסיונות הצלחתם?','How many tries did it take?'),50,(540,520),-4,(255,255,255))
+    text(im,T('הטוסטר הקופץ הומצא ב-1919,\nכי במפעל של הממציא\nתמיד שרפו את הטוסט','The pop-up toaster was invented\nin 1919 because the inventor\'s\nfactory kept burning the toast'),38,(560,740),3,(30,30,30),box=(250,246,236,240))
+    text(im,T('תעקבו לעוד תוכן מעניין','Follow for more cool stuff'),56,(W/2,1700),-3,(255,255,255))
 elif KIND!='plain':
+    ENL={'E3':'Almost! A bit more','E2':'Getting warm...','N-1':'One frame early!','N+1':'One frame late!','L2':'Missed by a hair','L3':'So close...'}
     LBL={'E3':('כמעט! עוד רגע',64,(300,420),8),
          'E2':('חם, חם...',70,(800,600),-7),
          'N-1':('פריים אחד מוקדם!',62,(540,1450),-3),
@@ -46,5 +49,7 @@ elif KIND!='plain':
          'L2':('פספסתם בנגיעה',64,(290,1280),6),
          'L3':('כל כך קרוב...',64,(780,1500),-6)}
     t,sz,pos,ang=LBL[KIND]
+    if EN:
+        t=ENL[KIND]; pos=(max(pos[0],380),pos[1]) if pos[0]<540 else (min(pos[0],700),pos[1])
     text(im,t,sz,pos,ang,(255,90,90))
 im.convert('RGB').save(OUT,quality=92)
