@@ -162,6 +162,36 @@ if S in ("6", "7", "6b", "6c", "7a", "7b"):
             if best: lab[nm] = (best.x, 1 - best.y - 0.07)
         if "mucus" in lab: lab["mucus"] = (0.5, lab["mucus"][1] + 0.05)
     json.dump(lab, open(OUT + ".labels.json", "w"))
+if S == "eyeplate":   # clean frontal eye high in a vertical frame, for the zoom-box shots (5, 6*, 7*)
+    E.build(1.0, 1.0, 0.0, (0, 0), 0.0, 1.0, 0, False)
+    morning_light()
+    dz = float(os.environ.get("EYEDZ", "-0.13")); camera((0.02, -1.25, dz + 0.03), (0.0, -0.1, dz), lens=85, fstop=11, focus=1.15)
+    from bpy_extras.object_utils import world_to_camera_view
+    import json
+    bpy.context.view_layer.update()
+    lab = {}
+    for nm, p in (("marker", (0.030, -0.128, 0.022)), ("pupil", (0.0, -0.128, 0.0))):
+        v = world_to_camera_view(sc, sc.camera, Vector(p)); lab[nm] = (v.x, 1 - v.y)
+    json.dump(lab, open(OUT + ".labels.json", "w"))
+if S.startswith("sec"):     # textbook cut of the tear film, square
+    import tearsect as TS, json
+    st = S[3:]
+    show = {"6b": ("mucus",), "6c": ("mucus", "water")}.get(st, ("mucus", "water", "oil"))
+    phase = {"7a": 0, "7b": 1, "7": 2}.get(st)
+    placed = TS.build(show, phase)
+    TS.lights_world(sc)
+    sc.render.resolution_x = 1000; sc.render.resolution_y = 1000
+    sc.view_settings.look = 'AgX - Base Contrast'
+    camera((0.0, -6.6, 1.35), (0.0, 0.3, 0.45), lens=85, fstop=32)
+    from bpy_extras.object_utils import world_to_camera_view
+    bpy.context.view_layer.update()
+    lab = {}
+    def pr(p):
+        v = world_to_camera_view(sc, sc.camera, Vector(p)); return (round(v.x, 4), round(1 - v.y, 4))
+    for nm, (z0, z1) in TS.Z.items():
+        if nm == "cells" or nm in show: lab[nm] = pr((TS.X0 + 0.35, TS.Y0, (z0 + z1) / 2)); lab[nm + "_top"] = pr((0, TS.Y0, z1)); lab[nm + "_bot"] = pr((0, TS.Y0, z0))
+    for i, (kind, p) in enumerate(placed): lab["deb%d_%s" % (i, "dust" if kind == 0 else "skin")] = pr(p)
+    json.dump(lab, open(OUT + ".labels.json", "w"))
 bpy.context.scene.render.filepath = OUT
 t1 = time.time(); bpy.ops.render.render(write_still=True)
 print("TIMING build %.1fs render %.1fs" % (t1 - t0, time.time() - t1))
