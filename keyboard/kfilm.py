@@ -69,19 +69,28 @@ def _font(sz,mono=True):
         if os.path.exists(f): return ImageFont.truetype(f,sz)
     return ImageFont.truetype(os.path.join(here,'..','popcorn','rubik-la.ttf'),sz)
 def bouquet(d,cx,cy,s,seed):
-    """painted flower bouquet like the S&G decals: leaves, roses, small blossoms"""
+    """painted flower bouquet like the S&G decals: stems, leaves, layered roses with shading, buds, small blossoms"""
     import random as R_; r=R_.Random(seed)
-    for i in range(26):
-        a=r.uniform(0,6.28); L_=r.uniform(0.45,1.0)*s
-        x=cx+math.cos(a)*L_; y=cy+math.sin(a)*L_*0.75
-        d.ellipse((x-s*0.16,y-s*0.07,x+s*0.16,y+s*0.07),fill=(r.randint(30,60),r.randint(90,130),r.randint(30,55)))
-    cols=[(200,40,45),(230,120,130),(240,200,80),(245,240,225),(180,60,140),(235,140,60)]
-    for i in range(14):
-        x=cx+r.gauss(0,s*0.38); y=cy+r.gauss(0,s*0.28); rr=r.uniform(0.12,0.24)*s; c=r.choice(cols)
-        for k in range(9):
-            a=k*0.7+r.random(); px=x+math.cos(a)*rr*0.5; py=y+math.sin(a)*rr*0.5
-            d.ellipse((px-rr*0.55,py-rr*0.55,px+rr*0.55,py+rr*0.55),fill=tuple(max(0,v-r.randint(0,40)) for v in c))
-        d.ellipse((x-rr*0.3,y-rr*0.3,x+rr*0.3,y+rr*0.3),fill=tuple(min(255,v+30) for v in c))
+    for i in range(14):     # stems
+        a=r.uniform(-0.6,0.6); d.line((cx,cy+s*0.9,cx+math.sin(a)*s*0.9,cy-math.cos(a)*s*0.3),fill=(40,80,35),width=4)
+    for i in range(34):     # leaves: two-tone with a vein
+        a=r.uniform(0,6.28); L_=r.uniform(0.45,1.05)*s
+        x=cx+math.cos(a)*L_; y=cy+math.sin(a)*L_*0.75; g=r.randint(80,130)
+        d.ellipse((x-s*0.17,y-s*0.07,x+s*0.17,y+s*0.07),fill=(r.randint(25,50),g,r.randint(25,45)))
+        d.ellipse((x-s*0.13,y-s*0.05,x+s*0.03,y+s*0.03),fill=(r.randint(45,70),g+35,r.randint(40,60)))
+        d.line((x-s*0.15,y,x+s*0.15,y),fill=(20,55,25),width=2)
+    cols=[(185,30,40),(220,95,115),(235,185,60),(240,232,210),(160,50,130),(230,120,50)]
+    for i in range(12):
+        x=cx+r.gauss(0,s*0.36); y=cy+r.gauss(0,s*0.26); rr=r.uniform(0.15,0.27)*s; c=r.choice(cols)
+        for layer,(k_,f_) in enumerate(((10,1.0),(8,0.75),(6,0.5),(4,0.28))):
+            for k in range(k_):
+                a=k*6.28/k_+layer*0.4+r.random()*0.3; px=x+math.cos(a)*rr*0.45*f_; py=y+math.sin(a)*rr*0.40*f_
+                sh=0.55+0.45*(layer/3.0); cc=tuple(int(min(255,v*sh+40*(1-f_))) for v in c)
+                d.ellipse((px-rr*0.42*f_,py-rr*0.36*f_,px+rr*0.42*f_,py+rr*0.36*f_),fill=cc,outline=tuple(int(v*0.55) for v in c))
+        d.ellipse((x-rr*0.12,y-rr*0.10,x+rr*0.12,y+rr*0.10),fill=tuple(int(v*0.45) for v in c))
+    for i in range(18):     # buds and tiny blossoms
+        x=cx+r.gauss(0,s*0.55); y=cy+r.gauss(0,s*0.38); rr=r.uniform(0.04,0.08)*s; c=r.choice(cols)
+        d.ellipse((x-rr,y-rr*1.3,x+rr,y+rr*1.3),fill=c,outline=tuple(int(v*0.5) for v in c))
 def scroll_border(d,W_,H_,m,gold=(190,140,55)):
     d.rectangle((m,m,W_-m,H_-m),outline=gold,width=6); d.rectangle((m+18,m+18,W_-m-18,H_-m-18),outline=gold,width=2)
     for (cx,cy,sx,sy) in ((m+18,m+18,1,1),(W_-m-18,m+18,-1,1),(m+18,H_-m-18,1,-1),(W_-m-18,H_-m-18,-1,-1)):
@@ -120,11 +129,15 @@ def paper_tex(path,lines,fresh=None,under=None):
             col=(10,10,14) if (fresh and i==len(under)-1) else (int(30+r.uniform(0,25)),)*3
             d.text((x,H_-140),ch,font=f,fill=col); x+=24.5
     im=im.filter(ImageFilter.GaussianBlur(0.6)); im.save(path); return path
-def tex_mat(name,path,rough=0.6,base=None):
+def tex_mat(name,path,rough=0.6,base=None,relief=0.0):
     m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord"); im=N(nt,"ShaderNodeTexImage"); im.image=bpy.data.images.load(path,check_existing=True)
     L(nt,tc.outputs["UV"],im.inputs["Vector"]); L(nt,im.outputs["Color"],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=rough
     n=N(nt,"ShaderNodeTexNoise",Scale=300.0,Detail=6.0); L(nt,tc.outputs["Object"],n.inputs["Vector"])
-    bp=N(nt,"ShaderNodeBump",Strength=0.15,Distance=0.01); L(nt,n.outputs["Fac"],bp.inputs["Height"]); L(nt,bp.outputs["Normal"],b.inputs["Normal"])
+    bp=N(nt,"ShaderNodeBump",Strength=0.15,Distance=0.01); L(nt,n.outputs["Fac"],bp.inputs["Height"])
+    if relief>0:     # paint stands up from the japanning: brighter paint = thicker layer
+        bw=N(nt,"ShaderNodeRGBToBW"); L(nt,im.outputs["Color"],bw.inputs["Color"])
+        bp2=N(nt,"ShaderNodeBump",Strength=relief,Distance=0.02); L(nt,bw.outputs["Val"],bp2.inputs["Height"]); L(nt,bp2.outputs["Normal"],bp.inputs["Normal"])
+    L(nt,bp.outputs["Normal"],b.inputs["Normal"])
     return m
 def tplane(name,c,w,h,rot,m):
     bpy.ops.mesh.primitive_plane_add(size=1,location=tuple(c),rotation=rot); o=bpy.context.object; o.name=name; o.scale=(w,h,1); put(o,m); return o
@@ -168,7 +181,7 @@ def sg(cut=False,press=None,jam=None,lifted=None,glowrow=None,plate=False,under=
     box("sgkeybed",(0,-4.6,1.15),(12.4,5.0,0.5),ENAMEL,0.12,rot=(math.atan2(1.4,4.2),0,0))
     box("sgfrontwood",(0,-7.45,0.85),(12.2,0.45,0.55),WALNUT,0.1)
     # side panels with gold borders and a small bouquet
-    side_m=tex_mat("sgsidepaint",panel_tex('/tmp/kb_side.png',two=False,seed=7),rough=0.55)
+    side_m=tex_mat("sgsidepaint",panel_tex('/tmp/kb_side.png',two=False,seed=7),rough=0.55,relief=0.6)
     prof=[(-7.2,0.9),(-7.2,1.4),(-2.6,3.2),(-2.2,3.6),(-1.3,13.2),(-1.0,13.7),(5.6,13.7),(5.6,0.9)]
     for sx in (-1,1):
         if cut and sx<0: continue
@@ -179,7 +192,7 @@ def sg(cut=False,press=None,jam=None,lifted=None,glowrow=None,plate=False,under=
         tplane("sgsidedecal",(sx*6.62,2.2,8.2),5.6,7.6,(math.pi/2,0,sx*math.pi/2),side_m)
     # front panel: black japanning, gold scrollwork, two painted bouquets (like the museum machine)
     if not cut:
-        fm=tex_mat("sgfrontpaint",panel_tex('/tmp/kb_front.png',two=True,seed=3),rough=0.55)
+        fm=tex_mat("sgfrontpaint",panel_tex('/tmp/kb_front.png',two=True,seed=3),rough=0.55,relief=0.6)
         ang=math.atan2(1.0,9.6); c=Vector((0,-1.78,8.4))
         box("sgfrontpanel",tuple(c+Vector((0,0.14,0))),(12.5,0.22,9.7),ENAMEL,0.05,rot=(-ang,0,0))
         tplane("sgfrontdecal",c+Vector((0,-0.0,0)),12.3,9.5,(math.pi/2-ang,0,0),fm)
@@ -229,8 +242,9 @@ def sg(cut=False,press=None,jam=None,lifted=None,glowrow=None,plate=False,under=
     hot={}
     if press: hot[press[0]]=press[1]
     if jam: hot[jam[0]]=jam[2]; hot[jam[1]]=jam[3]
-    if cut:     # light inside the open case so the bars read
-        aim(light('AREA',(-4.5,-3.0,6.0),900,(1.0,0.88,0.72),3),(0,PC.y,10)); aim(light('AREA',(3,PC.y-1,4.0),400,(0.8,0.85,1.0),2),(0,PC.y,12))
+    if cut:     # light inside the open case so the bars read, and a warm lamp on the strike point under the platen
+        aim(light('AREA',(-4.5,-3.0,6.0),1400,(1.0,0.88,0.72),3),(0,PC.y,10)); aim(light('AREA',(3,PC.y-1,4.0),600,(0.8,0.85,1.0),2),(0,PC.y,12))
+        aim(light('AREA',(-2.5,PC.y-3.5,10.5),700,(1.0,0.9,0.78),1.5),tuple(SP)); aim(light('AREA',(2.5,PC.y+1.5,9.5),250,(0.8,0.85,1.0),1.2),tuple(SP))
     for k in range(NBAR): sg_bar(k,hot.get(k,0.0),HOT if k in hot else None,wire=cut)
     box("sgribbon",(0,PC.y,SP.z-0.25),(9.6,0.5,0.025),RIBB,0.0)
     for sx in (-1,1):
@@ -312,12 +326,13 @@ def phone(c,yaw=0.0):
     o=box("phonebody",tuple(c+Vector((0,0,0.22))),(3.6,7.6,0.42),simple("phoneframe",(0.12,0.12,0.13),0.45,0.1,metal=0.6),0.35,rot=(0,0,yaw))
     m,nt,b=NM("screenphone"); tc=N(nt,"ShaderNodeTexCoord"); im=N(nt,"ShaderNodeTexImage"); im.image=bpy.data.images.load(phone_tex('/tmp/kb_phone.png'))
     L(nt,tc.outputs["UV"],im.inputs["Vector"]); L(nt,im.outputs["Color"],b.inputs["Base Color"]); L(nt,im.outputs["Color"],b.inputs["Emission Color"])
-    b.inputs["Emission Strength"].default_value=1.2; b.inputs["Roughness"].default_value=0.3; b.inputs["Coat Weight"].default_value=0.05; b.inputs["Specular IOR Level"].default_value=0.15
+    b.inputs["Emission Strength"].default_value=1.2; b.inputs["Roughness"].default_value=0.75; b.inputs["Coat Weight"].default_value=0.0; b.inputs["Specular IOR Level"].default_value=0.0
     bpy.ops.mesh.primitive_plane_add(size=1,location=tuple(c+Vector((0,0,0.445))),rotation=(0,0,yaw)); sc=bpy.context.object; sc.scale=(3.3,7.2,1); put(sc,m)
     return o
 
 # ============================ scenes (SCN = shot id, e.g. 3b) ============================
-SC=os.environ.get("SHOT",str(SCN)); T=CT; C=None; FST=float(os.environ.get("FST","3.0"))
+SHOTS=["1a","1b","2a","2b","3b","3c","4c","4a","4b","6a","6b","7c","7b","8a","8b","8c"]   # same order as ktime.SHOTS
+SC=os.environ.get("SHOT") or SHOTS[int(SCN)]; T=CT; C=None; FST=float(os.environ.get("FST","3.0"))
 e=sm(T)
 stage_on()
 PHONE=Vector((4.6,-14.6,0.0))
