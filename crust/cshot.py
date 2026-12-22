@@ -1,0 +1,121 @@
+# Eye-crust stills/frames. SHOT=<id> T=<0..1> RES=<%> SMP=<n> OUT=<png>
+import bpy, os, sys, math, time
+from mathutils import Vector
+here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
+import eyemacro as E
+SHOT = os.environ.get("SHOT", "1a"); T = float(os.environ.get("T", "0.5"))
+RES = int(os.environ.get("RES", "50")); SMP = int(os.environ.get("SMP", "32")); OUT = os.environ.get("OUT", "/tmp/c.png")
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = SMP; sc.cycles.use_denoising = True
+    sc.render.resolution_x = 1080; sc.render.resolution_y = 1920; sc.render.resolution_percentage = RES
+    sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
+    sc.cycles.max_bounces = 8; sc.cycles.transparent_max_bounces = 16
+    try: sc.cycles.device = 'CPU'
+    except Exception: pass
+    w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs[0].default_value = (0.02, 0.018, 0.016, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 1.0
+    return sc
+
+def area(name, loc, aim, power, size, col):
+    L = bpy.data.lights.new(name, 'AREA'); L.energy = power; L.size = size; L.color = col; L.shape = 'DISK'
+    o = bpy.data.objects.new(name, L); o.location = loc; bpy.context.scene.collection.objects.link(o)
+    d = Vector(aim) - Vector(loc); o.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler(); return o
+
+def camera(loc, aim, lens=100, fstop=8.0, focus=None):
+    c = bpy.data.cameras.new("cam"); c.lens = lens; c.sensor_width = 36; c.clip_start = 0.005; c.clip_end = 50
+    o = bpy.data.objects.new("cam", c); bpy.context.scene.collection.objects.link(o)
+    o.location = loc; d = Vector(aim) - Vector(loc); o.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+    c.dof.use_dof = True; c.dof.aperture_fstop = fstop; c.dof.focus_distance = focus if focus else d.length
+    bpy.context.scene.camera = o; return o
+
+WARM = (1.0, 0.80, 0.60); COOL = (0.62, 0.74, 1.0); NEUT = (1.0, 0.95, 0.9)
+
+def morning_light():
+    area("key", (1.3, -0.45, 0.7), (0.0, -0.1, 0.0), 70, 0.6, WARM)      # window light from the nose side, high
+    area("fill", (-1.2, -0.9, -0.1), (0, -0.1, 0), 3, 1.5, COOL)
+    area("catch", (0.15, -1.6, 0.25), (0, -0.1, 0), 4, 0.25, NEUT)
+    area("rim", (-0.6, 0.2, 0.9), (0, -0.05, 0.1), 15, 0.6, WARM)
+
+def night_light():
+    area("moon", (-0.9, -0.6, 0.9), (0, -0.1, 0), 22, 0.8, COOL)
+    area("fill", (1.0, -1.0, -0.3), (0, -0.1, 0), 4, 1.5, (0.5, 0.55, 0.8))
+    area("catch", (0.1, -1.5, 0.3), (0, -0.1, 0), 1.0, 0.2, COOL)
+
+S = SHOT
+t0 = time.time()
+sc = reset()
+if S in ("1a", "1b", "2", "3", "8", "11", "12", "13", "14", "15a"):
+    o_up = 1.0; o_lo = 1.0; pull = 0.0; crust = 0.0; dry = 1.0; crumbs = 0; night = False; look = (0, 0)
+    if S == "1a": o_up = o_lo = max(0.0, (T - 0.35) / 0.65); crust = 1.0; crumbs = 7
+    if S in ("1b", "2"): crust = 1.0; crumbs = 7; o_up = 0.85
+    if S == "11": o_up = o_lo = 0.0; crust = 0.4 + 0.6 * T; dry = T; crumbs = int(7 * T); night = True
+    if S == "12": crust = 0.0; look = (-8, 0)
+    if S == "13": look = (-18, 0)
+    if S == "14": look = (0, 12); pull = 1.0
+    if S == "3": look = (-6, 4)
+    if S == "8": o_up = 0.42; o_lo = 0.95; crust = 0.0
+    if S == "15a": look = (-18, 0)
+    E.build(o_up, o_lo, pull, look, crust, dry, crumbs, night)
+    if S == "3":   # a tear rolling from the lower lid onto the cheek, warm sun
+        gm = E.glass_mat("tear3", 1.333, 0.02)
+        pts = []
+        for k in range(30):
+            z = -0.050 - 0.0032 * k; x = 0.012 + 0.003 * math.sin(k * 0.25)
+            ys = -math.sqrt(max((E.R + 0.03) ** 2 - x * x - z * z, 1e-6)); y = min(ys, E.face_y(x, z)) - 0.0035
+            pts.append((x, y, z))
+        cu = bpy.data.curves.new("trail", 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.0035; cu.bevel_resolution = 4
+        sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1)
+        for i, p in enumerate(pts): sp.points[i].co = (*p, 1); sp.points[i].radius = 0.6 + 0.4 * i / len(pts)
+        to = bpy.data.objects.new("trail", cu); bpy.context.scene.collection.objects.link(to); to.data.materials.append(gm)
+        x, y, z = pts[-1]; E.blob("tdrop", (x, y + 0.002, z - 0.008), (0.010, 0.007, 0.013), gm, seed=2, lump=0.04, subdiv=4)
+    if S in ("8", "12", "15a"):   # wet mucus threads / tear droplets drifting toward the inner corner
+        wm = E.crust_mat(0.0)
+        rr = __import__("random").Random(4)
+        for k in range(9 if S != "15a" else 6):
+            s_ = 0.45 + 0.05 * k if S != "15a" else 0.72 + 0.022 * k
+            p = E.margin_point(s_, 'l', o_up, o_lo, pull, 0.003) + E.Vector((0, -0.002, 0.006))
+            E.blob("thread%d" % k, p, (0.006, 0.0025, 0.0025), wm, seed=k, lump=0.3, subdiv=2)
+    if S == "14":
+        E.finger((0.03, -0.215, -0.085), (0.11, -0.33, -0.95), up=(0.0, -1.0, 0.15))
+        # mirror frame (dark wood + bevelled edge) in the foreground, left and bottom, out of focus
+        for loc, sz in (((-0.26, -0.60, 0.0), (0.03, 0.03, 1.2)), ((0.0, -0.60, -0.42), (0.6, 0.03, 0.03))):
+            bpy.ops.mesh.primitive_cube_add(location=loc); fr = bpy.context.active_object; fr.scale = sz
+            fr.data.materials.append(E.newmat("frame", (0.12, 0.08, 0.05), 0.4))
+    (night_light if night else morning_light)()
+    if S in ("1a", "1b", "11"): camera((0.0, -1.25, 0.02), (0.0, -0.1, 0.0), lens=100, fstop=14)
+    if S == "2": camera((0.26, -0.62, 0.03), (0.095, -0.095, -0.008), lens=100, fstop=16)
+    if S == "12": camera((0.02, -1.3, 0.03), (0.0, -0.1, 0.0), lens=85, fstop=11)
+    if S == "3": camera((0.0, -1.05, -0.12), (0.0, -0.12, -0.08), lens=100, fstop=11)
+    if S == "8": camera((0.0, -1.25, 0.02), (0.0, -0.1, 0.0), lens=100, fstop=14)
+    if S == "15a": camera((0.16, -0.55, 0.01), (0.085, -0.10, -0.005), lens=100, fstop=18)
+    if S == "13": camera((0.16, -0.55, 0.01), (0.085, -0.10, -0.005), lens=100, fstop=18)
+    if S == "14": camera((0.06, -1.10, -0.05), (0.03, -0.10, -0.04), lens=100, fstop=14)
+if S in ("10", "17"):
+    import humanscene as HS
+    rig, cl, cr, rad, head = HS.sleeper(True, T, crust=(S == "17"), xray=False)
+    mid = (cl + cr) / 2
+    if S == "10": HS.camera((mid.x + 0.10, mid.y - 0.42, mid.z + 0.78), (mid.x, mid.y + 0.04, mid.z - 0.02), lens=45, fstop=2.2)
+    else: HS.camera((mid.x + 0.03, mid.y - 0.12, mid.z + 0.42), (mid.x, mid.y + 0.0, mid.z), lens=85, fstop=2.8)
+    bpy.context.scene.world.node_tree.nodes['Background'].inputs[0].default_value = (0.004, 0.006, 0.012, 1)
+if S in ("4", "15b", "16"):
+    import humanscene as HS
+    kind = {"4": "day", "15b": "xray", "16": "cry"}[S]; who = {"4": "woman", "15b": "man", "16": "boy"}[S]
+    rig, mid, fwd, up, side, cl_ = HS.face_scene(kind, who, T)
+    dist = 0.55 if S != "15b" else 0.45
+    HS.camera(tuple(mid + fwd * dist - up * (0.03 if S != "4" else 0.0)), tuple(mid - up * (0.03 if S != "4" else 0.0)), lens=85, fstop=2.8)
+if S in ("5", "6", "7"):
+    import tearfilm as TF
+    settle = {"5": 0.0, "6": 0.0, "7": T}[S]
+    ztop = TF.build(T if S == "5" else 0.0, settle=settle)
+    TF.lights_and_world()
+    area("key", (-1.2, -1.0, 2.2), (0, 0.2, 0), 320, 1.2, (1.0, 0.93, 0.85))
+    area("rim", (0.8, 2.5, 1.2), (0, 0.2, 0), 260, 1.5, (0.6, 0.75, 1.0))
+    area("fill", (1.5, -2.0, 0.2), (0, 0, -0.2), 120, 2.0, (0.7, 0.8, 1.0))
+    if S == "5": camera((0.25, -2.1, 1.5), (0.0, 0.4, 0.2), lens=35, fstop=4.0)
+    if S == "6": camera((0.35, -2.6, 0.18), (0.0, -0.55, 0.0), lens=85, fstop=8.0)
+    if S == "7": camera((0.10, -1.3, 0.20), (0.0, -0.55, -0.05), lens=60, fstop=4.0)
+bpy.context.scene.render.filepath = OUT
+t1 = time.time(); bpy.ops.render.render(write_still=True)
+print("TIMING build %.1fs render %.1fs" % (t1 - t0, time.time() - t1))
