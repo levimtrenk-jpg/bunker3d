@@ -81,32 +81,54 @@ def flake(name, loc, size, m, seed):
     sd = o.modifiers.new("s", 'SOLIDIFY'); sd.thickness = 0.04
     o.data.materials.append(m); return o
 
+TH = {"cornea": 0.45, "mucus": 0.12, "water": 0.30, "oil": 0.08}
+ZM = (0.0, 0.12); ZW = (0.12, 0.42); ZO = (0.42, 0.50)
+
+def gel(name, col, trans, rough, sss=0.0, thin=0.0, dens=0.0):
+    m = E.newmat(name, col, rough); b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Transmission Weight"].default_value = trans; b.inputs["IOR"].default_value = 1.34
+    if sss: b.inputs["Subsurface Weight"].default_value = sss; b.inputs["Subsurface Scale"].default_value = 0.08
+    if thin:
+        try: b.inputs["Thin Film Thickness"].default_value = thin; b.inputs["Thin Film IOR"].default_value = 1.47
+        except Exception: pass
+    if dens:
+        va = m.node_tree.nodes.new("ShaderNodeVolumeAbsorption"); va.inputs["Color"].default_value = (*col, 1); va.inputs["Density"].default_value = dens
+        m.node_tree.links.new(va.outputs[0], m.node_tree.nodes["Material Output"].inputs["Volume"])
+    return m
+
 def build(T=0.5, falling=True, settle=0.0, seed=1):
-    TH = {"cells": 0.70, "mucus": 0.09, "water": 0.26, "oil": 0.05}
-    z = -TH["cells"]
-    layer("cells", z, TH["cells"], cells_mat(), wav=0.02, sc=3); z += TH["cells"]
-    mm = volmat("mucus", (0.45, 0.80, 0.30), 6.0, 1.36, 0.25)
-    layer("mucus", z, TH["mucus"], mm, wav=0.012, sc=4, seed=2); zm = z; z += TH["mucus"]
-    strands(zm + 0.01 - TH["mucus"] * 0, zm + TH["mucus"] - 0.01, 60, E.newmat("strandm", (0.75, 0.88, 0.62), 0.3), seed=seed)
-    wm = volmat("water", (0.35, 0.65, 1.0), 2.0, 1.333, 0.0)
-    layer("water", z, TH["water"], wm, wav=0.008, sc=2, seed=3); zw = z; z += TH["water"]
-    om = volmat("oil", (1.0, 0.62, 0.15), 9.0, 1.47, 0.03, thin=520)
-    layer("oil", z, TH["oil"], om, wav=0.006, sc=2.5, seed=4); ztop = z + TH["oil"]
-    # tiny particles in the water
+    """layer cake on the eye: the iris shows through the clear cornea, then mucus, tears, oil; cut face toward -Y"""
+    # iris under the cornea (so it reads as an eye at once)
+    bpy.ops.mesh.primitive_circle_add(vertices=256, radius=0.05, fill_type='TRIFAN', location=(0, 0.45, -0.47))
+    ir = bpy.context.active_object; ir.scale = (34, 34, 34); ir.data.materials.append(E.iris_mat((0.22, 0.42, 0.20)))
+    bpy.ops.mesh.primitive_circle_add(vertices=128, radius=0.015, fill_type='NGON', location=(0, 0.45, -0.465))
+    pu = bpy.context.active_object; pu.scale = (34, 34, 34); pu.data.materials.append(E.newmat("pupil2", (0, 0, 0), 0.4))
+    cor = gel("cornea", (0.92, 0.94, 0.95), 0.95, 0.03)
+    layer("cornea", -TH["cornea"], TH["cornea"], cor, wav=0.0, sc=1, seed=1)
+    mm = gel("mucus", (0.45, 0.78, 0.28), 0.55, 0.25, sss=0.4)
+    layer("mucus", ZM[0], TH["mucus"], mm, wav=0.012, sc=4, seed=2)
+    strands(ZM[0] + 0.015, ZM[1] - 0.01, 70, E.newmat("strandm", (0.80, 0.95, 0.65), 0.3), seed=seed)
+    wm = gel("water", (0.55, 0.80, 1.0), 0.85, 0.02, dens=0.8)
+    layer("water", ZW[0], TH["water"], wm, wav=0.006, sc=2, seed=3)
+    om = gel("oil", (1.0, 0.70, 0.18), 0.35, 0.08, thin=520, dens=4.0)
+    layer("oil", ZO[0], TH["oil"], om, wav=0.005, sc=2.5, seed=4)
     rnd = random.Random(seed + 7); pm = E.newmat("pt", (0.9, 0.95, 1.0), 0.3)
-    for k in range(140):
+    for k in range(90):
         x, y = rnd.uniform(-1.3, 1.3), rnd.uniform(-0.58, 1.6)
-        E.blob("pt%d" % k, (x, y, curv(x, y) + rnd.uniform(zw + 0.02, zw + TH["water"] - 0.02)), (0.006, 0.006, 0.006), pm, seed=k, lump=0.2, subdiv=1)
-    # dust (grey rocks) + dead skin flakes: falling (T) or caught in the mucus (settle)
-    dm = E.newmat("dust", (0.16, 0.15, 0.14), 0.85); sm = E.crust_mat(0.6)
-    rnd = random.Random(seed + 11)
-    for k in range(26):
-        x, y = rnd.uniform(-1.0, 1.0), rnd.uniform(-0.4, 1.4)
-        hz = rnd.uniform(0.25, 1.6) * (1 - T) + 0.0
-        zc = curv(x, y) + (ztop + hz) * (1 - settle) + (zm + 0.04) * settle
-        if k % 2 == 0: E.blob("dust%d" % k, (x, y, zc), (0.03, 0.025, 0.022), dm, seed=k, lump=0.5, subdiv=2)
-        else: flake("flake%d" % k, (x, y, zc), rnd.uniform(0.04, 0.07), sm, k)
-    return ztop
+        E.blob("pt%d" % k, (x, y, curv(x, y) + rnd.uniform(ZW[0] + 0.03, ZW[1] - 0.03)), (0.006, 0.006, 0.006), pm, seed=k, lump=0.2, subdiv=1)
+    # dust (dark grains) + dead skin flakes: falling (T) or stuck in the mucus (settle)
+    dm = E.newmat("dust", (0.20, 0.18, 0.16), 0.85); sm = E.crust_mat(0.7)
+    rnd = random.Random(seed + 11); placed = []
+    for k in range(22):
+        x, y = rnd.uniform(-0.9, 0.9), rnd.uniform(-0.55, 0.9)
+        if settle > 0.5: y = rnd.uniform(-0.63, -0.57); x = rnd.uniform(-0.55, 0.55)
+        hz = rnd.uniform(0.25, 1.5) * (1 - T)
+        zc = curv(x, y) + (ZO[1] + hz) * (1 - settle) + rnd.uniform(ZM[0] + 0.03, ZM[1] - 0.01) * settle
+        big = 1.8 if settle > 0.5 else 1.0
+        if k % 2 == 0: o = E.blob("dust%d" % k, (x, y, zc), (0.035 * big, 0.03 * big, 0.026 * big), dm, seed=k, lump=0.5, subdiv=2)
+        else: o = flake("flake%d" % k, (x, y, zc), rnd.uniform(0.05, 0.08) * big, sm, k)
+        placed.append((k % 2, (x, y, zc)))
+    return ZO[1], placed
 
 def lights_and_world():
     sc = bpy.context.scene; w = sc.world; w.node_tree.nodes["Background"].inputs[0].default_value = (0.006, 0.010, 0.025, 1)

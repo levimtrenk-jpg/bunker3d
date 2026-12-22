@@ -46,7 +46,7 @@ def night_light():
 S = SHOT
 t0 = time.time()
 sc = reset()
-if S in ("1a", "1b", "2", "3", "8", "11", "12", "13", "14", "15a"):
+if S in ("1a", "1b", "2", "3", "5", "8", "11", "12", "13", "14", "15a"):
     o_up = 1.0; o_lo = 1.0; pull = 0.0; crust = 0.0; dry = 1.0; crumbs = 0; night = False; look = (0, 0)
     if S == "1a": o_up = o_lo = max(0.0, (T - 0.35) / 0.65); crust = 1.1; crumbs = 9
     if S in ("1b", "2"): crust = 1.1; crumbs = 9; o_up = 0.85
@@ -57,6 +57,7 @@ if S in ("1a", "1b", "2", "3", "8", "11", "12", "13", "14", "15a"):
     if S == "3": look = (-6, 4)
     if S == "8": o_up = 0.42; o_lo = 0.95; crust = 0.0
     if S == "15a": look = (-18, 0)
+    if S == "5": look = (0, 0); crust = 0.0
     E.build(o_up, o_lo, pull, look, crust, dry, crumbs, night)
     if S == "3":   # a tear rolling from the lower lid onto the cheek, warm sun
         gm = E.glass_mat("tear3", 1.333, 0.02)
@@ -70,6 +71,14 @@ if S in ("1a", "1b", "2", "3", "8", "11", "12", "13", "14", "15a"):
         for i, p in enumerate(pts): sp.points[i].co = (*p, 1); sp.points[i].radius = 0.6 + 0.4 * i / len(pts)
         to = bpy.data.objects.new("trail", cu); bpy.context.scene.collection.objects.link(to); to.data.materials.append(gm)
         x, y, z = pts[-1]; E.blob("tdrop", (x, y + 0.002, z - 0.008), (0.010, 0.007, 0.013), gm, seed=2, lump=0.04, subdiv=4)
+    if S == "5":   # dust and skin flakes drifting in the air in front of the eye
+        import tearfilm as TF
+        rr = __import__("random").Random(9); dm = E.newmat("dust5", (0.30, 0.28, 0.26), 0.8); sm = E.crust_mat(0.7)
+        for k in range(26):
+            p = (rr.uniform(-0.12, 0.12), rr.uniform(-0.30, -0.16), rr.uniform(-0.08, 0.14))
+            if k % 2: TF.flake("f5_%d" % k, p, rr.uniform(0.004, 0.007), sm, k)
+            else: E.blob("d5_%d" % k, p, (0.003, 0.0026, 0.0024), dm, seed=k, lump=0.5, subdiv=2)
+        area("beam", (-0.5, -0.6, 0.6), (0, -0.2, 0.03), 60, 0.15, (1.0, 0.9, 0.75))
     if S in ("8", "12", "15a"):   # wet mucus threads / tear droplets drifting toward the inner corner
         wm = E.crust_mat(0.0)
         rr = __import__("random").Random(4)
@@ -88,6 +97,7 @@ if S in ("1a", "1b", "2", "3", "8", "11", "12", "13", "14", "15a"):
     if S == "2": camera((0.10, -0.80, 0.01), (0.075, -0.10, -0.012), lens=100, fstop=16)
     if S == "12": camera((0.02, -1.3, 0.03), (0.0, -0.1, 0.0), lens=85, fstop=11)
     if S == "3": camera((0.0, -1.05, -0.12), (0.0, -0.12, -0.08), lens=100, fstop=11)
+    if S == "5": camera((0.03, -0.95, 0.03), (0.0, -0.15, 0.02), lens=100, fstop=16)
     if S == "8": camera((0.0, -1.25, 0.02), (0.0, -0.1, 0.0), lens=100, fstop=14)
     if S == "15a": camera((0.16, -0.55, 0.01), (0.085, -0.10, -0.005), lens=100, fstop=18)
     if S == "13": camera((0.16, -0.55, 0.01), (0.085, -0.10, -0.005), lens=100, fstop=18)
@@ -109,28 +119,37 @@ if S in ("4", "15b", "16"):
     rig, mid, fwd, up, side, cl_ = HS.face_scene(kind, who, T)
     dist = 0.55 if S != "15b" else 0.45
     if S == "4":
-        HS.camera(tuple(mid + fwd * 0.78 + side * 0.06 + up * 0.0), tuple(mid + side * 0.06 + up * 0.06), lens=70, fstop=2.2, focus=0.78)
+        HS.camera(tuple(mid + fwd * 0.85 + side * 0.02 + up * 0.0), tuple(mid + side * 0.09 + up * 0.08), lens=60, fstop=11.0, focus=1.2)
     else:
         HS.camera(tuple(mid + fwd * dist - up * 0.03), tuple(mid - up * 0.03), lens=85, fstop=2.8)
-if S in ("5", "6", "7"):
+if S in ("6", "7"):
     import tearfilm as TF
-    settle = {"5": 0.0, "6": 0.0, "7": T}[S]
-    ztop = TF.build(T if S == "5" else 0.0, settle=settle)
+    settle = {"6": 0.0, "7": 1.0}[S]
+    ztop, placed = TF.build(0.0 if S == "6" else 1.0, settle=settle)
     TF.lights_and_world()
     area("key", (-2.2, 1.4, 1.2), (0, 0.2, 0), 320, 1.2, (1.0, 0.93, 0.85))
     area("rim", (0.8, 2.5, 1.2), (0, 0.2, 0), 260, 1.5, (0.6, 0.75, 1.0))
     area("fill", (1.5, -2.0, 0.2), (0, 0, -0.2), 120, 2.0, (0.7, 0.8, 1.0))
-    if S == "5": camera((0.25, -2.1, 1.5), (0.0, 0.4, 0.2), lens=35, fstop=4.0)
-    if S == "6": camera((0.25, -2.4, 0.24), (0.0, -0.58, 0.17), lens=100, fstop=8.0)
-    if S == "7": camera((0.10, -1.25, 0.16), (0.0, -0.55, 0.06), lens=70, fstop=5.6)
+    if S == "6": camera((0.75, -2.7, 1.45), (0.0, -0.25, 0.0), lens=40, fstop=8.0)
+    if S == "7": camera((0.20, -2.15, 0.42), (0.0, -0.60, 0.10), lens=55, fstop=11.0)
     from bpy_extras.object_utils import world_to_camera_view
     import json
     bpy.context.view_layer.update()
     lab = {}
-    for nm, zz in (("oil", 0.0 + 0.09 + 0.26 + 0.025), ("water", 0.09 + 0.13), ("mucus", 0.045)):
-        for xx in (-0.35, 0.0, 0.35):
+    for nm, zz in (("oil", 0.46), ("water", 0.27), ("mucus", 0.06), ("eye", -0.25)):
+        if S == "7" and nm in ("oil", "eye"): continue
+        for xx in (0.30, 0.10, -0.15):
             p = Vector((xx, -0.60, TF.curv(xx, -0.6) + zz)); v = world_to_camera_view(bpy.context.scene, bpy.context.scene.camera, p)
-            if 0.05 < v.x < 0.95 and 0.05 < v.y < 0.95: lab[nm] = (v.x, 1 - v.y); break
+            if 0.08 < v.x < 0.92 and 0.05 < v.y < 0.95: lab[nm] = (v.x, 1 - v.y); break
+    if S == "7":
+        for kind, nm, want in ((0, "dust", 0.68), (1, "skin", 0.32)):
+            best = None
+            for kk, pp in placed:
+                if kk != kind: continue
+                v = world_to_camera_view(bpy.context.scene, bpy.context.scene.camera, Vector(pp))
+                if 0.1 < v.x < 0.9 and 0.1 < v.y < 0.9 and (best is None or abs(v.x - want) < abs(best.x - want)): best = v
+            if best: lab[nm] = (best.x, 1 - best.y - 0.07)
+        if "mucus" in lab: lab["mucus"] = (0.5, lab["mucus"][1] + 0.05)
     json.dump(lab, open(OUT + ".labels.json", "w"))
 bpy.context.scene.render.filepath = OUT
 t1 = time.time(); bpy.ops.render.render(write_still=True)

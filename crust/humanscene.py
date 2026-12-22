@@ -337,11 +337,11 @@ def face_scene(kind="day", name="man", T=0.5):
     if kind == "day":
         # wall clock behind, hands sweep with T
         cpos = mid - fwd * 1.3 + side * 0.19 + up * 0.27
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.16, depth=0.04, location=cpos); ck = bpy.context.active_object
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.19, depth=0.04, location=cpos); ck = bpy.context.active_object
         ck.rotation_euler = fwd.to_track_quat('Z', 'Y').to_euler(); ck.data.materials.append(mat("clockrim", (0.08, 0.08, 0.08), 0.35))
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.145, depth=0.045, location=cpos + fwd * 0.002); cf = bpy.context.active_object
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.175, depth=0.045, location=cpos + fwd * 0.002); cf = bpy.context.active_object
         cf.rotation_euler = ck.rotation_euler; cf.data.materials.append(mat("clockface", (0.92, 0.91, 0.88), 0.4))
-        for L, w, ang in ((0.10, 0.008, 360 * T * 6), (0.07, 0.011, 360 * T * 0.5 + 40)):
+        for L, w, ang in ((0.13, 0.010, 360 * T * 6), (0.09, 0.014, 360 * T * 0.5 + 40)):
             a = math.radians(ang); d = up * math.cos(a) + side * math.sin(a)
             hp = cpos + fwd * 0.03 + d * L / 2
             bpy.ops.mesh.primitive_cube_add(location=hp); h = bpy.context.active_object; h.scale = (w / 2, 0.002, L / 2)
@@ -350,10 +350,11 @@ def face_scene(kind="day", name="man", T=0.5):
             h.data.materials.append(mat("hand", (0.05, 0.05, 0.05), 0.4))
         for k in range(12):
             a = math.radians(30 * k); d = up * math.cos(a) + side * math.sin(a)
-            E.blob("tick", cpos + fwd * 0.025 + d * 0.125, (0.006, 0.006, 0.006), mat("tickm", (0.1, 0.1, 0.1), 0.5), seed=k, lump=0.0, subdiv=2)
+            E.blob("tick", cpos + fwd * 0.025 + d * 0.15, (0.009, 0.009, 0.009), mat("tickm", (0.1, 0.1, 0.1), 0.5), seed=k, lump=0.0, subdiv=2)
         area("key", tuple(mid + side * 0.9 + fwd * 0.6 + up * 0.4), tuple(mid), 55, 0.8, (1.0, 0.85, 0.7))
         area("fill", tuple(mid - side * 0.9 + fwd * 0.7), tuple(mid), 25, 1.2, (0.75, 0.82, 1.0))
         area("bg", tuple(back + fwd * 0.8 + up * 0.8), tuple(back), 80, 2.0, (1.0, 0.92, 0.82))
+        area("clocklight", tuple(cpos + fwd * 0.6 + up * 0.2), tuple(cpos), 25, 0.4, (1.0, 0.95, 0.9))
     else:
         area("key", tuple(mid + side * 0.8 + fwd * 0.6 + up * 0.5), tuple(mid), 70 if kind == "cry" else 40, 0.7, (0.75, 0.82, 1.0) if kind != "cry" else (1.0, 0.88, 0.78))
         area("fill", tuple(mid - side * 0.9 + fwd * 0.7), tuple(mid), 10, 1.2, (0.5, 0.6, 0.9))
