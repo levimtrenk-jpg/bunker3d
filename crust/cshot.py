@@ -46,7 +46,7 @@ def night_light():
 S = SHOT
 t0 = time.time()
 sc = reset()
-if S in ("1a", "1b", "2", "3", "5", "8", "11", "12", "13", "14", "15a"):
+if S in ("1a", "1b", "2", "3", "5", "6a", "8", "11", "12", "13", "14", "15a"):
     o_up = 1.0; o_lo = 1.0; pull = 0.0; crust = 0.0; dry = 1.0; crumbs = 0; night = False; look = (0, 0)
     if S == "1a": o_up = o_lo = max(0.0, (T - 0.35) / 0.65); crust = 1.1; crumbs = 9
     if S in ("1b", "2"): crust = 1.1; crumbs = 9; o_up = 0.85
@@ -58,6 +58,8 @@ if S in ("1a", "1b", "2", "3", "5", "8", "11", "12", "13", "14", "15a"):
     if S == "8": o_up = 0.42; o_lo = 0.95; crust = 0.0
     if S == "15a": look = (-18, 0)
     if S == "5": look = (0, 0); crust = 0.0
+    if S == "6a":
+        look = (0, 0); crust = 0.0
     E.build(o_up, o_lo, pull, look, crust, dry, crumbs, night)
     if S == "3":   # a tear rolling from the lower lid onto the cheek, warm sun
         gm = E.glass_mat("tear3", 1.333, 0.02)
@@ -98,6 +100,7 @@ if S in ("1a", "1b", "2", "3", "5", "8", "11", "12", "13", "14", "15a"):
     if S == "12": camera((0.02, -1.3, 0.03), (0.0, -0.1, 0.0), lens=85, fstop=11)
     if S == "3": camera((0.0, -1.05, -0.12), (0.0, -0.12, -0.08), lens=100, fstop=11)
     if S == "5": camera((0.03, -0.95, 0.03), (0.0, -0.15, 0.02), lens=100, fstop=16)
+    if S == "6a": camera((0.015, -0.42, 0.012), (0.0, -0.125, 0.0), lens=100, fstop=22)
     if S == "8": camera((0.0, -1.25, 0.02), (0.0, -0.1, 0.0), lens=100, fstop=14)
     if S == "15a": camera((0.16, -0.55, 0.01), (0.085, -0.10, -0.005), lens=100, fstop=18)
     if S == "13": camera((0.16, -0.55, 0.01), (0.085, -0.10, -0.005), lens=100, fstop=18)
@@ -122,26 +125,34 @@ if S in ("4", "15b", "16"):
         HS.camera(tuple(mid + fwd * 0.85 + side * 0.02 + up * 0.0), tuple(mid + side * 0.09 + up * 0.08), lens=60, fstop=11.0, focus=1.2)
     else:
         HS.camera(tuple(mid + fwd * dist - up * 0.03), tuple(mid - up * 0.03), lens=85, fstop=2.8)
-if S in ("6", "7"):
+if S in ("6", "7", "6b", "6c", "7a", "7b"):
     import tearfilm as TF
-    settle = {"6": 0.0, "7": 1.0}[S]
-    ztop, placed = TF.build(0.0 if S == "6" else 1.0, settle=settle)
+    show = {"6b": ("mucus",), "6c": ("mucus", "water")}.get(S, ("mucus", "water", "oil"))
+    settle = 1.0 if S == "7" else 0.0
+    sink = {"7b": 0.5}.get(S, 0.0)
+    if S == "7b": settle = 1.0
+    ztop, placed = TF.build({"7a": 0.55, "7": 1.0, "7b": 1.0}.get(S, 0.0), settle=settle, show=show, dust=S.startswith("7"), sink=sink)
     TF.lights_and_world()
-    area("key", (-2.2, 1.4, 1.2), (0, 0.2, 0), 320, 1.2, (1.0, 0.93, 0.85))
+    area("key", (-2.2, 1.4, 1.2), (0, 0.2, 0), 380, 3.5, (1.0, 0.93, 0.85))
     area("rim", (0.8, 2.5, 1.2), (0, 0.2, 0), 260, 1.5, (0.6, 0.75, 1.0))
     area("fill", (1.5, -2.0, 0.2), (0, 0, -0.2), 120, 2.0, (0.7, 0.8, 1.0))
-    if S == "6": camera((0.75, -2.7, 1.45), (0.0, -0.25, 0.0), lens=40, fstop=8.0)
+    if S in ("6", "6b", "6c"): camera((0.75, -2.7, 1.45), (0.0, -0.25, 0.0), lens=40, fstop=8.0)
+    if S == "7a": camera((0.30, -2.6, 1.10), (0.0, -0.3, 0.45), lens=40, fstop=8.0)
+    if S == "7b": camera((0.20, -2.15, 0.42), (0.0, -0.60, 0.10), lens=55, fstop=11.0)
     if S == "7": camera((0.20, -2.15, 0.42), (0.0, -0.60, 0.10), lens=55, fstop=11.0)
     from bpy_extras.object_utils import world_to_camera_view
     import json
     bpy.context.view_layer.update()
     lab = {}
     for nm, zz in (("oil", 0.46), ("water", 0.27), ("mucus", 0.06), ("eye", -0.25)):
-        if S == "7" and nm in ("oil", "eye"): continue
+        if S in ("7", "7b") and nm in ("oil", "eye"): continue
+        if S == "7a": continue
+        if S == "6b" and nm in ("oil", "water"): continue
+        if S == "6c" and nm == "oil": continue
         for xx in (0.30, 0.10, -0.15):
             p = Vector((xx, -0.60, TF.curv(xx, -0.6) + zz)); v = world_to_camera_view(bpy.context.scene, bpy.context.scene.camera, p)
             if 0.08 < v.x < 0.92 and 0.05 < v.y < 0.95: lab[nm] = (v.x, 1 - v.y); break
-    if S == "7":
+    if S in ("7", "7a"):
         for kind, nm, want in ((0, "dust", 0.68), (1, "skin", 0.32)):
             best = None
             for kk, pp in placed:
