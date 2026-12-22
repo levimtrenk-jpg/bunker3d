@@ -206,11 +206,11 @@ def sleeper(night=True, T=0.5, crust=False, xray=False):
         E.blob("cavity", mid - upv * 0.03 - fwd * 0.03, (0.026, 0.03, 0.04), mat("cavity", (0.10, 0.03, 0.03), 0.6), seed=1, lump=0.1, subdiv=3)
     if crust:
         mid, fwd, upv, side = axes(rig, cl, cr); tree, bm = body_bvh(rig)
-        cm = E.crust_mat(1.0); b = cm.node_tree.nodes["Principled BSDF"]
+        cm = E.crust_mat(1.0); b = cm.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (0.55, 0.40, 0.16, 1)
         b.inputs["Emission Color"].default_value = (1.0, 0.72, 0.28, 1); b.inputs["Emission Strength"].default_value = 2.0 if xray else 0.0
         for c, sg in ((cl, -1), (cr, 1)):
-            q, n = on_skin(tree, c + side * sg * rad * 0.70 - upv * rad * 0.1 + fwd * rad * 0.5, 0.0012)
-            E.blob("crust", q, (0.0022, 0.0019, 0.0020), cm, seed=4, lump=0.5, subdiv=3)
+            q, n = on_skin(tree, c + side * sg * rad * 0.95 - upv * rad * 0.15 + fwd * rad * 0.4, 0.0010)
+            E.blob("crust", q, (0.0018, 0.0015, 0.0016), cm, seed=4, lump=0.5, subdiv=3)
     return rig, cl, cr, rad, head
 
 # ---------------------------------------------------------------- face close-ups
@@ -235,7 +235,7 @@ def tube(name, pts, rad, m, taper=True):
     o = bpy.data.objects.new(name, cu); link(o); o.data.materials.append(m); return o
 
 def tears(rig, cl, cr, rad, fwd, up, side, tree, nose_drip=True):
-    gm = E.glass_mat("tear", 1.33, 0.04)
+    gm = E.glass_mat("tear", 1.08, 0.0); gm.node_tree.nodes["Principled BSDF"].inputs["Coat Weight"].default_value = 1.0
     for c, sg in ((cl, 1), (cr, -1)):
         for start_off, length in ((0.35, 0.075), (-0.45, 0.055)):
             p = c - up * rad * 1.05 + side * sg * rad * start_off + fwd * rad * 0.9
@@ -267,7 +267,7 @@ def xray_skin(rig, centre, r0=0.03, r1=0.05, amt=0.85):
             t.links.new(mr.outputs[0], mx.inputs[0]); t.links.new(src, mx.inputs[1]); t.links.new(tr.outputs[0], mx.inputs[2])
             t.links.new(mx.outputs[0], out.inputs["Surface"])
 
-def ducts(cl, cr, rad, fwd, up, side, glow=6.0, flow=0.5):
+def ducts(cl, cr, rad, fwd, up, side, glow=6.0, flow=0.5, tree=None, depth=0.004):
     """tear drainage: punctum -> canaliculus -> lacrimal sac -> nasolacrimal duct -> under the nose"""
     em = mat("duct", (0.2, 0.5, 1.0), 0.3, **{"Emission Color": (0.15, 0.45, 1.0, 1), "Emission Strength": glow,
                                                 "Transmission Weight": 0.6})
@@ -279,10 +279,14 @@ def ducts(cl, cr, rad, fwd, up, side, glow=6.0, flow=0.5):
         bottom = sac - up * 0.030 - fwd * 0.004 - side * sg * 0.002
         exitp = bottom - up * 0.007 + fwd * 0.010
         upP = corner + up * 0.0035; loP = corner - up * 0.0035
+        def under(p, dd):
+            if tree is None: return p
+            q, n, i, d = tree.find_nearest(p); return q - n * dd
         for a in (upP, loP):
-            pts = [a.lerp(sac, k / 8) + fwd * 0.0015 * math.sin(math.pi * k / 8) for k in range(9)]
+            pts = [under(a.lerp(sac, k / 8), 0.0025 + 0.002 * k / 8) for k in range(9)]
             tube("canal", pts, 0.0010, em, taper=False)
-        pts = [sac.lerp(bottom, k / 14) for k in range(15)] + [bottom.lerp(exitp, k / 6) for k in range(1, 7)]
+        pts = [under(sac.lerp(bottom, k / 14), depth) for k in range(15)] + [under(bottom.lerp(exitp, k / 6), depth + 0.004 * k / 6) for k in range(1, 7)]
+        sac = pts[0]
         tube("nld", pts, 0.0017, em, taper=False)
         E.blob("sac", sac, (0.003, 0.003, 0.005), em, seed=2, lump=0.1, subdiv=3)
         paths.append(pts)
@@ -310,7 +314,7 @@ def face_scene(kind="day", name="man", T=0.5):
     wp.rotation_euler = fwd.to_track_quat('Z', 'Y').to_euler(); wp.data.materials.append(wall)
     if kind == "day":
         # wall clock behind, hands sweep with T
-        cpos = mid - fwd * 1.55 + side * 0.17 + up * 0.36
+        cpos = mid - fwd * 1.3 + side * 0.19 + up * 0.27
         bpy.ops.mesh.primitive_cylinder_add(radius=0.16, depth=0.04, location=cpos); ck = bpy.context.active_object
         ck.rotation_euler = fwd.to_track_quat('Z', 'Y').to_euler(); ck.data.materials.append(mat("clockrim", (0.08, 0.08, 0.08), 0.35))
         bpy.ops.mesh.primitive_cylinder_add(radius=0.145, depth=0.045, location=cpos + fwd * 0.002); cf = bpy.context.active_object
@@ -334,10 +338,10 @@ def face_scene(kind="day", name="man", T=0.5):
         area("rim", tuple(mid - fwd * 0.6 + up * 0.5 - side * 0.4), tuple(mid), 40, 0.6, (0.8, 0.85, 1.0))
     if kind == "cry": tears(rig, cl, cr, rad, fwd, up, side, tree)
     if kind in ("xray", "xsleep"):
-        xray_skin(rig, mid - up * 0.025 + fwd * 0.01, r0=0.035, r1=0.058, amt=0.62)
-        ducts(cl, cr, rad, fwd, up, side, glow=0.9, flow=T)
-        dk = mat("cavity", (0.10, 0.03, 0.03), 0.6)
-        E.blob("cavity", mid - up * 0.03 - fwd * 0.03, (0.026, 0.03, 0.04), dk, seed=1, lump=0.1, subdiv=3)
+        xray_skin(rig, mid - up * 0.025 + fwd * 0.01, r0=0.035, r1=0.06, amt=0.78)
+        ducts(cl, cr, rad, fwd, up, side, glow=2.6, flow=T, tree=tree)
+        dk = mat("cavity", (0.06, 0.02, 0.025), 0.6)
+        E.blob("cavity", mid - up * 0.03 - fwd * 0.022, (0.04, 0.03, 0.05), dk, seed=1, lump=0.1, subdiv=3)
         if kind == "xsleep":
             cm = E.crust_mat(1.0)
             cm.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (1.0, 0.75, 0.3, 1)

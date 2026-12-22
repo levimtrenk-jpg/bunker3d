@@ -78,7 +78,7 @@ if S in ("1a", "1b", "2", "3", "8", "11", "12", "13", "14", "15a"):
             p = E.margin_point(s_, 'l', o_up, o_lo, pull, 0.003) + E.Vector((0, -0.002, 0.006))
             E.blob("thread%d" % k, p, (0.006, 0.0025, 0.0025), wm, seed=k, lump=0.3, subdiv=2)
     if S == "14":
-        E.finger((0.03, -0.215, -0.085), (0.11, -0.33, -0.95), up=(0.0, -1.0, 0.15))
+        E.finger((0.05, -0.205, -0.10), (0.16, -0.30, -0.95), up=(0.0, -1.0, 0.15))
         # mirror frame (dark wood + bevelled edge) in the foreground, left and bottom, out of focus
         for loc, sz in (((-0.26, -0.60, 0.0), (0.03, 0.03, 1.2)), ((0.0, -0.60, -0.42), (0.6, 0.03, 0.03))):
             bpy.ops.mesh.primitive_cube_add(location=loc); fr = bpy.context.active_object; fr.scale = sz
@@ -104,18 +104,21 @@ if S in ("4", "15b", "16"):
     kind = {"4": "day", "15b": "xray", "16": "cry"}[S]; who = {"4": "woman", "15b": "man", "16": "boy"}[S]
     rig, mid, fwd, up, side, cl_ = HS.face_scene(kind, who, T)
     dist = 0.55 if S != "15b" else 0.45
-    HS.camera(tuple(mid + fwd * dist - up * (0.03 if S != "4" else 0.0)), tuple(mid - up * (0.03 if S != "4" else 0.0)), lens=85, fstop=2.8)
+    if S == "4":
+        HS.camera(tuple(mid + fwd * 0.78 + side * 0.06 + up * 0.0), tuple(mid + side * 0.06 + up * 0.06), lens=70, fstop=2.2, focus=0.78)
+    else:
+        HS.camera(tuple(mid + fwd * dist - up * 0.03), tuple(mid - up * 0.03), lens=85, fstop=2.8)
 if S in ("5", "6", "7"):
     import tearfilm as TF
     settle = {"5": 0.0, "6": 0.0, "7": T}[S]
     ztop = TF.build(T if S == "5" else 0.0, settle=settle)
     TF.lights_and_world()
-    area("key", (-1.2, -1.0, 2.2), (0, 0.2, 0), 320, 1.2, (1.0, 0.93, 0.85))
+    area("key", (-2.2, 1.4, 1.2), (0, 0.2, 0), 320, 1.2, (1.0, 0.93, 0.85))
     area("rim", (0.8, 2.5, 1.2), (0, 0.2, 0), 260, 1.5, (0.6, 0.75, 1.0))
     area("fill", (1.5, -2.0, 0.2), (0, 0, -0.2), 120, 2.0, (0.7, 0.8, 1.0))
     if S == "5": camera((0.25, -2.1, 1.5), (0.0, 0.4, 0.2), lens=35, fstop=4.0)
-    if S == "6": camera((0.35, -2.6, 0.18), (0.0, -0.55, 0.0), lens=85, fstop=8.0)
-    if S == "7": camera((0.10, -1.3, 0.20), (0.0, -0.55, -0.05), lens=60, fstop=4.0)
+    if S == "6": camera((0.25, -2.4, 0.24), (0.0, -0.58, 0.17), lens=100, fstop=8.0)
+    if S == "7": camera((0.10, -1.25, 0.16), (0.0, -0.55, 0.06), lens=70, fstop=5.6)
 bpy.context.scene.render.filepath = OUT
 t1 = time.time(); bpy.ops.render.render(write_still=True)
 print("TIMING build %.1fs render %.1fs" % (t1 - t0, time.time() - t1))

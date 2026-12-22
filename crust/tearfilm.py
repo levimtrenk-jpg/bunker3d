@@ -85,10 +85,10 @@ def build(T=0.5, falling=True, settle=0.0, seed=1):
     TH = {"cells": 0.70, "mucus": 0.09, "water": 0.26, "oil": 0.05}
     z = -TH["cells"]
     layer("cells", z, TH["cells"], cells_mat(), wav=0.02, sc=3); z += TH["cells"]
-    mm = volmat("mucus", (0.55, 0.80, 0.45), 1.5, 1.36, 0.25)
+    mm = volmat("mucus", (0.45, 0.80, 0.30), 6.0, 1.36, 0.25)
     layer("mucus", z, TH["mucus"], mm, wav=0.012, sc=4, seed=2); zm = z; z += TH["mucus"]
     strands(zm + 0.01 - TH["mucus"] * 0, zm + TH["mucus"] - 0.01, 60, E.newmat("strandm", (0.75, 0.88, 0.62), 0.3), seed=seed)
-    wm = volmat("water", (0.55, 0.78, 1.0), 0.6, 1.333, 0.0)
+    wm = volmat("water", (0.35, 0.65, 1.0), 2.0, 1.333, 0.0)
     layer("water", z, TH["water"], wm, wav=0.008, sc=2, seed=3); zw = z; z += TH["water"]
     om = volmat("oil", (1.0, 0.62, 0.15), 9.0, 1.47, 0.03, thin=520)
     layer("oil", z, TH["oil"], om, wav=0.006, sc=2.5, seed=4); ztop = z + TH["oil"]

@@ -385,13 +385,13 @@ def build(o_up=1.0, o_lo=1.0, pull=0.0, look=(0, 0), crust=0.0, crust_dry=1.0, c
     sub = skin.modifiers.new("sub", 'SUBSURF'); sub.levels = 1; sub.render_levels = 1
     eyeball(look)
     rimm = wet_pink_mat("rim", (0.66, 0.38, 0.32), 0.32)
-    lid_margin_rim(o_up, o_lo, pull, rimm)
+    if o_up > 0.15: lid_margin_rim(o_up, o_lo, pull, rimm)
     lashes(o_up, o_lo, pull, hair_mat())
     brows(None)
     caruncle(o_up, o_lo, pull)
     pts = puncta(o_up, o_lo, pull)
     blob("lcanthus", (LX + 0.006, -0.050, LZ), (0.010, 0.022, 0.005 + 0.004 * o_up), wet_pink_mat("lcan", (0.55, 0.26, 0.24), 0.3), seed=9, lump=0.1, subdiv=3)
-    tear_meniscus(o_up, o_lo, pull)
+    if o_up > 0.15: tear_meniscus(o_up, o_lo, pull)
     cm = crust_mat(crust_dry)
     if crust > 0:
         x, zu, zl = margin(0.985, o_up, o_lo, pull)
@@ -421,5 +421,8 @@ def finger(tip, base, up=(0, -1, 0), name="finger"):
     tip = Vector(tip) / 10; base = Vector(base) / 10
     obs = ns["finger_obj"](name, base, tip, r0=0.0098, r1=0.0086, up=up, curl=0.002)
     for o in obs:
-        o.scale = (10, 10, 10)
+        o.scale = (8.5, 8.5, 8.5)
+        for ms in o.material_slots:
+            if ms.material and "nail" in ms.material.name:
+                b = ms.material.node_tree.nodes["Principled BSDF"]; b.inputs["Coat Weight"].default_value = 0.25; b.inputs["Roughness"].default_value = 0.32
     return obs
