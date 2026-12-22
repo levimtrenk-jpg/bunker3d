@@ -45,7 +45,6 @@ def main(eye_p, sec_p, state, out, grow=1.0):
         x0, y0 = (W - cw) / 2, (H - ch) / 2
         im = eye.crop((int(x0), int(y0), int(x0 + cw), int(y0 + ch))).resize((W, H), Image.LANCZOS).convert("RGBA")
         ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ov); X, Y, M = (mx - x0) * k, (my - y0) * k, int(m * k)
-        d.rectangle((X - M, Y - M, X + M, Y + M), outline=(255, 255, 255, 255), width=7)
         im = Image.alpha_composite(im, ov); im.convert("RGB").save(out, quality=92); return
     S = int(900 * (0.25 + 0.75 * grow)); cx = W // 2; cy = int(H * 0.705 - (1 - grow) * 300)
     bx0, by0 = cx - S // 2, cy - S // 2

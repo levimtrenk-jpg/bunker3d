@@ -8,9 +8,8 @@ def main(src, state, out):
     im = Image.open(src).convert("RGB").resize((1080, 1920), Image.LANCZOS).convert("RGBA")
     W, H = im.size; lab = json.load(open(src + ".labels.json")); P = lambda k: (lab[k][0] * W, lab[k][1] * H)
     ov = Image.new("RGBA", im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
-    if state in ("5", "6a"):          # white square where the camera is about to dive in
-        x, y = P("apex"); m = 34 if state == "5" else 70
-        d.rectangle((x - m, y - m, x + m, y + m), outline=(255, 255, 255, 255), width=6)
+    if state in ("5", "6a"):          # no square (Levi: it spoils the shot); the camera move does the pointing
+        pass
     else:
         bands = {"6b": ["mucus", "cells"], "6c": ["water", "mucus"], "6": ["oil", "water", "mucus"],
                  "7a": [], "7b": ["water"], "7": ["mucus"]}[state]
