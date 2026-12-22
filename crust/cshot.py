@@ -192,6 +192,32 @@ if S.startswith("sec"):     # textbook cut of the tear film, square
         if nm == "cells" or nm in show: lab[nm] = pr((TS.X0 + 0.35, TS.Y0, (z0 + z1) / 2)); lab[nm + "_top"] = pr((0, TS.Y0, z1)); lab[nm + "_bot"] = pr((0, TS.Y0, z0))
     for i, (kind, p) in enumerate(placed): lab["deb%d_%s" % (i, "dust" if kind == 0 else "skin")] = pr(p)
     json.dump(lab, open(OUT + ".labels.json", "w"))
+if S.startswith("side"):     # head cut in half at the eye, seen from the side, then a dive into the tear film
+    import halfeye as HE, json
+    st = S[4:]
+    show = {"6b": ("mucus",), "6c": ("mucus", "water")}.get(st, ("mucus", "water", "oil"))
+    phase = {"7a": 0, "7b": 1, "7": 2}.get(st)
+    placed = HE.build(show, phase)
+    HE.lights_world(sc)
+    sc.view_settings.look = 'AgX - Medium High Contrast'
+    if st == "5": camera((0.72, -0.16, 0.07), (0.0, -0.045, 0.0), lens=50, fstop=64)
+    elif st == "6a": camera((0.30, -0.165, 0.035), (0.0, -0.105, 0.0), lens=100, fstop=64)
+    else: camera((0.078, -0.1385, 0.010), (0.0, -0.1284, 0.002), lens=100, fstop=256)
+    if st not in ("5", "6a"):
+        area("closekey", (0.10, -0.20, 0.08), (0, -0.13, 0), 1.2, 0.08, (1.0, 0.96, 0.9))
+    from bpy_extras.object_utils import world_to_camera_view
+    bpy.context.view_layer.update()
+    lab = {}
+    def pr(p):
+        v = world_to_camera_view(sc, sc.camera, Vector(p)); return (round(v.x, 4), round(1 - v.y, 4))
+    rr = {"cells": (HE.RC - 0.0012, HE.RC), "mucus": (HE.RC, HE.RC + HE.TC["mucus"]), "water": (HE.RC + HE.TC["mucus"], HE.RC + HE.TC["water"]), "oil": (HE.RC + HE.TC["water"], HE.RC + HE.TC["oil"])}
+    for nm, (r0, r1) in rr.items():
+        if nm != "cells" and nm not in show: continue
+        for a in (0.10, 0.14, 0.18):
+            r = (r0 + r1) / 2; lab["%s_%.2f" % (nm, a)] = pr((0, HE.C_Y - r * math.cos(a), r * math.sin(a)))
+    lab["apex"] = pr((0, HE.C_Y - HE.RC, 0)); lab["lens"] = pr((0, -0.082, 0.0)); lab["cornea"] = pr((0, -0.120, 0.03))
+    for i, (kind, p) in enumerate(placed): lab["deb%d_%s" % (i, "dust" if kind == 0 else "skin")] = pr(p)
+    json.dump(lab, open(OUT + ".labels.json", "w"))
 bpy.context.scene.render.filepath = OUT
 t1 = time.time(); bpy.ops.render.render(write_still=True)
 print("TIMING build %.1fs render %.1fs" % (t1 - t0, time.time() - t1))
