@@ -51,7 +51,7 @@ def skin(name='skin', free=False, veins=1.0, xr_=False):
     hide = n.mix(n.m('MULTIPLY', n.ramp(c, .56, .70), .40), hide, (.17, .085, .055)); hide = n.mix(n.m('MULTIPLY', n.ramp(c, .44, .32), .6), hide, (.006, .003, .003))
     pt = n.attr('cav'); hide = n.mix(n.m('MULTIPLY', pt, .85), hide, (.0045, .002, .002))
     # --- his skin
-    p1 = n.attr('np'); base = (n.mix(n.ramp(p1, .35, .68), (.40, .130, .095), (.70, .375, .285)) if not free else n.mix(n.ramp(p1, .35, .68), (.20, .045, .036), (.46, .16, .115)))
+    p1 = n.attr('np'); base = (n.mix(n.ramp(p1, .35, .68), (.40, .130, .095), (.70, .375, .285)) if not free else n.mix(n.ramp(p1, .35, .68), (.155, .046, .040), (.41, .175, .135)))
     base = n.mix(n.m('MULTIPLY', n.ramp(n.noise(v, 46 if not free else 26, 2, .6), 
         .50, .70), .55), base, (.30, .062, .046))
     w = n('ShaderNodeCombineXYZ'); [n.link(n.attr(k), w.inputs[i]) for i, k in enumerate(('w0', 'w1', 'w2'))]
@@ -60,7 +60,7 @@ def skin(name='skin', free=False, veins=1.0, xr_=False):
     vo2 = n('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE', i={'Scale': 25.0 if not free else 13.0}); n.link(w.outputs[0], vo2.inputs['Vector'])
     fine = n.m('MULTIPLY', n.ramp(vo2.outputs['Distance'], .060, .006), n.ramp(n.attr('nw'), .46, .62)); vein = n.m('MULTIPLY', n.m('MAXIMUM', thin, n.m('MULTIPLY', fine, .6)), veins)
     base = n.mix(n.m('MULTIPLY', vein, .58), base, (.36, .040, .036))
-    if not free: base = n.mix(n.m('MULTIPLY', n.attr('fresh'), .85), base, n.mix(n.ramp(p1, .35, .68), (.20, .045, .036), (.46, .16, .115)))
+    if not free: base = n.mix(n.m('MULTIPLY', n.attr('fresh'), .85), base, n.mix(n.ramp(p1, .35, .68), (.155, .046, .040), (.41, .175, .135)))
     col = n.mix(pk, hide, base)
     # --- inflamed join: blotchy, deepest right at the seam
     r2 = n.m('MULTIPLY', rd, n.ramp(n.attr('nr'), .26, .62, .35, 1.0)); rc = n.mix(n.ramp(b, .4, .65), (.42, .012, .010), (.62, .045, .028)); col = n.mix(n.m('MULTIPLY', r2, .93, clamp=True), col, rc)
