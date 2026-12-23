@@ -333,6 +333,10 @@ def phone(c,yaw=0.0):
 # ============================ scenes (SCN = shot id, e.g. 3b) ============================
 SHOTS=["1a","1b","2a","2b","3b","3c","4c","4a","4b","6a","6b","7c","7b","8a","8d","8b","8c"]   # same order as ktime.SHOTS
 SC=os.environ.get("SHOT") or SHOTS[int(SCN)]; T=CT; C=None; FST=float(os.environ.get("FST","3.0"))
+# IG trial opening (rule 21.12): OPEN=8d replaces the first two shots (1a, 1b) with one slow slide over the 1874 rows
+if os.environ.get("OPEN")=="8d" and SC in ("1a","1b"):
+    _t0,_t1=(0.0,1.5086) if SC=="1a" else (1.5086,3.2943)
+    T=(_t0+(_t1-_t0)*T)/3.2943; SC="8d"
 e=sm(T)
 stage_on()
 PHONE=Vector((4.6,-14.6,0.0))
