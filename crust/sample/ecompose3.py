@@ -8,8 +8,8 @@ D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(os.path.dirn
 FR, OUTF, DUR = sys.argv[1], sys.argv[2], float(sys.argv[3]); FPS = 30; W, H = 1080, 1920
 TMP = "/tmp/ecomp"; os.makedirs(TMP, exist_ok=True)
 FHE = os.path.join(R, "popcorn", "rubik-he.ttf")
-SHOTS = [("1a", 0.0, 1.3), ("yawn", 1.3, 2.9), ("openeye", 2.9, 4.4), ("rub", 4.4, 5.3), ("dry", 5.3, 8.5), ("12", 8.5, 10.4)]
-NATIVE = ("yawn", "openeye", "rub")      # rendered at 30 fps: never motion-interpolate people (it warps them)
+SHOTS = [("1a", 0.0, 1.2), ("yawn", 1.2, 2.5), ("rub", 2.5, 3.3), ("openeye", 3.3, 5.3), ("drycheek", 5.3, 8.6), ("glance", 8.6, 10.4)]
+NATIVE = ("yawn", "openeye", "rub", "drycheek", "glance")      # rendered at 30 fps: never motion-interpolate people (it warps them)
 POS = json.load(open(os.environ["POSJSON"])) if os.environ.get("POSJSON") else {}
 SHOTS = [s for s in SHOTS if s[1] < DUR]
 CR = POS.get("crust", (640, 840)); DR = POS.get("drop", (525, 1020))

@@ -165,23 +165,23 @@ def hair_mat(name="lash", col=(0.03, 0.022, 0.018)):
 
 def crust_mat(dry=1.0):
     """dry=0 wet translucent mucus, 1 dried yellow crust"""
-    m = newmat("crust", (lerp(0.86, 0.92, dry), lerp(0.82, 0.76, dry), lerp(0.66, 0.40, dry)), lerp(0.08, 0.55, dry)); b = _p(m)
+    m = newmat("crust", (lerp(0.88, 0.80, dry), lerp(0.84, 0.59, dry), lerp(0.70, 0.25, dry)), lerp(0.08, 0.55, dry)); b = _p(m)
     b.inputs["Subsurface Weight"].default_value = lerp(0.2, 0.6, dry)
     b.inputs["Subsurface Scale"].default_value = 0.008; b.inputs["Subsurface Radius"].default_value = (1.0, 0.75, 0.4)
     b.inputs["Transmission Weight"].default_value = lerp(0.55, 0.0, dry); b.inputs["IOR"].default_value = 1.36
-    b.inputs["Coat Weight"].default_value = lerp(0.9, 0.0, dry)
+    b.inputs["Coat Weight"].default_value = lerp(0.9, 0.25, dry); b.inputs["Coat Roughness"].default_value = 0.3   # waxy sheen, not chalk
     tc = nn(m, "ShaderNodeTexCoord")
-    vo = nn(m, "ShaderNodeTexVoronoi"); vo.feature = 'DISTANCE_TO_EDGE'; vo.inputs["Scale"].default_value = 3000
+    vo = nn(m, "ShaderNodeTexVoronoi"); vo.feature = 'DISTANCE_TO_EDGE'; vo.inputs["Scale"].default_value = 900
     ln(m, tc.outputs["Object"], vo.inputs["Vector"])
-    nz = nn(m, "ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 90; nz.inputs["Detail"].default_value = 9
+    nz = nn(m, "ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 320; nz.inputs["Detail"].default_value = 12
     ln(m, tc.outputs["Object"], nz.inputs["Vector"])
-    ad = nn(m, "ShaderNodeMath"); ad.operation = 'MULTIPLY_ADD'; ad.inputs[1].default_value = 0.8 * dry
+    ad = nn(m, "ShaderNodeMath"); ad.operation = 'MULTIPLY_ADD'; ad.inputs[1].default_value = 0.25 * dry
     ln(m, vo.outputs["Distance"], ad.inputs[0]); ln(m, nz.outputs["Fac"], ad.inputs[2])
-    bp = nn(m, "ShaderNodeBump"); bp.inputs["Strength"].default_value = lerp(0.2, 0.9, dry); bp.inputs["Distance"].default_value = 0.002
+    bp = nn(m, "ShaderNodeBump"); bp.inputs["Strength"].default_value = lerp(0.2, 0.75, dry); bp.inputs["Distance"].default_value = 0.002
     ln(m, ad.outputs[0], bp.inputs["Height"]); ln(m, bp.outputs["Normal"], b.inputs["Normal"])
     # darker cracks + brown flecks when dry
     cr = nn(m, "ShaderNodeMapRange"); cr.inputs[1].default_value = 0.0; cr.inputs[2].default_value = 0.05
-    cr.inputs[3].default_value = 1.0 - 0.45 * dry; cr.inputs[4].default_value = 1.0
+    cr.inputs[3].default_value = 1.0 - 0.18 * dry; cr.inputs[4].default_value = 1.0
     ln(m, vo.outputs["Distance"], cr.inputs[0])
     mm = nn(m, "ShaderNodeMix"); mm.data_type = 'RGBA'; mm.blend_type = 'MULTIPLY'; mm.inputs["Factor"].default_value = 1.0
     mm.inputs["A"].default_value = b.inputs["Base Color"].default_value
@@ -324,18 +324,28 @@ def brows(mat, seed=5):
     ob = bpy.data.objects.new("brow", cu); ob.data.materials.append(hair_mat("browhair", (0.05, 0.035, 0.025))); link(ob)
 
 def crust_cluster(c, size, mat, seed=1):
-    """dried rheum: a crumbly clump of many small granules and thin flakes (not one smooth lump)"""
+    """dried rheum as it really looks: a waxy, cream-yellow clump of fused soft lumps (not stony plates),
+    a few dried crumbs around it and thin mucus strings gluing it to the lid"""
     rnd = random.Random(seed * 7 + 3)
-    for k in range(26):
-        d = Vector((rnd.gauss(0, 0.55), rnd.gauss(0, 0.35), rnd.gauss(0, 0.45)))
-        if d.length > 1.2: d = d.normalized() * 1.2
-        sz = size * rnd.uniform(0.18, 0.42) * (1.15 - 0.4 * d.length / 1.2)
-        o = blob("crust%d" % k, c + Vector((d.x * size, d.y * size * 0.7, d.z * size * 0.7)), (sz, sz * rnd.uniform(0.6, 0.9), sz * rnd.uniform(0.5, 0.8)), mat, seed=seed + k, lump=0.45, subdiv=1)
-        for p_ in o.data.polygons: p_.use_smooth = False      # faceted, crystalline (dried salt + mucus)
-    for k in range(5):     # thin translucent flakes peeling at the edge
-        d = Vector((rnd.uniform(-1, 1), rnd.uniform(-0.5, 0.2), rnd.uniform(-1, 1))).normalized() * 0.9
-        sz = size * rnd.uniform(0.25, 0.4)
-        blob("cflake%d" % k, c + Vector((d.x * size, d.y * size, d.z * size * 0.8)), (sz, sz * 0.18, sz * 0.8), mat, seed=seed + 40 + k, lump=0.5, subdiv=2)
+    for k in range(14):        # fused soft lumps: overlapping, smooth, slightly flattened against the skin
+        d = Vector((rnd.gauss(0, 0.45), rnd.gauss(0, 0.20), rnd.gauss(0, 0.32)))
+        if d.length > 1.0: d = d.normalized() * 1.0
+        sz = size * rnd.uniform(0.28, 0.55) * (1.2 - 0.5 * d.length)
+        blob("crust%d" % k, c + Vector((d.x * size, d.y * size * 0.6, d.z * size * 0.7)), (sz, sz * rnd.uniform(0.45, 0.7), sz * rnd.uniform(0.6, 0.85)), mat, seed=seed + k, lump=0.42, subdiv=3)
+    for k in range(9):         # small dry crumbs scattered at the edge
+        d = Vector((rnd.uniform(-1, 1), rnd.uniform(-0.05, 0.15), rnd.uniform(-1, 0.2))).normalized() * rnd.uniform(0.9, 1.35)
+        sz = size * rnd.uniform(0.06, 0.13)
+        blob("ccrumb%d" % k, c + Vector((d.x * size, d.y * size, d.z * size * 0.8)), (sz, sz * 0.8, sz * 0.9), mat, seed=seed + 60 + k, lump=0.45, subdiv=2)
+    sm = crust_mat(0.25)       # wetter, translucent mucus strings
+    for k in range(2):
+        a = Vector((rnd.uniform(-0.6, 0.6), rnd.uniform(-0.3, 0.0), rnd.uniform(0.2, 0.7))) * size
+        b = Vector((rnd.uniform(-1.6, 1.6), rnd.uniform(-0.4, 0.1), rnd.uniform(-0.9, -0.2))) * size
+        cu = bpy.data.curves.new("mstring%d" % k, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = size * rnd.uniform(0.012, 0.02); cu.bevel_resolution = 3
+        sp = cu.splines.new('BEZIER'); sp.bezier_points.add(1)
+        for q, (pp, sag) in enumerate(((a, 0.0), (b, 0.0))):
+            bp_ = sp.bezier_points[q]; bp_.co = c + pp; bp_.handle_left_type = bp_.handle_right_type = 'AUTO'
+        sp.bezier_points[0].radius = 0.8; sp.bezier_points[1].radius = 0.35
+        ob = bpy.data.objects.new("mstring%d" % k, cu); link(ob); ob.data.materials.append(sm)
 
 def blob(name, loc, size, mat, seed=1, lump=0.35, subdiv=4):
     bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=1.0)

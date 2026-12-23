@@ -187,15 +187,88 @@ def shot_openeye():
             o.keyframe_insert("location", frame=f)
             o.rotation_euler = (3 * t, 2 * t, 0); o.keyframe_insert("rotation_euler", frame=f)
     foc = cr + tn * er * 0.5 - up * er * 0.6
-    cam = HS.camera(tuple(foc + fwd * 0.26 - tn * 0.10 + up * 0.005), tuple(foc + tn * 0.004), lens=85, fstop=5.6)
-    kf(cam, "location", 1, cam.location.copy()); kf(cam, "location", 48, cam.location - fwd * 0.02)
+    cam = HS.camera(tuple(foc + fwd * 0.26 - tn * 0.10 + up * 0.005), tuple(foc + tn * 0.004), lens=85, fstop=16)   # deep focus: eye, crust and nose all sharp
+    kf(cam, "location", 1, cam.location.copy()); kf(cam, "location", 60, cam.location - fwd * 0.03)
+    return rig
+
+def _face(rig):
+    cl, cr, rad, hb = HS.eye_info(rig); mid, fwd, up, side = HS.axes(rig, cl, cr); tn = (mid - cr).normalized()
+    _ep = [v for v in HS.eval_pts(HS.part(rig, ".high-poly")) if (v - cr).length < 0.02]; er = max((v - cr).dot(tn) for v in _ep)
+    bpy.context.view_layer.update(); dg_ = bpy.context.evaluated_depsgraph_get()
+    def onskin(p, lift=0.0004):
+        o = p + fwd * 0.25
+        for _ in range(6):
+            hit, loc, nrm, idx, ob, mw = bpy.context.scene.ray_cast(dg_, o, -fwd)
+            if not hit: return p, fwd
+            if ob.name.endswith(".body"): return loc + fwd * lift, (nrm if nrm.dot(fwd) > 0 else -nrm)
+            o = loc - fwd * 0.0002
+        return p, fwd
+    return cl, cr, mid, fwd, up, side, tn, er, onskin
+
+def shot_drycheek():
+    """'you'd think it's dried tears': a tear drop on HER cheek (eye and nose in frame) dries in the warm sun, steam curls up, a thin salt ring is left"""
+    rig, mid, fwd, up, side, cr = HS.wake_scene(1.0)
+    hface.ensure_targets(rig)
+    cl, cr, mid, fwd, up, side, tn, er, onskin = _face(rig)
+    p, n = onskin(cr - up * er * 2.3 + tn * er * 0.25, 0.0002)
+    gm = E.glass_mat("drop3", 1.33, 0.0)
+    dr = E.blob("tdrop", tuple(p), (0.0026, 0.0026, 0.0012), gm, seed=3, lump=0.04, subdiv=4)
+    dr.rotation_euler = n.to_track_quat('Z', 'Y').to_euler()
+    for f, k in ((1, 1.0), (20, 0.95), (55, 0.45), (72, 0.08), (76, 0.0)):
+        dr.scale = (0.4 + 0.6 * k, 0.4 + 0.6 * k, max(0.02, k)) if k > 0 else (0.001, 0.001, 0.001); dr.keyframe_insert("scale", frame=f)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.0021, minor_radius=0.00016, major_segments=96, minor_segments=6, location=tuple(p - n * 0.00005))
+    ring = bpy.context.active_object; ring.rotation_euler = n.to_track_quat('Z', 'Y').to_euler(); sm = E.newmat("salt3", (0.95, 0.93, 0.88), 0.85); ring.data.materials.append(sm)
+    dm = ring.modifiers.new("d", 'DISPLACE'); tx = bpy.data.textures.new("st3", 'CLOUDS'); tx.noise_scale = 0.0006; dm.texture = tx; dm.strength = 0.0003
+    for f, k in ((1, 0.001), (45, 0.001), (70, 1.0)):
+        ring.scale = (k, k, k); ring.keyframe_insert("scale", frame=f)
+    st = E.newmat("steam3", (1, 1, 1), 1.0); b_ = st.node_tree.nodes["Principled BSDF"]
+    b_.inputs["Alpha"].default_value = 0.22; b_.inputs["Emission Color"].default_value = (1, 1, 1, 1); b_.inputs["Emission Strength"].default_value = 1.2
+    import random as _r
+    rr = _r.Random(2)
+    for w in range(5):     # wisps rise off the drop and drift up past the eye
+        cu = bpy.data.curves.new("wisp%d" % w, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.0006; cu.bevel_resolution = 3
+        sp = cu.splines.new('NURBS'); sp.points.add(7); sp.use_endpoint_u = True; sp.order_u = 4; ph = rr.uniform(0, 6)
+        for q in range(8):
+            f_ = q / 7; sp.points[q].co = (0.003 * math.sin(f_ * 5 + ph), 0.0, 0.012 * f_, 1); sp.points[q].radius = math.sin(math.pi * f_)
+        ob = bpy.data.objects.new("wisp%d" % w, cu); HS.link(ob); ob.data.materials.append(st)
+        ob.rotation_euler = up.to_track_quat('Z', 'Y').to_euler()
+        f0 = 4 + w * 12
+        for f in range(1, 100, 3):
+            t = ((f - f0) % 60) / 60.0 if f >= f0 else 0.0
+            ob.location = p + n * 0.0015 + up * (0.0015 + 0.010 * t) + tn * (0.001 * (w - 2)); ob.keyframe_insert("location", frame=f)
+            s_ = math.sin(math.pi * t) if f >= f0 and f < 72 + w * 4 else 0.001; ob.scale = (s_ + 0.001,) * 3; ob.keyframe_insert("scale", frame=f)
+    foc = p + up * er * 0.9
+    HS.area("sun", tuple(foc + fwd * 0.6 - tn * 0.5 + up * 0.5), tuple(foc), 55, 0.5, (1.0, 0.82, 0.55))
+    cam = HS.camera(tuple(foc + fwd * 0.20 - tn * 0.07), tuple(foc + tn * 0.004), lens=85, fstop=16)
+    kf(cam, "location", 1, cam.location.copy()); kf(cam, "location", 99, cam.location - fwd * 0.03)
+    return rig
+
+def shot_glance():
+    """'the weird part': close on her open eyes, they glance to one side and come back"""
+    rig, mid, fwd, up, side, cr = HS.wake_scene(1.0)
+    hface.ensure_targets(rig)
+    cl, cr, mid, fwd, up, side, tn, er, onskin = _face(rig)
+    Z = {"browInnerUp": 0.0, "mouthFunnel": 0.0}
+    G = {"browInnerUp": 0.8, "mouthFunnel": 0.25}
+    hface.key(rig, 1, Z); hface.key(rig, 12, Z); hface.key(rig, 18, G); hface.key(rig, 54, G)
+    # "the weird part": her eyes go wide, brows shoot up, a quick double blink (the eyeball mesh has no look keys)
+    hface.key(rig, 12, {"eyeWideRight": 0.0, "eyeWideLeft": 0.0, "browOuterUpRight": 0.0, "browOuterUpLeft": 0.0})
+    hface.key(rig, 18, {"eyeWideRight": 0.9, "eyeWideLeft": 0.9, "browOuterUpRight": 0.8, "browOuterUpLeft": 0.8})
+    hface.key(rig, 40, {"eyeWideRight": 0.7, "eyeWideLeft": 0.7, "browOuterUpRight": 0.6, "browOuterUpLeft": 0.6})
+    hface.key(rig, 44, {"eyeBlinkRight": 0.0, "eyeBlinkLeft": 0.0}); hface.key(rig, 47, {"eyeBlinkRight": 1.0, "eyeBlinkLeft": 1.0}); hface.key(rig, 51, {"eyeBlinkRight": 0.0, "eyeBlinkLeft": 0.0})
+    foc = cr + tn * er * 0.2
+    cam = HS.camera(tuple(foc + fwd * 0.24 - tn * 0.05), tuple(foc), lens=85, fstop=16)
+    kf(cam, "location", 1, cam.location.copy()); kf(cam, "location", 54, cam.location - fwd * 0.025)
     return rig
 
 def run():
     sc = reset()
-    {"alarm": shot_alarm, "yawn": shot_yawn, "rub": shot_rub, "openeye": shot_openeye}[SHOT]()
-    frames = ONLY or list(range(F0, F1 + 1))
-    for f in frames:
-        sc.frame_set(f); sc.render.filepath = OUT % f
+    {"alarm": shot_alarm, "yawn": shot_yawn, "rub": shot_rub, "openeye": shot_openeye, "drycheek": shot_drycheek, "glance": shot_glance}[SHOT]()
+    if os.environ.get("MAP"):
+        pairs = [(float(a), int(b)) for a, b in (x.split(":") for x in os.environ["MAP"].split(","))]
+    else:
+        pairs = [(float(f), int(f)) for f in (ONLY or list(range(F0, F1 + 1)))]
+    for f, o in pairs:
+        sc.frame_set(int(f), subframe=f - int(f)); sc.render.filepath = OUT % o
         bpy.ops.render.render(write_still=True)
 run()
