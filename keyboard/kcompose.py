@@ -12,7 +12,7 @@ PD=os.path.join(R,'popcorn'); FHE=os.path.join(PD,'rubik-he.ttf'); FLA=os.path.j
 def heb(t): return t.replace("'","\u05f3")   # the Hebrew font has geresh but no ASCII apostrophe
 def fnt(txt,s): return ImageFont.truetype(FLA if re.match(r'^[\dA-Za-z,.°]+$',txt) else FHE,s)
 # ---------------- audio ----------------
-VO=os.path.join(D,os.environ.get('VO','voice_v2.mp3')); FOL=os.path.join(R,'common',os.environ.get('FOLA','follow3s_v4.mp3'))
+VO=os.path.join(D,os.environ.get('VO','voice_v3.mp3')); FOL=os.path.join(R,'common',os.environ.get('FOLA','follow3s_v4.mp3'))
 vd=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',VO]))
 kept=[]; s0=0.0
 for a,b in E['cuts']: kept.append((s0,a)); s0=b
@@ -55,7 +55,7 @@ ev+=[(WSH,shot_at(4,0.45),0.04),(CLACK,shot_at(4,0.92),0.10),(CLACK,shot_at(5,0.
 ev+=[(KP,shot_at(6,0.2),0.06),(KP,shot_at(6,0.32),0.06),(CLACK,shot_at(7,0.85),0.08),(CLACK,shot_at(7,0.9),0.08),(CLASH,shot_at(8,0.04),0.07)]
 ev+=[(WSH,shot_at(9,u),0.03) for u in (0.1,0.3,0.5)]+[(KP,shot_at(9,u),0.05) for u in (0.6,0.8)]+[(WSH,shot_at(10,0.2),0.03),(KP,shot_at(10,0.7),0.05)]
 ev+=[(BELL,shot_at(11,0.25),0.05),(SPK,shot_at(12,0.1),0.03)]
-ev+=[(TYP,shot_at(14,0.1),0.04),(CLS,shot_at(15,0.3),0.05)]
+ev+=[(KP,shot_at(14,0.3),0.03),(TYP,shot_at(15,0.1),0.04),(CLS,shot_at(16,0.3),0.05)]
 SFXONLY=os.environ.get('SFXONLY')          # English versions: the effects track alone (no narration, no card sounds)
 if CIN is not None and not SFXONLY: ev+=[(p_,t_,v_*0.12) for t_,p_,v_ in FC.sfx(CIN,CTAP)]
 ev=[e for e in ev if e[1]<DUR-0.2]
@@ -107,7 +107,7 @@ def paste(fr,l,cx,cy,sc=1.0,al=1.0):
 def ease(x): x=max(0,min(1,x)); return 1-(1-x)**3
 def back(x): x=max(0,min(1,x)); c=1.4; return 1+(c+1)*(x-1)**3+c*(x-1)**2
 CAPY=1235
-CAPY_SHOT={s:1440 for s in range(0,16)}   # lowest safe spot (rule: never below 1450, platform UI under ~1520); subject sits above it
+CAPY_SHOT={s:1440 for s in range(0,17)}   # lowest safe spot (rule: never below 1450, platform UI under ~1520); subject sits above it
 def capy(t):
     for st,s,t0,t1,en in E['shots']:
         if st<=t<en: return CAPY_SHOT.get(s,CAPY)

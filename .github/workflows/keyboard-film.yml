@@ -11,7 +11,7 @@ on:
       xenv: { default: '' }      # optional extra env for mfilm.py, e.g. TAGW=Skin,Lungs
       prev_run: { default: '' }  # optional run id whose frames are reused for shards not rendered here
       per: { default: '10' }     # frames per shard when rendering (assembly still spans g0*10..g1*10+9)
-      fw: { default: 'words_v2.json' }  # narration take whose timing drives the frames (mtime FW)
+      fw: { default: 'words_v3.json' }  # narration take whose timing drives the frames (mtime FW)
 jobs:
   plan:
     runs-on: ubuntu-latest

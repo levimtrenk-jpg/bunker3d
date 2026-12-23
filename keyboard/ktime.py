@@ -2,7 +2,7 @@
 # Same rules as monster/mtime.py: pauses longer than 0.30 s are cut to 0.22 s, tempo 1.12, follow pop-up over the picture.
 import json, os
 D=os.path.dirname(os.path.abspath(__file__))
-W=[[w["s"],w["e"],w["w"]] for w in json.load(open(os.path.join(D,os.environ.get('FW','words_v2.json'))))]
+W=[[w["s"],w["e"],w["w"]] for w in json.load(open(os.path.join(D,os.environ.get('FW','words_v3.json'))))]
 SIL=[(W[i][1],W[i+1][0]) for i in range(len(W)-1) if W[i+1][0]-W[i][1]>0.30]
 TEMPO=float(os.environ.get('TEMPO','1.12')); FPS=15; HEAD=0.08; TAIL=0.7
 cuts=[(a+0.11,b-0.11) for a,b in SIL]
@@ -13,12 +13,17 @@ def cutt(r):
         elif r>a: s-=(r-a)
     return s
 def fin(r): return HEAD+cutt(r)/TEMPO
-SHOTS=["1a","1b","2a","2b","3b","3c","4c","4a","4b","6a","6b","7c","7b","8a","8b","8c"]   # SCN index -> shot id in kfilm.py
-RAW=[0.0,1.6,3.6,6.2,9.28,12.0,14.0,15.4,17.0,18.52,21.1,24.92,27.64,31.4,34.8,37.8]
-SH=[(r,i,0,1) for i,r in enumerate(RAW)]
+SHOTS=["1a","1b","2a","2b","3b","3c","4c","4a","4b","6a","6b","7c","7b","8a","8d","8b","8c"]   # SCN index -> shot id in kfilm.py
+RAW=[0.0,1.6,3.6,6.2,9.28,12.0,14.0,15.4,17.0,18.52,21.1,24.92,27.64,31.4,None,34.8,37.8]   # None = shot 8d, set after the splices
+SH=[(r if r is not None else 0.0,i,0,1) for i,r in enumerate(RAW)]
 # v2 narration: the follow line (from the phone take, same voice) spliced in at raw 18.45 s, 2.90 s long
-V2=os.environ.get('FW','words_v2.json')=='words_v2.json'; INSAT,INS=18.45,2.90
+V2=os.environ.get('FW','words_v3.json') in ('words_v2.json','words_v3.json'); INSAT,INS=18.45,2.90
 if V2: SH=[(r+(INS if r>INSAT else 0.0),s,a,b) for r,s,a,b in SH]
+# v3: 'ואף אחד לא רצה ללמוד מחדש' spliced in at v2 raw 37.585 s, 2.23 s long
+INS2AT,INS2=37.585,2.23
+if os.environ.get('FW','words_v3.json')=='words_v3.json': SH=[(r+(INS2 if r>INS2AT else 0.0),s,a,b) for r,s,a,b in SH]
+SH=[((INS2AT+0.05) if RAW[s] is None else r,s,a,b) for r,s,a,b in SH]   # 8d starts with the new line
+if os.environ.get('FW','words_v3.json')!='words_v3.json': SH=[x for x in SH if RAW[x[1]] is not None]
 RPOP=INSAT+0.1
 POP=fin(RPOP)
 VEND=fin(W[-1][1])+TAIL

@@ -331,7 +331,7 @@ def phone(c,yaw=0.0):
     return o
 
 # ============================ scenes (SCN = shot id, e.g. 3b) ============================
-SHOTS=["1a","1b","2a","2b","3b","3c","4c","4a","4b","6a","6b","7c","7b","8a","8b","8c"]   # same order as ktime.SHOTS
+SHOTS=["1a","1b","2a","2b","3b","3c","4c","4a","4b","6a","6b","7c","7b","8a","8d","8b","8c"]   # same order as ktime.SHOTS
 SC=os.environ.get("SHOT") or SHOTS[int(SCN)]; T=CT; C=None; FST=float(os.environ.get("FST","3.0"))
 e=sm(T)
 stage_on()
@@ -382,6 +382,8 @@ elif SC=="7c":
     sg(plate=True); cam((1.4,-12.5,2.4),(1.0,-12.0,2.2),(0,-7.6,0.8),50,2.4); key_lights(Vector((0,-7.6,1)),0.5)
 elif SC in ("8","8a"):
     sg(); phone(PHONE,yaw=-0.3); cam((14,-34,11),(12,-31,10),(2.5,-8,4.5),34,6.0); key_lights(Vector((6,-8,3)),1.0)
+elif SC=="8d":   # "and nobody wanted to learn again": slow slide along the 1874 rows, the same rows we still type on
+    sg(glowrow=1.0); cam((-5.0,-12.2,6.6),(-3.2,-12.0,6.3),(-1.0,-4.6,2.8),44,3.0); key_lights(Vector((0,-4.6,3)),0.7)
 elif SC=="8b":
     sg(); phone(PHONE,yaw=-0.3); cam((4.0,-22.6,4.6),(4.1,-21.8,4.1),(4.5,-16.6,0.45),46,2.4); key_lights(Vector((4.5,-15,1)),0.6)
 elif SC=="8c":
