@@ -383,15 +383,47 @@ def rub_scene(T=0.5, name="woman"):
     rig = load(name, {"eyeBlinkRight": 0.9, "eyeBlinkLeft": 0.55, "eyeSquintLeft": 0.4, "browDownRight": 0.4,
                       "browInnerUp": 0.3, "jawOpen": 0.10, "mouthPressRight": 0.2, "cheekSquintRight": 0.5})
     rig.location = (0.35, 0.65, 0.0); rig.rotation_euler = (0, 0, math.radians(-15))
+    darken(rig, (0.84, 0.76, 0.72))      # match the macro eye's skin tone (same woman in every shot)
     a = 2 * math.pi * T
-    hand = (-0.020 + 0.005 * math.cos(a), -0.12, 1.665 + 0.005 * math.sin(a))
-    eo, ho = hacts.aim_arm(rig, "r", (-0.15, -0.25, 1.30), hand, 1, 2, 100, 101, tag="rub")
-    con = rig.pose.bones["hand_r"].constraints.new('DAMPED_TRACK'); con.target = ho; con.track_axis = 'TRACK_Y'; con.influence = 0.8
-    hacts.fingers(rig, "r", "grip", 1, 2, 100, 101)
     hd = rig.pose.bones["head"]; hd.rotation_mode = 'XYZ'; hd.rotation_euler = (math.radians(6), math.radians(-8), math.radians(4))
     bpy.context.scene.frame_set(50); bpy.context.view_layer.update()
     cl, cr, rad, hb = eye_info(rig)
     mid, fwd, up, side = axes(rig, cl, cr)
+    inv = rig.matrix_world.inverted()
+    # the knuckle goes ON the right eye (inner half), a small circle, never on the nose
+    tonose = (cl - cr).normalized()
+    contact = cr + tonose * rad * 0.35 + up * rad * 0.15 + (up * math.sin(a) + tonose * math.cos(a)) * rad * 0.35
+    out = 0.035                      # start in front of the face, then walk in until the knuckles just touch
+    hand_w = lambda o: contact + fwd * o
+    eo, ho = hacts.aim_arm(rig, "r", (-0.15, -0.25, 1.30), tuple(inv @ hand_w(out)), 1, 2, 100, 101, tag="rub")
+    con = rig.pose.bones["hand_r"].constraints.new('DAMPED_TRACK'); con.target = ho; con.track_axis = 'TRACK_Y'; con.influence = 0.8
+    hacts.fingers(rig, "r", "grip", 1, 2, 100, 101)
+    body = part(rig, ".body"); vg = {g.index: g.name for g in body.vertex_groups}
+    def groups(v):
+        return [(vg[g.group], g.weight) for g in v.groups if g.weight > 0.3]
+    hand_ix = [v.index for v in body.data.vertices if any(("hand_r" in n or n.endswith("_r") and any(f in n for f in ("index", "middle", "ring", "pinky", "thumb"))) for n, w in groups(v))]
+    head_ix = [v.index for v in body.data.vertices if any(n in ("head",) for n, w in groups(v))]
+    from mathutils import kdtree
+    off = [m for m in body.modifiers if m.type != 'ARMATURE' and m.show_viewport]
+    for m in off: m.show_viewport = False
+    for it in range(10):
+        ho.location = inv @ hand_w(out); bpy.context.scene.frame_set(50); bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); me = ev.to_mesh(); mw = body.matrix_world
+        kd = kdtree.KDTree(len(head_ix))
+        for i, ix in enumerate(head_ix): kd.insert(mw @ me.vertices[ix].co, i)
+        kd.balance()
+        pen = 1.0; near = 1.0
+        for ix in hand_ix[::3]:
+            h = mw @ me.vertices[ix].co; co, j, dist = kd.find(h)
+            if dist > 0.05: continue
+            n = (mw.to_3x3() @ me.vertices[head_ix[j]].normal).normalized()
+            sd = (h - co).dot(n); pen = min(pen, sd); near = min(near, dist)
+        ev.to_mesh_clear()
+        if pen < 0.002: out += 0.006           # knuckles inside the face: back off
+        elif near > 0.010: out -= 0.005        # not touching yet: move in
+        else: break
+    for m in off: m.show_viewport = True
+    print("RUB contact out=%.3f pen=%.4f near=%.4f iters=%d cr_local=%s" % (out, pen, near, it, tuple(round(c, 3) for c in inv @ cr)))
     area("window", tuple(mid + side * 1.4 + fwd * 0.6 + up * 0.5), tuple(mid), 260, 0.9, (1.0, 0.86, 0.68))
     area("fill", tuple(mid - side * 1.0 + fwd * 0.9), tuple(mid), 18, 1.5, (0.7, 0.78, 1.0))
     area("rim", tuple(mid - fwd * 0.8 + up * 0.6 - side * 0.5), tuple(mid), 60, 0.6, (1.0, 0.9, 0.8))

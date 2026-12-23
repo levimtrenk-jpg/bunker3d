@@ -62,17 +62,20 @@ if S in ("1a", "1b", "2", "3", "5", "6a", "8", "11", "12", "13", "14", "15a"):
         look = (0, 0); crust = 0.0
     E.build(o_up, o_lo, pull, look, crust, dry, crumbs, night)
     if S == "3":   # a tear rolling from the lower lid onto the cheek, warm sun
-        gm = E.glass_mat("tear3", 1.10, 0.03); _b = gm.node_tree.nodes["Principled BSDF"]; _b.inputs["Coat Weight"].default_value = 1.0; _b.inputs["Base Color"].default_value = (0.95, 0.97, 1.0, 1)
+        gm = E.glass_mat("tear3", 1.33, 0.0)      # the drop
+        wm3 = E.newmat("wetfilm", (0.62, 0.38, 0.27), 0.04); _b = wm3.node_tree.nodes["Principled BSDF"]   # wet streak: skin-coloured, glossy
+        _b.inputs["Coat Weight"].default_value = 1.0; _b.inputs["Coat Roughness"].default_value = 0.02; _b.inputs["Specular IOR Level"].default_value = 0.8
         pts = []
         for k in range(30):
             z = -0.050 - 0.0032 * k; x = 0.012 + 0.003 * math.sin(k * 0.25)
-            ys = -math.sqrt(max((E.R + 0.03) ** 2 - x * x - z * z, 1e-6)); y = min(ys, E.face_y(x, z)) - 0.0012
+            ys = -math.sqrt(max((E.R + 0.03) ** 2 - x * x - z * z, 1e-6)); y = min(ys, E.face_y(x, z)) - 0.0026
             pts.append((x, y, z))
-        cu = bpy.data.curves.new("trail", 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.0035; cu.bevel_resolution = 4
+        cu = bpy.data.curves.new("trail", 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.0024; cu.bevel_resolution = 4
         sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1)
-        for i, p in enumerate(pts): sp.points[i].co = (*p, 1); sp.points[i].radius = 0.6 + 0.4 * i / len(pts)
-        to = bpy.data.objects.new("trail", cu); bpy.context.scene.collection.objects.link(to); to.data.materials.append(gm)
-        x, y, z = pts[-1]; E.blob("tdrop", (x, y + 0.002, z - 0.008), (0.010, 0.007, 0.013), gm, seed=2, lump=0.04, subdiv=4)
+        for i, p in enumerate(pts): sp.points[i].co = (*p, 1); sp.points[i].radius = 0.6 + 1.2 * (i / len(pts)) ** 3
+        to = bpy.data.objects.new("trail", cu); bpy.context.scene.collection.objects.link(to); to.data.materials.append(wm3)
+        x, y, z = pts[-1]; E.blob("tdrop", (x, y - 0.002, z - 0.004), (0.0085, 0.006, 0.011), wm3, seed=2, lump=0.03, subdiv=4)
+        area("tearspec", (0.25, -0.6, 0.15), (x, y, z), 3, 0.12, (1.0, 0.97, 0.92))
     if S == "5":   # dust and skin flakes drifting in the air in front of the eye
         import tearfilm as TF
         rr = __import__("random").Random(9); dm = E.newmat("dust5", (0.30, 0.28, 0.26), 0.8); sm = E.crust_mat(0.7)
@@ -95,6 +98,7 @@ if S in ("1a", "1b", "2", "3", "5", "6a", "8", "11", "12", "13", "14", "15a"):
             bpy.ops.mesh.primitive_cube_add(location=loc); fr = bpy.context.active_object; fr.scale = sz
             fr.data.materials.append(E.newmat("frame", (0.12, 0.08, 0.05), 0.4))
     (night_light if night else morning_light)()
+    if S in ("1a", "2") and crust > 0: area("crustfill", (0.22, -0.42, 0.10), (0.098, -0.128, -0.012), 1.0, 0.10, (1.0, 0.92, 0.80))
     if S in ("1a", "1b", "11"): camera((0.02, -1.75, 0.10), (0.02, -0.1, 0.075), lens=100, fstop=16)
     if S == "2": camera((0.10, -0.80, 0.01), (0.075, -0.10, -0.012), lens=100, fstop=16)
     if S == "12": camera((0.02, -1.3, 0.03), (0.0, -0.1, 0.0), lens=85, fstop=11)
@@ -115,7 +119,8 @@ if S in ("10", "17"):
 if S == "1c":
     import humanscene as HS
     rig, mid, fwd, up, side = HS.rub_scene(T)
-    HS.camera(tuple(mid + fwd * 0.60 + side * 0.20 - up * 0.04), tuple(mid - up * 0.05 - side * 0.02), lens=70, fstop=2.4)
+    _u = float(os.environ.get("CAMT", "0.5"))     # slow arc from her side toward the front while she rubs
+    HS.camera(tuple(mid + fwd * (0.50 + 0.06 * _u) + side * (0.34 - 0.18 * _u) - up * (0.02 + 0.03 * _u)), tuple(mid - up * 0.05 - side * 0.03), lens=75, fstop=2.2)
 if S in ("4", "15b", "16"):
     import humanscene as HS
     kind = {"4": "day", "15b": "xray", "16": "cry"}[S]; who = {"4": "woman", "15b": "man", "16": "boy"}[S]
@@ -221,6 +226,18 @@ if S.startswith("side"):     # head cut in half at the eye, seen from the side, 
     lab["apex"] = pr((0, HE.C_Y - HE.RC, 0)); lab["lens"] = pr((0, -0.082, 0.0)); lab["cornea"] = pr((0, -0.120, 0.03))
     for i, (kind, p) in enumerate(placed): lab["deb%d_%s" % (i, "dust" if kind == 0 else "skin")] = pr(p)
     json.dump(lab, open(OUT + ".labels.json", "w"))
+_K = [tuple(float(v) for v in k.split(",")) for k in os.environ.get("CAMK", "").split(";") if k.strip()]
+def camk(u):
+    """camera keyframes 'x,y,z,ax,ay,az;...' spread evenly over the shot, eased between keys"""
+    n = len(_K) - 1; f = min(n - 1e-9, max(0.0, u * n)); i = int(f); w = f - i; w = w * w * (3 - 2 * w)
+    a, b = _K[i], _K[i + 1]; L = [a[j] + (b[j] - a[j]) * w for j in range(min(len(a), len(b)))]
+    return Vector(L[:3]), Vector(L[3:6]), (L[6] if len(L) > 6 else None)
+def setcam(u):
+    cam = bpy.context.scene.camera; loc, aim, ln = camk(u); cam.location = loc
+    if ln: cam.data.lens = ln
+    cam.rotation_euler = (aim - loc).to_track_quat('-Z', 'Y').to_euler(); cam.data.dof.focus_distance = (aim - loc).length
+    if os.environ.get("LENS"): cam.data.lens = float(os.environ["LENS"])
+if _K and bpy.context.scene.camera: setcam(float(os.environ.get("CAMT", "0")))
 _cp = float(os.environ.get("CAMPUSH", "0")); _ct = float(os.environ.get("CAMT", "0"))
 if _cp and bpy.context.scene.camera:      # dolly-in along the view for animated shots (eased by the caller)
     _cam = bpy.context.scene.camera; _f = _cam.matrix_world.to_quaternion() @ Vector((0, 0, -1)); _d = _cam.data.dof.focus_distance
@@ -231,7 +248,8 @@ if NF and bpy.context.scene.camera:    # static scene, moving camera: build once
     _L0 = _cam.location.copy(); _push = float(os.environ.get("NPUSH", "0.1"))
     for _i in range(NF):
         _u = _i / max(1, NF - 1); _e = _u * _u * (3 - 2 * _u)
-        _cam.location = _L0 + _f * _d * _push * _e; _cam.data.dof.focus_distance = _d * (1 - _push * _e)
+        if _K: setcam(_u)
+        else: _cam.location = _L0 + _f * _d * _push * _e; _cam.data.dof.focus_distance = _d * (1 - _push * _e)
         bpy.context.scene.render.filepath = OUT % _i; bpy.ops.render.render(write_still=True)
     print("TIMING frames", NF, time.time() - t0); sys.exit(0)
 bpy.context.scene.render.filepath = OUT

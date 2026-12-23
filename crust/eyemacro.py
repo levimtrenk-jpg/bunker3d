@@ -17,7 +17,7 @@ def newmat(name, col, rough=0.5):
 def nn(m, kind): return m.node_tree.nodes.new(kind)
 def ln(m, a, b): m.node_tree.links.new(a, b)
 
-def skin_mat(name="skin", col=(0.50, 0.30, 0.20), night=False):
+def skin_mat(name="skin", col=(0.74, 0.47, 0.35), night=False):
     m = newmat(name, col, 0.45); b = _p(m)
     b.inputs["Subsurface Weight"].default_value = 0.35
     b.inputs["Subsurface Radius"].default_value = (1.0, 0.38, 0.22)
@@ -155,13 +155,13 @@ def hair_mat(name="lash", col=(0.03, 0.022, 0.018)):
 
 def crust_mat(dry=1.0):
     """dry=0 wet translucent mucus, 1 dried yellow crust"""
-    m = newmat("crust", (lerp(0.86, 0.80, dry), lerp(0.82, 0.64, dry), lerp(0.66, 0.36, dry)), lerp(0.08, 0.62, dry)); b = _p(m)
+    m = newmat("crust", (lerp(0.86, 0.92, dry), lerp(0.82, 0.76, dry), lerp(0.66, 0.40, dry)), lerp(0.08, 0.55, dry)); b = _p(m)
     b.inputs["Subsurface Weight"].default_value = lerp(0.2, 0.6, dry)
     b.inputs["Subsurface Scale"].default_value = 0.008; b.inputs["Subsurface Radius"].default_value = (1.0, 0.75, 0.4)
     b.inputs["Transmission Weight"].default_value = lerp(0.55, 0.0, dry); b.inputs["IOR"].default_value = 1.36
     b.inputs["Coat Weight"].default_value = lerp(0.9, 0.0, dry)
     tc = nn(m, "ShaderNodeTexCoord")
-    vo = nn(m, "ShaderNodeTexVoronoi"); vo.feature = 'DISTANCE_TO_EDGE'; vo.inputs["Scale"].default_value = 160
+    vo = nn(m, "ShaderNodeTexVoronoi"); vo.feature = 'DISTANCE_TO_EDGE'; vo.inputs["Scale"].default_value = 3000
     ln(m, tc.outputs["Object"], vo.inputs["Vector"])
     nz = nn(m, "ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 90; nz.inputs["Detail"].default_value = 9
     ln(m, tc.outputs["Object"], nz.inputs["Vector"])
@@ -196,10 +196,10 @@ def margin(s, o_up=1.0, o_lo=1.0, pull=0.0):
 def face_y(x, z):
     """depth (negative = toward camera) of the face around the eye; behind the globe near the lids"""
     y = -0.112
-    y -= 0.085 * math.exp(-((z - 0.27) / 0.10) ** 2) * (1 - 0.35 * ss(-0.1, -0.4, x))   # brow ridge
+    y -= 0.080 * math.exp(-((z - 0.205) / 0.075) ** 2) * (1 - 0.35 * ss(-0.1, -0.4, x))   # brow ridge
     y -= 0.055 * math.exp(-((z + 0.31) / 0.13) ** 2)                                     # cheek
-    y += 0.055 * ss(-0.12, -0.42, x) * (1 - 0.5 * math.exp(-((z - 0.27) / 0.1) ** 2))   # temple falls back
-    y -= 0.20 * ss(0.17, 0.52, x) * (1 - 0.35 * ss(0.05, 0.35, abs(z + 0.02)))          # side of the nose
+    y += 0.055 * ss(-0.12, -0.42, x) * (1 - 0.5 * math.exp(-((z - 0.205) / 0.1) ** 2))   # temple falls back
+    y -= 0.30 * ss(0.16, 0.48, x) * (1 - 0.30 * ss(0.05, 0.40, abs(z + 0.04)))          # side of the nose (bridge)
     y += 0.010 * math.exp(-(((x - 0.15) / 0.04) ** 2 + ((z + 0.005) / 0.04) ** 2))      # inner-corner dip
     return y
 
@@ -296,13 +296,13 @@ def lashes(o_up, o_lo, pull, mat, seed=3):
 
 def brows(mat, seed=5):
     rnd = random.Random(seed)
-    cu = bpy.data.curves.new("brow", 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.0012
+    cu = bpy.data.curves.new("brow", 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.0008
     for k in range(900):
-        s = rnd.random(); x = lerp(0.30, -0.30, s)
-        z = 0.255 + 0.05 * math.sin(math.pi * min(1, s * 1.15)) - 0.02 * s + rnd.gauss(0, 0.014) * (1 - 0.6 * s)
+        s = rnd.random(); x = lerp(0.17, -0.24, s)
+        z = 0.172 + 0.035 * math.sin(math.pi * min(1, s * 1.15)) - 0.015 * s + rnd.gauss(0, 0.010) * (1 - 0.6 * s)
         if s < 0.12 and rnd.random() < 0.5: continue
         y = face_y(x, z) - 0.002
-        L = rnd.uniform(0.04, 0.07)
+        L = rnd.uniform(0.022, 0.040)
         sp = cu.splines.new('POLY'); sp.points.add(4)
         dirx = -0.9 if s > 0.15 else -0.2; dirz = 0.45 if s > 0.15 else 0.95
         for q in range(5):
@@ -310,6 +310,20 @@ def brows(mat, seed=5):
             p = (x + dirx * L * u, y - 0.012 * math.sin(math.pi * u * 0.8) - 0.004 * u, z + dirz * L * u - 0.01 * u * u)
             sp.points[q].co = (*p, 1); sp.points[q].radius = 1.0 - 0.8 * u
     ob = bpy.data.objects.new("brow", cu); ob.data.materials.append(hair_mat("browhair", (0.05, 0.035, 0.025))); link(ob)
+
+def crust_cluster(c, size, mat, seed=1):
+    """dried rheum: a crumbly clump of many small granules and thin flakes (not one smooth lump)"""
+    rnd = random.Random(seed * 7 + 3)
+    for k in range(26):
+        d = Vector((rnd.gauss(0, 0.55), rnd.gauss(0, 0.35), rnd.gauss(0, 0.45)))
+        if d.length > 1.2: d = d.normalized() * 1.2
+        sz = size * rnd.uniform(0.18, 0.42) * (1.15 - 0.4 * d.length / 1.2)
+        o = blob("crust%d" % k, c + Vector((d.x * size, d.y * size * 0.7, d.z * size * 0.7)), (sz, sz * rnd.uniform(0.6, 0.9), sz * rnd.uniform(0.5, 0.8)), mat, seed=seed + k, lump=0.45, subdiv=1)
+        for p_ in o.data.polygons: p_.use_smooth = False      # faceted, crystalline (dried salt + mucus)
+    for k in range(5):     # thin translucent flakes peeling at the edge
+        d = Vector((rnd.uniform(-1, 1), rnd.uniform(-0.5, 0.2), rnd.uniform(-1, 1))).normalized() * 0.9
+        sz = size * rnd.uniform(0.25, 0.4)
+        blob("cflake%d" % k, c + Vector((d.x * size, d.y * size, d.z * size * 0.8)), (sz, sz * 0.18, sz * 0.8), mat, seed=seed + 40 + k, lump=0.5, subdiv=2)
 
 def blob(name, loc, size, mat, seed=1, lump=0.35, subdiv=4):
     bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=1.0)
@@ -396,8 +410,7 @@ def build(o_up=1.0, o_lo=1.0, pull=0.0, look=(0, 0), crust=0.0, crust_dry=1.0, c
     if crust > 0:
         x, zu, zl = margin(0.985, o_up, o_lo, pull)
         cy = -0.090 if o_up > 0.3 else -0.128
-        blob("crust", (x + 0.004, cy, (zu + zl) / 2 - 0.004), (0.026 * crust, 0.020 * crust, 0.020 * crust), cm, seed=seed, lump=0.38)
-        blob("crust2", (x - 0.012, cy - 0.006, zl - 0.006), (0.011 * crust, 0.009 * crust, 0.009 * crust), cm, seed=seed + 5, lump=0.5)
+        crust_cluster(Vector((x - 0.006, cy - 0.002, (zu + zl) / 2 - 0.003)), 0.016 * crust, cm, seed)
     rnd = random.Random(seed + 20)
     for k in range(crumbs):
         s = rnd.uniform(0.35, 0.95); p = margin_point(s, 'l', o_up, o_lo, pull, 0.018) + Vector((0, -0.004, -0.004))
