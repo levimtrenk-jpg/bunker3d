@@ -27,3 +27,16 @@ jobs:
           ls out | wc -l
       - uses: actions/upload-artifact@v4
         with: { name: 'fr-${{ matrix.g }}', path: 'crust/sample/out/*.png', retention-days: 2, if-no-files-found: warn }
+  collect:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: fr, pattern: 'fr-*', merge-multiple: true }
+      - run: |
+          cd fr && rm -f _* && ls | wc -l
+          git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
+          git init -q -b crust-frames && git add . && git commit -qm frames
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" crust-frames
