@@ -1,0 +1,20 @@
+# load a dandruff character with its own groomed hair
+import os, sys, math; here = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [here, here + "/../crust", here + "/../humans"]
+import bpy, hload, humanscene as HS, groom as G
+from mathutils import Vector
+LIB = os.path.join(here, "people")
+HAIR = {"dman": dict(top=0.055, side=0.016, melanin=0.95), "dbath": dict(top=0.060, side=0.020, melanin=0.97, wet=1.0, clump=60, clumpk=0.9, mess=0.45, lift=0.25),
+        "dold": dict(count=38000, top=0.040, side=0.022, melanin=0.06, redness=0.0, recede=1.0, thin=0.35, grey=0.15, mess=0.45), "dafw": dict(count=60000, top=0.075, side=0.07, melanin=1.0, curl=0.0030, clump=10, clumpk=0.3, lift=2.2, mess=0.9, rad=(0.00006, 0.00004), steps=26, low=-0.012),
+        "dafm": dict(count=60000, top=0.007, side=0.004, melanin=1.0, curl=0.0006, clump=8, clumpk=0.4, lift=1.4)}
+def load(name, loc=(0, 0, 0), yaw=0.0, vals=None, hold=True, suffix=None, seed=1, **kw):
+    rig = hload.load_character(name, lib=LIB, location=loc, yaw=yaw, suffix=suffix)
+    if hold: hload.hold(rig, os.path.join(here, "../humans/mocap/82_08.bvh"), 30)
+    bpy.context.scene.frame_set(1)
+    if vals: HS.keys(rig, vals)
+    bpy.context.view_layer.update()
+    rig["W"] = 0; W = None; sk = None
+    if name in HAIR:
+        body = HS.part(rig, ".body"); card = [o for o in rig.children_recursive if any(k in o.name for k in ("short02", "afro01"))][0]
+        sk = G.Skull(rig, body, card); h = dict(HAIR[name]); h.update(kw); ob, W = G.grow(sk, (suffix or name) + "_hair", seed=seed, **h)
+        G.tint_scalp(sk, body, rgb=(0.32, 0.26, 0.22) if name == "dold" else (0.03, 0.02, 0.014), strength=0.4 if name == "dold" else 0.85, recede=h.get("recede", 0)); card.hide_render = True; card.hide_viewport = True
+    return rig, sk, W
