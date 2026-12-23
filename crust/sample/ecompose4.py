@@ -36,6 +36,8 @@ GRADE = {"openeye": "eq=gamma=1.16:saturation=0.88,colorbalance=rs=-0.03:bs=0.03
          "glance": "eq=gamma=1.16:saturation=0.88,colorbalance=rs=-0.03:bs=0.03:rm=-0.02",
          "drycheek": "eq=gamma=1.10:saturation=0.92",
          "1a": "colorbalance=rh=0.05:gh=0.02:bh=-0.09",
+         "11": "eq=gamma=1.10:saturation=0.9,colorbalance=rh=0.05:gh=0.02:bh=-0.08",
+         **{k: "eq=gamma=1.12:saturation=0.86,colorbalance=rm=0.03:bm=0.015" for k in ("8d", "blink", "13t", "14t", "15t")},
          "sleepW": "eq=gamma=0.92:saturation=0.85,colorbalance=bs=0.06:bm=0.04", "sleepC": "eq=gamma=0.92:saturation=0.85,colorbalance=bs=0.06:bm=0.04",
          "sleepend": "eq=gamma=0.95:saturation=0.85,colorbalance=bs=0.05:bm=0.03"}
 SRC = {"yawn": os.environ.get("REUSE", "/tmp/fr4"), "rub": os.environ.get("REUSE", "/tmp/fr4"), "glance": os.environ.get("REUSE", "/tmp/fr4")}
@@ -147,10 +149,11 @@ def lay_pos(nm, sh):
     j = lab_json(sh, 0); ks = [k for k in j if k.startswith(nm + "_")]
     if not ks: return (540, 900)
     x, y = j[sorted(ks)[len(ks) // 2]]; return (x * W, y * H)
+DUSTJ = {}
+for _p in sorted(glob.glob("/tmp/full/dust_*.labels.json")): DUSTJ = json.load(open(_p))
 def deb_pos(kind):
     def f(t):
-        i = int(max(0, min(plan3.nframes("dust") - 1, (t - ST["dust"][0]) * 15)))
-        j = lab_json("dust", i); ks = [k for k in j if k.startswith("deb") and k.endswith(kind)]
+        j = DUSTJ; ks = [k for k in j if k.startswith("deb") and k.endswith(kind)]
         if not ks: return (540, 900)
         x, y = j[ks[0]]; return (x * W, y * H - 90)
     return f
@@ -170,7 +173,7 @@ LABELS = [("הפינה הפנימית", 4.45, 5.3, lambda t: (CR[0], CR[1] - 190
           ("שני חורים קטנטנים", vt(40.96), ST["13t"][1], lambda t: P("holes_lab", (540, 520))),
           ("החור התחתון", vt(45.12), ST["14t"][1], lambda t: P("lowhole_lab", (540, 1000))),
           ("צינור הדמעות", vt(50.48), ST["15b"][1], lambda t: P("duct", (700, 900))),
-          ("לא הגיע לאף", vt(59.08), DUR - 1.0, lambda t: P("crustend", (600, 760)))]
+          ("לא הגיע לאף", vt(59.08), DUR - 1.0, lambda t: P("crustend_lab", (440, 820)))]
 LAB = {t: label(t) for t, *_ in LABELS}
 NPROF = os.environ.get("NPROF", ""); ENDL = label(f"עוד {NPROF} סרטונים כאלה בפרופיל", ptr=False, size=64) if NPROF else None
 def chevrons(fr, t, a, b, p0, p1):
@@ -207,7 +210,7 @@ def fx(fr, t):
         if t0 <= t < ST["13t"][1]: ring(fr, t, t0, x, y, 70)
     if "lowhole" in POS and vt(45.12) <= t < ST["14t"][1]: ring(fr, t, vt(45.12), *POS["lowhole"], r=70)
     if "crustend" in POS and vt(58.32) <= t:
-        x, y = POS["crustend"]; ring(fr, t, vt(58.32), x, y, 85)
+        for k, (x, y) in enumerate(POS["crustend"]): ring(fr, t, vt(58.32) + 0.2 * k, x, y, 75)
     return fr
 def overlay(fr, t):
     fx(fr, t)

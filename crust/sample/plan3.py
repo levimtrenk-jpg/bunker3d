@@ -30,7 +30,7 @@ SHOTS = [("1a", 0.0, 1.2, "macro", dict(SHOT="1a", K1A=1, SMP=40), 30),
          ("13t", 43.0, 46.1, "macro", dict(SHOT="13t"), 15),
          ("14t", 46.1, 49.8, "macro", dict(SHOT="14t"), 15),
          ("15t", 49.8, 53.7, "macro", dict(SHOT="15t"), 15),
-         ("15b", 53.7, 57.0, "macro", dict(SHOT="15b", CAMPUSH="0.15"), 15),
+         ("15b", 53.7, 57.0, "macro", dict(SHOT="15b", CAMPUSH="0.04"), 15),
          ("cry", 57.0, 60.2, "anim", (1, 96), 15),
          ("sleepend", 60.2, 64.6, "anim", (1, 132), 15)]
 END = 64.6
