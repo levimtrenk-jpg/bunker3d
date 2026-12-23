@@ -9,14 +9,15 @@ TMP = "/tmp/ecomp"; os.makedirs(TMP, exist_ok=True)
 FHE = os.path.join(R, "popcorn", "rubik-he.ttf")
 SHOTS = [("1a", 0.0, 1.5), ("1b", 1.5, 2.6), ("1c", 2.6, 4.0), ("2", 4.0, 5.3), ("3h", 5.3, 8.5), ("12", 8.5, 10.4)]
 SHOTS = [s for s in SHOTS if s[1] < DUR]
-LABELS = [("הפינה הפנימית", 4.10, 5.3, 660, 760), ("דמעות שהתייבשו", 6.0, 8.5, 560, 1190)]
+LABELS = [("הפינה הפנימית", 4.10, 5.3, 660, 760), ("דמעות שהתייבשו", 6.0, 8.5, 500, 1120)]
 KEY = ("לכלוך", "בפינה", "הפנימית?", "שהתייבשו.", "המוזר:")
 # ---------------- picture: each shot interpolated on its own (no morphing across cuts) ----------------
+GRADE = {"12": "eq=gamma=1.28:saturation=0.92:brightness=0.02,colorbalance=rs=0.04:bs=0.02"}   # the pupil zoom was lit darker: bring its skin to the woman's tone
 parts = []
 for sh, a, b in SHOTS:
     o = f"{TMP}/{sh}.mp4"; n = len(glob.glob(f"{FR}/{sh}_*.png"))
     subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-framerate", f"{n / (b - a):.4f}", "-i", f"{FR}/{sh}_%03d.png",
-        "-vf", f"scale={W}:{H}:flags=lanczos,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=2,fps=30",
+        "-vf", f"scale={W}:{H}:flags=lanczos,{GRADE.get(sh, 'null')},minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=2,fps=30",
         "-frames:v", str(int(round((b - a) * 30))), "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", o]); parts.append(o)
 open(f"{TMP}/list.txt", "w").write("".join(f"file '{p}'\n" for p in parts))
 subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", f"{TMP}/list.txt", "-c", "copy", f"{TMP}/pic.mp4"])

@@ -13,8 +13,8 @@ def reset():
     sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
     sc.cycles.max_bounces = 8; sc.cycles.transparent_max_bounces = 16
     if os.environ.get("FAST"):      # previews/samples: fewer bounces, adaptive noise, one thread per process
-        sc.cycles.max_bounces = 4; sc.cycles.diffuse_bounces = 2; sc.cycles.glossy_bounces = 2; sc.cycles.transmission_bounces = 4
-        sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.06; sc.cycles.caustics_reflective = False; sc.cycles.caustics_refractive = False
+        sc.cycles.max_bounces = 8; sc.cycles.diffuse_bounces = 2; sc.cycles.glossy_bounces = 3; sc.cycles.transmission_bounces = 8; sc.cycles.transparent_max_bounces = 8
+        sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.06; sc.cycles.caustics_reflective = False; sc.cycles.caustics_refractive = True   # light reaches the iris through the cornea
         sc.render.threads_mode = 'FIXED'; sc.render.threads = int(os.environ.get("THREADS", "1"))
     try: sc.cycles.device = 'CPU'
     except Exception: pass
@@ -184,12 +184,12 @@ if S == "3h":     # a real tear on her real face: wells up in the inner corner, 
     mer = bpy.data.meshes.new("trail3h"); bmr.to_mesh(mer); bmr.free()
     for pp in mer.polygons: pp.use_smooth = True
     to = bpy.data.objects.new("trail3h", mer); bpy.context.scene.collection.objects.link(to); to.data.materials.append(tm)   # clear water over the skin
-    lk = bpy.data.curves.new("tlake3h", 'CURVE'); lk.dimensions = '3D'; lk.bevel_depth = 0.0008; lk.bevel_resolution = 5
+    lk = bpy.data.curves.new("tlake3h", 'CURVE'); lk.dimensions = '3D'; lk.bevel_depth = 0.00045; lk.bevel_resolution = 5
     lsp = lk.splines.new('NURBS'); NQ = 12; lsp.points.add(NQ - 1); lsp.use_endpoint_u = True; lsp.order_u = 4
     for q in range(NQ):             # tear lake along the lower lid, fattest at the inner corner
         f = q / (NQ - 1); ang = math.radians(-60 + 55 * f)
-        P = onskin(cr + tn * rad * (0.05 + 0.87 * f) - up * rad * (0.44 - 0.14 * f), 0.0003)
-        lsp.points[q].co = (*P, 1); lsp.points[q].radius = 0.4 + 1.1 * f ** 2
+        P = onskin(cr + tn * rad * (0.45 + 0.47 * f) - up * rad * (0.38 - 0.08 * f), 0.0002)
+        lsp.points[q].co = (*P, 1); lsp.points[q].radius = 0.15 + 1.25 * f ** 2
     lo_ = bpy.data.objects.new("tlake3h", lk); bpy.context.scene.collection.objects.link(lo_); lo_.data.materials.append(tm)
     E.blob("tdrop3h", tuple(pts[-1] - up * 0.0008 + fwd * 0.0004), (0.0016, 0.0011, 0.0021), tm, seed=2, lump=0.03, subdiv=4)
     _u = float(os.environ.get("CAMT", "0.5"))
@@ -200,7 +200,7 @@ if S == "1c":
     import humanscene as HS
     rig, mid, fwd, up, side = HS.rub_scene(T)
     _u = float(os.environ.get("CAMT", "0.5"))     # slow arc from her side toward the front while she rubs
-    HS.camera(tuple(mid + fwd * (0.50 + 0.06 * _u) + side * (0.34 - 0.18 * _u) - up * (0.02 + 0.03 * _u)), tuple(mid - up * 0.05 - side * 0.03), lens=75, fstop=2.2)
+    HS.camera(tuple(mid + fwd * (0.50 + 0.06 * _u) + side * (0.34 - 0.18 * _u) - up * (0.02 + 0.03 * _u)), tuple(mid - up * 0.05 - side * 0.03), lens=75, fstop=5.0)
 if S in ("4", "15b", "16"):
     import humanscene as HS
     kind = {"4": "day", "15b": "xray", "16": "cry"}[S]; who = {"4": "woman", "15b": "man", "16": "boy"}[S]
