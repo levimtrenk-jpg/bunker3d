@@ -14,7 +14,7 @@ else: fc = f'[0:a]adelay={int(HEAD * 1000)},apad,atrim=0:{DUR},afade=t=out:st={D
 subprocess.check_call(['ffmpeg', '-y', '-v', 'error', '-i', f'{D}/voice_fast.wav', '-i', FOL, '-filter_complex', fc, '-map', '[v]', '-ar', '44100', '-ac', '1', f'{TMP}/voice.wav'])
 # ---------------- sound: everything lives under water, so highs are damped and hits are soft and deep ----------------
 N = lambda c, d: f'anoisesrc=c={c}:d={d}:a=0.5:r=44100'; SX = os.path.join(R, 'sfxlib'); ev = []
-def add(t, src, vol, flt=''): ev.append((t, src, vol, flt))
+def add(t, src, vol, flt=''): ev.append((t, src, vol * (1.5 if len(ev) < 2 else .50), flt))          # the first two are the constant ambience; hits stay well under the voice
 def swish(t, d=.30, f=420, v=.10): add(t, N('pink', d) + f",bandpass=f={f}:w={f * .9},afade=t=in:d={d * .35},afade=t=out:st={d * .4}:d={d * .6}", v)
 def bubble(t, f=520, v=.05): add(t, f"aevalsrc='0.5*sin(2*PI*({f}+{f * 2.2}*t)*t)*exp(-16*t)':d=0.22:s=44100", v)
 def thump(t, f=48, v=.35, d=.5): add(t, f"aevalsrc='0.9*sin(2*PI*({f}+40*exp(-18*t))*t)*exp(-{4 / d}*t)':d={d * 1.6}:s=44100", v)
@@ -36,6 +36,25 @@ a4 = T(8.45)
 add(a4 - .08, f'{SX}/whoosh-short.mp3', .06, 'lowpass=f=1100'); add(a4 + .1, "aevalsrc='0.30*sin(2*PI*(92+14*sin(2*PI*0.23*t))*t)*(0.7+0.3*sin(2*PI*0.7*t))':d=3.4:s=44100,afade=t=in:d=0.9,afade=t=out:st=2.3:d=1.1,aecho=0.8:0.7:180|390:0.45|0.3", .10)   # something huge, far away
 add(a4 + .55, f'{SX}/chime.mp3', .06, 'asetrate=44100*0.62,aresample=44100,lowpass=f=1900,aecho=0.8:0.8:260|520:0.5|0.35')                                         # the lamp appears
 for k in range(5): swish(a4 + .25 + k * .62, .45, 340, .055)
+if FULL:
+    TEAR = lambda t, v=.10: add(t, N('pink', .35) + ",bandpass=f=1100:w=900,volume='if(lt(mod(t\\,0.05)\\,0.012)\\,1\\,0.25)':eval=frame,afade=t=out:st=0.1:d=0.25", v)
+    GOO = lambda t, d=1.6, v=.09: add(t, N('brown', d) + f",bandpass=f=360:w=260,volume='0.35+0.65*abs(sin(2*PI*2.7*t))':eval=frame,afade=t=in:d=0.3,afade=t=out:st={d - .5}:d=0.5", v)
+    a = T(11.90); [swish(a + .05 + k * .16, .2, 620, .11) for k in range(6)]; add(a + .5, f'{SX}/whoosh.mp3', .22, 'asetrate=44100*0.85,aresample=44100,lowpass=f=1700')                       # he shoots toward her
+    a = T(13.2); thump(a + .02, 60, .40, .4); TEAR(a + .05, .16); TEAR(a + .75, .06); TEAR(a + 1.3, .05)                                                                                     # the bite
+    a = T(15.38); add(a - .05, f'{SX}/whoosh-cinematic.mp3', .14, 'asetrate=44100*0.7,aresample=44100,lowpass=f=900'); thump(a + .55, 36, .30, 1.0)                                             # her size
+    a = T(17.45); add(a + .1, N('brown', 1.2) + ",bandpass=f=120:w=90,volume='0.45+0.55*sin(2*PI*13*t)*sin(2*PI*13*t)':eval=frame,afade=t=in:d=0.3,afade=t=out:st=0.7:d=0.5", .34)
+    a = T(19.0); add(a + .1, f'{SX}/whoosh.mp3', .12, 'asetrate=44100*0.72,aresample=44100,lowpass=f=1300'); GOO(a + .9, 3.6, .12); [bubble(a + t, f, .035) for t, f in ((1.5, 300), (2.2, 260), (3.1, 340), (3.8, 280))]     # melting
+    a = T(24.15); [heart(a + .15 + k * .62, .34) for k in range(4)]; GOO(a + .2, 2.0, .06); add(a, "aevalsrc='0.2*sin(2*PI*(110+60*t)*t)':d=1.6:s=44100,afade=t=in:d=0.5,afade=t=out:st=1.0:d=0.6", .06)              # her blood reaches him
+    a = T(26.55); [swish(a + k * .16, .16, 900, .045) for k in range(5)]; thump(a + .92, 70, .50, .35); TEAR(a + .93, .16); [heart(a + 1.15 + k * .5, .30) for k in range(2)]                                        # snap, and the pulse
+    a = T(28.6); GOO(a + 1.0, 3.2, .07); add(a + 2.2, "aevalsrc='0.22*sin(2*PI*(420-90*t)*t)':d=1.6:s=44100,afade=t=in:d=0.3,afade=t=out:st=0.9:d=0.7", .05)                                             # the eye goes out
+    a = T(33.3); GOO(a + .8, 1.4, .10); bubble(a + 1.75, 240, .07); [heart(a + .1 + k * .588, .20 if k < 4 else .36) for k in range(7)]                                                             # gut withers, the heart goes on
+    a = T(37.28); [add(a + .25 + k * .085, "aevalsrc='0.4*sin(2*PI*(700+500*t)*t)*exp(-45*t)':d=0.09:s=44100", .05 + .03 * (k % 3)) for k in range(26)]; add(a + .1, N('pink', 2.8) + ",bandpass=f=1500:w=1200,volume='0.4+0.6*abs(sin(2*PI*9*t))':eval=frame,afade=t=in:d=0.6,afade=t=out:st=2.3:d=0.5", .06)      # the swarm
+    a = T(40.45); [heart(a + .3 + k * .8, .16) for k in range(3)]
+    a = T(42.70); add(a, "aevalsrc='0.22*sin(2*PI*118*t)+0.14*sin(2*PI*236*t)+0.08*sin(2*PI*354*t+2*sin(2*PI*7*t))':d=2.6:s=44100,lowpass=f=900,afade=t=in:d=0.5,afade=t=out:st=1.8:d=0.8", .16); [add(a + .2 + k * .19, f'{SX}/pop.mp3', .045, 'asetrate=44100*0.75,aresample=44100,lowpass=f=1500') for k in range(8)]   # electric thrusters; eight soft pops
+    a = T(45.32); add(a + .2, N('brown', 1.3) + ",bandpass=f=130:w=100,volume='0.45+0.55*sin(2*PI*16*t)*sin(2*PI*16*t)':eval=frame,afade=t=in:d=0.3,afade=t=out:st=0.8:d=0.5", .38); [add(a + t, f'{SX}/whoosh-short.mp3', .10, 'asetrate=44100*0.8,aresample=44100,lowpass=f=1300') for t in (1.35, 2.95)]; TEAR(a + 2.1, .05)
+    a = T(49.65); add(a + .1, f'{SX}/whoosh-cinematic.mp3', .16, 'asetrate=44100*0.75,aresample=44100,lowpass=f=1500'); heart(a + 1.1, .24)
+    ev += [(t_, p_, v_ * .12, '') for t_, p_, v_ in __import__('follow_card11').sfx(CIN, CTAP)]
+    for x in (13.2, 15.38, 17.45, 19.0, 24.15, 26.55, 28.6, 33.3, 37.28, 40.45, 42.7): add(T(x) - .08, f'{SX}/whoosh-short.mp3', .04, 'lowpass=f=1100')
 ev = [e for e in ev if e[0] < DUR - .05]
 inp = ['-i', f'{TMP}/voice.wav']; fc = ''; lab = '[0:a]'
 for j, (t0, src, g, flt) in enumerate(ev):
@@ -44,10 +63,11 @@ fc += f'{lab}amix=inputs={len(ev) + 1}:duration=first:normalize=0,atrim=0:{DUR:.
 subprocess.check_call(['ffmpeg', '-y', '-v', 'error'] + inp + ['-filter_complex_script', f'{TMP}/fc.txt', '-map', '[au]', '-ar', '48000', f'{TMP}/raw.wav'])
 def loud(f): o = subprocess.run(['ffmpeg', '-hide_banner', '-i', f, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr; return json.loads(o[o.rindex('{'):o.rindex('}') + 1])
 g = -14 - float(loud(f'{TMP}/raw.wav')['input_i'])
-for it in range(4):
-    subprocess.check_call(['ffmpeg', '-y', '-v', 'error', '-i', f'{TMP}/raw.wav', '-af', f'volume={g:.2f}dB,alimiter=limit=0.84:level=false', '-ar', '48000', f'{TMP}/mix.wav']); q = loud(f'{TMP}/mix.wav'); print('LUFS', q['input_i'], 'TP', q['input_tp'])
+for it in range(8):
+    subprocess.check_call(['ffmpeg', '-y', '-v', 'error', '-i', f'{TMP}/raw.wav', '-af', f'volume={g:.2f}dB,alimiter=limit=0.78:level=false', '-ar', '48000', f'{TMP}/mix.wav']); q = loud(f'{TMP}/mix.wav'); print('LUFS', q['input_i'], 'TP', q['input_tp'])
     if abs(float(q['input_i']) + 14) < .15: break
     g += -14 - float(q['input_i'])
+if os.environ.get('AUDIO'): sys.exit()
 # ---------------- captions ----------------
 YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); KEY = set('הגוש הבטן דג חכאי בחושך מוחלט אחת החיים נושך לעולם שישים להימס העור לעזוב הדם אוכלת אוכל העיניים ונעלמות המעיים זרע דופק תוקף דוחה להיכנס שמונה דביקים גרוע לובשים'.split())
 clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
@@ -72,6 +92,9 @@ def paste(fr, l, cx, cy, sc=1.0, al=1.0):
     if sc != 1.0: l = l.resize((max(1, int(l.width * sc)), max(1, int(l.height * sc))), Image.LANCZOS)
     if al < 1: l = l.copy(); l.putalpha(l.getchannel('A').point(lambda p: int(p * al)))
     fr.alpha_composite(l, (int(cx - l.width / 2), int(cy - l.height / 2)))
+def tag(t, size=74):
+    f = ImageFont.truetype(FHE, size); bb = ImageDraw.Draw(Image.new('RGBA', (8, 8))).textbbox((0, 0), t, font=f); w_, h_ = bb[2] - bb[0] + 72, bb[3] - bb[1] + 48; im = Image.new('RGBA', (w_, h_), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rounded_rectangle((0, 0, w_ - 1, h_ - 1), 26, fill=(12, 12, 12, 215), outline=YEL, width=5); d.text((36 - bb[0], 24 - bb[1]), t, font=f, fill=YEL); return im
+LABELS = [(tag('הגוף שלכם'), T(37.36), T(40.40)), (tag('הגוף שלה'), T(40.62), T(42.62))]
 T1, T2 = text(['היא', 'לובשת'], 138, 14, set()), text(['את', 'החבר', 'שלה'], 138, 14, {'את', 'החבר', 'שלה'}); HOOK = 1.55
 if FULL: import follow_card11 as FC
 def overlay(fr, t):
@@ -80,6 +103,8 @@ def overlay(fr, t):
         for l, y, t0 in ((T1, 290, .10), (T2, 435, .48)):
             if t >= t0: k = ease((t - t0) / .16); paste(fr, l, 540, y, .82 + .18 * k, min(1, k * 1.3) * o)
         return fr
+    for l, a, b in LABELS:
+        if a <= t < b: k = ease((t - a) / .18); paste(fr, l, 540, 380 - 24 * (1 - k), .85 + .15 * k, k * (1 - ease((t - b + .12) / .12)))
     if FULL: FC.draw(fr, t, CIN, CTAP)
     if FULL and FC.visible(t, CIN, CTAP): return fr
     for a, b, w in caps:

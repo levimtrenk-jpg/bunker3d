@@ -81,3 +81,9 @@
 | שעון מעורר עם פעמונים שרועד | crust/anim.py: alarm_clock | v1 | 6 | פלסטיק חלק מדי | - |
 | פעולות של האישה: מתיחה ופיהוק, שפשוף עין באגרוף, עין דביקה שנפתחת, מבט מופתע, מצמוצים, שינה עם נשימה | crust/anim.py: shot_yawn, shot_rub, shot_openeye, shot_glance, shot_day, shot_sleep, _rot, _blinks; humans/hacts.py, hface.py | v1 | 7 | ידיים בשפשוף עדיין נוקשות | eye-crust/תצוגת ספרייה/שינה-בלילה.jpg |
 | חדר שינה בבוקר ובלילה + מיטה, כרית, שמיכה | crust/humanscene.py: bedroom, wake_scene, sleeper, rub_scene | v2 | 7 | שמיכה לא נראית בצילום קרוב | eye-crust/תצוגת ספרייה/שינה-בלילה.jpg |
+| דג חכאי נקבה (עור רציף, לסת זזה, שיניים, סנפירים, פנס זוהר) | angler/creature.py: build_female, teeth, female_fins, lure, barbel + rig.Female | v1 | 9 | אין התנגשות שיניים כשהפה נסגר עד הסוף | anglerfish/סטילס |
+| דג קטן שוחה (זכר חכאי, גוף מתגלגל, עיניים זזות) | angler/creature.py: build_male, male_fins + rig.FreeMale | v1 | 9 | אין קשקשים (לחכאי אין) | anglerfish/סטילס |
+| חלון רנטגן בעור + כלי דם שצומחים ופועמים | angler/look.py: skin(xr_), xray_faces, vessel; creature.vessels | v1 | 8 | כבד יותר לרינדור | anglerfish/סטילס |
+| ים עמוק: רקע, אובך לפי מרחק, שלג ימי | angler/look.py: sea, snow, out(fog) | v1 | 8 | אין זרם שמזיז את החלקיקים | anglerfish/סטילס |
+| פיסול אורגני מהיר (SDF ומארצ'ינג קיובס) | angler/sdf.py | v1 | 9 | בסיס לכל יצור או איבר | - |
+| רובוט מחקר תת ימי קטן | angler/film.py: rov | v1 | 7 | בלי בלאי וחלודה | anglerfish/סטילס |
