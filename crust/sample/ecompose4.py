@@ -157,11 +157,26 @@ def word_layer(raw, size=124):
     sh.alpha_composite(im); cache[raw] = sh; return sh
 def label(t, ptr=True, size=70):
     if EN: t = ENLAB.get(t, t)
+    if not EN and re.search(r"\d", t): return label_mixed(t, ptr, size)
     f = ImageFont.truetype(FNT, size); bb = ImageDraw.Draw(Image.new("RGBA", (8, 8))).textbbox((0, 0), t, font=f)
     w_, h_ = bb[2] - bb[0] + 64, bb[3] - bb[1] + 44; im = Image.new("RGBA", (w_, h_ + 34), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     d.rounded_rectangle((0, 0, w_ - 1, h_), 26, fill=(12, 12, 12, 215), outline=YEL, width=5)
     if ptr: d.polygon([(w_ // 2 - 20, h_ - 2), (w_ // 2 + 20, h_ - 2), (w_ // 2, h_ + 30)], fill=YEL)
     d.text((32 - bb[0], 22 - bb[1]), t, font=f, fill=YEL); return im
+def label_mixed(t, ptr, size):
+    """Hebrew label with numbers: the Hebrew font has no digits, so each word gets its own font, laid out right to left"""
+    fh, fl = ImageFont.truetype(FHE, size), ImageFont.truetype(FLA, size); dd = ImageDraw.Draw(Image.new("RGBA", (8, 8)))
+    toks = [(w, fl if re.match(r"^[\d.,]+$", w) else fh) for w in t.split()]; sp = int(size * 0.28)
+    bbs = [dd.textbbox((0, 0), w, font=f) for w, f in toks]; ws = [b[2] - b[0] for b in bbs]
+    top = min(b[1] for b in bbs); bot = max(b[3] for b in bbs)
+    w_ = sum(ws) + sp * (len(toks) - 1) + 64; h_ = bot - top + 44
+    im = Image.new("RGBA", (w_, h_ + 34), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, w_ - 1, h_), 26, fill=(12, 12, 12, 215), outline=YEL, width=5)
+    if ptr: d.polygon([(w_ // 2 - 20, h_ - 2), (w_ // 2 + 20, h_ - 2), (w_ // 2, h_ + 30)], fill=YEL)
+    x = w_ - 32
+    for (w, f), b, ww in zip(toks, bbs, ws):
+        x -= ww; d.text((x - b[0], 22 - top), w, font=f, fill=YEL); x -= sp
+    return im
 def ease(x): x = max(0, min(1, x)); return 1 - (1 - x) ** 3
 def paste(fr, l, cx, cy, sc=1.0, al=1.0):
     if sc != 1.0: l = l.resize((max(1, int(l.width * sc)), max(1, int(l.height * sc))), Image.LANCZOS)
