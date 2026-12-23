@@ -71,8 +71,8 @@ if S in ("1a", "1b", "2", "3", "5", "6a", "8", "11", "12", "13", "14", "15a"):
         wm3 = E.newmat("wetfilm", (0.62, 0.38, 0.27), 0.04); _b = wm3.node_tree.nodes["Principled BSDF"]   # wet streak: skin-coloured, glossy
         _b.inputs["Coat Weight"].default_value = 1.0; _b.inputs["Coat Roughness"].default_value = 0.02; _b.inputs["Specular IOR Level"].default_value = 0.8
         pts = []
-        for k in range(46):     # down the lower lid onto the cheek, drifting a little outward
-            z = -0.048 - 0.0032 * k; x = 0.014 - 0.006 * (k / 45) ** 1.5 + 0.0025 * math.sin(k * 0.22)
+        for k in range(46):     # from the inner corner (where tears really gather), down beside the nose onto the cheek
+            z = -0.017 - 0.0040 * k; x = 0.094 + 0.010 * (k / 45) ** 1.3 + 0.0018 * math.sin(k * 0.25)
             bpy.context.view_layer.update(); dg_ = bpy.context.evaluated_depsgraph_get()
             hit, loc_, nrm_, *_ = bpy.context.scene.ray_cast(dg_, Vector((x, -0.6, z)), Vector((0, 1, 0)))
             if hit: pts.append(tuple(loc_ + Vector((0, -0.0012, 0)))); continue   # toward the camera (skin normals can face inward)
@@ -82,8 +82,8 @@ if S in ("1a", "1b", "2", "3", "5", "6a", "8", "11", "12", "13", "14", "15a"):
         bmr = _bm.new(); rows = []
         for k, p in enumerate(pts):     # a flat wet ribbon lying ON the skin (catches the light like a real tear track)
             a_ = Vector(pts[max(0, k - 1)]); b_ = Vector(pts[min(len(pts) - 1, k + 1)]); t_ = (b_ - a_).normalized()
-            sd = t_.cross(Vector((0, -1, 0))).normalized(); w = 0.0030 + 0.0030 * (k / 45) + 0.0006 * math.sin(k * 0.7)
-            P = Vector(p); rows.append([bmr.verts.new(P - sd * w + Vector((0, 0.0005, 0))), bmr.verts.new(P + Vector((0, -0.0004, 0))), bmr.verts.new(P + sd * w + Vector((0, 0.0005, 0)))])
+            sd = t_.cross(Vector((0, -1, 0))).normalized(); w = 0.0017 + 0.0013 * (k / 45) + 0.0006 * math.sin(k * 0.7)
+            P = Vector(p); rows.append([bmr.verts.new(P - sd * w + Vector((0, 0.0007, 0))), bmr.verts.new(P + Vector((0, -0.0002, 0))), bmr.verts.new(P + sd * w + Vector((0, 0.0007, 0)))])
         for k in range(len(rows) - 1):
             for j in range(2): bmr.faces.new((rows[k][j], rows[k][j + 1], rows[k + 1][j + 1], rows[k + 1][j]))
         mer = bpy.data.meshes.new("trail"); bmr.to_mesh(mer); bmr.free()
@@ -93,7 +93,14 @@ if S in ("1a", "1b", "2", "3", "5", "6a", "8", "11", "12", "13", "14", "15a"):
         _t.inputs["Specular IOR Level"].default_value = 0.9; _t.inputs["Coat Weight"].default_value = 1.0; _t.inputs["Coat Roughness"].default_value = 0.02
         _t.inputs["Subsurface Weight"].default_value = 0.3; _t.inputs["Subsurface Scale"].default_value = 0.01
         to.data.materials.append(tm)
-        x, y, z = pts[-1]; E.blob("tdrop", (x, y - 0.002, z - 0.004), (0.0085, 0.006, 0.011), wm3, seed=2, lump=0.03, subdiv=4)
+        lk = bpy.data.curves.new("tlake", 'CURVE'); lk.dimensions = '3D'; lk.bevel_depth = 0.0026; lk.bevel_resolution = 5
+        lsp = lk.splines.new('NURBS'); ss_ = [0.70 + 0.29 * q / 11 for q in range(12)]; lsp.points.add(len(ss_) - 1); lsp.use_endpoint_u = True; lsp.order_u = 4
+        for q, s_ in enumerate(ss_):     # tear lake: one smooth bead of clear liquid along the lower lid, fattest at the inner corner
+            px, pzu, pzl = E.margin(s_, 1.0, 1.0, 0.0)
+            lsp.points[q].co = (px, E.face_y(px, pzl) - 0.0022, pzl - 0.0012, 1); lsp.points[q].radius = 0.35 + 0.9 * ((q / 11) ** 2)
+        lo_ = bpy.data.objects.new("tlake", lk); bpy.context.scene.collection.objects.link(lo_); lo_.data.materials.append(gm)
+        x, y, z = pts[-1]; E.blob("tdrop", (x, y - 0.0015, z - 0.003), (0.0050, 0.0036, 0.0068), gm, seed=2, lump=0.03, subdiv=4)
+        area("nosekey", (-0.9, -0.55, 0.35), (0.15, -0.2, -0.08), 40, 0.5, (1.0, 0.88, 0.74))   # from the temple side: the nose shades its far side and reads as a nose
         area("tearspec", (0.06, -0.95, 0.06), (x, y, z + 0.07), 14, 0.10, (1.0, 0.97, 0.92))   # near the lens: the wet streak mirrors it
     if S == "5":   # dust and skin flakes drifting in the air in front of the eye
         import tearfilm as TF
@@ -121,7 +128,7 @@ if S in ("1a", "1b", "2", "3", "5", "6a", "8", "11", "12", "13", "14", "15a"):
     if S in ("1a", "1b", "11"): camera((0.02, -1.75, 0.10), (0.02, -0.1, 0.075), lens=100, fstop=16)
     if S == "2": camera((0.10, -0.80, 0.01), (0.075, -0.10, -0.012), lens=100, fstop=16)
     if S == "12": camera((0.02, -1.3, 0.03), (0.0, -0.1, 0.0), lens=85, fstop=11)
-    if S == "3": camera((0.0, -1.05, -0.12), (0.0, -0.12, -0.08), lens=100, fstop=11)
+    if S == "3": camera((0.0, -1.05, -0.12), (0.0, -0.12, -0.08), lens=100, fstop=22)
     if S == "5": camera((0.03, -0.95, 0.03), (0.0, -0.15, 0.02), lens=100, fstop=16)
     if S == "6a": camera((0.015, -0.42, 0.012), (0.0, -0.125, 0.0), lens=100, fstop=22)
     if S == "8": camera((0.0, -1.25, 0.02), (0.0, -0.1, 0.0), lens=100, fstop=14)
@@ -140,6 +147,55 @@ if S == "1b":     # her real face: the eyes open (clear that it is a face)
     rig, mid, fwd, up, side, cr = HS.wake_scene(T)
     _u = float(os.environ.get("CAMT", "0.5"))
     HS.camera(tuple(mid + fwd * (0.42 - 0.10 * _u) + side * 0.16 + up * 0.02), tuple(mid - up * 0.02 - side * 0.01), lens=70, fstop=2.4)
+if S == "3h":     # a real tear on her real face: wells up in the inner corner, runs down beside the nose onto the cheek
+    import humanscene as HS, bmesh as _bm
+    rig, mid, fwd, up, side, cr = HS.wake_scene(1.0)
+    cl_, cr_, rad, _hb = HS.eye_info(rig)
+    tn = (mid - cr).normalized()                     # toward the nose
+    bpy.context.view_layer.update(); dg_ = bpy.context.evaluated_depsgraph_get()
+    def onskin(p, lift=0.00035):
+        o = p + fwd * 0.25
+        for _ in range(6):
+            hit, loc, nrm, idx, ob, mw = bpy.context.scene.ray_cast(dg_, o, -fwd)
+            if not hit: return p
+            if ob.name.endswith(".body"): return loc + fwd * lift
+            o = loc - fwd * 0.0002
+        return p
+    gm = E.glass_mat("tear3h", 1.33, 0.0)
+    tm = E.newmat("tearfilm3h", (0.70, 0.46, 0.40), 0.0); _t = tm.node_tree.nodes["Principled BSDF"]   # wet film: mostly see-through, glossy edges
+    _t.inputs["Specular IOR Level"].default_value = 1.0; _t.inputs["Coat Weight"].default_value = 1.0; _t.inputs["Coat Roughness"].default_value = 0.01
+    _t.inputs["Alpha"].default_value = 0.30
+    _ep = [v for v in HS.eval_pts(HS.part(rig, ".high-poly")) if (v - cr).length < 0.02]
+    inner = max(_ep, key=lambda v: (v - cr).dot(tn)); er = max((v - cr).dot(tn) for v in _ep)   # medial edge of the eyeball, and its radius
+    print("TEAR eye radius", round(er, 4), "inner", tuple(round(c, 3) for c in inner))
+    rad = er
+    p0 = onskin(cr + tn * er * 0.92 - up * er * 0.30)
+    pts = []
+    for k in range(40):
+        u = k / 39
+        pts.append(onskin(p0 - up * (0.034 * u) - tn * (0.004 * u + 0.004 * u * u) + tn * 0.00015 * math.sin(k * 0.5)))
+    bmr = _bm.new(); rows = []
+    for k, P in enumerate(pts):
+        a_ = pts[max(0, k - 1)]; b_ = pts[min(len(pts) - 1, k + 1)]; t_ = (b_ - a_).normalized(); sd = t_.cross(fwd).normalized()
+        w = 0.00060 + 0.00040 * (k / 39)
+        rows.append([bmr.verts.new(P - sd * w - fwd * 0.00015), bmr.verts.new(P + fwd * 0.00022), bmr.verts.new(P + sd * w - fwd * 0.00015)])
+    for k in range(len(rows) - 1):
+        for j in range(2): bmr.faces.new((rows[k][j], rows[k][j + 1], rows[k + 1][j + 1], rows[k + 1][j]))
+    mer = bpy.data.meshes.new("trail3h"); bmr.to_mesh(mer); bmr.free()
+    for pp in mer.polygons: pp.use_smooth = True
+    to = bpy.data.objects.new("trail3h", mer); bpy.context.scene.collection.objects.link(to); to.data.materials.append(tm)   # clear water over the skin
+    lk = bpy.data.curves.new("tlake3h", 'CURVE'); lk.dimensions = '3D'; lk.bevel_depth = 0.0008; lk.bevel_resolution = 5
+    lsp = lk.splines.new('NURBS'); NQ = 12; lsp.points.add(NQ - 1); lsp.use_endpoint_u = True; lsp.order_u = 4
+    for q in range(NQ):             # tear lake along the lower lid, fattest at the inner corner
+        f = q / (NQ - 1); ang = math.radians(-60 + 55 * f)
+        P = onskin(cr + tn * rad * (0.05 + 0.87 * f) - up * rad * (0.44 - 0.14 * f), 0.0003)
+        lsp.points[q].co = (*P, 1); lsp.points[q].radius = 0.4 + 1.1 * f ** 2
+    lo_ = bpy.data.objects.new("tlake3h", lk); bpy.context.scene.collection.objects.link(lo_); lo_.data.materials.append(tm)
+    E.blob("tdrop3h", tuple(pts[-1] - up * 0.0008 + fwd * 0.0004), (0.0016, 0.0011, 0.0021), tm, seed=2, lump=0.03, subdiv=4)
+    _u = float(os.environ.get("CAMT", "0.5"))
+    foc = p0 - up * (0.004 + 0.022 * _u)
+    HS.area("tearspec", tuple(foc + fwd * 0.5 - tn * 0.15 + up * 0.25), tuple(foc), 7, 0.06, (1.0, 0.97, 0.92))
+    HS.camera(tuple(foc + fwd * 0.24 - tn * 0.11 - up * 0.02), tuple(foc + tn * 0.002), lens=85, fstop=5.0)
 if S == "1c":
     import humanscene as HS
     rig, mid, fwd, up, side = HS.rub_scene(T)

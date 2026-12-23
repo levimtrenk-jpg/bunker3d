@@ -1,3 +1,4 @@
+import os
 # Human scenes for the eye-crust video: sleeper in bed (night), day face + wall clock, crying face, x-ray face.
 import bpy, bmesh, math, os, sys, random
 from mathutils import Vector, Matrix, bvhtree, noise
@@ -32,7 +33,7 @@ def eyes_green(rig, hue=0.62, sat=0.8):
 
 def darken(rig, mul=(0.74, 0.64, 0.58)):
     """deeper, warmer skin tone (Levi 22.12: faces a bit darker): multiply the skin base colour inside the body group"""
-    eyes_green(rig)     # same green eyes as the macro eye in every shot
+    if not rig.get("eyes_green"): eyes_green(rig); rig["eyes_green"] = 1     # same green eyes as the macro eye in every shot (once)
     done = set()
     for o in rig.children_recursive:
         if o.type != 'MESH' or not o.name.endswith(".body"): continue
@@ -49,6 +50,18 @@ def darken(rig, mul=(0.74, 0.64, 0.58)):
                     else:
                         mx.inputs["A"].default_value = inp.default_value
                     t.links.new(mx.outputs[2], inp)
+                    if not b.inputs["Normal"].links and not any(n.name == "poreBump" for n in t.nodes):   # pores + fine lines: less waxy skin
+                        tc = t.nodes.new("ShaderNodeTexCoord"); vo = t.nodes.new("ShaderNodeTexVoronoi"); vo.feature = 'SMOOTH_F1'; vo.inputs["Scale"].default_value = 2600
+                        nz = t.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 900; nz.inputs["Detail"].default_value = 6
+                        t.links.new(tc.outputs["Object"], vo.inputs["Vector"]); t.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+                        ad = t.nodes.new("ShaderNodeMath"); ad.operation = 'MULTIPLY_ADD'; ad.inputs[1].default_value = 0.4
+                        t.links.new(nz.outputs["Fac"], ad.inputs[0]); t.links.new(vo.outputs["Distance"], ad.inputs[2])
+                        bp = t.nodes.new("ShaderNodeBump"); bp.name = "poreBump"; bp.inputs["Strength"].default_value = 0.22; bp.inputs["Distance"].default_value = 0.00025
+                        t.links.new(ad.outputs[0], bp.inputs["Height"]); t.links.new(bp.outputs["Normal"], b.inputs["Normal"])
+                        rn = t.nodes.new("ShaderNodeTexNoise"); rn.inputs["Scale"].default_value = 60; t.links.new(tc.outputs["Object"], rn.inputs["Vector"])
+                        if not b.inputs["Roughness"].links:
+                            rm = t.nodes.new("ShaderNodeMapRange"); rm.inputs[3].default_value = 0.36; rm.inputs[4].default_value = 0.58
+                            t.links.new(rn.outputs["Fac"], rm.inputs[0]); t.links.new(rm.outputs[0], b.inputs["Roughness"])
 
 def load(name="man", vals=None, loc=(0, 0, 0), yaw=0.0):
     rig = hload.load_character(name, lib=HL, location=loc, yaw=yaw)
@@ -424,10 +437,10 @@ def rub_scene(T=0.5, name="woman"):
     inv = rig.matrix_world.inverted()
     # the knuckle goes ON the right eye (inner half), a small circle, never on the nose
     tonose = (cl - cr).normalized()
-    contact = cr - tonose * rad * 1.15 + up * rad * 0.05 + (up * math.sin(a) + tonose * math.cos(a)) * rad * 0.30   # the fist reaches toward the nose, so aim it outward: knuckles land on the lid
+    contact = cr - tonose * rad * 1.05 - up * rad * 0.40 + (up * math.sin(a) + tonose * math.cos(a)) * rad * 0.30   # the fist reaches toward the nose, so aim it outward: knuckles land on the lid
     out = 0.035                      # start in front of the face, then walk in until the knuckles just touch
     hand_w = lambda o: contact + fwd * o
-    eo, ho = hacts.aim_arm(rig, "r", (-0.15, -0.25, 1.30), tuple(inv @ hand_w(out)), 1, 2, 100, 101, tag="rub")
+    eo, ho = hacts.aim_arm(rig, "r", (-0.15, -0.25, float(os.environ.get("RUBELZ", "1.27"))), tuple(inv @ hand_w(out)), 1, 2, 100, 101, tag="rub")
     con = rig.pose.bones["hand_r"].constraints.new('DAMPED_TRACK'); con.target = ho; con.track_axis = 'TRACK_Y'; con.influence = 0.8
     hacts.fingers(rig, "r", "grip", 1, 2, 100, 101)
     body = part(rig, ".body"); vg = {g.index: g.name for g in body.vertex_groups}

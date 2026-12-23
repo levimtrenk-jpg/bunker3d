@@ -7,8 +7,9 @@ OUT, RES, SMP = sys.argv[1], sys.argv[2], sys.argv[3]
 K = {}
 for line in open("/tmp/camkeys.sh"):
     if "=" in line: k, v = line.strip().split("=", 1); K[k] = v.strip("'")
-SHOTS = [("1a", 0.0, 2.6, 15, (0.0, 1.0), K["K1A"], True), ("1c", 2.6, 4.0, 12, (0.0, 1.0), "", True),
-         ("2", 4.0, 5.3, 12, (0.5, 0.5), K["K2"], False), ("3", 5.3, 8.5, 12, (0.5, 0.5), K["K3"], False),
+SHOTS = [("1a", 0.0, 1.5, 15, (0.0, 0.0), K["K1A"], True), ("1b", 1.5, 2.6, 12, (0.0, 1.0), "", True),
+         ("1c", 2.6, 4.0, 12, (0.0, 1.0), "", True),
+         ("2", 4.0, 5.3, 12, (0.5, 0.5), K["K2"], False), ("3h", 5.3, 8.5, 12, (1.0, 1.0), "", True),
          ("12", 8.5, 10.4, 12, (0.5, 0.5), K["K12"], False)]
 def ease(x): return x * x * (3 - 2 * x)
 here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -21,8 +22,10 @@ for sh, a, b, fps, (t0, t1), keys, d in SHOTS:
         continue
     for i in range(n):
         u = i / max(1, n - 1)
-        if sh == "1a":      # hold on the crust macro, whip back, then the lids open
-            cu = ease(min(1, max(0, (u - 0.15) / 0.45))); T = ease(min(1, max(0, (u - 0.55) / 0.45)))
+        if sh == "1a":      # hold on the crust macro, slow push (lids stay shut)
+            cu = ease(u); T = 0.0
+        elif sh == "1b":    # her real face: the eyes open after a beat
+            cu = u; T = ease(min(1, max(0, (u - 0.25) / 0.65)))
         else: cu = u; T = t0 + (t1 - t0) * u
         dyn.append((sh, i, T, cu, keys))
 def run(j):

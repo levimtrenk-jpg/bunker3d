@@ -42,13 +42,17 @@ def skin_mat(name="skin", col=(0.74, 0.47, 0.35), night=False):
     ln(m, l2.outputs[0], m3.inputs[0]); ln(m, m3.outputs[0], ad.inputs[1])
     a2 = nn(m, "ShaderNodeMath"); a2.operation = 'MULTIPLY_ADD'; a2.inputs[1].default_value = 0.25
     ln(m, nz.outputs["Fac"], a2.inputs[0]); ln(m, ad.outputs[0], a2.inputs[2])
-    bp = nn(m, "ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.15; bp.inputs["Distance"].default_value = 0.0004
+    wr = nn(m, "ShaderNodeTexNoise"); wr.inputs["Scale"].default_value = 55; wr.inputs["Detail"].default_value = 4   # soft creases, stretched sideways
+    wm_ = nn(m, "ShaderNodeMapping"); wm_.inputs["Scale"].default_value = (0.35, 1.0, 2.4); ln(m, tc.outputs["Object"], wm_.inputs["Vector"]); ln(m, wm_.outputs[0], wr.inputs["Vector"])
+    wa = nn(m, "ShaderNodeMath"); wa.operation = 'MULTIPLY_ADD'; wa.inputs[1].default_value = 0.35
+    ln(m, wr.outputs["Fac"], wa.inputs[0]); ln(m, a2.outputs[0], wa.inputs[2]); a2 = wa
+    bp = nn(m, "ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.42; bp.inputs["Distance"].default_value = 0.0006
     ln(m, a2.outputs[0], bp.inputs["Height"]); ln(m, bp.outputs["Normal"], b.inputs["Normal"])
     # colour: blotches + redder near the eye (attribute "redness")
     n2 = nn(m, "ShaderNodeTexNoise"); n2.inputs["Scale"].default_value = 18; n2.inputs["Detail"].default_value = 6
     ln(m, tc.outputs["Object"], n2.inputs["Vector"])
     mx = nn(m, "ShaderNodeMix"); mx.data_type = 'RGBA'
-    mx.inputs["A"].default_value = (*col, 1); mx.inputs["B"].default_value = (col[0] * 0.92, col[1] * 0.72, col[2] * 0.70, 1)
+    mx.inputs["A"].default_value = (*col, 1); mx.inputs["B"].default_value = (col[0] * 0.90, col[1] * 0.66, col[2] * 0.64, 1)
     ln(m, n2.outputs["Fac"], mx.inputs["Factor"])
     at = nn(m, "ShaderNodeAttribute"); at.attribute_name = "red"
     mr = nn(m, "ShaderNodeMix"); mr.data_type = 'RGBA'; mr.inputs["B"].default_value = (0.70, 0.30, 0.27, 1)
@@ -62,7 +66,13 @@ def skin_mat(name="skin", col=(0.74, 0.47, 0.35), night=False):
     # roughness: oilier near the margin ("wet" attribute)
     aw = nn(m, "ShaderNodeAttribute"); aw.attribute_name = "wet"
     rr = nn(m, "ShaderNodeMapRange"); rr.inputs[3].default_value = 0.48; rr.inputs[4].default_value = 0.12
-    ln(m, aw.outputs["Fac"], rr.inputs[0]); ln(m, rr.outputs[0], b.inputs["Roughness"])
+    ln(m, aw.outputs["Fac"], rr.inputs[0])
+    rn = nn(m, "ShaderNodeTexNoise"); rn.inputs["Scale"].default_value = 30; ln(m, tc.outputs["Object"], rn.inputs["Vector"])   # oily / dry patches
+    rv = nn(m, "ShaderNodeMath"); rv.operation = 'MULTIPLY_ADD'; rv.inputs[1].default_value = 0.22; rv.inputs[2].default_value = -0.11
+    ln(m, rn.outputs["Fac"], rv.inputs[0])
+    rs = nn(m, "ShaderNodeMath"); rs.operation = 'ADD'; rs.use_clamp = True
+    ln(m, rr.outputs[0], rs.inputs[0]); ln(m, rv.outputs[0], rs.inputs[1]); ln(m, rs.outputs[0], b.inputs["Roughness"])
+    b.inputs["Specular IOR Level"].default_value = 0.45
     return m
 
 def sclera_mat():

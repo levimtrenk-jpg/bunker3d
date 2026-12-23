@@ -7,7 +7,7 @@ D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(os.path.dirn
 FR, OUTF, DUR = sys.argv[1], sys.argv[2], float(sys.argv[3]); FPS = 30; W, H = 1080, 1920
 TMP = "/tmp/ecomp"; os.makedirs(TMP, exist_ok=True)
 FHE = os.path.join(R, "popcorn", "rubik-he.ttf")
-SHOTS = [("1a", 0.0, 2.6), ("1c", 2.6, 4.0), ("2", 4.0, 5.3), ("3", 5.3, 8.5), ("12", 8.5, 10.4)]
+SHOTS = [("1a", 0.0, 1.5), ("1b", 1.5, 2.6), ("1c", 2.6, 4.0), ("2", 4.0, 5.3), ("3h", 5.3, 8.5), ("12", 8.5, 10.4)]
 SHOTS = [s for s in SHOTS if s[1] < DUR]
 LABELS = [("הפינה הפנימית", 4.10, 5.3, 660, 760), ("דמעות שהתייבשו", 6.0, 8.5, 560, 1190)]
 KEY = ("לכלוך", "בפינה", "הפנימית?", "שהתייבשו.", "המוזר:")
@@ -25,8 +25,7 @@ VO = os.path.join(D, "voice_v1.mp3"); HEAD = 0.12
 NOISE = lambda col, d: f"anoisesrc=c={col}:d={d}:a=0.5:r=44100"
 ev = []
 ev.append((NOISE("brown", DUR) + ",lowpass=f=500,highpass=f=60", 0.0, 0.035))                       # quiet bedroom/room tone
-ev.append((NOISE("pink", 0.35) + ",bandpass=f=2500:w=1800,afade=t=in:d=0.05,afade=t=out:st=0.12:d=0.2", 1.45, 0.10))
-ev.append((os.path.join(R, "sfxlib", "whoosh-short.mp3"), 0.40, 0.07))      # fast pull-back from the crust  # wet eyelid unsticking
+ev.append((NOISE("pink", 0.35) + ",bandpass=f=2500:w=1800,afade=t=in:d=0.05,afade=t=out:st=0.12:d=0.2", 1.80, 0.10))
 ev.append((NOISE("brown", 1.5) + ",bandpass=f=900:w=700,volume='0.6+0.4*sin(2*PI*2.5*t)':eval=frame,afade=t=in:d=0.15,afade=t=out:st=1.2:d=0.3", 2.65, 0.22))  # knuckle rubbing skin
 for sh, a, b in SHOTS[1:]: ev.append((os.path.join(R, "sfxlib", "whoosh-short.mp3"), a - 0.10, 0.05))
 ev.append(("aevalsrc='0.25*sin(2*PI*660*t)*sin(2*PI*5*t)':d=1.4:s=44100,afade=t=in:d=0.3,afade=t=out:st=1.0:d=0.4", 8.8, 0.05))  # "the weird part" shimmer
