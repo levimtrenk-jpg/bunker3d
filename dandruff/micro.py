@@ -72,7 +72,7 @@ def mixc(m, fac, a, b_, mode='MIX'):
         else: L(m, v, x.inputs[i])
     return x.outputs[2]
 
-def plate_mat(red=0.0, name="plate"):
+def plate_mat(red=0.0, name="plate", pale=0.0):
     m, b = base(name, (0.8, 0.5, 0.38), 0.72, 0.35, (1, 0.42, 0.25), 0.22)
     oi = N(m, "ShaderNodeObjectInfo"); r = ramp(m, [(0, (0.52, 0.20, 0.14)), (0.35, (0.70, 0.33, 0.23)), (0.7, (0.80, 0.46, 0.33)), (1, (0.88, 0.63, 0.47))]); L(m, oi.outputs["Random"], r.inputs[0])
     c = r.outputs[0]
@@ -80,6 +80,7 @@ def plate_mat(red=0.0, name="plate"):
     n = ntex(m, 3.2, 8, 0.65); q = N(m, "ShaderNodeMapRange"); q.inputs[1].default_value = 0.35; q.inputs[2].default_value = 0.7; q.inputs[3].default_value = 0.55; q.inputs[4].default_value = 1.15; L(m, n, q.inputs[0])
     c = mixc(m, 1.0, c, q.outputs[0], 'MULTIPLY')
     if red: c = mixc(m, red, c, (0.80, 0.13, 0.08))
+    if pale: c = mixc(m, pale, c, (0.93, 0.86, 0.72))
     L(m, c, b.inputs["Base Color"])
     f = ntex(m, 14, 10, 0.72); w = N(m, "ShaderNodeTexVoronoi", feature='DISTANCE_TO_EDGE'); w.inputs["Scale"].default_value = 5.5; t = N(m, "ShaderNodeTexCoord"); L(m, t.outputs["Object"], w.inputs[0])
     ad = N(m, "ShaderNodeMath", operation='MULTIPLY_ADD'); L(m, w.outputs[0], ad.inputs[0]); ad.inputs[1].default_value = 0.7; L(m, f, ad.inputs[2])
