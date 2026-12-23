@@ -43,10 +43,10 @@ def grow(sk, name, count=70000, top=0.055, side=0.016, clump=26, clumpk=0.72, me
     g = np.random.default_rng(seed); P = np.zeros((0, 3)); 
     while len(P) < count:                           # roots: uniform on the sphere of directions, kept by the scalp mask
         d = nrm(g.normal(size=(count, 3))); m = sk.look(sk.M, d); r = sk.look(sk.R, d); p = d * r[:, None]
-        hl = hairline(p, recede);         sb = noise3(p[:, 1] * 220, p[:, 2] * 220, 9) * 0.18; k = (m + sb > g.uniform(0.35, 1.0, count)) & (p[:, 2] > low) & (hl > g.uniform(-0.002, 0.010, count))
+        hl = hairline(p, recede);         sb = noise3(p[:, 1] * 220, p[:, 2] * 220, 9) * 0.18; k = (m + sb > g.uniform(0.35, 1.0, count)) & (p[:, 2] > low) & (hl > np.where(np.abs(p[:, 0]) > 0.045, g.uniform(-0.010, 0.016, count), g.uniform(-0.002, 0.010, count)))
         if thin: k &= ~((p[:, 2] > 0.05) & (g.random(count) < thin))
         P = np.concatenate([P, p[k]])
-    P = P[:count]; n = sk.normal(P); upn = np.clip((P[:, 2] - 0.02) / 0.055, 0, 1); upn = upn * upn * (3 - 2 * upn); L = (side + (top - side) * upn) * g.uniform(0.72, 1.08, count) * np.clip(0.35 + 0.75 * sk.look(sk.M, P), 0.3, 1) * np.clip(0.35 + hairline(P, recede) / 0.022, 0.35, 1)
+    P = P[:count]; n = sk.normal(P); upn = np.clip((P[:, 2] - 0.02) / 0.055, 0, 1); upn = upn * upn * (3 - 2 * upn); L = (side + (top - side) * upn) * g.uniform(0.72, 1.08, count) * np.clip(0.35 + 0.75 * sk.look(sk.M, P), 0.3, 1) * np.clip(0.16 + hairline(P, recede) / np.where(np.abs(P[:, 0]) > 0.045, 0.036, 0.024), 0.16, 1)
     nc = max(8, count // clump); ci = g.choice(count, nc, replace=False); C = P[ci]                    # clump centres = nearest root
     from mathutils import kdtree
     kd = kdtree.KDTree(nc); [kd.insert(c, i) for i, c in enumerate(C)]; kd.balance(); cid = np.fromiter((kd.find(p)[1] for p in P), int, count)
@@ -83,7 +83,7 @@ def tint_scalp(sk, body, rgb=(0.05, 0.035, 0.025), strength=0.8, low=-0.045, rec
     dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); m2 = ev.to_mesh(); co = np.zeros(n * 3, np.float32); m2.vertices.foreach_get("co", co); ev.to_mesh_clear()
     for m, v in st: m.show_viewport = v
     W = co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]; p = (W - sk.c) @ sk.ax.T; r = np.linalg.norm(p, axis=1); m = sk.look(sk.M, p); near = np.abs(r - sk.look(sk.R, p)) < 0.012
-    hl = np.clip((hairline(p, recede) - 0.002) / 0.012, 0, 1)
+    hl = np.clip((hairline(p, recede) + 0.004) / 0.022, 0, 1)
     w = np.clip((m - 0.5) / 0.35, 0, 1) * near * np.clip((p[:, 2] - low) / 0.015, 0, 1) * hl * strength
     at = me.color_attributes.get("scalp_tint") or me.color_attributes.new("scalp_tint", 'FLOAT_COLOR', 'POINT'); at.data.foreach_set("color", np.repeat(w[:, None], 4, 1).astype(np.float32).ravel()); hhair.skin_tint(body, "scalp_tint", rgb, strength=1.0)
 def flake_mat(name="flake"):

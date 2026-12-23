@@ -100,13 +100,13 @@ if SHOT == "shirt":                       # line 2: flakes fall on the dark T-sh
     rig, sk, W = C.load("dman"); tee_detail(rig); hface.ensure_targets(rig)
     hp = headpos(rig); sh = bpos(rig, "upperarm_l"); neck = bpos(rig, "neck_01")
     top = raise_on(rig, ("casualsuit06",), Vector((sh.x - 0.035, sh.y, sh.z + 0.3)), Vector((0, 0, -1))); S = top[1]; print("shoulder", S, "head", hp, flush=True)
-    A.bone_rot(rig, "head", [(1, (0, 0, 0)), (F(0.35), (4, -10, 6)), (F(0.7), (3, 8, -4)), (F(1.05), (9, 24, 5)), (F(2.4), (10, 27, 6))]) if E("HEADTEST") is None else None
+    A.bone_rot(rig, "head", [(1, (0, 0, 0)), (F(0.35), (4, -10, 6)), (F(0.7), (3, 8, -4)), (F(1.05), (5, 24, 5)), (F(2.4), (6, 27, 6))]) if E("HEADTEST") is None else None
     at = hacts.look_at(rig, tuple(rig.matrix_world.inverted() @ (S + Vector((0.12, -0.35, 0.0)))), 1, int(F(1.0)), 400, 401, amount=0.62); at.influence = 0
     r = A.Arm(rig, "r"); rw = r.rest; P0 = rw[0]
-    front = Vector((0.02, -0.36, 1.18)); eh = Vector((-0.42, -0.30, 1.05))
+    front = Vector((0.02, -0.36, 1.18)); eh = Vector((-0.34, -0.42, 0.98))
     k = [(0.0, P0, rw[1], rw[2], rw[3] + Vector((-.1, .3, 0)), 0.0), (0.45, Vector((-0.16, -0.36, 1.10)), (0.5, -0.4, 0.75), (0.4, 0.7, -0.3), eh, 1.0)]
     palm = 0.030; H0 = S + Vector((-0.055, -0.095, 0.055)); H1 = S + Vector((0.015, -0.105, 0.030)); f = (0.72, 0.62, -0.10); n = (0.10, 0.15, -1.0)
-    H0 = S + Vector((-0.115, -0.080, 0.075)); H1 = S + Vector((-0.030, -0.085, 0.035)); up_ = Vector((-0.02, -0.02, 0.055)); f0 = (0.90, 0.42, -0.16); f1 = (0.86, 0.34, -0.42); n0 = (-0.05, 0.12, -1.0)
+    H0 = S + Vector((-0.095, -0.102, 0.050)); H1 = S + Vector((-0.015, -0.092, 0.018)); up_ = Vector((-0.02, -0.045, 0.030)); f0 = (0.90, 0.42, -0.16); f1 = (0.86, 0.34, -0.42); n0 = (-0.05, 0.12, -1.0)
     k += [(1.02, H0 + up_, f0, n0, eh, 1.0), (1.16, H0, f0, n0, eh, 1.0), (1.36, H1, f1, n0, eh, 1.0), (1.50, H1 + Vector((-0.01, -0.03, 0.07)), f0, n0, eh, 1.0), (1.62, H0 + up_ * 0.6, f0, n0, eh, 1.0), (1.72, H0, f0, n0, eh, 1.0), (1.92, H1 + Vector((0.01, 0, -0.005)), f1, n0, eh, 1.0), (2.35, S + Vector((-0.17, -0.22, -0.02)), (0.7, 0.1, 0.5), (0.3, 0.8, -0.4), eh, 1.0), (2.8, front, (0.5, -0.4, 0.75), (0.4, 0.7, -0.3), eh, 1.0)]
     for t, p, ff, nn, el, inf in k: r.key(F(t), p, ff, nn, el, inf)
     for t, c in ((0, 22), (0.45, 25), (1.02, 8), (1.16, 16), (1.36, 9), (1.62, 14), (1.92, 9), (2.35, 24)): A.curl(rig, "r", c, F(t), thumb=8, spread=2)
