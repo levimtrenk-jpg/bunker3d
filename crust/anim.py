@@ -352,9 +352,21 @@ def shot_sleep(view="wide"):
     if view == "wide":
         cam = HS.camera((mid.x + 0.10, mid.y - 0.42, mid.z + 0.78), (mid.x, mid.y + 0.04, mid.z - 0.02), lens=45, fstop=2.2)
         kf(cam, "location", 1, cam.location.copy()); kf(cam, "location", 112, cam.location + Vector((0.0, 0.10, -0.14)))
-    else:
-        cam = HS.camera((mid.x + 0.03, mid.y - 0.12, mid.z + 0.42), (mid.x, mid.y, mid.z), lens=85, fstop=2.8)
-        kf(cam, "location", 1, cam.location.copy()); kf(cam, "location", 132, cam.location + Vector((0.03 if view == "end" else 0.0, 0.03, -0.06)))
+    elif view == "close":
+        HS.area("facefill", (mid.x + 0.25, mid.y - 0.35, mid.z + 0.7), tuple(mid), 6, 0.8, (0.55, 0.65, 1.0))
+        cam = HS.camera((mid.x + 0.03, mid.y - 0.12, mid.z + 0.42), (mid.x, mid.y, mid.z), lens=85, fstop=4.0)
+        kf(cam, "location", 1, cam.location.copy()); kf(cam, "location", 132, cam.location + Vector((0.0, 0.03, -0.06)))
+    else:      # the end: close over both closed eyes, the dried crust in the inner corners starts to glow
+        HS.area("facefill", (mid.x + 0.25, mid.y - 0.20, mid.z + 0.7), tuple(mid), 8, 0.8, (0.55, 0.65, 1.0))
+        for o in bpy.data.objects:
+            for m in (o.data.materials if o.type == 'MESH' else []):
+                if m and m.name.startswith("crust"):
+                    b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Emission Color"].default_value = (1.0, 0.72, 0.30, 1)
+                    for f, v in ((1, 0.0), (55, 0.0), (85, 2.2), (132, 2.2)): b.inputs["Emission Strength"].default_value = v; b.inputs["Emission Strength"].keyframe_insert("default_value", frame=f)
+        cam = HS.camera((mid.x + 0.02, mid.y - 0.07, mid.z + 0.30), (mid.x, mid.y + 0.005, mid.z), lens=60, fstop=8.0)
+        kf(cam, "location", 1, cam.location.copy()); kf(cam, "location", 132, cam.location + Vector((0.0, 0.015, -0.05)))
+        c = cam.data.dof; c.focus_distance = (cam.location - mid).length; c.keyframe_insert("focus_distance", frame=132)
+        bpy.context.scene.frame_set(1); c.focus_distance = (Vector((mid.x + 0.02, mid.y - 0.07, mid.z + 0.30)) - mid).length; c.keyframe_insert("focus_distance", frame=1)
     return rig
 
 def shot_cry():
