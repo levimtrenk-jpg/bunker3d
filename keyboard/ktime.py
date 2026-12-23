@@ -31,6 +31,11 @@ FOLLOW=[fin(w[0]) for w in W if w[2]=='כל' and V2 and abs(w[0]-INSAT)<0.6]
 TAPW=[fin(w[0]) for w in W if w[2].startswith('תעקבו')]
 shots=[]
 for k,(r,s,t0,t1) in enumerate(SH): shots.append([0.0 if k==0 else fin(r),s,t0,t1])
+# never cut inside a word (Levi review 23.12): a start that lands inside a word moves to that word's end
+FW_=[(fin(a),fin(b)) for a,b,w in W]
+for k in range(1,len(shots)):
+    for a,b in FW_:
+        if a+0.03<shots[k][0]<b-0.03: shots[k][0]=(a-0.04) if shots[k][0]-a<b-shots[k][0] else (b+0.03); break   # to the nearer edge of the word
 for k in range(len(shots)): shots[k].append(shots[k+1][0] if k+1<len(shots) else VEND)
 NFR=int(round(VEND*FPS))
 def frame(f):
