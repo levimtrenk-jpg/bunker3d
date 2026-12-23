@@ -7,7 +7,7 @@ SHOTS = [("head", B[0], B[1], 0.0, 0.86, 28), ("hook", B[1], B[2], 0.10, 1.6, 40
 END = B[6]
 def nf(s): return int(round((s[2] - s[1]) * 30))
 def jobs(ng):
-    J = [(s, i, s[5]) for s in SHOTS for i in range(nf(s))]; tot = sum(j[2] for j in J) + 0.0; g = []; acc = 0
+    only = [x for x in os.environ.get('ONLY', '').split(',') if x]; J = [(s, i, s[5]) for s in SHOTS if not only or s[0] in only for i in range(nf(s))]; tot = sum(j[2] for j in J) + 0.0; g = []; acc = 0
     for s, i, c in J: g.append((min(ng - 1, int(acc / tot * ng)), s, i)); acc += c
     return g
 if __name__ == "__main__":

@@ -173,7 +173,7 @@ if SHOT == "head":                        # frame 1: his hair with flakes, he sc
     q = lambda k, t: (t, P1 + Vector((0.30, -0.56, 0.52)).normalized() * k + Vector((0, 0, 0)), P1, 45, 4.0, P1); kk = list(q(0.52, 0.0)); kk[2] = P1 + Vector((-0.02, 0, -0.06)); cam = Cam([tuple(kk), q(0.40, 0.25), q(0.20, 0.5), q(0.045, 0.75), q(0.012, 0.9)], clip=(0.002, 50))
 if SHOT == "lift":                        # line 3: five different people in a lift, the same dweller on every head
     sc = reset((0.03, 0.022, 0.018)); cabin(); LOOK = {}
-    CAST = [("dman", (0.27, -0.42), 6, 1.0), ("dafw", (-0.32, -0.30), -8, 1.0), ("dold", (0.50, 0.28), 14, 1.0), ("dred", (-0.02, 0.30), 0, 1.08), ("dafm", (-0.58, 0.46), -10, 0.93)]
+    CAST = [("dman", (0.33, -0.42), 6, 1.0), ("dafw", (-0.36, -0.32), -8, 1.0), ("dold", (0.27, 0.52), 8, 1.0), ("dred", (-0.12, 0.22), 0, 1.08), ("dafm", (-0.58, 0.46), -10, 0.93)]
     for i, (nm, (x, y), yaw, sc_) in enumerate(CAST):
         rig, sk, W = C.load(nm, (x, y, 0), yaw, seed=i + 1); rig.scale = (sc_,) * 3; hface.ensure_targets(rig); g = random.Random(i * 7 + 1); a = g.uniform(0.6, 1.2)
         if nm == "dman": tee_detail(rig)
@@ -203,6 +203,6 @@ if SHOT == "lift":                        # line 3: five different people in a l
             for t, c in ((0, 22), (0.25, 34), (0.5, 22), (0.75, 34), (1.0, 24), (2.0, 24)): A.curl(rig, "r", c, F(t), thumb=6, spread=5)
     c0 = Vector((0.27, -0.42, 1.60))
     area("front", (0.6, -2.0, 2.1), (0, 0, 1.45), 26, 0.7, (1.0, 0.88, 0.74)); area("frontc", (-1.6, -2.2, 1.6), (0, 0, 1.4), 9, 1.2, COOL)
-    cam = Cam([(0.0, (0.16, -1.42, 1.80), (0.20, -0.40, 1.60), 42, 2.8, (0.27, -0.50, 1.66)), (1.3, (0.12, -1.62, 1.95), (0.12, -0.25, 1.56), 38, 4.0, (0.2, -0.42, 1.62)), (2.4, (0.02, -2.02, 2.24), (-0.03, 0.05, 1.42), 33, 7.0, (0, -0.1, 1.6)), (3.9, (0.0, -2.10, 2.28), (-0.04, 0.06, 1.42), 33, 7.0, (0, -0.1, 1.6))])
+    cam = Cam([(0.0, (0.22, -1.42, 1.80), (0.26, -0.40, 1.60), 42, 2.8, (0.33, -0.50, 1.66)), (1.3, (0.14, -1.62, 1.95), (0.16, -0.25, 1.56), 38, 4.0, (0.26, -0.42, 1.62)), (2.4, (0.02, -2.02, 2.24), (-0.03, 0.05, 1.42), 33, 7.0, (0, -0.1, 1.6)), (3.9, (0.0, -2.10, 2.28), (-0.04, 0.06, 1.42), 33, 7.0, (0, -0.1, 1.6))])
     HEADS = lambda: {nm: tuple(headpos(o, (0, 0, 0.16))) for nm in ("dman", "dafw", "dold", "dred", "dafm") for o in bpy.data.objects if o.type == 'ARMATURE' and o.name.startswith(nm)}
 run(SHOT, ANIM, cam, t0, frame_set=True)
