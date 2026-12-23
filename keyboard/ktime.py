@@ -43,7 +43,7 @@ def wt(prefix,k=0):
 if __name__=='__main__':
     print('end %.2f s, frames %d, pop %.2f'%(VEND,NFR,POP))
     for st,s,t0,t1,en in shots: print('%6.2f %6.2f %4.2fs  S%s'%(st,en,en-st,s))
-    LAB=[["1874",wt("בשנת")+0.2,wt("נמכרה"),540,330]]
+    LAB=[]   # 1874 label dropped (Levi review 23.12): the plate already says PATENTED 1874 and the caption says it too
     json.dump(LAB,open(os.path.join(D,'labels.json'),'w'),ensure_ascii=False)
     json.dump({'tempo':TEMPO,'cuts':cuts,'head':HEAD,'pop_at':POP,'card_in':(FOLLOW[0]-0.12 if FOLLOW else None),'tap':(TAPW[0]+0.05 if TAPW else None),'end':VEND,'fps':FPS,'nfr':NFR,
                'shots':shots,'words':[[fin(a),fin(b),w] for a,b,w in W]},open(os.path.join(D,'edit.json'),'w'),ensure_ascii=False,indent=0)

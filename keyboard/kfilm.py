@@ -47,6 +47,8 @@ ENAMEL=nmat("enamelblack",[(0.30,(0.018,0.017,0.016)),(0.75,(0.05,0.047,0.044))]
 GOLD=simple("goldleaf",(0.80,0.58,0.22),0.42,0.15,metal=0.9)
 STEEL=nmat("barsteel",[(0.3,(0.42,0.42,0.43)),(0.8,(0.62,0.62,0.63))],scale=14.0,rough=0.42,bump=0.3,bscale=400.0)
 STEEL.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value=0.9
+BARS=nmat("barsteelold",[(0.25,(0.13,0.12,0.11)),(0.6,(0.24,0.22,0.20)),(0.9,(0.34,0.27,0.18))],scale=22.0,rough=0.66,bump=0.55,bscale=520.0)   # old type bars: dark oiled steel with brown wear (Levi review 23.12: not a shiny lampshade)
+BARS.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value=0.75
 CHROME=simple("chromek",(0.78,0.78,0.80),0.26,0.05,metal=1.0)
 KEYG=simple("keyglass",(0.025,0.025,0.028),0.30,0.05,coat=0.4)
 KEYW=simple("keyletter",(0.86,0.84,0.78),0.6,0.0)
@@ -170,10 +172,10 @@ def sg_bar(k,u,m=None,wire=True):
     for j in range(len(vs)-1):
         for i in range(4): bm.faces.new((vs[j][i],vs[j][(i+1)%4],vs[j+1][(i+1)%4],vs[j+1][i]))
     bm.faces.new(vs[0][::-1]); bm.faces.new(vs[-1])
-    from_bm(bm,"typebar",[m or STEEL],False,0)
-    tip=P+d*(L_-0.12); o=box("typeslug",tuple(tip),(0.16,0.30,0.20),m or STEEL,0.03); o.location=tip; o.rotation_euler=d.to_track_quat('Z','Y').to_euler()
+    from_bm(bm,"typebar",[m or BARS],False,0)
+    tip=P+d*(L_-0.12); o=box("typeslug",tuple(tip),(0.20,0.34,0.24),m or BRASS,0.03); o.location=tip; o.rotation_euler=d.to_track_quat('Z','Y').to_euler()
     if wire:
-        q=P+d*(L_*0.28); sweep([q,Vector((q.x*0.8,q.y*0.8+0.3,0.85))],0.022,0,6,False,"pullwire",(STEEL,None))
+        q=P+d*(L_*0.28); sweep([q,Vector((q.x*0.8,q.y*0.8+0.3,0.85))],0.022,0,6,False,"pullwire",(BARS,None))
     return tip
 def sg(cut=False,press=None,jam=None,lifted=None,glowrow=None,plate=False,under="THE KE",fresh=False,keys=True):
     # base and keyboard tray
@@ -308,10 +310,10 @@ def prototype(c):
 def phone_tex(path):
     from PIL import Image, ImageDraw, ImageFont
     W_,H_=540,1170; im=Image.new('RGB',(W_,H_),(18,18,22)); d=ImageDraw.Draw(im)
-    fl=ImageFont.truetype(os.path.join(here,'..','popcorn','rubik-la.ttf'),34); fh=ImageFont.truetype(os.path.join(here,'..','popcorn','rubik-he.ttf'),34)
-    d.rounded_rectangle((330,150,510,230),26,fill=(40,120,250)); d.text((420,190),"hi!",font=fl,fill=(255,255,255),anchor="mm")
-    d.rounded_rectangle((30,270,230,350),26,fill=(52,52,58)); d.text((130,310),"hey :)",font=fl,fill=(235,235,240),anchor="mm")
-    d.rounded_rectangle((20,610,520,680),30,fill=(44,44,50)); d.text((50,645),"qwerty|",font=fl,fill=(235,235,240),anchor="lm")
+    fl=ImageFont.truetype(os.path.join(here,'..','popcorn','rubik-la.ttf'),46); fb=ImageFont.truetype(os.path.join(here,'..','popcorn','rubik-la.ttf'),72); fh=ImageFont.truetype(os.path.join(here,'..','popcorn','rubik-he.ttf'),34)
+    d.rounded_rectangle((280,110,520,240),40,fill=(40,120,250)); d.text((400,175),"hi!",font=fb,fill=(255,255,255),anchor="mm")
+    d.rounded_rectangle((20,290,330,420),40,fill=(52,52,58)); d.text((175,355),"hey :)",font=fb,fill=(235,235,240),anchor="mm")
+    d.rounded_rectangle((20,580,520,680),34,fill=(44,44,50)); d.text((50,630),"qwerty|",font=fb,fill=(235,235,240),anchor="lm")
     d.rectangle((0,700,W_,H_),fill=(32,32,38))
     rows=["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"]
     for r,row in enumerate(rows):
@@ -352,9 +354,9 @@ def cam(a,b,tg,lens,f=4.0):
 if SC in ("1","1a"):
     sg(lifted=flying(TOPROW,T)); cam((10,-27,10),(8,-23,9.5),(0,-3,7.0),32,6.0); key_lights(Vector((0,-3,6)))
 elif SC=="1b":
-    sg(lifted=flying(TOPROW,0.55+0.3*T)); cam((3.0,-14.5,7.5),(2.2,-13.0,7.0),(0,-5.0,4.6),40,3.2); key_lights(Vector((0,-5,4)),0.7)
+    sg(lifted=flying(TOPROW,0.55+0.3*T,1.3)); cam((1.6,-17.5,10.0),(0.9,-16.2,9.4),(0,-4.2,4.0),36,4.5); key_lights(Vector((0,-5,4)),0.7)
 elif SC=="2a":
-    prototype(Vector((0,0,0))); cam((-17,-27,18),(-14,-26,17),(0,-2,7),32,6.0); key_lights(Vector((0,-2,6)))
+    prototype(Vector((0,0,0))); cam((-13.5,-21.5,13.0),(-11.5,-20.5,12.2),(0,-1.5,5.0),34,6.0); key_lights(Vector((0,-2,6)))
 elif SC=="2b":
     prototype(Vector((0,0,0))); cam((-10,-15,10.5),(-7.5,-14.5,10.0),(-3.5+2*e,-8.8,6.8),40,2.8); key_lights(Vector((-3,-8,7)),0.7)
 elif SC=="2c":
@@ -391,7 +393,7 @@ elif SC=="8d":   # "and nobody wanted to learn again": slow slide along the 1874
 elif SC=="8b":
     sg(); phone(PHONE,yaw=-0.3); cam((4.0,-22.6,4.6),(4.1,-21.8,4.1),(4.5,-16.6,0.45),46,2.4); key_lights(Vector((4.5,-15,1)),0.6)
 elif SC=="8c":
-    sg(); phone(PHONE,yaw=-0.3); cam((4.6,-15.8,13.5),(4.6,-15.6,12.5),(4.6,-14.8,0.4),40,4.0); key_lights(Vector((4.6,-14.6,1)),0.6)
+    sg(); phone(PHONE,yaw=-0.3); cam((4.6,-15.6,13.5),(4.6,-15.4,12.5),(4.6,-14.6,0.4),47,4.0); key_lights(Vector((4.6,-14.6,1)),0.6)
 if os.environ.get('CHK'): exec(open(os.environ['CHK']).read())
 finish()
 lightcheck(C[0],C[1])

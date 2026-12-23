@@ -1,0 +1,30 @@
+name: stt
+on:
+  workflow_dispatch:
+    inputs:
+      file: { default: 'keyboard/stt_in.wav' }
+      lang: { default: 'he' }
+      model: { default: 'medium' }
+jobs:
+  stt:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q faster-whisper
+      - run: |
+          python3 - <<'PY'
+          from faster_whisper import WhisperModel
+          m=WhisperModel("${{ inputs.model }}",device="cpu",compute_type="int8")
+          segs,_=m.transcribe("${{ inputs.file }}",language="${{ inputs.lang }}",word_timestamps=True,beam_size=5,vad_filter=False,condition_on_previous_text=False)
+          o=open('stt.txt','w')
+          for s in segs:
+              o.write("%.2f-%.2f %s\n"%(s.start,s.end,s.text))
+              o.write("    "+"  ".join("%s@%.2f-%.2f"%(w.word.strip(),w.start,w.end) for w in s.words)+"\n")
+          PY
+          cat stt.txt
+      - run: |
+          mkdir out && mv stt.txt out/ && cd out && git init -q -b stt-out && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm stt
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" stt-out
