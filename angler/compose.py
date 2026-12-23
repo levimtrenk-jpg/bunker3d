@@ -71,11 +71,12 @@ if os.environ.get('AUDIO'): sys.exit()
 # ---------------- captions ----------------
 YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); KEY = set('הגוש הבטן דג חכאי בחושך מוחלט אחת החיים נושך לעולם שישים להימס העור לעזוב הדם אוכלת אוכל העיניים ונעלמות המעיים זרע דופק תוקף דוחה להיכנס שמונה דביקים גרוע לובשים'.split())
 clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
-pages, cur = [], []
+HOOK_END = T(1.45); pages, cur = [], []
 for a, b, w in WD:
     if cur and (len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > 13 or len(cur) == 3 or re.search(r'[.,?!]$', cur[-1][2]) or a - cur[-1][1] > .30): pages.append(cur); cur = []
     cur.append((a, b, w))
 pages.append(cur); caps = [[T(p[0][0]), T(p[-1][1]), [clean(x[2]) for x in p]] for p in pages]
+caps = [c_ for c_ in caps if c_[0] >= HOOK_END]          # the opening line is the title itself
 for i, c_ in enumerate(caps): nx = caps[i + 1][0] if i + 1 < len(caps) else c_[1] + .4; c_[1] = min(nx, c_[1] + .40)
 _c = {}
 def text(words, size=112, stroke=12, key=KEY):
