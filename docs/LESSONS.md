@@ -214,3 +214,6 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - Shoulder bulge: shrinkwrap on tops tears sleeves; dropping the clavicles is what fixed "head pops out".
 - Hair: card meshes look like a plastic cap. Short hair = scalp tint + 150-250k short strands; long hair = clumped strands along the card UV flow over a darkened card. Keep the scalp tint well inside the hairline or the forehead gets dirty blotches.
 - Face shots: aim the camera from the eye meshes, not the head bone axis.
+
+## RULE (Levi 23.12 17:07, every video from now on)
+- Search references for EVERYTHING in every shot, as many as possible (photos, models, libraries, tutorials). Build as exact as possible at the highest level of realism and texture. Make a reference sheet per shot before building.
