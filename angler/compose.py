@@ -117,6 +117,8 @@ last = None
 for i in range(NF):
     k = i if i in idx else max((q for q in idx if q <= i), default=min(idx))
     im = Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS)
+    x = np.asarray(im, np.float32) / 255; r_, g_, b_ = x[..., 0], x[..., 1], x[..., 2]          # wet rim light must read as wet skin, not as frost: tame bright bluish-white patches
+    k_ = np.clip((b_ - g_) / .05, 0, 1) * np.clip((r_ - .22) / .25, 0, 1) * np.clip((b_ - .38) / .25, 0, 1); im = Image.fromarray((np.clip(x * (1 - k_[..., None] * np.array([.58, .50, .42])), 0, 1) * 255).astype(np.uint8))
     if im.size and os.environ.get('SHARP', '1') == '1': im = im.filter(ImageFilter.UnsharpMask(2.2, 55, 2))
     a = np.asarray(im.resize((W // 4, H // 4), Image.BILINEAR), np.float32) / 255; lum = a.max(2); teal = np.clip((np.minimum(a[..., 1], a[..., 2]) - .62) / .3, 0, 1) * (a[..., 1] >= a[..., 0] - .02)          # soft halo in the water around the glowing lamp
     if teal.max() > .1: b = Image.fromarray((np.clip(a * teal[..., None], 0, 1) * 255).astype(np.uint8)); h1, h2 = [np.asarray(b.filter(ImageFilter.GaussianBlur(r)).resize((W, H), Image.BILINEAR), np.float32) for r in (5, 18)]; x = np.asarray(im, np.float32); im = Image.fromarray(np.clip(255 - (255 - x) * (1 - np.clip(h1 * np.array([.35, .60, .55]) + h2 * np.array([.5, 1.3, 1.2]), 0, 255) / 255), 0, 255).astype(np.uint8))
