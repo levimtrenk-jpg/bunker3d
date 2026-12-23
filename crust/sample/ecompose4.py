@@ -42,7 +42,7 @@ GRADE = {"openeye": "eq=gamma=1.16:saturation=0.88,colorbalance=rs=-0.03:bs=0.03
          "sleepend": "eq=gamma=0.95:saturation=0.85,colorbalance=bs=0.05:bm=0.03"}
 SRC = {"yawn": os.environ.get("REUSE", "/tmp/fr4"), "rub": os.environ.get("REUSE", "/tmp/fr4"), "glance": os.environ.get("REUSE", "/tmp/fr4")}
 parts = []
-for sh, a, b, kind, fps in SHOTS:
+for sh, a, b, kind, fps in ([] if os.environ.get("REUSEPIC") else SHOTS):
     o = f"{TMP}/{sh}.mp4"; src = SRC.get(sh, FR); n = len(glob.glob(f"{src}/{sh}_[0-9][0-9][0-9].png"))
     if n == 0: raise SystemExit("no frames for " + sh)
     if fps == 30 or kind == "reuse": mot = ""
@@ -51,8 +51,8 @@ for sh, a, b, kind, fps in SHOTS:
     subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-framerate", f"{n / (b - a):.4f}", "-i", f"{src}/{sh}_%03d.png",
         "-vf", f"scale={W}:{H}:flags=lanczos,{GRADE.get(sh, 'null')},{mot}setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=2,fps=30",
         "-frames:v", str(int(round((b - a) * 30))), "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", o]); parts.append(o)
-open(f"{TMP}/list.txt", "w").write("".join(f"file '{p}'\n" for p in parts))
-subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", f"{TMP}/list.txt", "-c", "copy", f"{TMP}/pic.mp4"])
+if not os.environ.get("REUSEPIC"): open(f"{TMP}/list.txt", "w").write("".join(f"file '{p}'\n" for p in parts))
+if not os.environ.get("REUSEPIC"): subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", f"{TMP}/list.txt", "-c", "copy", f"{TMP}/pic.mp4"])
 ST = {s[0]: (s[1], s[2]) for s in SHOTS}
 def at(sh, u): a, b = ST[sh]; return a + (b - a) * u
 # ---------------- sound design (no music): every sound sits on something you see ----------------
@@ -158,7 +158,7 @@ def deb_pos(kind):
         x, y = j[ks[0]]; return (x * W, y * H - 90)
     return f
 LABELS = [("הפינה הפנימית", 4.45, 5.3, lambda t: (CR[0], CR[1] - 190)),
-          ("דמעות שהתייבשו", vt(5.96), vt(7.2), lambda t: (min(840, max(240, DRT(t)[0])), DRT(t)[1] - 150)),
+          ("דמעות שהתייבשו", vt(5.96), vt(7.2), lambda t: (min(780, max(300, DRT(t)[0])), DRT(t)[1] - 150)),
           ("כל היום", vt(12.8), ST["day"][1], lambda t: P("clock", (700, 560))),
           ("דמעות", vt(20.0), ST["layB"][1], lambda t: P("lab_water", (402, 600))),
           ("שמן", vt(20.96), ST["layB"][1], lambda t: P("lab_oil", (256, 900))),
