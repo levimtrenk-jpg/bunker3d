@@ -283,7 +283,8 @@ def tube(name, pts, rad, m, taper=True):
     o = bpy.data.objects.new(name, cu); link(o); o.data.materials.append(m); return o
 
 def tears(rig, cl, cr, rad, fwd, up, side, tree, nose_drip=True):
-    gm = E.glass_mat("tear", 1.08, 0.0); gm.node_tree.nodes["Principled BSDF"].inputs["Coat Weight"].default_value = 1.0
+    gm = E.newmat("tearwet2", (0.85, 0.70, 0.66), 0.0); _b = gm.node_tree.nodes["Principled BSDF"]   # clear wet streaks: glossy, see-through, never brown
+    _b.inputs["Specular IOR Level"].default_value = 1.0; _b.inputs["Coat Weight"].default_value = 1.0; _b.inputs["Coat Roughness"].default_value = 0.01; _b.inputs["Alpha"].default_value = 0.16
     for c, sg in ((cl, 1), (cr, -1)):
         for start_off, length in ((0.35, 0.075), (-0.45, 0.055)):
             p = c - up * rad * 1.05 + side * sg * rad * start_off + fwd * rad * 0.9

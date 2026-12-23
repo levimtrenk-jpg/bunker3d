@@ -51,7 +51,7 @@ def night_light():
 S = SHOT
 t0 = time.time()
 sc = reset()
-if S in ("1a", "1b", "2", "3", "5", "6a", "8", "11", "12", "13", "14", "15a", "dry"):
+if S in ("1a", "1b", "2", "3", "5", "6a", "8", "11", "12", "13", "14", "15a", "dry", "8d", "blink", "13t", "14t", "15t"):
     o_up = 1.0; o_lo = 1.0; pull = 0.0; crust = 0.0; dry = 1.0; crumbs = 0; night = False; look = (0, 0)
     if S == "1a": o_up = o_lo = max(0.0, (T - 0.35) / 0.65); crust = 1.1; crumbs = 9
     if S in ("1b", "2"): crust = 1.1; crumbs = 9; o_up = 0.85
@@ -66,6 +66,19 @@ if S in ("1a", "1b", "2", "3", "5", "6a", "8", "11", "12", "13", "14", "15a", "d
     if S == "5": look = (0, 0); crust = 0.0
     if S == "6a":
         look = (0, 0); crust = 0.0
+    def _sm(x): x = max(0.0, min(1.0, x)); return x * x * (3 - 2 * x)
+    def _blinks(u, cs, w=0.055):       # lid opening (1 open, 0 shut) for blinks centred at cs (fractions of the shot)
+        o = 1.0
+        for c in cs: o = min(o, min(1.0, abs(u - c) / w) ** 1.6)
+        return o
+    WIPE = 0.0
+    if S == "8d": crust = 0.0; look = (-3 + 6 * T, 1.0)                 # open eye, faint wet threads drift slowly to the inner corner
+    if S == "blink":                                                 # every blink sweeps the threads a step toward the inner corner
+        crust = 0.0; BL = (0.16, 0.42, 0.68, 0.90); o_up = _blinks(T, BL); o_lo = 0.85 + 0.15 * o_up
+        WIPE = sum(_sm((T - c + 0.03) / 0.08) for c in BL) / len(BL)
+    if S == "13t": crust = 0.0; look = (-18 * _sm(T / 0.6), 0)            # the eye turns away: the inner corner and its two tiny holes show
+    if S == "14t": look = (0, 12 * _sm(T / 0.5)); pull = _sm((T - 0.25) / 0.45)   # a finger pulls the lower lid down: the lower hole shows
+    if S == "15t": look = (-18, 0); o_up = _blinks(T, (0.55,), 0.07); o_lo = 0.9 + 0.1 * o_up
     E.build(o_up, o_lo, pull, look, crust, dry, crumbs, night)
     if S == "1a" and T > 0.5:      # the lids unstick: bits of the dried crust break off and fall down past the lashes
         import random as _r
@@ -154,15 +167,24 @@ if S in ("1a", "1b", "2", "3", "5", "6a", "8", "11", "12", "13", "14", "15a", "d
             if k % 2: TF.flake("f5_%d" % k, p, rr.uniform(0.004, 0.007), sm, k)
             else: E.blob("d5_%d" % k, p, (0.003, 0.0026, 0.0024), dm, seed=k, lump=0.5, subdiv=2)
         area("beam", (-0.5, -0.6, 0.6), (0, -0.2, 0.03), 60, 0.15, (1.0, 0.9, 0.75))
-    if S in ("8", "12", "15a"):   # wet mucus threads / tear droplets drifting toward the inner corner
+    if S in ("8", "12", "15a", "8d", "blink", "15t"):   # wet mucus threads / tear droplets drifting toward the inner corner
         wm = E.crust_mat(0.0)
         rr = __import__("random").Random(4)
-        for k in range(9 if S != "15a" else 6):
-            s_ = 0.45 + 0.05 * k if S != "15a" else 0.72 + 0.022 * k
+        for k in range(9 if S not in ("15a", "15t") else 6):
+            s_ = 0.45 + 0.05 * k if S not in ("15a", "15t") else 0.72 + 0.022 * k
+            sc_ = 1.0
+            if S == "8d": s_ = min(0.97, s_ + 0.10 * T)
+            if S == "blink": s_ = min(0.975, s_ + 0.30 * WIPE * (1.0 - 0.3 * (k / 8)))
+            if S == "15t":                       # the drops slide along the lid margin and vanish into the hole at the corner
+                s_ = 0.72 + 0.022 * k + 0.30 * _sm(T / 0.95) * (0.6 + 0.08 * k)
+                if s_ > 0.975: sc_ = max(0.02, 1 - (s_ - 0.975) / 0.03); s_ = 0.975
             p = E.margin_point(s_, 'l', o_up, o_lo, pull, 0.003) + E.Vector((0, -0.002, 0.006))
-            E.blob("thread%d" % k, p, (0.006, 0.0025, 0.0025), wm, seed=k, lump=0.3, subdiv=2)
-    if S == "14":
-        E.finger((0.05, -0.205, -0.10), (0.16, -0.30, -0.95), up=(1.0, -0.35, 0.0))
+            E.blob("thread%d" % k, p, (0.006 * sc_, 0.0025 * sc_, 0.0025 * sc_), wm, seed=k, lump=0.3, subdiv=2)
+    if S in ("14", "14t"):
+        if S == "14t":       # the fingertip comes in, lands under the lid, then drags the skin down
+            ap = _sm(T / 0.25); fz = -0.085 - 0.015 * pull - 0.05 * (1 - ap); fy = -0.205 - 0.09 * (1 - ap)
+            E.finger((0.05, fy, fz), (0.16, -0.30, -0.95 - 0.05 * (1 - ap)), up=(1.0, -0.35, 0.0))
+        else: E.finger((0.05, -0.205, -0.10), (0.16, -0.30, -0.95), up=(1.0, -0.35, 0.0))
         # mirror frame (dark wood + bevelled edge) in the foreground, left and bottom, out of focus
         for loc, sz in (((-0.26, -0.60, 0.0), (0.03, 0.03, 1.2)), ((0.0, -0.60, -0.42), (0.6, 0.03, 0.03))):
             bpy.ops.mesh.primitive_cube_add(location=loc); fr = bpy.context.active_object; fr.scale = sz
@@ -177,6 +199,9 @@ if S in ("1a", "1b", "2", "3", "5", "6a", "8", "11", "12", "13", "14", "15a", "d
     if S == "5": camera((0.03, -0.95, 0.03), (0.0, -0.15, 0.02), lens=100, fstop=16)
     if S == "6a": camera((0.015, -0.42, 0.012), (0.0, -0.125, 0.0), lens=100, fstop=22)
     if S == "8": camera((0.0, -1.25, 0.02), (0.0, -0.1, 0.0), lens=100, fstop=14)
+    if S in ("8d", "blink"): camera((0.0, -1.25 + 0.15 * T, 0.02), (0.02 * T, -0.1, 0.0), lens=100, fstop=14)
+    if S in ("13t", "15t"): camera((0.16 + 0.03 * T, -0.62 + 0.08 * T, 0.01), (0.085, -0.10, -0.005), lens=100, fstop=18)
+    if S == "14t": camera((0.06, -1.10 + 0.10 * T, -0.05), (0.03, -0.10, -0.04 - 0.02 * T), lens=100, fstop=14)
     if S == "15a": camera((0.16, -0.55, 0.01), (0.085, -0.10, -0.005), lens=100, fstop=18)
     if S == "13": camera((0.16, -0.55, 0.01), (0.085, -0.10, -0.005), lens=100, fstop=18)
     if S == "14": camera((0.06, -1.10, -0.05), (0.03, -0.10, -0.04), lens=100, fstop=14)
@@ -327,6 +352,7 @@ if S.startswith("side"):     # head cut in half at the eye, seen from the side, 
     st = S[4:]
     show = {"6b": ("mucus",), "6c": ("mucus", "water")}.get(st, ("mucus", "water", "oil"))
     phase = {"7a": 0, "7b": 1, "7": 2}.get(st)
+    if st == "7t": phase = -0.1 + 2.3 * T        # animated: dust and skin fall in, sink through the tears, stick in the mucus
     placed = HE.build(show, phase, close=st not in ("5", "6a"))
     HE.lights_world(sc)
     sc.view_settings.look = 'AgX - Punchy'

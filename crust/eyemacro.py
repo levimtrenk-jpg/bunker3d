@@ -17,7 +17,7 @@ def newmat(name, col, rough=0.5):
 def nn(m, kind): return m.node_tree.nodes.new(kind)
 def ln(m, a, b): m.node_tree.links.new(a, b)
 
-def skin_mat(name="skin", col=(0.74, 0.47, 0.35), night=False):
+def skin_mat(name="skin", col=(0.82, 0.56, 0.46), night=False):   # her skin tone (Levi: same face colour in every shot)
     m = newmat(name, col, 0.45); b = _p(m)
     b.inputs["Subsurface Weight"].default_value = 0.35
     b.inputs["Subsurface Radius"].default_value = (1.0, 0.38, 0.22)
@@ -452,7 +452,7 @@ def finger(tip, base, up=(0, -1, 0), name="finger"):
     ns["link"] = lambda o: link(o)
     src2 = open(_o.path.join(here, "..", "eye", "finger_lib.py")).read()
     exec(src2, ns)
-    ns["SKIN"] = ns["skin_mat"]("fingerskin", col=(0.52, 0.31, 0.21), scale=1400, st=0.9, sss=0.25, rough=0.52, lines=0.8, wrinkle=0.4)
+    ns["SKIN"] = ns["skin_mat"]("fingerskin", col=(0.72, 0.48, 0.38), scale=1400, st=0.9, sss=0.25, rough=0.52, lines=0.8, wrinkle=0.4)
     tip = Vector(tip) / 10; base = Vector(base) / 10
     obs = ns["finger_obj"](name, base, tip, r0=0.0098, r1=0.0086, up=up, curl=0.002)
     for o in obs:

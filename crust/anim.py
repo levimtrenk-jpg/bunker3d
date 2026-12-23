@@ -171,8 +171,13 @@ def shot_openeye():
             o = loc - fwd * 0.0002
         return p
     cm = E.crust_mat(1.0)
-    corner = onskin(cr + tn * er * 0.98 - up * er * 0.12, 0.0006)
-    E.crust_cluster(corner, 0.0042, cm, 3)
+    corner = onskin(cr + tn * er * 0.88 - up * er * 0.06, 0.0003)       # wedged right in the inner corner of the eye (Levi 13:37)
+    E.crust_cluster(corner, 0.0036, cm, 3)
+    import random as _r0
+    r0 = _r0.Random(3)
+    for k in range(6):     # small crumbs stuck along the lower lash line, thicker toward the corner
+        q = onskin(cr + tn * er * (0.78 - 0.13 * k) - up * er * (0.30 + 0.02 * k), 0.0003)
+        sz = 0.00055 * (1.0 - 0.1 * k) * r0.uniform(0.8, 1.2); E.blob("crumb%d" % k, tuple(q), (sz, sz * 0.8, sz * 0.7), cm, seed=60 + k, lump=0.6, subdiv=2)
     import random as _r
     rr = _r.Random(8)
     for k in range(7):     # bits that break off when the lids unstick, then fall down the cheek
@@ -206,41 +211,53 @@ def _face(rig):
     return cl, cr, mid, fwd, up, side, tn, er, onskin
 
 def shot_drycheek():
-    """'you'd think it's dried tears': a tear drop on HER cheek (eye and nose in frame) dries in the warm sun, steam curls up, a thin salt ring is left"""
+    """'you'd think it's dried tears' (Levi 23.12 13:37): a big tear wells up on her lower lid, runs down the cheek toward the ear
+    leaving a wet trail, then the trail dries within about a second and leaves a faint salty line. No steam."""
     rig, mid, fwd, up, side, cr = HS.wake_scene(1.0)
     hface.ensure_targets(rig)
     cl, cr, mid, fwd, up, side, tn, er, onskin = _face(rig)
-    p, n = onskin(cr - up * er * 2.3 + tn * er * 0.25, 0.0002)
+    pts = []; nrm = []
+    for k in range(48):         # the path: from under the lower lid, down the cheek and out toward the ear
+        u = k / 47
+        p, n = onskin(cr + tn * er * 0.30 - up * er * (0.80 + 1.9 * u ** 0.9) - tn * er * (1.7 * u ** 1.3) + up * er * 0.05 * math.sin(u * 7), 0.0002)
+        pts.append(p); nrm.append(n)
+    tm = E.newmat("tearwet", (0.70, 0.46, 0.40), 0.0); bw = tm.node_tree.nodes["Principled BSDF"]
+    bw.inputs["Specular IOR Level"].default_value = 1.0; bw.inputs["Coat Weight"].default_value = 1.0; bw.inputs["Coat Roughness"].default_value = 0.01
+    tm.blend_method = 'BLEND' if hasattr(tm, "blend_method") else None
+    al = bw.inputs["Alpha"]
+    for f, v in ((1, 0.24), (52, 0.24), (66, 0.10), (78, 0.0)): al.default_value = v; al.keyframe_insert("default_value", frame=f)   # the wet trail dries
+    cu = bpy.data.curves.new("trail", 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.00070; cu.bevel_resolution = 4
+    sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1)
+    for k, p in enumerate(pts): sp.points[k].co = (*p, 1); sp.points[k].radius = 0.6 + 0.5 * (k / 47)
+    tr = bpy.data.objects.new("trail", cu); HS.link(tr); tr.data.materials.append(tm)
+    for f, v in ((1, 0.0), (8, 0.0), (50, 1.0)): cu.bevel_factor_end = v; cu.keyframe_insert("bevel_factor_end", frame=f)   # the trail grows behind the drop
+    salt = E.newmat("saltline", (0.93, 0.90, 0.84), 0.9); bs_ = salt.node_tree.nodes["Principled BSDF"]
+    for f, v in ((1, 0.0), (60, 0.0), (84, 0.28)): bs_.inputs["Alpha"].default_value = v; bs_.inputs["Alpha"].keyframe_insert("default_value", frame=f)
+    cu2 = cu.copy(); cu2.bevel_depth = 0.00026; cu2.animation_data_clear(); cu2.bevel_factor_end = 1.0; cu2.materials.clear()
+    sl = bpy.data.objects.new("saltline", cu2); HS.link(sl); sl.data.materials.append(salt)
     gm = E.glass_mat("drop3", 1.33, 0.0)
-    dr = E.blob("tdrop", tuple(p), (0.0026, 0.0026, 0.0012), gm, seed=3, lump=0.04, subdiv=4)
-    dr.rotation_euler = n.to_track_quat('Z', 'Y').to_euler()
-    for f, k in ((1, 1.0), (20, 0.95), (55, 0.45), (72, 0.08), (76, 0.0)):
-        dr.scale = (0.4 + 0.6 * k, 0.4 + 0.6 * k, max(0.02, k)) if k > 0 else (0.001, 0.001, 0.001); dr.keyframe_insert("scale", frame=f)
-    bpy.ops.mesh.primitive_torus_add(major_radius=0.0021, minor_radius=0.00016, major_segments=96, minor_segments=6, location=tuple(p - n * 0.00005))
-    ring = bpy.context.active_object; ring.rotation_euler = n.to_track_quat('Z', 'Y').to_euler(); sm = E.newmat("salt3", (0.95, 0.93, 0.88), 0.85); ring.data.materials.append(sm)
-    dm = ring.modifiers.new("d", 'DISPLACE'); tx = bpy.data.textures.new("st3", 'CLOUDS'); tx.noise_scale = 0.0006; dm.texture = tx; dm.strength = 0.0003
-    for f, k in ((1, 0.001), (45, 0.001), (70, 1.0)):
-        ring.scale = (k, k, k); ring.keyframe_insert("scale", frame=f)
-    st = E.newmat("steam3", (1, 1, 1), 1.0); b_ = st.node_tree.nodes["Principled BSDF"]
-    b_.inputs["Alpha"].default_value = 0.22; b_.inputs["Emission Color"].default_value = (1, 1, 1, 1); b_.inputs["Emission Strength"].default_value = 1.2
-    import random as _r
-    rr = _r.Random(2)
-    for w in range(5):     # wisps rise off the drop and drift up past the eye
-        cu = bpy.data.curves.new("wisp%d" % w, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.0006; cu.bevel_resolution = 3
-        sp = cu.splines.new('NURBS'); sp.points.add(7); sp.use_endpoint_u = True; sp.order_u = 4; ph = rr.uniform(0, 6)
-        for q in range(8):
-            f_ = q / 7; sp.points[q].co = (0.003 * math.sin(f_ * 5 + ph), 0.0, 0.012 * f_, 1); sp.points[q].radius = math.sin(math.pi * f_)
-        ob = bpy.data.objects.new("wisp%d" % w, cu); HS.link(ob); ob.data.materials.append(st)
-        ob.rotation_euler = up.to_track_quat('Z', 'Y').to_euler()
-        f0 = 4 + w * 12
-        for f in range(1, 100, 3):
-            t = ((f - f0) % 60) / 60.0 if f >= f0 else 0.0
-            ob.location = p + n * 0.0015 + up * (0.0015 + 0.010 * t) + tn * (0.001 * (w - 2)); ob.keyframe_insert("location", frame=f)
-            s_ = math.sin(math.pi * t) if f >= f0 and f < 72 + w * 4 else 0.001; ob.scale = (s_ + 0.001,) * 3; ob.keyframe_insert("scale", frame=f)
-    foc = p + up * er * 0.9
-    HS.area("sun", tuple(foc + fwd * 0.6 - tn * 0.5 + up * 0.5), tuple(foc), 55, 0.5, (1.0, 0.82, 0.55))
-    cam = HS.camera(tuple(foc + fwd * 0.20 - tn * 0.07), tuple(foc + tn * 0.004), lens=85, fstop=16)
-    kf(cam, "location", 1, cam.location.copy()); kf(cam, "location", 99, cam.location - fwd * 0.03)
+    dr = E.blob("tdrop", tuple(pts[0]), (0.0046, 0.0046, 0.0024), gm, seed=3, lump=0.04, subdiv=4)   # big enough to read on a phone
+    def dkey(f, k, sc):
+        p = pts[k]; n = nrm[k]; dr.location = p + n * 0.0009 * sc; dr.rotation_euler = n.to_track_quat('Z', 'Y').to_euler()
+        dr.scale = (sc, sc * (1.0 + 0.25 * (k > 0)), sc); dr.keyframe_insert("location", frame=f); dr.keyframe_insert("rotation_euler", frame=f); dr.keyframe_insert("scale", frame=f)
+    dkey(1, 0, 0.35); dkey(6, 0, 1.0)                                   # wells up on the lid
+    for f in range(9, 51, 2):
+        u = (f - 9) / 41.0; dkey(f, min(47, int(round(47 * (u * u * (3 - 2 * u))))), 1.0 - 0.30 * u)   # runs down, losing water into the trail
+    dkey(58, 47, 0.60); dkey(70, 47, 0.15); dkey(76, 47, 0.001)          # and dries up
+    foc0 = cr - up * er * 1.4 - tn * er * 0.6; foc1 = cr - up * er * 1.6 - tn * er * 0.8
+    HS.area("sun", tuple(foc0 + fwd * 0.6 - tn * 0.5 + up * 0.5), tuple(foc0), 55, 0.5, (1.0, 0.82, 0.55))
+    HS.area("tearspec", tuple(foc0 + fwd * 0.5 - tn * 0.15 + up * 0.25), tuple(foc0), 6, 0.06, (1.0, 0.97, 0.92))
+    cam = HS.camera(tuple(foc0 + fwd * 0.22 - tn * 0.06), tuple(foc0 + tn * 0.004), lens=85, fstop=16)
+    print("DRY cam", tuple(round(c, 3) for c in cam.location), "fwd", tuple(round(c, 2) for c in fwd), "foc0", tuple(round(c, 3) for c in foc0))
+    kf(cam, "location", 1, cam.location.copy()); kf(cam, "location", 60, cam.location + (foc1 - foc0)); kf(cam, "location", 99, cam.location + (foc1 - foc0) - fwd * 0.01)
+    if os.environ.get("TRACK"):        # where the drop is on screen, per frame (for the label and the X)
+        import json
+        from bpy_extras.object_utils import world_to_camera_view
+        trk = {}
+        for f in range(1, 100):
+            bpy.context.scene.frame_set(f); v = world_to_camera_view(bpy.context.scene, cam, dr.matrix_world.translation if f < 76 else Vector(pts[-1]))
+            trk[f] = (round(v.x * 1080), round((1 - v.y) * 1920))
+        json.dump(trk, open(os.environ["TRACK"], "w"))
     return rig
 
 def shot_glance():
@@ -261,9 +278,105 @@ def shot_glance():
     kf(cam, "location", 1, cam.location.copy()); kf(cam, "location", 54, cam.location - fwd * 0.025)
     return rig
 
+from mathutils import Quaternion, Matrix
+def _rot(rig, bone, axis, keys):
+    """keys [(frame, deg)] of an extra rotation about a bone-local axis, on top of the pose"""
+    pb = rig.pose.bones[bone]; pb.rotation_mode = 'QUATERNION'; base = pb.rotation_quaternion.copy(); ax = Vector(axis)
+    for f, d in keys:
+        pb.rotation_quaternion = base @ Quaternion(ax, math.radians(d)); pb.keyframe_insert("rotation_quaternion", frame=f)
+
+def _blinks(rig, frames, base=0.12, keys=("eyeBlinkLeft", "eyeBlinkRight"), extra=None):
+    for f in frames:
+        hface.key(rig, f - 3, {k: base for k in keys}); hface.key(rig, f, {k: 0.96 for k in keys}); hface.key(rig, f + 3, {k: base for k in keys})
+
+def wall_clock(cpos, fwd, up, side, R=0.16):
+    """a round wall clock facing +fwd; returns the two hand hubs (minute, hour)"""
+    rim = HS.mat("clockrim", (0.08, 0.08, 0.08), 0.35); face = HS.mat("clockface", (0.93, 0.92, 0.89), 0.45); blk = HS.mat("hand", (0.04, 0.04, 0.04), 0.4)
+    q = fwd.to_track_quat('Z', 'Y').to_euler()
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=R, depth=0.035, location=tuple(cpos)); o = bpy.context.active_object; o.rotation_euler = q; o.data.materials.append(rim)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=R * 0.92, depth=0.04, location=tuple(cpos + fwd * 0.002)); o = bpy.context.active_object; o.rotation_euler = q; o.data.materials.append(face)
+    for k in range(12):
+        a_ = math.radians(30 * k); d = up * math.cos(a_) + side * math.sin(a_)
+        bpy.ops.mesh.primitive_cube_add(size=1, location=tuple(cpos + fwd * 0.022 + d * R * 0.80)); t = bpy.context.active_object
+        t.rotation_mode = 'QUATERNION'; t.rotation_quaternion = d.to_track_quat('Z', 'Y'); t.scale = (0.006, 0.003, 0.022 if k % 3 == 0 else 0.012); t.data.materials.append(blk)
+    hubs = []
+    for L, w, ang in ((R * 0.78, 0.008, 0.0), (R * 0.52, 0.012, 110.0)):
+        e = bpy.data.objects.new("hub", None); HS.link(e); e.location = cpos + fwd * 0.026; e.rotation_mode = 'QUATERNION'
+        bpy.ops.mesh.primitive_cube_add(size=1); h = bpy.context.active_object; h.data.materials.append(blk)
+        h.parent = e; h.location = (0, 0, 0); h.scale = (w, L, 0.003); h.location = (0, L / 2 - 0.01, 0)
+        base = Matrix((side, up, fwd)).transposed().to_quaternion()
+        e.rotation_quaternion = base @ Quaternion((0, 0, 1), -math.radians(ang)); hubs.append((e, base, ang))
+    return hubs
+
+def shot_day(close=False):
+    """'your eyes make it ALL DAY': her face by day as a time-lapse: the wall clock spins, the window light swings from morning to evening, she blinks and moves.
+    close: 'so why doesn't it pile up by day?' a puzzled look"""
+    rig, mid, fwd, up, side, cr = HS.wake_scene(1.0)
+    hface.ensure_targets(rig)
+    O = {"eyeBlinkLeft": 0.10, "eyeBlinkRight": 0.12, "eyeSquintLeft": 0.1, "eyeSquintRight": 0.1}
+    hface.key(rig, 1, O)
+    win = bpy.data.objects.get("window")
+    if not close:
+        hubs = wall_clock(mid - fwd * 0.95 + side * 0.34 + up * 0.26, fwd, up, side)
+        for (e, base, ang), turns in zip(hubs, (6.0, 0.5)):
+            for f in range(1, 112, 3):
+                e.rotation_quaternion = base @ Quaternion((0, 0, 1), -math.radians(ang + 360 * turns * (f - 1) / 110)); e.keyframe_insert("rotation_quaternion", frame=f)
+        if win:      # morning warm -> white noon -> orange evening
+            for f, en, col in ((1, 200, (1.0, 0.82, 0.62)), (55, 300, (1.0, 0.97, 0.93)), (110, 210, (1.0, 0.58, 0.34))):
+                win.data.energy = en; win.data.color = col; win.data.keyframe_insert("energy", frame=f); win.data.keyframe_insert("color", frame=f)
+        _blinks(rig, (18, 52, 88), base=0.10)
+        _rot(rig, "head", (0, 1, 0), ((1, -4), (40, 5), (80, -3), (110, 4)))
+        cam = HS.camera(tuple(mid + fwd * 0.66 + side * 0.04 + up * 0.01), tuple(mid - fwd * 0.40 + side * 0.13 + up * 0.04), lens=45, fstop=8.0, focus=0.68)
+        kf(cam, "location", 1, cam.location.copy()); kf(cam, "location", 110, cam.location - fwd * 0.06 + side * 0.02)
+    else:
+        _blinks(rig, (8, 50), base=0.10)
+        hface.key(rig, 14, {"browInnerUp": 0.0, "browOuterUpLeft": 0.0, "browOuterUpRight": 0.0, "mouthPressLeft": 0.0, "mouthPressRight": 0.0})
+        hface.key(rig, 26, {"browInnerUp": 0.6, "browOuterUpLeft": 0.7, "browOuterUpRight": 0.3, "mouthPressLeft": 0.4, "mouthPressRight": 0.4})
+        _rot(rig, "head", (0, 0, 1), ((1, 0), (14, 0), (30, 6), (66, 6)))
+        cam = HS.camera(tuple(mid + fwd * 0.46 + side * 0.10 + up * 0.01), tuple(mid - up * 0.01), lens=70, fstop=4.0)
+        kf(cam, "location", 1, cam.location.copy()); kf(cam, "location", 66, cam.location - fwd * 0.05)
+    return rig
+
+def shot_sleep(view="wide"):
+    """night, she sleeps on her back: slow breathing under the duvet, the head settles, eyes stay shut (no blinking); 'end' adds the dried crust"""
+    rig, cl, cr, rad, head = HS.sleeper(True, 0.5, crust=(view == "end"), name="woman", eyes={"eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0, "mouthClose": 0.15})
+    HS.darken(rig, (0.84, 0.76, 0.72)); hface.ensure_targets(rig)
+    mid = (cl + cr) / 2
+    for o in bpy.data.objects:
+        if o.name.startswith("duvet"):
+            for f in range(1, 140, 27):        # slow breaths: the duvet rises and falls
+                o.scale.z = 1.0; o.keyframe_insert("scale", frame=f, index=2); o.scale.z = 1.012; o.keyframe_insert("scale", frame=f + 13, index=2)
+    _rot(rig, "spine_03", (1, 0, 0), [(f + d, a) for f in range(1, 140, 27) for d, a in ((0, 0.0), (13, 1.4))])
+    _rot(rig, "head", (0, 1, 0), ((1, 0), (40, 2.5), (100, 1.0), (140, 3.0)))
+    hface.key(rig, 1, {"mouthClose": 0.15, "jawOpen": 0.0}); hface.key(rig, 60, {"mouthClose": 0.05, "jawOpen": 0.05}); hface.key(rig, 120, {"mouthClose": 0.15, "jawOpen": 0.0})
+    if view == "wide":
+        cam = HS.camera((mid.x + 0.10, mid.y - 0.42, mid.z + 0.78), (mid.x, mid.y + 0.04, mid.z - 0.02), lens=45, fstop=2.2)
+        kf(cam, "location", 1, cam.location.copy()); kf(cam, "location", 112, cam.location + Vector((0.0, 0.10, -0.14)))
+    else:
+        cam = HS.camera((mid.x + 0.03, mid.y - 0.12, mid.z + 0.42), (mid.x, mid.y, mid.z), lens=85, fstop=2.8)
+        kf(cam, "location", 1, cam.location.copy()); kf(cam, "location", 132, cam.location + Vector((0.03 if view == "end" else 0.0, 0.03, -0.06)))
+    return rig
+
+def shot_cry():
+    """'that's why crying gives you a runny nose': a boy sobs, shoulders and head jerk with each sob, tears on the cheeks, nose running"""
+    rig, mid, fwd, up, side, _c = HS.face_scene("cry", "boy", 0.5)
+    hface.ensure_targets(rig)
+    A = {"jawOpen": 0.10, "mouthLowerDownLeft": 0.3, "mouthLowerDownRight": 0.3, "eyeSquintLeft": 0.35, "eyeSquintRight": 0.35, "noseSneerLeft": 0.25, "noseSneerRight": 0.25}
+    B = {"jawOpen": 0.30, "mouthLowerDownLeft": 0.6, "mouthLowerDownRight": 0.6, "eyeSquintLeft": 0.6, "eyeSquintRight": 0.6, "noseSneerLeft": 0.5, "noseSneerRight": 0.5}
+    hk = []
+    for f in range(1, 100, 18):
+        hface.key(rig, f, A); hface.key(rig, f + 5, B); hface.key(rig, f + 11, A)
+        hk += [(f, 0.0), (f + 5, -3.5), (f + 11, 0.5)]
+    _rot(rig, "head", (1, 0, 0), hk)
+    hface.key(rig, 1, {"eyeBlinkLeft": 0.2, "eyeBlinkRight": 0.2}); _blinks(rig, (40, 82), base=0.2, keys=("eyeBlinkLeft", "eyeBlinkRight"))
+    cam = HS.camera(tuple(mid + fwd * 0.55 - up * 0.03), tuple(mid - up * 0.03), lens=85, fstop=2.8)
+    kf(cam, "location", 1, cam.location.copy()); kf(cam, "location", 96, cam.location - fwd * 0.06 - up * 0.01)
+    return rig
+
 def run():
     sc = reset()
-    {"alarm": shot_alarm, "yawn": shot_yawn, "rub": shot_rub, "openeye": shot_openeye, "drycheek": shot_drycheek, "glance": shot_glance}[SHOT]()
+    {"alarm": shot_alarm, "yawn": shot_yawn, "rub": shot_rub, "openeye": shot_openeye, "drycheek": shot_drycheek, "glance": shot_glance, "day": shot_day, "whyday": lambda: shot_day(True),
+     "sleepW": lambda: shot_sleep("wide"), "sleepC": lambda: shot_sleep("close"), "sleepend": lambda: shot_sleep("end"), "cry": shot_cry}[SHOT]()
     if os.environ.get("MAP"):
         pairs = [(float(a), int(b)) for a, b in (x.split(":") for x in os.environ["MAP"].split(","))]
     else:

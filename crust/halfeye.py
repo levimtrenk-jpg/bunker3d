@@ -378,9 +378,10 @@ def debris(phase, a_list=(-0.055, -0.020, 0.012, 0.045, 0.075)):
     dm = bump(tex_mix(TS.mat("dust_s", (0.045, 0.040, 0.036), 0.9), 2500, (0.03, 0.028, 0.025), (0.16, 0.13, 0.10), "voronoi", 0.0, 0.3), 4000, 0.8, 0.0001); km = TS.skin_mat(); km.node_tree.nodes["Mix"].inputs["A"].default_value = (0.80, 0.60, 0.36, 1); out = []
     for i, a in enumerate(a_list):
         kind = i % 2; s = (0.0010 if kind == 0 else 0.0018) * (1.0 + 0.2 * ((i * 7) % 3))
-        if phase == 0: r = RC + TC["oil"] + 0.0004 + 0.0006 * ((i * 37) % 3)
-        elif phase == 1: r = RC + TC["mucus"] + 0.0012 + 0.0009 * ((i * 53) % 3)
-        else: r = RC + 0.0011 + 0.0004 * (i % 2)
+        rs = (RC + TC["oil"] + 0.0004 + 0.0006 * ((i * 37) % 3), RC + TC["mucus"] + 0.0012 + 0.0009 * ((i * 53) % 3), RC + 0.0011 + 0.0004 * (i % 2))
+        ph = max(0.0, min(2.0, float(phase) - 0.12 * (i % 3)))     # continuous: each bit falls a little after the one before
+        if ph < 1: r = rs[0] + 0.004 * (1 - ph) ** 2 + (rs[1] - rs[0]) * ph * ph       # falls out of the air, sinks into the tears
+        else: w_ = ph - 1; w_ = w_ * w_ * (3 - 2 * w_); r = rs[1] + (rs[2] - rs[1]) * w_   # drifts down and sticks in the mucus
         p = Vector((0.00025, C_Y - r * math.cos(a), r * math.sin(a)))
         if kind == 0: E.blob("dust%d" % i, p, (s, s * 0.8, s * 0.75), dm, seed=i + 1, lump=0.55, subdiv=3)
         else:
