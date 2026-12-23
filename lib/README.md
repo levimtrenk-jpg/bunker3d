@@ -13,3 +13,4 @@ Levi 11.12.2026: every object built for a video is saved here as a starting poin
 | Museum glass case + brass plaque + ancient cob | popcorn/pfilm.py: cob_case | cob looks like beads, needs real kernel shapes |
 | 2D steam layer (no volumes, painted after render) | popcorn/pfilm.py: STEAM2D, puff, wisp, paint_steam | fast and soft; tune alpha per scene |
 | Signature giant table + pine backdrop | common/stage.py | |
+| Eye macro (lids, lashes, iris, puncta), crust/rheum clump, drying tear on skin, half-cut eye + tear-film layers with falling dust, glowing tear ducts (x-ray), crying face, finger pulling a lid, spinning wall clock, alarm clock, woman actions (yawn, rub eye, sticky eye opening, sleep breathing) | bunker3d crust/: eyemacro.py, anim.py, halfeye.py, tearsect.py, humanscene.py | full list + scores in lib3d/INDEX.md; previews in project-files eye-crust/תצוגת ספרייה |

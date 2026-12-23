@@ -69,3 +69,15 @@
 | דמעות זולגות על לחיים + טיפה מהאף | crust/humanscene.py: tears | v1 | 6 | | eye-crust/סטילס - סבב 2/016 |
 | מישהו משפשף את העין באגרוף (תנועה מעגלית לפי T) | crust/humanscene.py: rub_scene (hacts.aim_arm + damped track לכף היד) | v1 | 6 | | eye-crust/סטילס - סבב 2/01c |
 | גוון עור כהה יותר לדמויות הספרייה | crust/humanscene.py: darken | v1 | - | לוי 22.12: הפנים טיפה יותר כהות | |
+| עין אנושית במקרו: עפעפיים שנפתחים/נעצמים, ריסים, קשתית ירוקה, לובן עם כלי דם, הבליטה הוורודה ושני נקבי הדמעות בפינה | crust/eyemacro.py: build(o_up, o_lo, pull, look, crust, dry, crumbs, night), skin_mat (גוון העור שלה), eyeball, margin_point | v3 | 7 | עור בפינה חלק מדי; הנקבים קטנים, צריך לסמן בגרפיקה | eye-crust/תצוגת ספרייה/עין-מקרו.jpg |
+| גוש לכלוך עיניים יבש + פירורים + חוטי ריר | crust/eyemacro.py: crust_cluster, crust_mat (פרמטר יובש 0..1) | v3 | 7 | במקרו קרוב עדיין מזכיר פופקורן; צריך יותר שכבות דקות ושקיפות בקצוות | eye-crust/תצוגת ספרייה/גוש-לכלוך-מקרו.jpg |
+| דמעה שזולגת על עור אמיתי ומתייבשת (פס רטוב שגדל, שארית מלח) | crust/anim.py: shot_drycheek (מסלול על העור ב-ray cast, bevel_factor_end מונפש, Alpha מונפש) | v1 | 6 | הטיפה נראית כמו דיסק; צריך השתקפות חלון ועיוות של העור מתחתיה | eye-crust/תצוגת ספרייה/דמעה-זולגת.jpg |
+| חתך עין חצויה מהצד + שכבות הדמעה (שמן, מים, ריר עם סיבים) + אבק ועור מת שנופלים ונתקעים | crust/halfeye.py: build(show, phase, close), debris(phase רציף 0..2) | v2 | 7 | אין תנועה פנימית בשכבות (זרימה עדינה) | eye-crust/תצוגת ספרייה/שכבות-הדמעה.jpg |
+| חתך שכבות דמעה בסגנון ספר | crust/tearsect.py: build, skin_flake | v1 | 6 | שטוח מדי | eye-crust/סטילס - סבב 6 רמה רפואית |
+| צינורות הדמעות זוהרים בתוך הפנים (רנטגן), זרימה לפי T | crust/humanscene.py: ducts, xray_skin, face_scene("xray") | v1 | 6 | הזוהר עבה מדי, מסתיר את האף | eye-crust/תצוגת ספרייה/צינורות-הדמעות.jpg |
+| ילד בוכה: יבבות, ראש קופץ, דמעות רטובות | crust/humanscene.py: tears, face_scene("cry"); crust/anim.py: shot_cry | v1 | 5 | הדמות של הילד פשוטה; חסרה נזלת שזזה | eye-crust/תצוגת ספרייה/בכי.jpg |
+| אצבע שמושכת עפעף תחתון | crust/eyemacro.py: finger; crust/cshot.py: SHOT 14t | v1 | 6 | ציפורן וקפלי עור פשוטים | eye-crust/תצוגת ספרייה/אצבע-מושכת-עפעף.jpg |
+| שעון קיר עם מחוגים מסתובבים (טיים-לאפס) | crust/anim.py: wall_clock | v1 | 7 | בלי זכוכית ומספרים | eye-crust/תצוגת ספרייה/שעון-קיר-וזמן-עובר.jpg |
+| שעון מעורר עם פעמונים שרועד | crust/anim.py: alarm_clock | v1 | 6 | פלסטיק חלק מדי | - |
+| פעולות של האישה: מתיחה ופיהוק, שפשוף עין באגרוף, עין דביקה שנפתחת, מבט מופתע, מצמוצים, שינה עם נשימה | crust/anim.py: shot_yawn, shot_rub, shot_openeye, shot_glance, shot_day, shot_sleep, _rot, _blinks; humans/hacts.py, hface.py | v1 | 7 | ידיים בשפשוף עדיין נוקשות | eye-crust/תצוגת ספרייה/שינה-בלילה.jpg |
+| חדר שינה בבוקר ובלילה + מיטה, כרית, שמיכה | crust/humanscene.py: bedroom, wake_scene, sleeper, rub_scene | v2 | 7 | שמיכה לא נראית בצילום קרוב | eye-crust/תצוגת ספרייה/שינה-בלילה.jpg |
