@@ -197,14 +197,17 @@ if S.startswith("side"):     # head cut in half at the eye, seen from the side, 
     st = S[4:]
     show = {"6b": ("mucus",), "6c": ("mucus", "water")}.get(st, ("mucus", "water", "oil"))
     phase = {"7a": 0, "7b": 1, "7": 2}.get(st)
-    placed = HE.build(show, phase)
+    placed = HE.build(show, phase, close=st not in ("5", "6a"))
     HE.lights_world(sc)
-    sc.view_settings.look = 'AgX - Medium High Contrast'
+    sc.view_settings.look = 'AgX - Punchy'
+    sc.cycles.volume_step_rate = 0.5; sc.cycles.volume_max_steps = 256
+    if st in ("5", "6a"): sc.view_settings.exposure = -0.7
     if st == "5": camera((0.72, -0.16, 0.07), (0.0, -0.045, 0.0), lens=50, fstop=64)
     elif st == "6a": camera((0.30, -0.165, 0.035), (0.0, -0.105, 0.0), lens=100, fstop=64)
-    else: camera((0.078, -0.1385, 0.010), (0.0, -0.1284, 0.002), lens=100, fstop=256)
+    else: camera((0.078, -0.1402, 0.010), (0.0, -0.1301, 0.002), lens=100, fstop=14, focus=0.0788)
     if st not in ("5", "6a"):
-        area("closekey", (0.10, -0.20, 0.08), (0, -0.13, 0), 1.2, 0.08, (1.0, 0.96, 0.9))
+        area("closekey", (0.10, -0.20, 0.08), (0, -0.13, 0), 1.6, 0.06, (1.0, 0.86, 0.66))
+        area("closerim", (-0.03, -0.15, 0.06), (0, -0.13, 0), 0.8, 0.04, (0.5, 0.8, 1.0))
     from bpy_extras.object_utils import world_to_camera_view
     bpy.context.view_layer.update()
     lab = {}
@@ -218,6 +221,19 @@ if S.startswith("side"):     # head cut in half at the eye, seen from the side, 
     lab["apex"] = pr((0, HE.C_Y - HE.RC, 0)); lab["lens"] = pr((0, -0.082, 0.0)); lab["cornea"] = pr((0, -0.120, 0.03))
     for i, (kind, p) in enumerate(placed): lab["deb%d_%s" % (i, "dust" if kind == 0 else "skin")] = pr(p)
     json.dump(lab, open(OUT + ".labels.json", "w"))
+_cp = float(os.environ.get("CAMPUSH", "0")); _ct = float(os.environ.get("CAMT", "0"))
+if _cp and bpy.context.scene.camera:      # dolly-in along the view for animated shots (eased by the caller)
+    _cam = bpy.context.scene.camera; _f = _cam.matrix_world.to_quaternion() @ Vector((0, 0, -1)); _d = _cam.data.dof.focus_distance
+    _cam.location = _cam.location + _f * _d * _cp * _ct; _cam.data.dof.focus_distance = _d * (1 - _cp * _ct)
+NF = int(os.environ.get("FRAMES", "0"))
+if NF and bpy.context.scene.camera:    # static scene, moving camera: build once, render every frame
+    _cam = bpy.context.scene.camera; _f = _cam.matrix_world.to_quaternion() @ Vector((0, 0, -1)); _d = _cam.data.dof.focus_distance
+    _L0 = _cam.location.copy(); _push = float(os.environ.get("NPUSH", "0.1"))
+    for _i in range(NF):
+        _u = _i / max(1, NF - 1); _e = _u * _u * (3 - 2 * _u)
+        _cam.location = _L0 + _f * _d * _push * _e; _cam.data.dof.focus_distance = _d * (1 - _push * _e)
+        bpy.context.scene.render.filepath = OUT % _i; bpy.ops.render.render(write_still=True)
+    print("TIMING frames", NF, time.time() - t0); sys.exit(0)
 bpy.context.scene.render.filepath = OUT
 t1 = time.time(); bpy.ops.render.render(write_still=True)
 print("TIMING build %.1fs render %.1fs" % (t1 - t0, time.time() - t1))

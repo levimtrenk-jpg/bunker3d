@@ -59,6 +59,7 @@ def offset(pts, d):
 def M(name, col, rough=0.55, sss=0.0, trans=0.0, ior=1.45, spec=0.3, dens=0.0):
     m = E.newmat(name, col, rough); b = m.node_tree.nodes["Principled BSDF"]
     b.inputs["Specular IOR Level"].default_value = spec
+    b.inputs["Coat Weight"].default_value = 0.35; b.inputs["Coat Roughness"].default_value = 0.15
     if sss: b.inputs["Subsurface Weight"].default_value = sss; b.inputs["Subsurface Scale"].default_value = 0.004
     if trans: b.inputs["Transmission Weight"].default_value = trans; b.inputs["IOR"].default_value = ior
     if dens:
@@ -79,7 +80,7 @@ def tex_mix(m, scale, c0, c1, kind="voronoi", lo=0.0, hi=0.08):
 
 def cornea_mat():
     """clear stroma; the outer 0.0012 is the epithelium: pink cobblestone cells with dark nuclei (visible on the cut)"""
-    m = M("cornea_cut", (0.78, 0.86, 0.93), 0.35, trans=0.35, ior=1.2, spec=0.2, sss=0.3); t = m.node_tree
+    m = tex_mix(M("cornea_cut", (0.95, 0.78, 0.70), 0.3, trans=0.2, ior=1.2, spec=0.2, sss=0.5), 1100, (0.78, 0.56, 0.50), (1.0, 0.86, 0.78), "wave", 0.35, 0.65); t = m.node_tree
     b = t.nodes["Principled BSDF"]; out = t.nodes["Material Output"]
     cells = t.nodes.new("ShaderNodeBsdfPrincipled"); cells.inputs["Roughness"].default_value = 0.5
     cells.inputs["Subsurface Weight"].default_value = 0.4; cells.inputs["Subsurface Scale"].default_value = 0.0005
@@ -145,15 +146,15 @@ def globe():
         return [(-r1 * math.cos(a), r1 * math.sin(a)) for a in A] + [(-r0 * math.cos(a), r0 * math.sin(a)) for a in reversed(A)]
     sc = bump(tex_mix(M("sclera_cut", (0.93, 0.91, 0.87), 0.6, sss=0.3), 300, (0.86, 0.80, 0.74), (0.95, 0.93, 0.90), "wave", 0.2, 0.8), 900, 0.3, 0.0002)
     lathe("sclera", ring(0.1125, R, thl, thn), sc)
-    lathe("choroid", ring(0.1060, 0.1125, 0.66, thn - 0.02), M("choroid", (0.22, 0.05, 0.04), 0.6, sss=0.2))
-    lathe("retina", ring(0.1032, 0.1060, 0.70, thn - 0.03), M("retina", (0.90, 0.48, 0.36), 0.5, sss=0.4))
+    lathe("choroid", ring(0.1060, 0.1125, 0.66, thn - 0.02), M("choroid", (0.32, 0.04, 0.03), 0.4, sss=0.3))
+    lathe("retina", ring(0.1032, 0.1060, 0.70, thn - 0.03), M("retina", (0.98, 0.42, 0.26), 0.35, sss=0.5))
     # cornea: outer RC, inner RC-0.0062, from the apex to the limbus
     ph1 = math.asin(0.0533 / RC); A = [ph1 * i / 60 for i in range(61)]
     prof = [(C_Y - RC * math.cos(a), RC * math.sin(a)) for a in A]
     ri = RC - 0.0062; prof += [(C_Y - ri * math.cos(a), ri * math.sin(a)) for a in reversed(A)]
     lathe("cornea", prof, cornea_mat())
     # iris (with dark pigment back), ciliary body, lens
-    ir = tex_mix(M("iris_cut", (0.30, 0.38, 0.16), 0.6, sss=0.2), 500, (0.18, 0.22, 0.10), (0.40, 0.46, 0.20), "wave", 0.2, 0.9)
+    ir = tex_mix(M("iris_cut", (0.45, 0.30, 0.10), 0.5, sss=0.3), 500, (0.30, 0.16, 0.05), (0.62, 0.42, 0.14), "wave", 0.2, 0.9)
     lathe("iris", [(-0.0985, 0.016), (-0.0985, 0.050), (-0.0945, 0.055), (-0.0950, 0.017)], ir)
     lathe("irisback", [(-0.0950, 0.0168), (-0.0945, 0.054), (-0.0932, 0.054), (-0.0938, 0.0175)], M("pigm", (0.05, 0.03, 0.03), 0.6))
     lathe("ciliary", [(-0.0945, 0.055), (-0.0920, 0.0680), (-0.0700, 0.0870), (-0.0780, 0.0700), (-0.0900, 0.0560)], M("ciliary", (0.40, 0.10, 0.08), 0.6, sss=0.3))
@@ -164,9 +165,12 @@ def globe():
 def film(show):
     """tear film shells over the cornea: mucus, tears, oil (exaggerated thickness)"""
     import tearsect as TS
-    mats = {"mucus": TS.mat("mucus_s", (0.60, 0.90, 0.45), 0.10, trans=0.9, dens=40.0),
-            "water": TS.mat("water_s", (0.36, 0.66, 1.0), 0.05, trans=0.55, sss=0.6),
-            "oil": TS.mat("oil_s", (0.90, 0.36, 0.0), 0.5, trans=0.1)}
+    if CLOSE:     # close-ups: clear wet shells + glowing colour behind the cut, so what floats inside stays visible
+        mats = {k: glass_layer("gl_" + k, c) for k, c in (("mucus", (0.85, 1.0, 0.75)), ("water", (0.85, 0.96, 1.0)), ("oil", (1.0, 0.88, 0.6)))}
+    else:
+        mats = {"mucus": lit_mat("mucus_s", (0.40, 0.90, 0.16), 0.55, 0.45),
+                "water": lit_mat("water_s", (0.06, 0.55, 1.0), 0.55, 0.55),
+                "oil": lit_mat("oil_s", (1.0, 0.55, 0.04), 0.25, 0.65)}
     try:
         bo = mats["oil"].node_tree.nodes["Principled BSDF"]; bo.inputs["Thin Film Thickness"].default_value = 0; bo.inputs["Thin Film IOR"].default_value = 1.47
     except Exception: pass
@@ -178,9 +182,9 @@ def film(show):
             lathe("film_" + nm, prof, mats[nm], steps=128)
         r0 = r1
 
-def strands(seed=3, n=220, span=0.30):
-    rnd = random.Random(seed); sm = M("strand_s", (0.16, 0.50, 0.16), 0.55, sss=0.2)
-    cu = bpy.data.curves.new("strands", 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.000055; cu.bevel_resolution = 2
+def strands(seed=3, n=300, span=0.34):
+    rnd = random.Random(seed); sm = glow_mat("strand_s", (0.55, 0.95, 0.18), 0.8, rough=0.3, sss=0.5, coat=0.8)
+    cu = bpy.data.curves.new("strands", 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.00008; cu.bevel_resolution = 3
     top = RC + TC["mucus"] - 0.00015
     def P(a, r, x): return Vector((x, C_Y - r * math.cos(a), r * math.sin(a)))
     def grow(a, r, x, da, L, depth):
@@ -191,7 +195,7 @@ def strands(seed=3, n=220, span=0.30):
         if depth < 2:
             for s in (-1, 1): grow(a, r, x, s * 0.004, L * 0.6, depth + 1)
     for k in range(n):
-        grow(rnd.uniform(-span, span), RC, rnd.uniform(-0.0012, -0.0001), rnd.uniform(-0.002, 0.002), rnd.uniform(0.0012, 0.0019), 0)
+        grow(rnd.uniform(-span, span), RC + 0.0003, rnd.uniform(-0.0040, 0.0002), rnd.uniform(-0.002, 0.002), rnd.uniform(0.0012, 0.0019), 0)
     o = bpy.data.objects.new("strands", cu); E.link(o); o.data.materials.append(sm); return o
 
 def head(seed=2):
@@ -202,24 +206,24 @@ def head(seed=2):
     thb = math.pi - math.asin(0.022 / (R + GAP))
     sock_u = [sock(thb + (thu - thb) * i / 90) for i in range(91)][:-1]
     sock_l = [sock(-thb + (thl + thb) * i / 90) for i in range(91)][:-1]
-    fat = bump(tex_mix(M("fat", (0.95, 0.62, 0.12), 0.5, sss=0.4), 160, (0.72, 0.38, 0.06), (0.96, 0.68, 0.16), "voronoi", 0.0, 0.07), 300, 0.4, 0.0006)
+    fat = bump(tex_mix(M("fat", (0.98, 0.52, 0.04), 0.3, sss=0.5), 160, (0.62, 0.20, 0.01), (1.0, 0.62, 0.06), "voronoi", 0.0, 0.05), 160, 0.9, 0.0015)
     skin = E.skin_mat("skin_side", (0.50, 0.30, 0.20))
     fu_in, fl_in = offset(fu, 0.006), offset(fl, -0.006)
     slab("fat_u", [su] + fu_in + [(0.26, 0.27), (0.26, 0.022)] + sock_u, fat)
     slab("fat_l", [sl] + fl_in + [(0.26, -0.27), (0.26, -0.022)] + sock_l, fat)
     slab("skin_u", fu + list(reversed(offset(fu, 0.0072))), skin, x1=0.0006)
     slab("skin_l", fl + list(reversed(offset(fl, -0.0072))), skin, x1=0.0006)
-    orb = tex_mix(M("orbic", (0.55, 0.12, 0.09), 0.5, sss=0.3), 900, (0.42, 0.07, 0.05), (0.66, 0.17, 0.12), "wave", 0.2, 0.8)
+    orb = tex_mix(M("orbic", (0.70, 0.10, 0.07), 0.35, sss=0.4), 900, (0.50, 0.04, 0.03), (0.86, 0.16, 0.11), "wave", 0.2, 0.8)
     slab("orb_u", offset(fu[:6], 0.0068) + list(reversed(offset(fu[:6], 0.0135))), orb, x0=-0.02, x1=0.0006)
     slab("orb_l", offset(fl[:5], -0.0068) + list(reversed(offset(fl[:5], -0.0130))), orb, x0=-0.02, x1=0.0006)
     # lid lining (pink conjunctiva), tarsal plates (dense white), eye muscles (red, fibrous)
-    conj = M("conj", (0.86, 0.46, 0.44), 0.35, sss=0.4)
+    conj = M("conj", (0.95, 0.36, 0.34), 0.2, sss=0.5)
     slab("conj_u", arc(lambda a: surface(a) + GAP, lambda a: surface(a) + GAP + 0.0028, thu, 1.15), conj, x0=-0.02, x1=0.0006)
     slab("conj_l", arc(lambda a: surface(a) + GAP, lambda a: surface(a) + GAP + 0.0028, thl, -1.10), conj, x0=-0.02, x1=0.0006)
     tars = M("tarsus", (0.92, 0.88, 0.80), 0.5, sss=0.3)
     slab("tars_u", arc(lambda a: surface(a) + GAP + 0.0034, lambda a: surface(a) + GAP + 0.0095, thu + 0.03, 0.78), tars, x0=-0.02, x1=0.0006)
     slab("tars_l", arc(lambda a: surface(a) + GAP + 0.0034, lambda a: surface(a) + GAP + 0.0080, thl - 0.03, -0.60), tars, x0=-0.02, x1=0.0006)
-    mus = bump(tex_mix(M("muscle", (0.55, 0.10, 0.08), 0.5, sss=0.3), 900, (0.40, 0.06, 0.05), (0.66, 0.16, 0.12), "wave", 0.2, 0.8), 1200, 0.3, 0.0003)
+    mus = bump(tex_mix(M("muscle", (0.70, 0.08, 0.06), 0.35, sss=0.4), 900, (0.48, 0.03, 0.03), (0.85, 0.14, 0.10), "wave", 0.2, 0.8), 1200, 0.3, 0.0003)
     slab("rect_u", arc(R + GAP + 0.003, R + GAP + 0.017, 1.25, 2.65), mus, x0=-0.02, x1=0.0006)
     slab("rect_l", arc(R + GAP + 0.003, R + GAP + 0.017, -1.25, -2.65), mus, x0=-0.02, x1=0.0006)
     slab("levator", arc(R + GAP + 0.020, R + GAP + 0.026, 0.95, 2.4), mus, x0=-0.02, x1=0.0006)
@@ -252,6 +256,122 @@ def head(seed=2):
             b0.radius = 1.0; b1.radius = 0.25
         o = bpy.data.objects.new("lashes" + side, cu); E.link(o); o.data.materials.append(hm)
 
+# ------------------------------------------------------------------ hero micro detail (medical-animation look)
+def vol_mat(name, surf_col, vol_col, dens, emit, trans=1.0, rough=0.04):
+    """clear surface + glowing coloured volume: reads as a lit liquid/gel even on a dark background"""
+    m = E.newmat(name, surf_col, rough); t = m.node_tree; b = t.nodes["Principled BSDF"]
+    b.inputs["Transmission Weight"].default_value = trans; b.inputs["IOR"].default_value = 1.06
+    b.inputs["Specular IOR Level"].default_value = 0.35
+    pv = t.nodes.new("ShaderNodeVolumePrincipled"); pv.inputs["Color"].default_value = (*vol_col, 1); pv.inputs["Density"].default_value = dens
+    pv.inputs["Emission Color"].default_value = (*vol_col, 1); pv.inputs["Emission Strength"].default_value = emit
+    pv.inputs["Absorption Color"].default_value = (*vol_col, 1)
+    t.links.new(pv.outputs[0], t.nodes["Material Output"].inputs["Volume"]); return m
+
+def glass_layer(name, col):
+    m = E.newmat(name, col, 0.02); b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Transmission Weight"].default_value = 1.0; b.inputs["IOR"].default_value = 1.05; b.inputs["Specular IOR Level"].default_value = 0.6
+    return m
+
+def backdrop(show):
+    """glowing colour bands just behind the particles: the deep colour of each layer (tears turquoise, mucus lime, oil gold)"""
+    cols = {"mucus": ((0.22, 0.75, 0.02), 0.45), "water": ((0.0, 0.42, 1.0), 0.50), "oil": ((1.0, 0.42, 0.0), 0.7)}
+    r0 = RC
+    for nm in ("mucus", "water", "oil"):
+        r1 = RC + TC[nm]
+        if nm in show:
+            col, em = cols[nm]; m = E.newmat("bd_" + nm, col, 0.5); t = m.node_tree; b = t.nodes["Principled BSDF"]
+            tc = t.nodes.new("ShaderNodeTexCoord"); nz = t.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 900; nz.inputs["Detail"].default_value = 6
+            t.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+            mr = t.nodes.new("ShaderNodeMapRange"); mr.inputs[3].default_value = em * 0.55; mr.inputs[4].default_value = em * 1.25
+            t.links.new(nz.outputs["Fac"], mr.inputs[0]); t.links.new(mr.outputs[0], b.inputs["Emission Strength"])
+            b.inputs["Emission Color"].default_value = (*col, 1)
+            slab("bd_" + nm, arc(r0 + 0.00003, r1 - 0.00003, -0.42, 0.42, n=120, cy=C_Y), m, x0=-0.0062, x1=-0.0048)
+        r0 = r1
+
+def lit_mat(name, col, trans, emit, rough=0.06):
+    """translucent wet layer whose cut face glows softly in its own colour (reads on a dark background)"""
+    m = E.newmat(name, col, rough); b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Transmission Weight"].default_value = trans; b.inputs["IOR"].default_value = 1.08
+    b.inputs["Subsurface Weight"].default_value = 0.3; b.inputs["Subsurface Scale"].default_value = 0.0005
+    b.inputs["Emission Color"].default_value = (*col, 1); b.inputs["Emission Strength"].default_value = emit
+    b.inputs["Coat Weight"].default_value = 1.0; b.inputs["Coat Roughness"].default_value = 0.05; return m
+
+def glow_mat(name, col, emit, rough=0.3, sss=0.3, coat=0.6):
+    m = E.newmat(name, col, rough); b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Subsurface Weight"].default_value = sss; b.inputs["Subsurface Scale"].default_value = 0.0003
+    b.inputs["Emission Color"].default_value = (*col, 1); b.inputs["Emission Strength"].default_value = emit
+    b.inputs["Coat Weight"].default_value = coat; return m
+
+def _arcpt(a, r, x): return Vector((x, C_Y - r * math.cos(a), r * math.sin(a)))
+
+def epithelium(span=0.34, seed=5):
+    """layered corneal epithelium as real 3D cells: flat surface cells, wing cells, tall basal cells; wet, warm, SSS"""
+    rnd = random.Random(seed)
+    cm = glow_mat("epi", (0.95, 0.26, 0.18), 0.0, rough=0.3, sss=0.7, coat=0.5); nm = glow_mat("nuc", (0.55, 0.12, 0.30), 0.0, rough=0.4, sss=0.3, coat=0.3)
+    bm = bmesh.new()
+    rows = ((RC - 0.00028, 0.00026, 0.00085, 0.00055), (RC - 0.00085, 0.00030, 0.00060, 0.00050), (RC - 0.00150, 0.00036, 0.00034, 0.00034))
+    for rr, hr, ht, hd in rows:          # radius of row centre, half radial size, half tangential size, half depth (x)
+        x = 0.0002
+        while x > -0.0045:
+            a = -span
+            while a < span:
+                w = ht * rnd.uniform(0.85, 1.15)
+                c = _arcpt(a + w / RC, rr, x - hd)
+                ico = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
+                # orient: radial axis = local z
+                rad = (c - Vector((x - hd, C_Y, 0))); rad.x = 0; rad.normalize(); tan = Vector((0, rad.z, -rad.y))
+                off = Vector((seed + a * 50, x * 900, rr * 40))
+                for v in ico["verts"]:
+                    p = v.co.copy(); n1 = noise.noise(p * 2.0 + off) * 0.10
+                    v.co = c + (rad * p.z * hr + tan * p.y * w + Vector((1, 0, 0)) * p.x * hd) * (1 + n1)
+                if x > -0.0006:     # nucleus on the cut face
+                    E.blob("nu", c + Vector((0.0, 0, 0)) + rad * 0.00003, (hd * 0.45, w * 0.45, hr * 0.55), nm, seed=rnd.randint(0, 99), lump=0.15, subdiv=2)
+                a += 2 * w / RC * 1.02
+            x -= 2 * hd * 1.02
+    me = bpy.data.meshes.new("epi"); bm.to_mesh(me); bm.free()
+    for p_ in me.polygons: p_.use_smooth = True
+    o = bpy.data.objects.new("epi", me); E.link(o); o.data.materials.append(cm)
+    # microvilli: tiny fingers on the surface cells, under the mucus
+    bm = bmesh.new(); vm = glow_mat("villi", (1.0, 0.55, 0.45), 0.05, rough=0.35, sss=0.4, coat=0.5)
+    for k in range(3200):
+        a = rnd.uniform(-span, span); x = rnd.uniform(-0.0040, 0.0001)
+        base = _arcpt(a, RC + 0.00002, x); rad = (base - Vector((x, C_Y, 0))); rad.x = 0; rad.normalize()
+        L = rnd.uniform(0.00018, 0.00034); tip = base + (rad + Vector((rnd.gauss(0, 0.25), rnd.gauss(0, 0.15), rnd.gauss(0, 0.15)))).normalized() * L
+        r0 = 0.000028
+        res = bmesh.ops.create_cone(bm, cap_ends=True, segments=5, radius1=r0, radius2=r0 * 0.6, depth=L)
+        q = (tip - base).normalized().to_track_quat('Z', 'Y')
+        for v in res["verts"]: v.co = base + q @ (v.co + Vector((0, 0, L / 2)))
+    me = bpy.data.meshes.new("villi"); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new("villi", me); E.link(o); o.data.materials.append(vm)
+
+def floaters(seed=9, span=0.34):
+    """proteins / salts drifting in the tears, mucin specks in the gel, golden lipid droplets in the oil"""
+    rnd = random.Random(seed)
+    specs = (("prot", RC + TC["mucus"] + 0.0002, RC + TC["water"] - 0.0002, 380, (0.00005, 0.00011), glow_mat("prot", (0.55, 0.95, 1.0), 1.2, rough=0.1, sss=0.1, coat=1.0)),
+             ("mspk", RC + 0.0004, RC + TC["mucus"] - 0.0001, 240, (0.00004, 0.00009), glow_mat("mspk", (0.75, 1.0, 0.25), 1.6, rough=0.2, sss=0.1, coat=0.6)),
+             ("lip", RC + TC["water"] + 0.0001, RC + TC["oil"] - 0.00005, 170, (0.00012, 0.00030), glow_mat("lip", (1.0, 0.62, 0.08), 0.35, rough=0.12, sss=0.3, coat=1.0)))
+    for nm, r0, r1, n, (s0, s1), m in specs:
+        if {"prot": "water", "mspk": "mucus", "lip": "oil"}[nm] not in SHOWN: continue
+        bm = bmesh.new()
+        for k in range(n):
+            a = rnd.uniform(-span, span); x = rnd.uniform(-0.0045, 0.00025); r = rnd.uniform(r0, r1); s = rnd.uniform(s0, s1)
+            if nm == "lip": r = min(r1, max(r0, r))
+            c = _arcpt(a, r, x); ico = bmesh.ops.create_icosphere(bm, subdivisions=2 if nm != "lip" else 3, radius=s)
+            sq = (1.0, 1.0, 0.75) if nm == "lip" else (1.0, 1.0, 1.0)
+            for v in ico["verts"]: v.co = c + Vector((v.co.x * sq[0], v.co.y * sq[1], v.co.z * sq[2]))
+        me = bpy.data.meshes.new(nm); bm.to_mesh(me); bm.free()
+        for p_ in me.polygons: p_.use_smooth = True
+        o = bpy.data.objects.new(nm, me); E.link(o); o.data.materials.append(m)
+
+def bokeh(seed=4, n=60, c=(0.0, -0.140, 0.0)):
+    """soft out-of-focus specks in the air in front of the eye (depth)"""
+    rnd = random.Random(seed); m = glow_mat("bokeh", (1.0, 0.78, 0.5), 2.0, rough=0.5, sss=0.0, coat=0.0); bm = bmesh.new()
+    for k in range(n):
+        p = Vector((rnd.uniform(0.008, 0.04), c[1] + rnd.uniform(-0.03, 0.0), rnd.uniform(-0.04, 0.04)))
+        ico = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=rnd.uniform(0.00015, 0.0004))
+        for v in ico["verts"]: v.co += p
+    me = bpy.data.meshes.new("bokeh"); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new("bokeh", me); E.link(o); o.data.materials.append(m)
+
 def debris(phase, a_list=(-0.055, -0.020, 0.012, 0.045, 0.075)):
     """phase 0 in the air in front of the film, 1 inside the tears, 2 caught in the mucus"""
     import tearsect as TS
@@ -269,15 +389,19 @@ def debris(phase, a_list=(-0.055, -0.020, 0.012, 0.045, 0.075)):
         out.append((kind, p))
     return out
 
+SHOWN = (); CLOSE = False
 def build(show=("mucus", "water", "oil"), phase=None, close=False):
+    global SHOWN, CLOSE; SHOWN = show; CLOSE = close
     globe(); head(); film(show); vessels()
+    if close:
+        epithelium(); floaters(); bokeh(); backdrop(show)
     if "mucus" in show: strands()
     return debris(phase) if phase is not None else []
 
 def lights_world(sc):
     w = sc.world; t = w.node_tree; bg = t.nodes["Background"]
     tc = t.nodes.new("ShaderNodeTexCoord"); sep = t.nodes.new("ShaderNodeSeparateXYZ"); t.links.new(tc.outputs["Window"], sep.inputs[0])
-    cr = t.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color = (0.010, 0.016, 0.030, 1); cr.color_ramp.elements[1].color = (0.06, 0.09, 0.14, 1)
+    cr = t.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color = (0.012, 0.010, 0.014, 1); cr.color_ramp.elements[1].color = (0.10, 0.06, 0.05, 1)
     t.links.new(sep.outputs["Y"], cr.inputs[0])
     lp = t.nodes.new("ShaderNodeLightPath"); mx = t.nodes.new("ShaderNodeMix"); mx.data_type = 'RGBA'; mx.inputs["A"].default_value = (0.06, 0.065, 0.075, 1)
     t.links.new(lp.outputs["Is Camera Ray"], mx.inputs["Factor"]); t.links.new(cr.outputs[0], mx.inputs["B"]); t.links.new(mx.outputs[2], bg.inputs[0])
@@ -285,7 +409,7 @@ def lights_world(sc):
         L = bpy.data.lights.new(name, 'AREA'); L.energy = power; L.size = size; L.color = col
         o = bpy.data.objects.new(name, L); o.location = loc; sc.collection.objects.link(o)
         o.rotation_euler = (Vector(aim) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
-    area("key", (0.9, -0.7, 0.8), (0, -0.05, 0), 45, 1.2, (1.0, 0.95, 0.88))
+    area("key", (0.9, -0.7, 0.8), (0, -0.05, 0), 55, 0.5, (1.0, 0.86, 0.70))
     area("fill", (1.1, 0.6, -0.3), (0, 0, 0), 14, 1.5, (0.75, 0.85, 1.0))
     area("rim", (-0.6, -0.8, 0.5), (0, -0.1, 0), 30, 0.8, (0.8, 0.9, 1.0))
     area("top", (0.3, 0.1, 1.0), (0, 0, 0), 10, 1.0, (1.0, 0.92, 0.82))
