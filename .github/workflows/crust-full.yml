@@ -5,6 +5,8 @@ on:
       res: { default: '40' }
       smp: { default: '16' }
       only: { default: '' }
+      sub: { default: '' }
+      tag: { default: 'a' }
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -24,7 +26,7 @@ jobs:
           pip install -q bpy==5.3.0 pillow numpy
       - run: |
           cd crust/sample
-          RES=${{ inputs.res }} SMP=${{ inputs.smp }} FAST=1 THREADS=4 python3 plan3.py $PWD/out ${{ matrix.g }} 24 "${{ inputs.only }}"
+          RES=${{ inputs.res }} SMP=${{ inputs.smp }} FAST=1 THREADS=4 SUB='${{ inputs.sub }}' python3 plan3.py $PWD/out ${{ matrix.g }} ${{ inputs.sub == '' && 24 || 20 }} "${{ inputs.only }}"
           ls out | wc -l
       - uses: actions/upload-artifact@v4
         with: { name: 'fr-${{ matrix.g }}', path: 'crust/sample/out/*.png', retention-days: 2, if-no-files-found: warn }
@@ -39,5 +41,5 @@ jobs:
       - run: |
           cd fr && rm -f _* && ls | wc -l
           git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
-          git init -q -b crust-full-frames && git add . && git commit -qm frames
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" crust-full-frames
+          git init -q -b crust-full-frames-${{ inputs.tag }} && git add . && git commit -qm frames
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" crust-full-frames-${{ inputs.tag }}

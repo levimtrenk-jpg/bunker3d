@@ -75,6 +75,8 @@ if __name__ == "__main__":
     out, g, ng = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]); os.makedirs(out, exist_ok=True)
     only = sys.argv[4].split(",") if len(sys.argv) > 4 and sys.argv[4] else None
     js = [j for j in jobs if not only or j[1] in only]
+    if os.environ.get("SUB"):     # re-split the jobs of some groups (of 24) over NG machines
+        sub = [int(x) for x in os.environ["SUB"].split(",")]; js = [j for q in sub for j in js[q::24]]
     mine = js[g::ng]
     print("group", g, "of", ng, "jobs", len(mine), "total", len(js), "frames", sum(nframes(s[0]) for s in SHOTS if s[3] != "reuse"))
     for j in mine: run(j, out)
