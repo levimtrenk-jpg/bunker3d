@@ -44,9 +44,11 @@ def male(p, mouth=1.0, eye=0.0):
         g = .046 * mouth
         up = cap(p, (.37, 0, .034), (.500, 0, .006 + g), .078, .026); lo = cap(p, (.36, 0, -.040), (.488, 0, -.034 - g), .066, .022)
         d = smin(smin(d, up, .04), lo, .04)
-        x = p[:, 0]; wz = np.interp(x, [.36, .53], [.0, .050 * mouth + .010]); cz = np.interp(x, [.36, .56], [-.005, -.012])
-        d = smax(d, -(np.maximum(np.abs(p[:, 2] - cz) - wz, .375 - x) * .8), .012)
+        x = p[:, 0]; wz = np.interp(x, [.35, .53], [.0, .050 * mouth + .010]); cz = np.interp(x, [.35, .43, .53], [-.052, -.020, -.012])          # the corner turns down: grim, not smiling
+        d = smax(d, -(np.maximum(np.abs(p[:, 2] - cz) - wz, 
+            .352 - x) * .8), .012)
     q = p.copy(); q[:, 1] = np.abs(q[:, 1])
+    d = smax(d, -ell(q, (.418, .052, .052), (.017, .014, .011)), .008)          # nostril (he finds her by smell)
     d = smax(d, -(ell(q, (.315, .098, .046), (.062, .034, .062)) + .075 * eye), .012 + .02 * eye)
     ring = np.sqrt((np.hypot(q[:, 0] - .315, q[:, 2] - .046) - .061) ** 2 + (q[:, 1] - .100) ** 2) - .009 + .03 * eye; d = smin(d, ring, .014)
     ga = np.hypot(q[:, 0] - .265, (q[:, 2] + .01) * .85); d = d - .013 * np.exp(-((ga - .120) / .016) ** 2) * sstep(.225, .19, q[:, 0]) * sstep(.02, .06, q[:, 1])       # edge of the gill cover: a soft raised flap
@@ -123,9 +125,9 @@ def build_female(h=.009, males=(MAIN,), box=None, disp=1.0):
     v, f = march(fn, lo, hi, h); n = vnormals(v, f); T = tag(v, males); v = v + n * (skin_disp(v, n, T) * disp)[:, None]; return v, f, bake(v, T)
 def build_male(h=.0045, mouth=1.0):
     v, f = march(lambda p: male(p, mouth), (-.60, -.20, -.24), (.62, .20, .24), h); n = vnormals(v, f)
-    v = v + n * (.0045 * fbm(v, 9, 3) + .0030 * (ridged(v, 22, 2) - .55))[:, None]
+    v = v + n * (.0060 * fbm(v, 9, 3) + .0052 * (ridged(v, 20, 2) - .55) + .0035 * np.maximum(0, noise(v * 34) - .25))[:, None]
     T = {k: np.zeros(len(v), F) for k in ('pink', 'red', 'mouth', 'cav')}; T['pink'][:] = 1
-    x = v[:, 0]; T['mouth'] = (sstep(.385, .40, x) * (np.abs(v[:, 2] + .006) < np.interp(x, [.36, .56], [.0, .055 * mouth + .013])) ).astype(F)
+    x = v[:, 0]; T['mouth'] = (sstep(.385, .40, x) * (np.abs(v[:, 2] - np.interp(x, [.35, .43, .53], [-.052, -.020, -.012])) < np.interp(x, [.35, .53], [.0, .050 * mouth + .012])) ).astype(F)
     return v, f, bake(v, T, True)
 
 # ---------------- sweeps, teeth, fins ----------------

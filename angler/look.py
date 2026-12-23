@@ -52,6 +52,7 @@ def skin(name='skin', free=False, veins=1.0, xr_=False):
     pt = n.attr('cav'); hide = n.mix(n.m('MULTIPLY', pt, .85), hide, (.0045, .002, .002))
     # --- his skin
     p1 = n.attr('np'); base = (n.mix(n.ramp(p1, .35, .68), (.40, .130, .095), (.70, .375, .285)) if not free else n.mix(n.ramp(p1, .35, .68), (.155, .046, .040), (.41, .175, .135)))
+    if free: base = n.mix(n.m('MULTIPLY', n.ramp(n.attr('nc'), .47, .60), .72), base, (.060, .020, .018)); base = n.mix(n.m('MULTIPLY', n.ramp(n.noise(v, 30, 3, .65), .56, .66), .5), base, (.52, .30, .24))
     base = n.mix(n.m('MULTIPLY', n.ramp(n.noise(v, 46 if not free else 26, 2, .6), 
         .50, .70), .55), base, (.30, .062, .046))
     w = n('ShaderNodeCombineXYZ'); [n.link(n.attr(k), w.inputs[i]) for i, k in enumerate(('w0', 'w1', 'w2'))]

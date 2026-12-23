@@ -57,7 +57,7 @@ class s03(Shot):
     def frame(s, t, d):
         e = 1 - (1 - min(1, t / 1.5)) ** 3; x = -2.0 + 1.92 * e + .10 * max(0, t - 1.2); amp = 1.25 - .8 * ease((t - .5) / 1.0); look_ = ease((t - 1.05) / .50) - 1.75 * ease((t - 1.95) / .60)
         s.m.pose(t, loc=(x, 0, .02 * math.sin(2 * t)), fwd=(1, -.12 - .95 * look_, .08 + .10 * math.sin(1.4 * t) + .25 * ease((t - 2.3) / .8)), gaze=(30 * math.sin(4.5 * t), 14 * math.sin(3.1 * t)), amp=amp, freq=8.5, turn=.55 * (ease((t - 1.05) / .5) * (1 - ease((t - 1.45) / .4)) - ease((t - 1.95) / .5) * (1 - ease((t - 2.5) / .5))), roll=10 * look_)
-        cam([(0, V_(-.35, -3.4, .02), V_(-.42, 0, .03), 52), (1.5, V_(.55, -3.3, .08), V_(.02, 0, .02), 53), (d, V_(1.45, -2.75, .16), V_(.06, 0, .02), 55)], t, focus=(x + .25, -.1, .03), fstop=4.0, shake=.004)
+        cam([(0, V_(-.35, -3.4, .02), V_(-.42, 0, .03), 57), (1.5, V_(.55, -3.3, .08), V_(-.12, 0, .02), 57), (d, V_(1.45, -2.80, .16), V_(-.02, 0, .04), 57)], t, focus=(x + .25, -.1, .03), fstop=4.0, shake=.004)
 class s04(Shot):
     """over his shoulder: far above, a black shape with a tiny lamp"""
     def build(s):
