@@ -17,6 +17,8 @@ def scalp(front=-14, seed=4, hairs=None, back=70, red=0.0, step=0.95):
     M.ground(-46, 46, front - 6, back + 6, M.ground_mat(red)); pv = M.plate_variants(M.plate_mat(red))
     M.scatter_plates(pv, -15, 15, front, 26, step, 2, near=lambda x, y: np.abs(x) < 9 + np.maximum(0, y + 6) * 0.4)
     M.scatter_plates(pv, -40, 40, 26, back, 1.7, 1, seed=8, near=lambda x, y: np.abs(x) < 9 + y * 0.45)
+    bd, bb = M.base("haze", (0, 0, 0), 1, haze=False, spec=0); bb.inputs["Emission Color"].default_value = (*M.HAZE["col"], 1); bb.inputs["Emission Strength"].default_value = 0.92      # nothing but warm haze behind the last hair
+    o = M.link(bpy.data.objects.new("haze", M.mesh("haze", [(-160, 96, -60), (160, 96, -60), (160, 96, 160), (-160, 96, 160)], [(0, 1, 2, 3)], bd))); o.visible_diffuse = o.visible_glossy = o.visible_shadow = False
     hm = M.hair_mat(); M.plant_hairs([M.hair_mesh(hm, seed=1, bend=0.10), M.hair_mesh(hm, seed=2, bend=-0.08)]); return pv
 def fungi(centers, seed=1):
     fm = M.fungus_mat(); cm = [M.cell_mesh(fm, i) for i in range(6)]; bm = [M.cell_mesh(fm, i, bud=True) for i in range(3)]
@@ -84,15 +86,15 @@ if SHOT == "eat":                        # line 4: the colony crowds a drop of s
     for k in range(4):
         for a in np.linspace(0, 2 * np.pi, 21 + 5 * k, endpoint=False) + 0.2 * k: r = 1.72 + 0.42 * k + g.normal(0, .04); x, y = D0[0] + r * math.cos(a), D0[1] + r * math.sin(a); d = Vector((-math.cos(a), -math.sin(a), 0.15 + 0.2 * g.normal())).normalized(); ring.append((Vector((x, y, float(M.ground_h(np.array([x]), np.array([y]))[0]) + 0.30 + (0.16 if k == 0 else 0))), d, 0.46 * g.uniform(.85, 1.15)))
     cells = [c for c in cells if math.hypot(c[0].x - D0[0], c[0].y - D0[1]) > 3.15]; fm = M.fungus_mat(); cm = [M.cell_mesh(fm, i) for i in range(6)]; bm = [M.cell_mesh(fm, i, bud=True) for i in range(3)]; ANIM.append(M.Colony(cells, cm, bm, 3)); eaters = M.Colony(ring, cm, bm, 4, budrate=0.2); ANIM += fungi([(3.0, 6.4, 90, 0.45, 1.5), (-7, 10, 80, .46, 1.5), (1, 13, 90, .46, 1.6)], 9); M.crumbs(M.plate_mat(name="crumb"), -9, 9, -8, 14, 900)
-    base = [(it["p"].copy(), it["s"], it["ph"]) for it in eaters.items]; T0 = 0.55
+    base = [(it["p"].copy(), it["s"], it["ph"]) for it in eaters.items]; T0 = 0.95
     class Eat:
         def pose(s, t):
-            u = M.ease((t - T0) / 1.9); k = 1 - 0.60 * u; wob = 1 + 0.018 * math.sin(11 * t) + 0.012 * math.sin(17 * t + 1); drop.location = (D0[0], D0[1], z + 0.22); drop.scale = (k ** 0.55 * wob, k ** 0.55 / wob, k ** 1.1)
+            u = M.ease((t - T0) / 1.5); k = 1 - 0.66 * u; wob = 1 + 0.018 * math.sin(11 * t) + 0.012 * math.sin(17 * t + 1); drop.location = (D0[0], D0[1], z + 0.22); drop.scale = (k ** 0.55 * wob, k ** 0.55 / wob, k ** 1.1)
             for it, (p, sz, ph) in zip(eaters.items, base):
                 c = Vector((D0[0], D0[1], p.z)); d = (c - p); L_ = d.length; bite = 0.5 + 0.5 * math.sin(9.5 * t + ph); shrink = 1.55 * (1 - k ** 0.55); it["p"] = p + d / L_ * (shrink + 0.10 * bite * (t > 0.3)); it["s"] = sz * (1 + 0.24 * u + 0.05 * bite); q = u * (0.62 if L_ < 2.0 else 0.30 if L_ < 2.5 else 0.1); it["o"].color = (0.92, 0.52, 0.06, 1 - q)
             eaters.pose(t, 0.6)
     ANIM.append(Eat()); area("key", (-17, -4, 26), (0, 3, 0), 14500, 5, WARM); area("fill", (22, -16, 10), (0, 3, 1), 900, 16, COOL); area("rim", (10, 44, 20), (0, 4, 2), 14000, 9, (1.0, 0.62, 0.35))
-    cam = Cam([(0.0, (3.2, -8.0, z + 6.2), (-0.2, 1.8, z + 0.9), 34, 4.5, (D0[0], D0[1] - 1.2, z + 0.9)), (0.9, (2.2, -5.6, z + 3.9), (0.1, 1.5, z + 0.7), 36, 4.0, (D0[0], D0[1] - 1.2, z + 0.9)), (2.4, (1.5, -4.2, z + 3.0), (0.2, 1.3, z + 0.5), 36, 4.0, (D0[0], D0[1] - 1.0, z + 0.7))])
+    cam = Cam([(0.0, (3.2, -8.0, z + 6.2), (-0.2, 1.8, z + 0.9), 34, 4.5, (D0[0], D0[1] - 1.2, z + 0.9)), (0.9, (2.2, -5.6, z + 3.9), (0.1, 1.5, z + 0.7), 36, 4.0, (D0[0], D0[1] - 1.2, z + 0.9)), (2.4, (1.3, -4.1, z + 3.9), (0.3, 1.0, z + 0.4), 36, 4.0, (D0[0], D0[1] - 1.0, z + 0.7))])
 if SHOT == "lens":                       # round "microscope" insert: the colony, wobbling and budding (square, loops back and forth)
     sc = reset(); sc.render.resolution_y = 1080; scalp(); ANIM += fungi([(-1.2, 2.3, 230, 0.46, 1.5), (1.9, 0.6, 60, 0.44, 1.2)]); z = float(M.ground_h(np.array([-1.0]), np.array([1.6]))[0])
     area("key", (-17, -4, 26), (0, 3, 0), 17000, 5, WARM); area("fill", (22, -16, 10), (0, 3, 1), 1600, 16, COOL); area("rim", (10, 44, 20), (0, 4, 2), 14000, 9, (1.0, 0.62, 0.35))

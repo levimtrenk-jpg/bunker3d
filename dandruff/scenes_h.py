@@ -170,7 +170,7 @@ if SHOT == "head":                        # frame 1: his hair with flakes, he sc
     r = A.Arm(rig, "r"); eh = hp + Vector((-0.42, -0.15, 0.0)); PH = P1 + Vector((-0.050, 0.020, -0.012)); A1 = PH + Vector((-0.120, -0.075, 0.050)); A2 = PH + Vector((-0.103, -0.052, 0.053)); P1 = P1 + Vector((0.022, 0.0, -0.002))
     for i in range(7): t = i * 0.15; r.key(F(t), A2 if i % 2 else A1, (0.72, 0.52, 0.10 - 0.25), (0.25, 0.1, -1), eh, 1.0); A.curl(rig, "r", 38 if i % 2 else 24, F(t), thumb=10, spread=6)
     area("key", (1.5, -1.1, 2.5), P1, 60, 0.35, (1.0, 0.86, 0.70)); area("fill", (-1.8, -1.6, 1.9), P1, 14, 1.4, COOL); area("rim", (-0.5, 1.1, 2.6), P1, 34, 0.4, (1.0, 0.80, 0.6)); area("wallw", (0.6, 0.6, 2.6), (0, 1.9, 1.3), 9, 0.8, WARM)
-    q = lambda k, t: (t, P1 + Vector((0.30, -0.56, 0.52)).normalized() * k + Vector((0, 0, 0)), P1, 45, 4.0, P1); cam = Cam([q(0.50, 0.0), q(0.40, 0.25), q(0.20, 0.5), q(0.045, 0.75), q(0.012, 0.9)], clip=(0.002, 50))
+    q = lambda k, t: (t, P1 + Vector((0.30, -0.56, 0.52)).normalized() * k + Vector((0, 0, 0)), P1, 45, 4.0, P1); kk = list(q(0.52, 0.0)); kk[2] = P1 + Vector((-0.02, 0, -0.06)); cam = Cam([tuple(kk), q(0.40, 0.25), q(0.20, 0.5), q(0.045, 0.75), q(0.012, 0.9)], clip=(0.002, 50))
 if SHOT == "lift":                        # line 3: five different people in a lift, the same dweller on every head
     sc = reset((0.03, 0.022, 0.018)); cabin(); LOOK = {}
     CAST = [("dman", (0.27, -0.42), 6, 1.0), ("dafw", (-0.32, -0.30), -8, 1.0), ("dold", (0.50, 0.28), 14, 1.0), ("dred", (-0.02, 0.30), 0, 1.08), ("dafm", (-0.58, 0.46), -10, 0.93)]

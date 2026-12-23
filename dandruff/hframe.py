@@ -39,7 +39,7 @@ def run(SHOT, ANIM, cam, t0, frame_set=False):
         for f in range(a, b):
             p = f"{OUT}/{E('TAG') or SHOT}_{f:04d}.png"
             if os.path.exists(p): continue
-            pose(f / FPS); sc.render.filepath = p; bpy.ops.render.render(write_still=True)
+            pose(float(E('TA', '0')) + f / FPS * float(E('TS', '1'))); sc.render.filepath = p; bpy.ops.render.render(write_still=True)
     else:
         for i, t in enumerate(E("T", "1.0").split(",")):
             pose(float(t)); sc.render.filepath = OUT if i == 0 else OUT.replace(".png", f"_{i}.png"); bpy.ops.render.render(write_still=True)
