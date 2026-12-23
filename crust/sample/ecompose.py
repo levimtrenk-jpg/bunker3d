@@ -9,15 +9,15 @@ TMP = "/tmp/ecomp"; os.makedirs(TMP, exist_ok=True)
 FHE = os.path.join(R, "popcorn", "rubik-he.ttf")
 SHOTS = [("1a", 0.0, 2.4), ("1c", 2.4, 4.0), ("2", 4.0, 5.3), ("3", 5.3, 8.5), ("12", 8.5, 10.4)]
 SHOTS = [s for s in SHOTS if s[1] < DUR]
-LABELS = [("הפינה הפנימית", 4.05, 5.3, 600, 900), ("דמעות שהתייבשו?", 6.0, 8.5, 540, 760)]
+LABELS = [("הפינה הפנימית", 4.10, 5.3, 800, 520), ("דמעות שהתייבשו", 6.0, 8.5, 560, 900)]
 KEY = ("לכלוך", "בפינה", "הפנימית?", "שהתייבשו.", "המוזר:")
 # ---------------- picture: each shot interpolated on its own (no morphing across cuts) ----------------
 parts = []
 for sh, a, b in SHOTS:
     o = f"{TMP}/{sh}.mp4"; n = len(glob.glob(f"{FR}/{sh}_*.png"))
-    subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-framerate", "12", "-i", f"{FR}/{sh}_%03d.png",
-        "-vf", f"scale={W}:{H}:flags=lanczos,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,tpad=stop_mode=clone:stop_duration=1,trim=duration={b - a:.4f},setpts=PTS-STARTPTS",
-        "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", o]); parts.append(o)
+    subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-framerate", f"{n / (b - a):.4f}", "-i", f"{FR}/{sh}_%03d.png",
+        "-vf", f"scale={W}:{H}:flags=lanczos,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=2,fps=30",
+        "-frames:v", str(int(round((b - a) * 30))), "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", o]); parts.append(o)
 open(f"{TMP}/list.txt", "w").write("".join(f"file '{p}'\n" for p in parts))
 subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", f"{TMP}/list.txt", "-c", "copy", f"{TMP}/pic.mp4"])
 # ---------------- sound ----------------
@@ -38,7 +38,7 @@ subprocess.check_call(["ffmpeg", "-y", "-v", "error"] + inp + ["-filter_complex"
 o = subprocess.run(["ffmpeg", "-hide_banner", "-i", f"{TMP}/raw.wav", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"], capture_output=True, text=True).stderr
 J = json.loads(o[o.rindex("{"):o.rindex("}") + 1])
 lf = f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={J['input_i']}:measured_TP={J['input_tp']}:measured_LRA={J['input_lra']}:measured_thresh={J['input_thresh']}:offset={J['target_offset']}:linear=true"
-subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-i", f"{TMP}/raw.wav", "-af", lf + ",alimiter=limit=0.89:level=false", "-ar", "48000", f"{TMP}/mix.wav"])
+subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-i", f"{TMP}/raw.wav", "-af", lf + ",volume=1.6dB,alimiter=limit=0.84:level=false", "-ar", "48000", f"{TMP}/mix.wav"])
 # ---------------- captions + labels ----------------
 WD = json.load(open(os.path.join(D, "words.json")))
 caps = []

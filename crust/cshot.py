@@ -62,11 +62,11 @@ if S in ("1a", "1b", "2", "3", "5", "6a", "8", "11", "12", "13", "14", "15a"):
         look = (0, 0); crust = 0.0
     E.build(o_up, o_lo, pull, look, crust, dry, crumbs, night)
     if S == "3":   # a tear rolling from the lower lid onto the cheek, warm sun
-        gm = E.glass_mat("tear3", 1.333, 0.02)
+        gm = E.glass_mat("tear3", 1.10, 0.03); _b = gm.node_tree.nodes["Principled BSDF"]; _b.inputs["Coat Weight"].default_value = 1.0; _b.inputs["Base Color"].default_value = (0.95, 0.97, 1.0, 1)
         pts = []
         for k in range(30):
             z = -0.050 - 0.0032 * k; x = 0.012 + 0.003 * math.sin(k * 0.25)
-            ys = -math.sqrt(max((E.R + 0.03) ** 2 - x * x - z * z, 1e-6)); y = min(ys, E.face_y(x, z)) - 0.0035
+            ys = -math.sqrt(max((E.R + 0.03) ** 2 - x * x - z * z, 1e-6)); y = min(ys, E.face_y(x, z)) - 0.0012
             pts.append((x, y, z))
         cu = bpy.data.curves.new("trail", 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.0035; cu.bevel_resolution = 4
         sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1)
