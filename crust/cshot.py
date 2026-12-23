@@ -51,12 +51,13 @@ def night_light():
 S = SHOT
 t0 = time.time()
 sc = reset()
-if S in ("1a", "1b", "2", "3", "5", "6a", "8", "11", "12", "13", "14", "15a"):
+if S in ("1a", "1b", "2", "3", "5", "6a", "8", "11", "12", "13", "14", "15a", "dry"):
     o_up = 1.0; o_lo = 1.0; pull = 0.0; crust = 0.0; dry = 1.0; crumbs = 0; night = False; look = (0, 0)
     if S == "1a": o_up = o_lo = max(0.0, (T - 0.35) / 0.65); crust = 1.1; crumbs = 9
     if S in ("1b", "2"): crust = 1.1; crumbs = 9; o_up = 0.85
     if S == "11": o_up = o_lo = 0.0; crust = 0.4 + 0.6 * T; dry = T; crumbs = int(7 * T); night = True
-    if S == "12": crust = 0.0; look = (-8, 0)
+    if S == "12": crust = 0.0; look = (float(os.environ.get("LOOKX", "-8")), float(os.environ.get("LOOKY", "0")))
+    if S == "dry": crust = 0.0; o_up = o_lo = 1.0
     if S == "13": look = (-18, 0)
     if S == "14": look = (0, 12); pull = 1.0
     if S == "3": look = (-6, 4)
@@ -66,6 +67,49 @@ if S in ("1a", "1b", "2", "3", "5", "6a", "8", "11", "12", "13", "14", "15a"):
     if S == "6a":
         look = (0, 0); crust = 0.0
     E.build(o_up, o_lo, pull, look, crust, dry, crumbs, night)
+    if S == "1a" and T > 0.5:      # the lids unstick: bits of the dried crust break off and fall down past the lashes
+        import random as _r
+        rr = _r.Random(5); fall = (T - 0.5) / 0.5; cm_ = E.crust_mat(1.0)
+        x0, zu0, zl0 = E.margin(0.985, o_up, o_lo, pull)
+        for k in range(8):
+            d = rr.uniform(0.0, 1.0); ft = max(0.0, fall - 0.25 * d) / (1 - 0.25 * d)
+            p0 = Vector((x0 - 0.010 - rr.uniform(0, 0.03), -0.095, (zu0 + zl0) / 2 - 0.006))
+            p = p0 + Vector((rr.uniform(-0.01, 0.01) * ft, -0.035 * ft, -0.16 * ft * ft))
+            sz = rr.uniform(0.0025, 0.0045)
+            o_ = E.blob("fall%d" % k, tuple(p), (sz, sz * 0.8, sz * 0.9), cm_, seed=30 + k, lump=0.6, subdiv=2)
+    if S == "dry":       # "you'd think it's dried tears": a tear drop on the cheek dries in the sun, steam rises, a salt ring is left
+        import random as _r
+        gm = E.glass_mat("drydrop", 1.33, 0.0)
+        cx, cz = 0.02, -0.20; cy = E.face_y(cx, cz)
+        bpy.context.view_layer.update(); _dg0 = bpy.context.evaluated_depsgraph_get()
+        _h0, _l0, *_x0 = bpy.context.scene.ray_cast(_dg0, Vector((cx, -0.6, cz)), Vector((0, 1, 0)))
+        if _h0: cy = _l0.y
+        k_ = max(0.0, 1.0 - 1.15 * T)
+        if k_ > 0.02: E.blob("drop", (cx, cy - 0.006 * k_, cz), (0.016 * (0.4 + 0.6 * k_), 0.009 * k_ + 0.0008, 0.014 * (0.4 + 0.6 * k_)), gm, seed=3, lump=0.03, subdiv=4)
+        if T > 0.35:   # salt / protein ring left behind
+            bpy.ops.mesh.primitive_torus_add(major_radius=0.0125, minor_radius=0.0008, major_segments=96, minor_segments=6, location=(cx, cy - 0.0045, cz), rotation=(math.pi / 2, 0, 0))
+            ring = bpy.context.active_object
+            _e = 0.004; gx = (E.face_y(cx + _e, cz) - E.face_y(cx - _e, cz)) / (2 * _e); gz = (E.face_y(cx, cz + _e) - E.face_y(cx, cz - _e)) / (2 * _e)
+            bpy.context.view_layer.update(); _dg = bpy.context.evaluated_depsgraph_get()
+            _h, _loc, _n, *_x = bpy.context.scene.ray_cast(_dg, Vector((cx, -0.6, cz)), Vector((0, 1, 0)))
+            nrm_ = (_n if _n.y < 0 else -_n).normalized() if _h else Vector((gx, -1.0, gz)).normalized()
+            ring.rotation_euler = nrm_.to_track_quat('Z', 'Y').to_euler(); ring.location = (_loc if _h else Vector((cx, cy, cz))) + nrm_ * 0.0006
+            ring.scale = (1.0, 0.85 * ring.scale[1], 1.0)
+            print("RING", _h, tuple(round(c, 4) for c in _loc), round(cy, 4))   # lie flat on the cheek
+            sm = E.newmat("salt", (0.97, 0.95, 0.90), 0.9); ring.data.materials.append(sm)
+            ring.scale = (1, 1, min(1.0, (T - 0.35) / 0.3)); dm = ring.modifiers.new("d", 'DISPLACE'); tx = bpy.data.textures.new("st", 'CLOUDS'); tx.noise_scale = 0.002; dm.texture = tx; dm.strength = 0.0016
+        st = E.newmat("steam", (1, 1, 1), 1.0); b_ = st.node_tree.nodes["Principled BSDF"]
+        b_.inputs["Alpha"].default_value = 0.28; b_.inputs["Emission Color"].default_value = (1, 1, 1, 1); b_.inputs["Emission Strength"].default_value = 1.4
+        rr = _r.Random(2)
+        for w in range(6):       # wisps of vapour rising and curling, drifting up with T
+            ph = rr.uniform(0, 1); x_ = cx + rr.uniform(-0.01, 0.01); lift = (T * 1.4 + ph) % 1.0
+            cu = bpy.data.curves.new("wisp%d" % w, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.0035 * (0.5 + lift); cu.bevel_resolution = 3
+            sp = cu.splines.new('NURBS'); sp.points.add(7); sp.use_endpoint_u = True; sp.order_u = 4
+            for q in range(8):
+                f_ = q / 7; z_ = cz + 0.01 + (0.02 + 0.10 * lift) * f_ + 0.06 * lift
+                sp.points[q].co = (x_ + 0.012 * math.sin(f_ * 5 + ph * 6 + T * 4), cy - 0.010 - 0.02 * f_, z_, 1); sp.points[q].radius = math.sin(math.pi * f_) * (1.0 - lift)
+            ob = bpy.data.objects.new("wisp%d" % w, cu); bpy.context.scene.collection.objects.link(ob); ob.data.materials.append(st)
+        area("sun", (0.6, -0.9, 0.9), (cx, cy, cz), 160, 0.4, (1.0, 0.82, 0.55))
     if S == "3":   # a tear rolling from the lower lid onto the cheek, warm sun
         gm = E.glass_mat("tear3", 1.33, 0.0)      # the drop
         wm3 = E.newmat("wetfilm", (0.62, 0.38, 0.27), 0.04); _b = wm3.node_tree.nodes["Principled BSDF"]   # wet streak: skin-coloured, glossy
@@ -128,6 +172,7 @@ if S in ("1a", "1b", "2", "3", "5", "6a", "8", "11", "12", "13", "14", "15a"):
     if S in ("1a", "1b", "11"): camera((0.02, -1.75, 0.10), (0.02, -0.1, 0.075), lens=100, fstop=16)
     if S == "2": camera((0.10, -0.80, 0.01), (0.075, -0.10, -0.012), lens=100, fstop=16)
     if S == "12": camera((0.02, -1.3, 0.03), (0.0, -0.1, 0.0), lens=85, fstop=11)
+    if S == "dry": camera((0.05, -0.62, -0.13), (0.02, -0.14, -0.19), lens=100, fstop=14)
     if S == "3": camera((0.0, -1.05, -0.12), (0.0, -0.12, -0.08), lens=100, fstop=22)
     if S == "5": camera((0.03, -0.95, 0.03), (0.0, -0.15, 0.02), lens=100, fstop=16)
     if S == "6a": camera((0.015, -0.42, 0.012), (0.0, -0.125, 0.0), lens=100, fstop=22)

@@ -1,0 +1,160 @@
+# Animated action shots for the eye-crust video: ONE scene per shot, real keyframed motion, rendered frame by frame
+# (no per-frame rebuild, so hair and skin never flicker). SHOT=<id> F0 F1 (30 fps frames) RES SMP OUT=<pattern %03d>
+import bpy, os, sys, math
+from mathutils import Vector
+here = '/home/user/bunker3d/crust'; sys.path.insert(0, here); sys.path.insert(0, os.path.join(here, "..", "humans"))
+import eyemacro as E, humanscene as HS, hacts, hface
+SHOT = os.environ.get("SHOT", "alarm"); RES = int(os.environ.get("RES", "40")); SMP = int(os.environ.get("SMP", "16"))
+OUT = os.environ.get("OUT", "/tmp/anim_%03d.png"); F0 = int(os.environ.get("F0", "1")); F1 = int(os.environ.get("F1", "48"))
+ONLY = [int(x) for x in os.environ.get("ONLY", "").split(",") if x]
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = SMP; sc.cycles.use_denoising = True
+    sc.render.resolution_x = 1080; sc.render.resolution_y = 1920; sc.render.resolution_percentage = RES; sc.render.fps = 30
+    sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
+    sc.cycles.max_bounces = 8; sc.cycles.transparent_max_bounces = 16; sc.cycles.seed = 7
+    if os.environ.get("FAST"):
+        sc.cycles.diffuse_bounces = 2; sc.cycles.glossy_bounces = 3; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.06
+        sc.render.threads_mode = 'FIXED'; sc.render.threads = int(os.environ.get("THREADS", "1"))
+    w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs[0].default_value = (0.02, 0.018, 0.016, 1)
+    return sc
+
+def kf(obj, path, frame, value, index=-1):
+    setattr(obj, path, value) if index < 0 else getattr(obj, path).__setitem__(index, value)
+    obj.keyframe_insert(path, frame=frame, index=index)
+
+def smooth_keys(obj):
+    ad = obj.animation_data
+    if not ad or not ad.action: return
+    for fc in getattr(ad.action, "fcurves", []):
+        for k in fc.keyframe_points: k.interpolation = 'BEZIER'
+
+def alarm_clock(loc, yaw=0.0):
+    """a classic twin-bell alarm clock: red body, two bells, hammer, white face with hands"""
+    red = HS.mat("clockred", (0.55, 0.06, 0.05), 0.35); metal = HS.mat("chrome", (0.8, 0.8, 0.82), 0.15, **{"Metallic": 1.0})
+    face = HS.mat("clockface2", (0.93, 0.92, 0.88), 0.5); blk = HS.mat("hands", (0.03, 0.03, 0.03), 0.4)
+    root = bpy.data.objects.new("clock", None); HS.link(root); root.location = loc; root.rotation_euler = (0, 0, yaw)
+    def add(o, m):
+        o.data.materials.append(m); o.parent = root
+        for p in o.data.polygons: p.use_smooth = True
+        return o
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=0.055, depth=0.035, location=(0, 0, 0.075), rotation=(math.pi / 2, 0, 0))
+    body = add(bpy.context.active_object, red); bv = body.modifiers.new("b", 'BEVEL'); bv.width = 0.008; bv.segments = 4
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=0.047, depth=0.004, location=(0, -0.0185, 0.075), rotation=(math.pi / 2, 0, 0)); add(bpy.context.active_object, face)
+    for i in range(12):
+        a = i / 12 * 2 * math.pi
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(0.040 * math.sin(a), -0.021, 0.075 + 0.040 * math.cos(a)), rotation=(0, -a, 0))
+        t = bpy.context.active_object; t.scale = (0.0015, 0.001, 0.006 if i % 3 == 0 else 0.0035); add(t, blk)
+    for nm, L, ang in (("hh", 0.022, 40), ("mh", 0.034, 170)):
+        a = math.radians(ang)
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(L / 2 * math.sin(a), -0.0225, 0.075 + L / 2 * math.cos(a)), rotation=(0, -a, 0))
+        t = bpy.context.active_object; t.scale = (0.0025, 0.001, L); add(t, blk)
+    for sx in (-1, 1):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=0.028, location=(0.030 * sx, 0, 0.128))
+        b = bpy.context.active_object; b.scale = (1, 1, 0.6); b.rotation_euler = (0, math.radians(-25 * sx), 0); add(b, metal)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.004, depth=0.03, location=(0.040 * sx, 0, 0.022), rotation=(0, math.radians(20 * sx), 0)); add(bpy.context.active_object, metal)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.0025, depth=0.05, location=(0, 0.004, 0.130)); ham = add(bpy.context.active_object, metal)
+    return root, ham
+
+def shot_alarm():
+    """morning: she sleeps, the alarm rings and shakes on the bedside table, she reaches out and slaps it, then her eyes crack open"""
+    eyes = {"eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0, "mouthClose": 0.15}
+    rig, cl, cr, rad, head = HS.sleeper(night=False, T=0.5, name="woman", eyes=eyes)
+    HS.darken(rig, (0.84, 0.76, 0.72))
+    hface.ensure_targets(rig)
+    mid, fwd, up, side = HS.axes(rig, cl, cr)
+    # bedside table right next to her head (her left side), clock on it
+    for o in bpy.data.objects:
+        if o.name in ("nightstand",): o.location = (0.98 + 0.22, head.y - 0.05, 0.28)
+        if o.name.startswith("Cone"): o.location = (1.25, head.y + 0.12, 0.85)
+    ck, ham = alarm_clock((0.92, head.y - 0.10, 0.56), yaw=math.radians(-35))
+    # ringing: the clock buzzes on the table (fast small shakes), the hammer flicks between the bells, until her hand lands
+    for f in range(F0 - 2, 21):
+        s = 1 if f % 2 else -1
+        kf(ck, "rotation_euler", f, math.radians(3.0 * s), 1); kf(ck, "location", f, ck.location.x + 0.0025 * s, 0)
+        kf(ham, "rotation_euler", f, math.radians(25 * s), 1)
+    for f in (22, 60):
+        kf(ck, "rotation_euler", f, 0.0, 1); kf(ck, "location", f, 0.92, 0); kf(ham, "rotation_euler", f, 0.0, 1)
+    # her face: annoyed squeeze while it rings, then relief, then eyes crack open
+    hface.key(rig, 1, {"browDownLeft": 0.0, "browDownRight": 0.0, "eyeSquintLeft": 0.0, "eyeSquintRight": 0.0, "mouthFrownLeft": 0.0, "mouthFrownRight": 0.0, "noseSneerLeft": 0.0, "noseSneerRight": 0.0})
+    hface.key(rig, 8, {"browDownLeft": 0.8, "browDownRight": 0.8, "eyeSquintLeft": 0.7, "eyeSquintRight": 0.7, "mouthFrownLeft": 0.5, "mouthFrownRight": 0.5, "noseSneerLeft": 0.4, "noseSneerRight": 0.4})
+    hface.key(rig, 20, {"browDownLeft": 0.8, "browDownRight": 0.8, "eyeSquintLeft": 0.7, "eyeSquintRight": 0.7, "mouthFrownLeft": 0.5, "mouthFrownRight": 0.5, "noseSneerLeft": 0.4, "noseSneerRight": 0.4})
+    hface.key(rig, 30, {"browDownLeft": 0.1, "browDownRight": 0.1, "eyeSquintLeft": 0.3, "eyeSquintRight": 0.3, "mouthFrownLeft": 0.0, "mouthFrownRight": 0.0, "noseSneerLeft": 0.0, "noseSneerRight": 0.0})
+    hface.key(rig, 1, {"eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0}); hface.key(rig, 32, {"eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0})
+    hface.key(rig, 42, {"eyeBlinkLeft": 0.45, "eyeBlinkRight": 0.55})
+    # left arm: out from under the duvet, over the clock, slap down on it, stay, then slide back
+    inv = rig.matrix_world.inverted()
+    top = Vector((0.92, head.y - 0.10, 0.56 + 0.16))
+    eo, ho = hacts.aim_arm(rig, "l", tuple(inv @ Vector((0.55, head.y - 0.32, 0.72))), tuple(inv @ (top + Vector((0, 0, 0.10)))), 4, 13, 34, 46, tag="slap")
+    for f, p in ((4, top + Vector((-0.20, -0.10, 0.12))), (13, top + Vector((0, 0, 0.10))), (17, top + Vector((0, 0, 0.005))), (34, top + Vector((0, 0, 0.005)))):
+        ho.location = inv @ p; ho.keyframe_insert("location", frame=f)
+    hacts.fingers(rig, "l", "open", 6, 14, 34, 46)
+    print("ALARM head", tuple(round(c,3) for c in head), "mid", tuple(round(c,3) for c in mid), "fwd", tuple(round(c,2) for c in fwd), "side", tuple(round(c,2) for c in side), "top", tuple(round(c,3) for c in top))
+    camp = Vector((1.55, head.y - 0.30, 1.02)); aim = Vector((0.30, head.y - 0.02, 0.70))   # beyond the bedside table: the ringing clock in front, her face behind it
+    if os.environ.get("WIDE"): camp = mid + Vector((0.3, -2.2, 1.6)); aim = mid
+    cam = HS.camera(tuple(camp), tuple(aim), lens=38, fstop=5.6)
+    kf(cam, "location", 1, cam.location.copy())
+    kf(cam, "location", 48, cam.location + Vector((-0.03, 0.05, -0.03)))
+    return rig
+
+def rekey_influence(rig, names, keys):
+    """re-key constraint influence (aim_arm keyed 1,2,100,101 full on): overwrite those frames too"""
+    keys = sorted(dict([(1, 0.0), (2, 0.0), (100, 0.0), (101, 0.0)] + list(keys)).items())
+    for pb in rig.pose.bones:
+        for c in pb.constraints:
+            if any(c.name.startswith(n) for n in names) or (pb.name == "hand_r" and c.type == 'DAMPED_TRACK' and "rub" in names):
+                sc_ = 0.8 if (pb.name == "hand_r" and c.type == 'DAMPED_TRACK' and not c.name.startswith("rub")) else 1.0
+                for f, v in keys:
+                    c.influence = v * sc_; rig.keyframe_insert('pose.bones["%s"].constraints["%s"].influence' % (pb.name, c.name), frame=f)
+
+def shot_yawn():
+    """morning by the bed: she stretches both arms up over her head and yawns wide, eyes squeezed, then lowers her arms and blinks awake"""
+    rig, mid, fwd, up, side, cr = HS.wake_scene(0.0)
+    hface.ensure_targets(rig)
+    inv = rig.matrix_world.inverted()
+    Z = {"jawOpen": 0.04, "mouthFunnel": 0.0, "eyeSquintLeft": 0.0, "eyeSquintRight": 0.0, "browInnerUp": 0.0, "noseSneerLeft": 0.0, "noseSneerRight": 0.0, "eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0, "cheekSquintLeft": 0.0, "cheekSquintRight": 0.0}
+    Y = {"jawOpen": 0.95, "mouthFunnel": 0.35, "eyeSquintLeft": 0.8, "eyeSquintRight": 0.8, "browInnerUp": 0.7, "noseSneerLeft": 0.35, "noseSneerRight": 0.35, "eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0, "cheekSquintLeft": 0.6, "cheekSquintRight": 0.6}
+    A = dict(Z, eyeBlinkLeft=0.2, eyeBlinkRight=0.25, eyeSquintLeft=0.35, eyeSquintRight=0.35, browInnerUp=0.2)
+    hface.key(rig, 1, Z); hface.key(rig, 8, Z); hface.key(rig, 18, Y); hface.key(rig, 30, Y); hface.key(rig, 40, dict(Z, eyeBlinkLeft=0.9, eyeBlinkRight=0.9)); hface.key(rig, 46, A)
+    hd = rig.pose.bones["head"]; base = hd.rotation_euler.copy()
+    for f, dx in ((1, 0), (8, 0), (18, -12), (30, -12), (42, 0)):
+        hd.rotation_euler = (base.x + math.radians(dx), base.y, base.z); hd.keyframe_insert("rotation_euler", frame=f)
+    hh = 1.75
+    for s_, x in (("l", 0.20), ("r", -0.20)):
+        eo, ho = hacts.aim_arm(rig, s_, (x * 1.4, -0.02, 1.72), (x * 0.55, -0.05, 2.05), 6, 17, 30, 42, tag="stretch")
+        hacts.fingers(rig, s_, "open", 8, 17, 30, 42)
+    cam = HS.camera(tuple(mid + fwd * 0.95 + side * 0.30 - up * 0.10), tuple(mid - up * 0.18), lens=50, fstop=2.8)
+    kf(cam, "location", 1, cam.location.copy()); kf(cam, "location", 48, cam.location - fwd * 0.08)
+    return rig
+
+def shot_rub():
+    """her right fist comes up, rubs the right eye in small circles (knuckles on the closed lid), then drops and the eye blinks open"""
+    rig, mid, fwd, up, side = HS.rub_scene(0.0)
+    hface.ensure_targets(rig)
+    cl, cr, rad, hb = HS.eye_info(rig); tonose = (cl - cr).normalized(); inv = rig.matrix_world.inverted()
+    ho = bpy.data.objects[[o.name for o in bpy.data.objects if o.name.endswith("_rub_hand_r")][0]]
+    c0 = rig.matrix_world @ ho.location - tonose * rad * 0.30          # circle centre (rub_scene placed the hand at angle 0)
+    rest = c0 + fwd * 0.16 - up * 0.22 - tonose * 0.10
+    ho.location = inv @ rest; ho.keyframe_insert("location", frame=1)
+    for f in range(9, 39, 2):
+        a = 2 * math.pi * (f - 9) / 15.0
+        p = c0 + (up * math.sin(a) + tonose * math.cos(a)) * rad * 0.45
+        ho.location = inv @ p; ho.keyframe_insert("location", frame=f)
+    ho.location = inv @ rest; ho.keyframe_insert("location", frame=47)
+    rekey_influence(rig, ["rub"], [(1, 0.0), (9, 1.0), (38, 1.0), (47, 0.0)])
+    F = {"eyeBlinkRight": 0.9, "browDownRight": 0.4, "cheekSquintRight": 0.5, "eyeSquintLeft": 0.4}
+    hface.key(rig, 38, F); hface.key(rig, 44, {"eyeBlinkRight": 1.0, "browDownRight": 0.2}); hface.key(rig, 48, {"eyeBlinkRight": 0.25, "browDownRight": 0.0, "cheekSquintRight": 0.1})
+    _u = 0.5
+    HS.camera(tuple(mid + fwd * 0.53 + side * 0.25 - up * 0.035), tuple(mid - up * 0.05 - side * 0.03), lens=75, fstop=5.0)
+    return rig
+
+def run():
+    sc = reset()
+    {"alarm": shot_alarm, "yawn": shot_yawn, "rub": shot_rub}[SHOT]()
+    frames = ONLY or list(range(F0, F1 + 1))
+    for f in frames:
+        sc.frame_set(f); sc.render.filepath = OUT % f
+        bpy.ops.render.render(write_still=True)
+run()

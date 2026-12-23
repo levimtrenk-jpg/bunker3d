@@ -224,9 +224,9 @@ def pillow(center, m):
     for p in me.polygons: p.use_smooth = True
     return o
 
-def sleeper(night=True, T=0.5, crust=False, xray=False):
+def sleeper(night=True, T=0.5, crust=False, xray=False, name="man", eyes=None):
     bedroom(night)
-    rig = load("man", {"eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0, "mouthClose": 0.2})
+    rig = load(name, eyes if eyes is not None else {"eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0, "mouthClose": 0.2})
     # lie on the back: head toward +Y, face up
     rig.rotation_euler = (math.radians(-90), 0, 0)
     rig.location = (0, 0.25, 0.68)
