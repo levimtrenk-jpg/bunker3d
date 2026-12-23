@@ -16,8 +16,23 @@ def keys(rig, vals):
             for k, v in vals.items():
                 if k in kb: kb[k].value = v
 
+def eyes_green(rig, hue=0.62, sat=0.8):
+    """tint the irises toward the macro eye's green (same woman in every shot); a hue shift leaves the white sclera white"""
+    for o in rig.children_recursive:
+        if o.type != 'MESH' or not o.name.endswith(".high-poly"): continue
+        for ms in o.material_slots:
+            nt = ms.material.node_tree; tree = [nt] + [n.node_tree for n in nt.nodes if n.type == 'GROUP']
+            for t in tree:
+                for b in [n for n in t.nodes if n.type == 'BSDF_PRINCIPLED']:
+                    inp = b.inputs["Base Color"]
+                    if not inp.links: continue
+                    src = inp.links[0].from_socket; hs = t.nodes.new("ShaderNodeHueSaturation")
+                    hs.inputs["Hue"].default_value = hue; hs.inputs["Saturation"].default_value = sat
+                    t.links.new(src, hs.inputs["Color"]); t.links.new(hs.outputs["Color"], inp)
+
 def darken(rig, mul=(0.74, 0.64, 0.58)):
     """deeper, warmer skin tone (Levi 22.12: faces a bit darker): multiply the skin base colour inside the body group"""
+    eyes_green(rig)     # same green eyes as the macro eye in every shot
     done = set()
     for o in rig.children_recursive:
         if o.type != 'MESH' or not o.name.endswith(".body"): continue
@@ -376,6 +391,23 @@ def face_scene(kind="day", name="man", T=0.5):
 
 
 # ---------------------------------------------------------------- morning eye rub (Levi 22.12)
+def wake_scene(T=0.5, name="woman"):
+    """the same woman in the morning light, eyes opening (T 0 closed -> 1 open), a sleepy squint; no arm"""
+    bedroom(False)
+    o = max(0.0, min(1.0, T))
+    rig = load(name, {"eyeBlinkRight": 1.0 - 0.85 * o, "eyeBlinkLeft": 1.0 - 0.80 * o, "eyeSquintLeft": 0.35 * o, "eyeSquintRight": 0.35 * o,
+                      "browInnerUp": 0.25 * o, "jawOpen": 0.04, "cheekSquintRight": 0.2 * o})
+    rig.location = (0.35, 0.65, 0.0); rig.rotation_euler = (0, 0, math.radians(-15))
+    darken(rig, (0.84, 0.76, 0.72))
+    hd = rig.pose.bones["head"]; hd.rotation_mode = 'XYZ'; hd.rotation_euler = (math.radians(4 - 4 * o), math.radians(-6), math.radians(3))
+    bpy.context.scene.frame_set(50); bpy.context.view_layer.update()
+    cl, cr, rad, hb = eye_info(rig)
+    mid, fwd, up, side = axes(rig, cl, cr)
+    area("window", tuple(mid + side * 1.4 + fwd * 0.6 + up * 0.5), tuple(mid), 260, 0.9, (1.0, 0.86, 0.68))
+    area("fill", tuple(mid - side * 1.0 + fwd * 0.9), tuple(mid), 18, 1.5, (0.7, 0.78, 1.0))
+    area("rim", tuple(mid - fwd * 0.8 + up * 0.6 - side * 0.5), tuple(mid), 60, 0.6, (1.0, 0.9, 0.8))
+    return rig, mid, fwd, up, side, cr
+
 def rub_scene(T=0.5, name="woman"):
     """waking man rubs the inner corner of his right eye with the knuckle of a loose fist; T drives a small circle"""
     import hacts
@@ -392,7 +424,7 @@ def rub_scene(T=0.5, name="woman"):
     inv = rig.matrix_world.inverted()
     # the knuckle goes ON the right eye (inner half), a small circle, never on the nose
     tonose = (cl - cr).normalized()
-    contact = cr + tonose * rad * 0.35 + up * rad * 0.15 + (up * math.sin(a) + tonose * math.cos(a)) * rad * 0.35
+    contact = cr - tonose * rad * 1.15 + up * rad * 0.05 + (up * math.sin(a) + tonose * math.cos(a)) * rad * 0.30   # the fist reaches toward the nose, so aim it outward: knuckles land on the lid
     out = 0.035                      # start in front of the face, then walk in until the knuckles just touch
     hand_w = lambda o: contact + fwd * o
     eo, ho = hacts.aim_arm(rig, "r", (-0.15, -0.25, 1.30), tuple(inv @ hand_w(out)), 1, 2, 100, 101, tag="rub")

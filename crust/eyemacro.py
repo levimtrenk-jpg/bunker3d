@@ -197,9 +197,11 @@ def face_y(x, z):
     """depth (negative = toward camera) of the face around the eye; behind the globe near the lids"""
     y = -0.112
     y -= 0.080 * math.exp(-((z - 0.205) / 0.075) ** 2) * (1 - 0.35 * ss(-0.1, -0.4, x))   # brow ridge
-    y -= 0.055 * math.exp(-((z + 0.31) / 0.13) ** 2)                                     # cheek
+    y -= 0.075 * math.exp(-((z + 0.30) / 0.12) ** 2 - ((x + 0.02) / 0.30) ** 2)            # cheekbone
     y += 0.055 * ss(-0.12, -0.42, x) * (1 - 0.5 * math.exp(-((z - 0.205) / 0.1) ** 2))   # temple falls back
-    y -= 0.30 * ss(0.16, 0.48, x) * (1 - 0.30 * ss(0.05, 0.40, abs(z + 0.04)))          # side of the nose (bridge)
+    nz = ss(0.10, -0.50, z)                                                              # nose grows toward its tip
+    y -= (0.10 + 0.22 * nz) * math.exp(-((x - 0.29) / (0.10 + 0.03 * nz)) ** 2) * ss(0.12, 0.22, x + 0.05 * nz) * ss(0.30, 0.12, z)   # nose: ridge on the midline
+    y -= 0.05 * ss(0.14, 0.24, x) * ss(0.25, 0.05, z)                                     # bridge rises from the inner corner
     y += 0.010 * math.exp(-(((x - 0.15) / 0.04) ** 2 + ((z + 0.005) / 0.04) ** 2))      # inner-corner dip
     return y
 

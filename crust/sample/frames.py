@@ -1,28 +1,40 @@
-# render the 10 s sample frames (12 fps) in parallel: python3 frames.py OUTDIR RES SMP
-import os, sys, math, subprocess
+# render the 10 s sample frames in parallel: python3 frames.py OUTDIR RES SMP
+# per shot: (shot, start, end, fps, T range, camera keys, dynamic). Dynamic shots rebuild per frame (lids/hand move),
+# static shots build once and only the camera moves (FRAMES mode in cshot.py).
+import os, sys, subprocess
 from concurrent.futures import ThreadPoolExecutor
-OUT, RES, SMP = sys.argv[1], sys.argv[2], sys.argv[3]; FPS = 12
-SHOTS = [("1a", 0.0, 2.4, (0.15, 1.0), 0.10), ("1c", 2.4, 4.0, (0.0, 1.6), 0.06), ("2", 4.0, 5.3, (0.5, 0.5), 0.14),
-         ("3", 5.3, 8.5, (0.5, 0.5), 0.10), ("12", 8.5, 10.4, (0.5, 0.5), 0.16)]
+OUT, RES, SMP = sys.argv[1], sys.argv[2], sys.argv[3]
+K = {}
+for line in open("/tmp/camkeys.sh"):
+    if "=" in line: k, v = line.strip().split("=", 1); K[k] = v.strip("'")
+SHOTS = [("1a", 0.0, 2.6, 15, (0.0, 1.0), K["K1A"], True), ("1c", 2.6, 4.0, 12, (0.0, 1.0), "", True),
+         ("2", 4.0, 5.3, 12, (0.5, 0.5), K["K2"], False), ("3", 5.3, 8.5, 12, (0.5, 0.5), K["K3"], False),
+         ("12", 8.5, 10.4, 12, (0.5, 0.5), K["K12"], False)]
 def ease(x): return x * x * (3 - 2 * x)
-jobs = []
-STATIC = []
-for sh, a, b, (t0, t1), push in SHOTS:
-    n = int(round((b - a) * FPS))
-    if t0 == t1: STATIC.append((sh, n, push)); continue
-    for i in range(n):
-        u = i / max(1, n - 1); T = t0 + (t1 - t0) * (ease(u) if sh == "1a" else u)
-        jobs.append((sh, i, T, ease(u), push))
-os.makedirs(OUT, exist_ok=True)
 here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.makedirs(OUT, exist_ok=True)
+dyn, sta = [], []
+for sh, a, b, fps, (t0, t1), keys, d in SHOTS:
+    n = int(round((b - a) * fps))
+    if not d:
+        for f0 in range(0, n, 8): sta.append((sh, n, keys, f0, min(n, f0 + 8)))
+        continue
+    for i in range(n):
+        u = i / max(1, n - 1)
+        if sh == "1a":      # hold on the crust macro, whip back, then the lids open
+            cu = ease(min(1, max(0, (u - 0.15) / 0.45))); T = ease(min(1, max(0, (u - 0.55) / 0.45)))
+        else: cu = u; T = t0 + (t1 - t0) * u
+        dyn.append((sh, i, T, cu, keys))
 def run(j):
-    sh, i, T, ct, push = j; f = f"{OUT}/{sh}_{i:03d}.png"
+    sh, i, T, cu, keys = j; f = f"{OUT}/{sh}_{i:03d}.png"
     if os.path.exists(f): return
-    env = dict(os.environ, SHOT=sh, T=str(T), RES=RES, SMP=SMP, OUT=f, CAMPUSH=str(push), CAMT=str(ct))
+    env = dict(os.environ, SHOT=sh, T=str(T), RES=RES, SMP=SMP, OUT=f, CAMT=str(cu), CAMK=keys)
     subprocess.run(["python3", os.path.join(here, "cshot.py")], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=here)
 def run_static(j):
-    sh, n, push = j
-    env = dict(os.environ, SHOT=sh, T="0.5", RES=RES, SMP=SMP, OUT=f"{OUT}/{sh}_%03d.png", FRAMES=str(n), NPUSH=str(push))
+    sh, n, keys, f0, f1 = j
+    env = dict(os.environ, SHOT=sh, T="0.5", RES=RES, SMP=SMP, OUT=f"{OUT}/{sh}_%03d.png", FRAMES=str(n), CAMK=keys, FSTART=str(f0), FEND=str(f1))
     subprocess.run(["python3", os.path.join(here, "cshot.py")], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=here)
-with ThreadPoolExecutor(int(os.environ.get("PAR", "4"))) as ex: list(ex.map(run_static, STATIC) if os.environ.get("ONLY") == "static" else ex.map(run, jobs))
-print("frames", len(jobs))
+with ThreadPoolExecutor(int(os.environ.get("PAR", "4"))) as ex:
+    fs = [ex.submit(run_static, j) for j in sta] + [ex.submit(run, j) for j in dyn]
+    for f in fs: f.result()
+print("frames", len(dyn), len(sta))

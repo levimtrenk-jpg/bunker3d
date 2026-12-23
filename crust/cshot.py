@@ -12,6 +12,10 @@ def reset():
     sc.render.resolution_x = 1080; sc.render.resolution_y = 1920; sc.render.resolution_percentage = RES
     sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
     sc.cycles.max_bounces = 8; sc.cycles.transparent_max_bounces = 16
+    if os.environ.get("FAST"):      # previews/samples: fewer bounces, adaptive noise, one thread per process
+        sc.cycles.max_bounces = 4; sc.cycles.diffuse_bounces = 2; sc.cycles.glossy_bounces = 2; sc.cycles.transmission_bounces = 4
+        sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.06; sc.cycles.caustics_reflective = False; sc.cycles.caustics_refractive = False
+        sc.render.threads_mode = 'FIXED'; sc.render.threads = int(os.environ.get("THREADS", "1"))
     try: sc.cycles.device = 'CPU'
     except Exception: pass
     w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
@@ -33,7 +37,8 @@ def camera(loc, aim, lens=100, fstop=8.0, focus=None):
 WARM = (1.0, 0.80, 0.60); COOL = (0.62, 0.74, 1.0); NEUT = (1.0, 0.95, 0.9)
 
 def morning_light():
-    area("key", (1.3, -0.45, 0.7), (0.0, -0.1, 0.0), 70, 0.6, WARM)      # window light from the nose side, high
+    ks = float(os.environ.get("KEYSIDE", "1"))
+    area("key", (1.3 * ks, -0.45, 0.7), (0.0, -0.1, 0.0), 70, 0.6, WARM)      # window light from the nose side, high
     area("fill", (-1.2, -0.9, -0.1), (0, -0.1, 0), 3, 1.5, COOL)
     area("catch", (0.15, -1.6, 0.25), (0, -0.1, 0), 4, 0.25, NEUT)
     area("rim", (-0.6, 0.2, 0.9), (0, -0.05, 0.1), 15, 0.6, WARM)
@@ -66,16 +71,30 @@ if S in ("1a", "1b", "2", "3", "5", "6a", "8", "11", "12", "13", "14", "15a"):
         wm3 = E.newmat("wetfilm", (0.62, 0.38, 0.27), 0.04); _b = wm3.node_tree.nodes["Principled BSDF"]   # wet streak: skin-coloured, glossy
         _b.inputs["Coat Weight"].default_value = 1.0; _b.inputs["Coat Roughness"].default_value = 0.02; _b.inputs["Specular IOR Level"].default_value = 0.8
         pts = []
-        for k in range(30):
-            z = -0.050 - 0.0032 * k; x = 0.012 + 0.003 * math.sin(k * 0.25)
-            ys = -math.sqrt(max((E.R + 0.03) ** 2 - x * x - z * z, 1e-6)); y = min(ys, E.face_y(x, z)) - 0.0026
+        for k in range(46):     # down the lower lid onto the cheek, drifting a little outward
+            z = -0.048 - 0.0032 * k; x = 0.014 - 0.006 * (k / 45) ** 1.5 + 0.0025 * math.sin(k * 0.22)
+            bpy.context.view_layer.update(); dg_ = bpy.context.evaluated_depsgraph_get()
+            hit, loc_, nrm_, *_ = bpy.context.scene.ray_cast(dg_, Vector((x, -0.6, z)), Vector((0, 1, 0)))
+            if hit: pts.append(tuple(loc_ + Vector((0, -0.0012, 0)))); continue   # toward the camera (skin normals can face inward)
+            ys = -math.sqrt(max((E.R + 0.03) ** 2 - x * x - z * z, 1e-6)); y = min(ys, E.face_y(x, z)) - 0.0007
             pts.append((x, y, z))
-        cu = bpy.data.curves.new("trail", 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.0024; cu.bevel_resolution = 4
-        sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1)
-        for i, p in enumerate(pts): sp.points[i].co = (*p, 1); sp.points[i].radius = 0.6 + 1.2 * (i / len(pts)) ** 3
-        to = bpy.data.objects.new("trail", cu); bpy.context.scene.collection.objects.link(to); to.data.materials.append(wm3)
+        import bmesh as _bm
+        bmr = _bm.new(); rows = []
+        for k, p in enumerate(pts):     # a flat wet ribbon lying ON the skin (catches the light like a real tear track)
+            a_ = Vector(pts[max(0, k - 1)]); b_ = Vector(pts[min(len(pts) - 1, k + 1)]); t_ = (b_ - a_).normalized()
+            sd = t_.cross(Vector((0, -1, 0))).normalized(); w = 0.0030 + 0.0030 * (k / 45) + 0.0006 * math.sin(k * 0.7)
+            P = Vector(p); rows.append([bmr.verts.new(P - sd * w + Vector((0, 0.0005, 0))), bmr.verts.new(P + Vector((0, -0.0004, 0))), bmr.verts.new(P + sd * w + Vector((0, 0.0005, 0)))])
+        for k in range(len(rows) - 1):
+            for j in range(2): bmr.faces.new((rows[k][j], rows[k][j + 1], rows[k + 1][j + 1], rows[k + 1][j]))
+        mer = bpy.data.meshes.new("trail"); bmr.to_mesh(mer); bmr.free()
+        for pp in mer.polygons: pp.use_smooth = True
+        to = bpy.data.objects.new("trail", mer); bpy.context.scene.collection.objects.link(to)
+        tm = E.newmat("tearfilm", (0.49, 0.28, 0.20), 0.03); _t = tm.node_tree.nodes["Principled BSDF"]   # wet skin: a bit darker and glossy
+        _t.inputs["Specular IOR Level"].default_value = 0.9; _t.inputs["Coat Weight"].default_value = 1.0; _t.inputs["Coat Roughness"].default_value = 0.02
+        _t.inputs["Subsurface Weight"].default_value = 0.3; _t.inputs["Subsurface Scale"].default_value = 0.01
+        to.data.materials.append(tm)
         x, y, z = pts[-1]; E.blob("tdrop", (x, y - 0.002, z - 0.004), (0.0085, 0.006, 0.011), wm3, seed=2, lump=0.03, subdiv=4)
-        area("tearspec", (0.25, -0.6, 0.15), (x, y, z), 3, 0.12, (1.0, 0.97, 0.92))
+        area("tearspec", (0.06, -0.95, 0.06), (x, y, z + 0.07), 14, 0.10, (1.0, 0.97, 0.92))   # near the lens: the wet streak mirrors it
     if S == "5":   # dust and skin flakes drifting in the air in front of the eye
         import tearfilm as TF
         rr = __import__("random").Random(9); dm = E.newmat("dust5", (0.30, 0.28, 0.26), 0.8); sm = E.crust_mat(0.7)
@@ -116,6 +135,11 @@ if S in ("10", "17"):
     if S == "10": HS.camera((mid.x + 0.10, mid.y - 0.42, mid.z + 0.78), (mid.x, mid.y + 0.04, mid.z - 0.02), lens=45, fstop=2.2)
     else: HS.camera((mid.x + 0.03, mid.y - 0.12, mid.z + 0.42), (mid.x, mid.y + 0.0, mid.z), lens=85, fstop=2.8)
     bpy.context.scene.world.node_tree.nodes['Background'].inputs[0].default_value = (0.004, 0.006, 0.012, 1)
+if S == "1b":     # her real face: the eyes open (clear that it is a face)
+    import humanscene as HS
+    rig, mid, fwd, up, side, cr = HS.wake_scene(T)
+    _u = float(os.environ.get("CAMT", "0.5"))
+    HS.camera(tuple(mid + fwd * (0.42 - 0.10 * _u) + side * 0.16 + up * 0.02), tuple(mid - up * 0.02 - side * 0.01), lens=70, fstop=2.4)
 if S == "1c":
     import humanscene as HS
     rig, mid, fwd, up, side = HS.rub_scene(T)
@@ -246,7 +270,8 @@ NF = int(os.environ.get("FRAMES", "0"))
 if NF and bpy.context.scene.camera:    # static scene, moving camera: build once, render every frame
     _cam = bpy.context.scene.camera; _f = _cam.matrix_world.to_quaternion() @ Vector((0, 0, -1)); _d = _cam.data.dof.focus_distance
     _L0 = _cam.location.copy(); _push = float(os.environ.get("NPUSH", "0.1"))
-    for _i in range(NF):
+    for _i in range(int(os.environ.get("FSTART", "0")), min(NF, int(os.environ.get("FEND", str(NF))))):
+        if os.path.exists(OUT % _i): continue
         _u = _i / max(1, NF - 1); _e = _u * _u * (3 - 2 * _u)
         if _K: setcam(_u)
         else: _cam.location = _L0 + _f * _d * _push * _e; _cam.data.dof.focus_distance = _d * (1 - _push * _e)
