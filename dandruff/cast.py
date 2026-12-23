@@ -1,6 +1,6 @@
 # load a dandruff character with its own groomed hair
 import os, sys, math; here = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [here, here + "/../crust", here + "/../humans"]
-import bpy, hload, humanscene as HS, groom as G
+import bpy, hload, humanscene as HS, groom as G, skin as S
 from mathutils import Vector
 LIB = os.path.join(here, "people")
 SKIN = {"dafw": (0.95, 0.92, 0.90), "dafm": (0.95, 0.92, 0.90), "dold": (0.84, 0.70, 0.62), "dred": (0.92, 0.84, 0.80)}
@@ -13,7 +13,10 @@ def load(name, loc=(0, 0, 0), yaw=0.0, vals=None, hold=True, suffix=None, seed=1
     bpy.context.scene.frame_set(1)
     if vals: HS.keys(rig, vals)
     bpy.context.view_layer.update()
-    rig["eyes_green"] = 1; HS.darken(rig, SKIN.get(name, (0.88, 0.82, 0.78))); W = None; sk = None
+    rig["eyes_green"] = 1; HS.darken(rig, SKIN.get(name, (0.86, 0.835, 0.83))); W = None; sk = None
+    S.brows(rig, {'dold': (0.30, 0.27, 0.24), 'dred': (0.11, 0.040, 0.016)}.get(name, (0.016, 0.010, 0.007)), 300 if name in ('dafw', 'dred') else 460); S.detail(rig, 0.8 if name in ("dafw", "dafm") else 1.0)
+    if name == "dred":
+        card = [o for o in rig.children_recursive if "long01" in o.name][0]; hz = rig.data.bones[S.hhair.HEAD(rig)].head_local.z; S.cut_card(card, hz - 0.115); bpy.context.view_layer.update(); [setattr(o, "hide_render", True) for o in rig.children_recursive if o.name.endswith("long01.strands")]; S.longhair(rig, card, "dred_long", zcut=-0.135); G_ = S.hhair.darken_card(card, (0.055, 0.020, 0.008))
     if name in HAIR:
         body = HS.part(rig, ".body"); card = [o for o in rig.children_recursive if any(k in o.name for k in ("short02", "afro01"))][0]
         sk = G.Skull(rig, body, card); h = dict(HAIR[name]); h.update(kw); ob, W = G.grow(sk, (suffix or name) + "_hair", seed=seed, **h)

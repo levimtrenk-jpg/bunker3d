@@ -3,7 +3,7 @@ import bpy, os, sys, math, time, random, numpy as np
 from mathutils import Vector, Matrix, Euler, Quaternion
 here = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [here, here + "/../crust", here + "/../humans"]
 E = os.environ.get; SHOT = E("SHOT", "shirt"); os.environ.setdefault("SHOT", SHOT)
-import micro as M, cast as C, humanscene as HS, groom as G, act as A, hface, hacts, hload
+import cloth, micro as M, cast as C, humanscene as HS, groom as G, act as A, hface, hacts, hload
 from hframe import *
 t0 = time.time(); F = lambda s: 1 + s * FPS          # seconds -> frame
 def headpos(rig, off=(0, 0, 0)): return (rig.matrix_world @ rig.pose.bones["head"].matrix).translation + Vector(off)
@@ -89,10 +89,11 @@ def tee_detail(rig, key="casualsuit06", s=1.0, mul=(0.55, 0.55, 0.60)):
                 tc = N.new("ShaderNodeTexCoord"); n = N.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 900; n.inputs["Detail"].default_value = 8; L.new(tc.outputs["Object"], n.inputs["Vector"])
                 mp = N.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1.0, 0.8, 0.30); mp.inputs["Rotation"].default_value = (0.2, 0.75, 0.0); L.new(tc.outputs["Object"], mp.inputs[0])
                 fo = N.new("ShaderNodeTexNoise"); fo.noise_type = 'RIDGED_MULTIFRACTAL'; fo.inputs["Scale"].default_value = 13; fo.inputs["Detail"].default_value = 2.0; fo.inputs["Distortion"].default_value = 0.7; L.new(mp.outputs[0], fo.inputs["Vector"])
-                b0 = N.new("ShaderNodeBump"); b0.inputs["Strength"].default_value = 0.55; b0.inputs["Distance"].default_value = 0.010; L.new(fo.outputs["Fac"], b0.inputs["Height"])
+                b0 = N.new("ShaderNodeBump"); b0.inputs["Strength"].default_value = 0.16; b0.inputs["Distance"].default_value = 0.006; L.new(fo.outputs["Fac"], b0.inputs["Height"])
                 bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.6; bp.inputs["Distance"].default_value = 0.0007; L.new(n.outputs["Fac"], bp.inputs["Height"]); L.new(b0.outputs[0], bp.inputs["Normal"]); bp = (b0, bp)
                 if b.inputs["Normal"].links: L.new(b.inputs["Normal"].links[0].from_socket, bp[0].inputs["Normal"])
                 L.new(bp[1].outputs[0], b.inputs["Normal"])
+    cloth.fabric(rig)
 
 if SHOT == "shirt":                       # line 2: flakes fall on the dark T-shirt, he looks and brushes them off
     sc = reset((0.055, 0.035, 0.022)); room()
@@ -145,6 +146,7 @@ if SHOT == "shirt":                       # line 2: flakes fall on the dark T-sh
 def steel(name="steel", col=(0.52, 0.47, 0.41), rough=0.38):
     m = pm(name, col, rough, 6, 0.12, 0.12, 0.0006, 0.3); b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Metallic"].default_value = 0.85; N = m.node_tree.nodes; L = m.node_tree.links; n = [x for x in N if x.type == 'TEX_NOISE'][0]; tc = [x for x in N if x.type == 'TEX_COORD'][0]
     mp = N.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (60, 60, 1.0); L.new(tc.outputs["Object"], mp.inputs[0]); L.new(mp.outputs[0], n.inputs[0]); return m
+FONT = E("HFONT", os.path.join(here, '..', 'popcorn', 'rubik-he.ttf'))
 def cabin():
     st = steel(); wd = wood("walnut", (0.20, 0.09, 0.04)); W, D, H_ = 1.02, 0.95, 2.35
     HS.box("fl", (0, 0, -0.02), (W, D, 0.02), pm("terrazzo", (0.30, 0.25, 0.20), 0.6, 60, 0.6), 0); HS.box("ceil", (0, -0.6, H_ + 0.02), (W, D + 0.6, 0.02), st, 0)
@@ -156,6 +158,22 @@ def cabin():
     for k in range(3): HS.box("panb", (-W + W / 3 + k * 2 * W / 3, D, 1.42), (W / 3 - 0.008, 0.015, 0.90), wd, 0.004)
     HS.box("lowb", (0, D, 0.25), (W, 0.015, 0.24), st, 0.003)
     bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.017, depth=1.8, location=(0, D - 0.065, 0.95), rotation=(0, math.pi / 2, 0)); bpy.context.active_object.data.materials.append(st)
+    br = pm("brass", (0.52, 0.34, 0.13), 0.42, 40, 0.25, 0.25, 0.0005); br.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 1.0; dk = pm("dark", (0.03, 0.028, 0.026), 0.8, 30, 0.3)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.0075, depth=0.006, location=(0, 0, -5)); sc0 = bpy.context.active_object; sc0.data.materials.append(br); slot = HS.box("slot", (0, 0, -5), (0.005, 0.001, 0.0008), dk, 0); g_ = random.Random(3)
+    for k in range(3):                                                    # brass screws in every panel corner, a brass strip between panels
+        cx = -W + W / 3 + k * 2 * W / 3
+        for ax in (-1, 1):
+            for z in (0.60, 1.12, 1.72, 2.24):
+                for src, dy in ((sc0, 0.018), (slot, 0.0215)): q = src.copy(); M.link(q); q.location = (cx + ax * (W / 3 - 0.045), D - dy, z); q.rotation_euler = (math.pi / 2, 0, 0) if src is sc0 else (0, g_.uniform(0, 3), 0)
+    for x in (-W / 3, W / 3): HS.box("strip", (x, D - 0.004, 1.42), (0.0065, 0.010, 0.90), br, 0.002)
+    HS.box("disp", (0, D - 0.022, 2.12), (0.115, 0.010, 0.060), st, 0.004); HS.box("dispg", (0, D - 0.033, 2.12), (0.095, 0.002, 0.043), dk, 0.001); fnt = bpy.data.fonts.load(FONT); fl_ = bpy.data.fonts.load(FONT.replace('-he', '-la'))
+    def txt(s_, loc, size, mt_, al='CENTER'):
+        c = bpy.data.curves.new("t", 'FONT'); c.body = s_; c.font = fl_ if s_.isascii() else fnt; c.size = size; c.align_x = al; c.align_y = 'CENTER'; c.extrude = 0.0004; o = M.link(bpy.data.objects.new("t", c)); o.location = loc; o.rotation_euler = (math.pi / 2, 0, 0); c.materials.append(mt_); return o
+    txt("4", (-0.030, D - 0.0358, 2.12), 0.075, emit("led", (1.0, 0.16, 0.04), 6)); tri = M.link(bpy.data.objects.new("up", M.mesh("up", [(0.020, 0, 2.105), (0.066, 0, 2.105), (0.043, 0, 2.142)], [(0, 1, 2)], emit("led2", (1.0, 0.16, 0.04), 6)))); tri.location.y = D - 0.0358
+    HS.box("sign", (0.50, D - 0.020, 1.93), (0.125, 0.004, 0.075), br, 0.003)       # engraved load plate
+    [txt(a_[::-1], (0.50, D - 0.0246, zz), sz, dk) for a_, zz, sz in (("מעלית נוסעים", 1.965, 0.030), ("אין לעשן", 1.890, 0.020))]; [txt(a_ if a_.isascii() else a_[::-1], (xx, D - 0.0246, 1.928), 0.023, dk) for a_, xx in (("8", 0.605), ("נוסעים", 0.552), ("630", 0.468), ("ק״ג", 0.420))]
+    for i in range(27):                                                   # ribbed steel ceiling
+        HS.box("rib", (-W + 0.038 + i * 0.0772, -0.6, H_ - 0.002), (0.030, D + 0.6, 0.004), st, 0.0025)
     for sx in (-0.55, 0.55):                                             # ceiling lamps in a frame
         for yy in (-0.45, 0.45): HS.box("lampf", (sx, yy, H_ - 0.005), (0.20, 0.20, 0.012), st, 0.004); HS.box("lamp", (sx, yy, H_ - 0.018), (0.165, 0.165, 0.004), emit("lm", (1.0, 0.80, 0.56), 7.0), 0.002); area("dl", (sx, yy, H_ - 0.03), (sx * 0.8, yy * 0.8, 0), 15, 0.32, (1.0, 0.84, 0.66))
 if SHOT == "head":                        # frame 1: his hair with flakes, he scratches, the camera dives between the hairs
@@ -176,7 +194,7 @@ if SHOT == "lift":                        # line 3: five different people in a l
     CAST = [("dman", (0.33, -0.42), 6, 1.0), ("dafw", (-0.36, -0.32), -8, 1.0), ("dold", (0.27, 0.52), 8, 1.0), ("dred", (-0.12, 0.22), 0, 1.08), ("dafm", (-0.58, 0.46), -10, 0.93)]
     for i, (nm, (x, y), yaw, sc_) in enumerate(CAST):
         rig, sk, W = C.load(nm, (x, y, 0), yaw, seed=i + 1); rig.scale = (sc_,) * 3; hface.ensure_targets(rig); g = random.Random(i * 7 + 1); a = g.uniform(0.6, 1.2)
-        if nm == "dman": tee_detail(rig)
+        tee_detail(rig) if nm == "dman" else cloth.fabric(rig)
         if nm == "dafw":
             for o in rig.children_recursive:
                 if "sweater" in o.name: dd = o.modifiers.new("puff", 'DISPLACE'); dd.strength = 0.009; dd.mid_level = 0.0

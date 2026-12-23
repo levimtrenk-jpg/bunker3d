@@ -36,7 +36,7 @@ def grid_faces(nu, nv, wrap=False):
     return np.stack([i * nu + j, i * nu + k, (i + 1) * nu + k, (i + 1) * nu + j], -1).reshape(-1, 4)
 
 # ---------------------------------------------------------------- materials (every one gets warm depth haze: cheap, no volume)
-HAZE = dict(col=(0.30, 0.11, 0.055), d0=16.0, d1=75.0, amt=0.88)
+HAZE = dict(col=(0.27, 0.112, 0.060), d0=17.0, d1=72.0, amt=0.76)
 def N(m, k, **kw):
     n = m.node_tree.nodes.new(k)
     for a, v in kw.items(): setattr(n, a, v)
@@ -260,3 +260,35 @@ def crumbs(m, x0, x1, y0, y1, n, seed=6, size=(0.05, 0.20)):
     X = g.uniform(x0, x1, n); Y = g.uniform(y0, y1, n); Z = ground_h(X, Y)
     for x, y, z in zip(X, Y, Z):
         s = g.uniform(*size) ** 1.0; o = bpy.data.objects.new("cr", vs[int(g.integers(6))]); o.matrix_world = Matrix.LocRotScale(Vector((x, y, z + 0.32)), Euler(tuple(g.uniform(0, 6.28, 3))), Vector((s, s * g.uniform(0.5, 1), s * g.uniform(0.3, 0.8)))); link(o)
+
+def softbg(kind="skin", lens=30.0, dist=150.0, gain=1.0, seed=2):
+    """out-of-focus world behind a close-up, fixed to the camera: 'skin' = far hair trunks in warm haze, 'room' = the book shelf"""
+    from PIL import Image, ImageDraw, ImageFilter
+    g = np.random.default_rng(seed); W, H = 540, 900; im = Image.new("RGB", (W, H)); d = ImageDraw.Draw(im); c8 = lambda c: tuple(int(255 * min(1, max(0, x))) for x in c)
+    if kind == "skin":
+        for y in range(H): k = np.exp(-((y - 0.52 * H) / (0.30 * H)) ** 2); d.line((0, y, W, y), fill=c8((0.20 + 0.42 * k, 0.09 + 0.24 * k, 0.055 + 0.14 * k)))
+        for i, x in enumerate(g.permutation(np.linspace(-20, W + 20, 9))): w = g.uniform(26, 58); q = g.uniform(-45, 45); sh = g.uniform(0.55, 1.15); d.polygon([(x - w / 2 + q, 0), (x + w / 2 + q, 0), (x + w * .6, H), (x - w * .6, H)], fill=c8((0.21 * sh, 0.085 * sh, 0.045 * sh))); d.polygon([(x + w * .22 + q, 0), (x + w / 2 + q, 0), (x + w * .6, H), (x + w * .3, H)], fill=c8((0.46 * sh, 0.24 * sh, 0.13 * sh)))
+        im = im.filter(ImageFilter.GaussianBlur(11)); n = 60; col = [(0.95, 0.62, 0.36), (0.85, 0.45, 0.26), (0.70, 0.36, 0.22)]
+    else:
+        d.rectangle((0, 0, W, H), fill=c8((0.50, 0.30, 0.17))); pal = [(0.52, 0.16, 0.10), (0.14, 0.30, 0.32), (0.62, 0.42, 0.18), (0.20, 0.32, 0.17), (0.66, 0.56, 0.42), (0.34, 0.18, 0.24), (0.12, 0.18, 0.34)]; y = 40
+        while y < H:
+            x = g.uniform(-30, 10)
+            while x < W: w = g.uniform(16, 38); h = g.uniform(95, 150); d.rectangle((x, y + 160 - h, x + w, y + 160), fill=c8(np.array(pal[g.integers(7)]) * g.uniform(.6, 1.1))); x += w + (g.uniform(10, 60) if g.random() < .15 else 2)
+            d.rectangle((0, y + 160, W, y + 176), fill=c8((0.42, 0.22, 0.10))); y += 196
+        im = im.filter(ImageFilter.GaussianBlur(13)); n = 26; col = [(1.0, 0.74, 0.42), (0.95, 0.55, 0.25), (0.6, 0.7, 0.7)]
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)                       # bokeh discs, a little brighter on the rim
+    for _ in range(n): x, y, r = g.uniform(0, W), g.uniform(0, H), g.uniform(7, 24); c = col[g.integers(3)]; a = int(g.uniform(14, 48)); d.ellipse((x - r, y - r, x + r, y + r), fill=(*c8(c), a), outline=(*c8(c), int(a * 1.6)), width=2)
+    im = Image.alpha_composite(im.convert("RGBA"), ov.filter(ImageFilter.GaussianBlur(1.3))).convert("RGB"); A = (np.asarray(im, float)[::-1] / 255) ** 2.2; A = A @ np.array([.3, .59, .11])[:, None] * np.array([[1.12, .97, .80]]) * 0.52 + A * 0.48; A = A * 1.15 + g.normal(0, .0006, (H, W, 1)); px = np.ones((H, W, 4), np.float32); px[..., :3] = np.clip(A, 0, 4)
+    bi = bpy.data.images.new("softbg", W, H, float_buffer=True); bi.pixels.foreach_set(px.ravel()); bi.pack(); m, b = base("softbg", (0, 0, 0), 1, haze=False, spec=0); t = N(m, "ShaderNodeTexImage", image=bi); L(m, t.outputs["Color"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = gain
+    cam = bpy.context.scene.camera; h = dist * 18.0 / lens * 1.10; w = h * W / H; me = bpy.data.meshes.new("softbg"); me.from_pydata([(-w, -h, -dist), (w, -h, -dist), (w, h, -dist), (-w, h, -dist)], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(); [setattr(uv.data[i], "uv", q) for i, q in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]
+    me.materials.append(m); o = link(bpy.data.objects.new("softbg", me)); o.parent = cam; o.visible_diffuse = o.visible_glossy = o.visible_shadow = o.visible_transmission = False; cam.data.clip_end = max(cam.data.clip_end, dist * 2); return o
+
+def fleshy(m, scale=6.0, strength=0.5, dist=0.06, tone=0.35):
+    """fine folds, blotches and uneven wetness on a plain soft-tissue material"""
+    b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); tc = N(m, "ShaderNodeTexCoord"); a = N(m, "ShaderNodeTexNoise"); a.inputs["Scale"].default_value = scale; a.inputs["Detail"].default_value = 8; a.inputs["Distortion"].default_value = 0.6; c = N(m, "ShaderNodeTexNoise"); c.inputs["Scale"].default_value = scale * 0.25; c.inputs["Detail"].default_value = 4
+    L(m, tc.outputs["Object"], a.inputs[0]); L(m, tc.outputs["Object"], c.inputs[0]); bp = N(m, "ShaderNodeBump"); bp.inputs["Strength"].default_value = strength; bp.inputs["Distance"].default_value = dist; L(m, a.outputs["Fac"], bp.inputs["Height"])
+    if b.inputs["Normal"].links: L(m, b.inputs["Normal"].links[0].from_socket, bp.inputs["Normal"])
+    L(m, bp.outputs[0], b.inputs["Normal"]); bc = b.inputs["Base Color"]; vs = N(m, "ShaderNodeVectorMath", operation='SCALE'); ad = N(m, "ShaderNodeMath", operation='MULTIPLY_ADD'); ad.inputs[1].default_value = tone * 2.4; ad.inputs[2].default_value = 1 - tone * 1.2; sm = N(m, "ShaderNodeMath", operation='ADD'); L(m, a.outputs["Fac"], sm.inputs[0]); L(m, c.outputs["Fac"], sm.inputs[1]); hf = N(m, "ShaderNodeMath", operation='MULTIPLY'); hf.inputs[1].default_value = 0.5; L(m, sm.outputs[0], hf.inputs[0]); L(m, hf.outputs[0], ad.inputs[0])
+    if bc.links: L(m, bc.links[0].from_socket, vs.inputs[0])
+    else: vs.inputs[0].default_value = bc.default_value[:3]
+    L(m, ad.outputs[0], vs.inputs["Scale"]); L(m, vs.outputs[0], bc); return m

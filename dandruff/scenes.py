@@ -9,7 +9,7 @@ def scalp(front=-14, seed=4, hairs=None, back=70, red=0.0, step=0.95):
     g = np.random.default_rng(seed); M.HAIRS.clear()
     M.HAIRS += hairs or [(-3.6, 5.0, 1.75, -0.18, -0.10, 0.4, 0), (4.6, 10.5, 1.8, -0.22, 0.10, 2.0, 1), (-8.5, 15, 1.7, -0.15, -0.14, 4.0, 1)]
     tries = 0
-    while len(M.HAIRS) < 34 and tries < 4000:
+    while len(M.HAIRS) < 36 and tries < 4000:
         tries += 1; x = g.uniform(-34, 34); y = g.uniform(14, back)
         if abs(x) > 8 + y * 0.42: continue
         if min(math.hypot(x - h[0], y - h[1]) for h in M.HAIRS) < 6.6: continue
@@ -17,7 +17,7 @@ def scalp(front=-14, seed=4, hairs=None, back=70, red=0.0, step=0.95):
     M.ground(-46, 46, front - 6, back + 6, M.ground_mat(red)); pv = M.plate_variants(M.plate_mat(red))
     M.scatter_plates(pv, -15, 15, front, 26, step, 2, near=lambda x, y: np.abs(x) < 9 + np.maximum(0, y + 6) * 0.4)
     M.scatter_plates(pv, -40, 40, 26, back, 1.7, 1, seed=8, near=lambda x, y: np.abs(x) < 9 + y * 0.45)
-    bd, bb = M.base("haze", (0, 0, 0), 1, haze=False, spec=0); bb.inputs["Emission Color"].default_value = (*M.HAZE["col"], 1); bb.inputs["Emission Strength"].default_value = 0.92      # nothing but warm haze behind the last hair
+    bd, bb = M.base("haze", (0, 0, 0), 1, haze=False, spec=0); bb.inputs["Emission Color"].default_value = (*M.HAZE["col"], 1); bb.inputs["Emission Strength"].default_value = 0.92; tc_ = M.N(bd, "ShaderNodeTexCoord"); mp_ = M.N(bd, "ShaderNodeMapping"); mp_.inputs["Scale"].default_value = (0.055, 1, 0.012); n_ = M.N(bd, "ShaderNodeTexNoise"); n_.inputs["Detail"].default_value = 6; M.L(bd, tc_.outputs["Object"], mp_.inputs[0]); M.L(bd, mp_.outputs[0], n_.inputs[0]); r_ = M.N(bd, "ShaderNodeValToRGB"); e_ = r_.color_ramp.elements; e_[0].position = 0.36; e_[1].position = 0.66; e_[0].color = (0.13, 0.050, 0.026, 1); e_[1].color = (0.36, 0.17, 0.085, 1); M.L(bd, n_.outputs[0], r_.inputs[0]); M.L(bd, r_.outputs[0], bb.inputs["Emission Color"])      # nothing but warm haze behind the last hair
     o = M.link(bpy.data.objects.new("haze", M.mesh("haze", [(-160, 96, -60), (160, 96, -60), (160, 96, 160), (-160, 96, 160)], [(0, 1, 2, 3)], bd))); o.visible_diffuse = o.visible_glossy = o.visible_shadow = False
     hm = M.hair_mat(); M.plant_hairs([M.hair_mesh(hm, seed=1, bend=0.10), M.hair_mesh(hm, seed=2, bend=-0.08)]); return pv
 def fungi(centers, seed=1):
@@ -52,6 +52,9 @@ def knit(nx, ny, m, gz, w=0.92, h=0.70, r=0.150, plies=3, seed=1):
     M.tubes("yarn", paths, m, res=1); M.tubes("fuzz", fuzz, m, res=0)
 def yarn_mat(col=(0.030, 0.031, 0.042)):
     m, b = M.base("yarn", col, 0.9, haze=False, spec=0.2); b.inputs["Sheen Weight"].default_value = 0.35; b.inputs["Sheen Roughness"].default_value = 0.4; n = M.ntex(m, 9, 6); q = M.N(m, "ShaderNodeMapRange"); q.inputs[3].default_value = 0.6; q.inputs[4].default_value = 1.6; M.L(m, n, q.inputs[0]); M.L(m, M.mixc(m, 1.0, col, q.outputs[0], 'MULTIPLY'), b.inputs["Base Color"]); return m
+def under(R, gz):
+    xg, yg = np.meshgrid(np.linspace(-R, R, 90), np.linspace(-R, 13, 110)); m = M.base("under", (0.012, 0.011, 0.012), 0.95, haze=False, spec=0.05)[0]
+    return M.link(bpy.data.objects.new("under", M.mesh("under", np.stack([xg, yg, np.vectorize(lambda a, b: float(gz(a, b)))(xg, yg) - 0.75], -1).reshape(-1, 3), M.grid_faces(90, 110), m)))
 def flake_solid(seed, size, m, layers=7, cells=0):
     """one dandruff flake: stacked, torn, translucent sheets of dead cells. returns empty-parented group"""
     root = bpy.data.objects.new("flake", None); M.link(root); g = np.random.default_rng(seed)
@@ -61,7 +64,7 @@ def flake_solid(seed, size, m, layers=7, cells=0):
     return root
 if SHOT == "fabric":                     # a flake drops onto the dark T-shirt; the camera falls with it to thread level (units: mm)
     sc = reset((0.42, 0.22, 0.12), 0.35); gz = lambda x, y: 0.0045 * np.maximum(0, np.asarray(y) - 2) ** 2 + 0.9 * M.noise3(np.asarray(x) * .06, np.asarray(y) * .10, 3.3) * 2 - 0.006 * np.asarray(y) ** 2 * 0.12
-    knit(34, 58, yarn_mat(), gz); import groom as G
+    knit(34, 58, yarn_mat(), gz); under(60, gz); import groom as G
     fm = G.flake_mat("flakeBig"); fb = fm.node_tree.nodes["Principled BSDF"]; fb.inputs["Subsurface Scale"].default_value = 0.35; fb.inputs["Base Color"].default_value = (0.80, 0.68, 0.50, 1)
     for n in fm.node_tree.nodes:
         if n.type == 'BUMP': n.inputs["Distance"].default_value = 0.05
@@ -99,4 +102,5 @@ if SHOT == "lens":                       # round "microscope" insert: the colony
     sc = reset(); sc.render.resolution_y = 1080; scalp(); ANIM += fungi([(-1.2, 2.3, 230, 0.46, 1.5), (1.9, 0.6, 60, 0.44, 1.2)]); z = float(M.ground_h(np.array([-1.0]), np.array([1.6]))[0])
     area("key", (-17, -4, 26), (0, 3, 0), 17000, 5, WARM); area("fill", (22, -16, 10), (0, 3, 1), 1600, 16, COOL); area("rim", (10, 44, 20), (0, 4, 2), 14000, 9, (1.0, 0.62, 0.35))
     cam = Cam([(0.0, (0.2, -4.0, z + 4.4), (-0.9, 1.5, z + 0.9), 44, 5.0, (-0.9, 1.0, z + 1)), (2.0, (-0.6, -3.6, z + 4.2), (-0.8, 1.5, z + 0.9), 46, 5.0, (-0.9, 1.0, z + 1))])
+BG = {"fabric": "room"}.get(SHOT); BG and M.softbg(BG, min(k[3] for k in cam.k))
 run(SHOT, ANIM, cam, t0)

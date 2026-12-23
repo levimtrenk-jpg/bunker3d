@@ -62,7 +62,7 @@ if SHOT in ("acid", "split"):              # line 6: after the meal, drops of ac
                 k = o.data.name
                 if k not in vr: vr[k] = o.data.copy(); vr[k].materials.clear(); vr[k].materials.append(rm)
                 o.data = vr[k]; o["st"] = 1
-    am, ab = M.base("acid", (0.80, 1.0, 0.10), 0.04, spec=0.6); ab.inputs["Transmission Weight"].default_value = 0.93; ab.inputs["IOR"].default_value = 1.38; ab.inputs["Emission Color"].default_value = (0.75, 1.0, 0.06, 1); ab.inputs["Emission Strength"].default_value = 0.10
+    am, ab = M.base("acid", (0.93, 1.0, 0.27), 0.04, spec=0.6); ab.inputs["Transmission Weight"].default_value = 0.93; ab.inputs["IOR"].default_value = 1.38; ab.inputs["Emission Color"].default_value = (0.75, 0.9, 0.10, 1); ab.inputs["Emission Strength"].default_value = 0.03
     rs = np.random.default_rng(12); drops = []; dm = [blobmesh(40 + i, am, 3, .10) for i in range(4)]
     def gz(x, y): return float(M.ground_h(np.array([x]), np.array([y]))[0])
     if SHOT == "acid":
@@ -118,28 +118,29 @@ if SHOT in ("layers", "clump"):            # lines 9-11: skin cells ride up like
     ANIM.append(Pile()); area("key", (-20, -24, 30), (0, 0, 8), 15000, 7, WARM); area("fill", (24, -26, 8), (0, 0, 8), 3400, 18, COOL); area("rim", (8, 30, 26), (0, 2, 12), 12000, 9, (1, .68, .42))
     cam = Cam([(0.0, (0.0, -27, 14), (0.0, 1, 8.6), 36, 6.3, (0, -.6, 9)), (4.0, (0.0, -24, 16.5), (0.0, 1, 9.4), 36, 6.3, (0, -.6, 10))]) if SHOT == "layers" else Cam([(0.0, (0.2, -12.5, 21.5), (4.6, 1.6, 15.2), 46, 5, (4.4, .2, 16.0)), (3.4, (2.4, -10.5, 20.0), (4.7, 1.6, 15.5), 46, 5, (4.5, .2, 16.2))])
 if SHOT == "flake":                       # line 12: the flake up close: thousands of dead cells stuck together
-    sc = reset((0.42, 0.22, 0.12), 0.35); gz = lambda x, y: 0.006 * np.maximum(0, np.asarray(y) - 4) ** 2 + 0.5 * M.noise3(np.asarray(x) * .06, np.asarray(y) * .10, 3.3); knit(30, 40, yarn_mat(), gz); pm_ = M.plate_mat(0, "fl", 0.72); pv = M.plate_variants(pm_, 16); rs = np.random.default_rng(5); N_ = 3400; out = []
+    sc = reset((0.42, 0.22, 0.12), 0.35); gz = lambda x, y: 0.006 * np.maximum(0, np.asarray(y) - 4) ** 2 + 0.5 * M.noise3(np.asarray(x) * .06, np.asarray(y) * .10, 3.3); knit(30, 40, yarn_mat(), gz); under(50, gz); pm_ = M.plate_mat(0, "fl", 0.95); pv = M.plate_variants(pm_, 16); rs = np.random.default_rng(5); N_ = 3400; out = []
     for i in range(N_): a = rs.uniform(0, 6.28); r = math.sqrt(rs.random()); R_ = 4.0 * (1 + .22 * math.sin(3 * a + 1) + .12 * math.sin(7 * a)); x, y = R_ * r * math.cos(a), R_ * .78 * r * math.sin(a); lay = rs.random(); th_ = (1.5 * (1 - r ** 2.2) + .22) * (1 + .3 * math.sin(2.1 * x) * math.cos(1.7 * y)); s_ = rs.uniform(.16, .30); out.append(put(pv[int(rs.integers(16))], (x + .2, y + 1, .75 + lay * th_ + .25 * (r ** 6)), (s_, s_, s_ * 1.1), (rs.normal(0, .30) - .5 * r * math.sin(a) * .5, rs.normal(0, .30) + .5 * r * math.cos(a) * .5, rs.uniform(0, 6.28))))
     area("key", (-16, -16, 26), (0, 1, 0), 19000, 6, (1.0, 0.84, 0.64)); area("fill", (24, -20, 12), (0, 0, 0), 2200, 18, COOL); area("rim", (8, 26, 14), (0, 2, 0), 12000, 8, (1.0, 0.72, 0.48))
     cam = Cam([(0.0, (1.0, -7.2, 5.4), (0.4, .3, 1.5), 55, 4.0, (.3, -1.2, 1.9)), (3.0, (2.2, -14.0, 9.4), (0.2, 1.2, .9), 48, 5.0, (.3, -.6, 1.6))])
 if SHOT == "rinse":                       # line 14: foam and water sweep the oil away from between the hairs
-    sc = reset((0.12, 0.10, 0.10)); scalp(); rs = np.random.default_rng(3); fb, bb = M.base("bubble", (0.97, 0.98, 1.0), 0.03, spec=.6); bb.inputs["Transmission Weight"].default_value = 0.94; bb.inputs["IOR"].default_value = 1.12; bb.inputs["Coat Weight"].default_value = 1.0
-    om = M.oil_mat(); bm = blobmesh(1, fb, 4, 0.0); bub = []
+    sc = reset((0.34, 0.33, 0.33), 0.8); scalp(); rs = np.random.default_rng(3); wf, wfb = M.base('foamw', (0.94, 0.95, 0.96), 0.35, 0.7, (1, 1, 1), 0.25, spec=.5); bmw = blobmesh(2, wf, 3, 0.0); fb, bb = M.base("bubble", (0.97, 0.98, 1.0), 0.03, spec=.6); bb.inputs["Transmission Weight"].default_value = 0.94; bb.inputs["IOR"].default_value = 1.12; bb.inputs["Coat Weight"].default_value = 1.0
+    om = M.oil_mat(); bm = blobmesh(1, fb, 4, 0.0); bub = []; sc.cycles.transparent_max_bounces = 40          # soap film, not a glass ball: clear in the middle, bright rim
+    Nd = fb.node_tree.nodes; fr = M.N(fb, "ShaderNodeLayerWeight"); fr.inputs[0].default_value = 0.22; gl = M.N(fb, "ShaderNodeBsdfGlossy"); gl.inputs["Roughness"].default_value = 0.03; tr = M.N(fb, "ShaderNodeBsdfTransparent"); mxs = M.N(fb, "ShaderNodeMixShader"); M.L(fb, fr.outputs["Fresnel"], mxs.inputs[0]); M.L(fb, tr.outputs[0], mxs.inputs[1]); M.L(fb, gl.outputs[0], mxs.inputs[2]); ir = M.N(fb, "ShaderNodeValToRGB"); e_ = ir.color_ramp.elements; e_[0].color = (1, .86, .95, 1); e_[1].color = (.80, 1, .95, 1); q_ = ir.color_ramp.elements.new(.5); q_.color = (.9, .95, 1, 1); nz_ = M.ntex(fb, 1.6, 3); M.L(fb, nz_, ir.inputs[0]); M.L(fb, ir.outputs[0], gl.inputs[0]); M.L(fb, mxs.outputs[0], next(n for n in Nd if n.type == "OUTPUT_MATERIAL").inputs[0])
     P = []; 
-    while len(P) < 900:
-        x, y = rs.uniform(-9, 9), rs.uniform(-4, 14); r = .12 + .75 * rs.random() ** 3.2; 
+    while len(P) < 9000:
+        x, y = rs.uniform(-9, 9), rs.uniform(-4, 14); r = .055 + .80 * rs.random() ** 11; 
         if any(math.hypot(x - h[0], y - h[1]) < h[2] + r for h in M.HAIRS): continue
         P.append((x, y, r, rs.random()))
     zz = M.ground_h(np.array([p[0] for p in P]), np.array([p[1] for p in P]))
-    for (x, y, r, l), z_ in zip(P, zz): bub.append((put(bm, (x, y, z_), r), x, y, z_ + .4 + r * .7 + l * 2.1 * max(0, 1 - abs(x + .25 * y) / 9), r, rs.uniform(0, 6)))
+    for (x, y, r, l), z_ in zip(P, zz): bub.append((put(bm if r > .26 else bmw, (x, y, z_), r), x, y, z_ + .4 + r * .7 + l * (2.1 if r > .26 else 1.0) * max(0, 1 - abs(x + .25 * y) / 9), r, rs.uniform(0, 6)))
     wm, wb = M.base("water", (0.80, 0.93, 1.0), 0.02, spec=.6); wb.inputs["Transmission Weight"].default_value = .97; wb.inputs["IOR"].default_value = 1.33
-    xs = np.linspace(-13, 13, 240); ys = np.linspace(-9, 24, 300); X, Y = np.meshgrid(xs, ys); film = M.link(bpy.data.objects.new("film", M.mesh("film", np.stack([X, Y, np.maximum(M.ground_h(X, Y) + .30, 0.2 + .35 * M.fbm(X * .5, Y * .35, 3, 4) + .10 * np.sin(Y * 2.2 + 3 * M.noise3(X * .6, Y * .2, 5)))], -1).reshape(-1, 3), M.grid_faces(240, 300), wm)))
+    xs = np.linspace(-13, 13, 240); ys = np.linspace(-9, 24, 300); X, Y = np.meshgrid(xs, ys); film = M.link(bpy.data.objects.new("film", M.mesh("film", np.stack([X, Y, np.maximum(M.ground_h(X, Y) + .55, 0.75 + .45 * M.fbm(X * .5, Y * .35, 3, 4) + .16 * np.sin(Y * 1.6 + 3 * M.noise3(X * .6, Y * .2, 5)))], -1).reshape(-1, 3), M.grid_faces(240, 300), wm)))
     oils = [(put(blobmesh(50 + i % 4, om, 3, .15), (0, 0, 0), 1), rs.uniform(-6, 5), rs.uniform(-2, 10), rs.uniform(.18, .5)) for i in range(34)]; cl = fungi([(-1.4, 2.6, 60, .46, 1.6), (3.0, 6.0, 40, .46, 1.6)], 5); ANIM += cl
     class Flow:
         def pose(s, t):
             for o, x, y, z, r, ph in bub: q = ((y + 4 - 3.4 * t) % 18) - 4; o.location = (x + .15 * math.sin(3 * t + ph), q, z + .08 * math.sin(4 * t + ph))
             for o, x, y, r in oils: q = ((y + 4 - 3.0 * t) % 16) - 4; o.matrix_world = Matrix.LocRotScale(Vector((x + .2 * math.sin(2 * t + y), q, 1.15 + .1 * math.sin(3 * t + x))), Euler((0, 0, 0)), Vector((r * 1.5, r, r * .8)))
-    ANIM.append(Flow()); light(13000, 2600, 14000, aim=(0, 3, 0)); z = float(M.ground_h(np.array([0.]), np.array([1.]))[0])
+    ANIM.append(Flow()); light(15000, 5200, 20000, aim=(0, 3, 0)); z = float(M.ground_h(np.array([0.]), np.array([1.]))[0])
     cam = Cam([(0.0, (2.4, -9.0, z + 6.4), (-.4, 3.0, z + 1.6), 32, 5, (-.6, .8, z + 1.8)), (3.0, (1.2, -7.6, z + 5.2), (-.4, 3.0, z + 1.6), 32, 5, (-.6, .8, z + 1.8))])
 if SHOT == "home":                        # lines 15-16: a few cells survived, they bud again; pull out between the hairs (runs back into frame 1)
     sc = reset(); scalp(); C_ = [(-1.2, 2.3, 230, 0.46, 1.5), (1.9, 0.6, 60, 0.44, 1.2), (-4.6, 1.2, 60, 0.44, 1.2), (3.0, 6.4, 90, 0.45, 1.5), (-7.0, 10.0, 80, 0.46, 1.5), (1.0, 13, 90, 0.46, 1.6)]; cs = fungi(C_); M.crumbs(M.plate_mat(name="crumb"), -9, 9, -8, 14, 900)
@@ -149,4 +150,6 @@ if SHOT == "home":                        # lines 15-16: a few cells survived, t
     for o in [o for o in bpy.data.objects if o.name.startswith("slime")]: o.hide_render = True
     ANIM.append(Grow()); area("key", (-17, -4, 26), (0, 4, 0), 14500, 5, WARM); area("fill", (22, -16, 10), (0, 4, 1), 900, 16, COOL); area("rim", (10, 44, 20), (0, 6, 2), 12000, 12, (1.0, 0.62, 0.35)); z = float(M.ground_h(np.array([-1.0]), np.array([2.1]))[0])
     cam = Cam([(0.0, (0.9, -5.2, z + 3.1), (-0.8, 2.6, z + 1.1), 32, 4.0, (-1, 1.2, z + 1.0)), (2.2, (1.1, -6.4, 6.0), (-1.2, 4, 1.8), 29, 4.6, (-1, 1.8, z + 1)), (3.6, (2.5, -9, 21), (-1.5, 9, 6), 24, 5.6, (-3.6, 5, 8))])
+[M.fleshy(m_, *q_) for m_, q_ in ((bpy.data.materials.get(n_), q_) for n_, q_ in (("vessel", (2.2, .6, .12, .5)), ("vein", (2.2, .6, .12, .5)), ("bulb", (1.5, .6, .15, .5)))) if m_]
+BG = {"flake": "room", "gland": "skin", "layers": "skin", "clump": "skin"}.get(SHOT); BG and M.softbg(BG, min(k[3] for k in cam.k))
 run(SHOT, ANIM, cam, t0)
