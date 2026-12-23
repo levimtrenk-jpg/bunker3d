@@ -205,4 +205,41 @@ if SHOT == "lift":                        # line 3: five different people in a l
     area("front", (0.6, -2.0, 2.1), (0, 0, 1.45), 26, 0.7, (1.0, 0.88, 0.74)); area("frontc", (-1.6, -2.2, 1.6), (0, 0, 1.4), 9, 1.2, COOL)
     cam = Cam([(0.0, (0.22, -1.42, 1.80), (0.26, -0.40, 1.60), 42, 2.8, (0.33, -0.50, 1.66)), (1.3, (0.14, -1.62, 1.95), (0.16, -0.25, 1.56), 38, 4.0, (0.26, -0.42, 1.62)), (2.4, (0.02, -2.02, 2.24), (-0.03, 0.05, 1.42), 33, 7.0, (0, -0.1, 1.6)), (3.9, (0.0, -2.10, 2.28), (-0.04, 0.06, 1.42), 33, 7.0, (0, -0.1, 1.6))])
     HEADS = lambda: {nm: tuple(headpos(o, (0, 0, 0.16))) for nm in ("dman", "dafw", "dold", "dred", "dafm") for o in bpy.data.objects if o.type == 'ARMATURE' and o.name.startswith(nm)}
+if SHOT == "wash":                        # lines 13-14: he shampoos: both hands knead the foam, water runs down
+    sc = reset((0.05, 0.045, 0.045)); tile = pm("tile", (0.055, 0.15, 0.125), 0.30, 3, 0.30, 0.15, 0.002, 0.4); gr = pm("grout", (0.40, 0.35, 0.28), 0.95); HS.box("w0", (0, 0.92, 1.4), (1.6, 0.02, 1.3), gr, 0); HS.box("w1", (-0.95, 0, 1.4), (0.02, 1.2, 1.3), gr, 0); g = random.Random(2)
+    b0 = HS.box("t", (0, 0, 0), (0.072, 0.010, 0.036), tile, 0.004); b1 = HS.box("t", (0, 0, 0), (0.010, 0.072, 0.036), tile, 0.004)
+    for r in range(28):
+        for c in range(-9, 10):
+            for b, ax in ((b0, 0), (b1, 1)):
+                o = b.copy(); M.link(o); q = c * 0.150 + (0.075 if r % 2 else 0); z = 0.3 + r * 0.078; o.location = (q, 0.893 + g.uniform(-.0012, .0012), z) if ax == 0 else (-0.92 + g.uniform(-.0012, .0012), q, z); o.rotation_euler = (g.uniform(-.008, .008), g.uniform(-.008, .008), 0)
+    st = steel("chrome", (0.62, 0.60, 0.57), 0.22); bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=0.095, depth=0.018, location=(0.12, 0.30, 2.13), rotation=(0.25, 0, 0)); bpy.context.active_object.data.materials.append(st); bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.011, depth=0.62, location=(0.12, 0.62, 2.16), rotation=(math.pi / 2 - 0.05, 0, 0)); bpy.context.active_object.data.materials.append(st)
+    rig, sk, W = C.load("dbath"); hface.ensure_targets(rig); hp = headpos(rig); A.bone_rot(rig, "head", [(F(t), (-7 + 2 * math.sin(4 * t), 3 * math.sin(5 * t), 2 * math.sin(5 * t + 1))) for t in np.linspace(0, 5, 26)]); bpy.context.scene.frame_set(1); bpy.context.view_layer.update()
+    hface.key(rig, 1, {"eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0, "mouthSmileLeft": 0.35, "mouthSmileRight": 0.35, "browInnerUp": 0.2, "cheekSquintLeft": 0.3, "cheekSquintRight": 0.3}); hb1 = rig.matrix_world @ rig.pose.bones[sk.hn].matrix; mv = hb1 @ sk.hb.inverted()
+    wm = bpy.data.materials.new("foam"); wm.use_nodes = True; b = wm.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (0.93, 0.94, 0.95, 1); b.inputs["Roughness"].default_value = 0.35; b.inputs["Subsurface Weight"].default_value = 0.8; b.inputs["Subsurface Scale"].default_value = 0.006; b.inputs["Subsurface Radius"].default_value = (1, 1, 1)
+    import bmesh
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1); sp = bpy.data.meshes.new("bub"); bm.to_mesh(sp); bm.free(); sp.materials.append(wm); sp.polygons.foreach_set("use_smooth", [True] * len(sp.polygons)); par = []
+    ar = np.random.default_rng(4); nF = 9000; d = G.nrm(ar.normal(size=(nF * 4, 3))); hl = G.hairline(d * sk.look(sk.R, d)[:, None]); d = d[hl > 0.004][:nF]; thick = 0.014 + 0.050 * np.clip(0.5 + 1.1 * M.noise3(d[:, 0] * 3.2, d[:, 1] * 3.2, d[:, 2] * 3.2), 0, 1) * np.clip(d[:, 2] + .25, 0, 1)
+    rr = sk.look(sk.R, d) + thick * (0.80 + 0.30 * ar.random(len(d))) + 0.003; Pw = (d * rr[:, None]) @ sk.ax + sk.c; hinv = sk.hb.inverted(); L_ = rig.pose.bones[sk.hn].length
+    for p in Pw:
+        s = 0.0010 + 0.0036 * ar.random() ** 3; o = M.link(bpy.data.objects.new("fo", sp)); o.parent = rig; o.parent_type = 'BONE'; o.parent_bone = sk.hn; o.matrix_parent_inverse = Matrix(); o.matrix_basis = Matrix.Translation((0, -L_, 0)) @ hinv @ Matrix.LocRotScale(Vector(p), None, Vector((s, s, s)))
+    thg, phg = np.meshgrid(np.linspace(0.001, np.pi * .92, 260), np.linspace(0, 2 * np.pi, 420, endpoint=False), indexing="ij"); dg3 = np.stack([np.sin(thg) * np.sin(phg), np.sin(thg) * np.cos(phg), np.cos(thg)], -1); p0 = dg3 * sk.look(sk.R, dg3)[..., None]; hl2 = G.hairline(p0.reshape(-1, 3)).reshape(260, 420)      # the foam body under the bubbles
+    tk = (0.014 + 0.050 * np.clip(0.5 + 1.1 * M.noise3(dg3[..., 0] * 3.2, dg3[..., 1] * 3.2, dg3[..., 2] * 3.2), 0, 1) * np.clip(dg3[..., 2] + .25, 0, 1)) * (0.86 + 0.30 * M.noise3(dg3[..., 0] * 16, dg3[..., 1] * 16, dg3[..., 2] * 16) + .12 * M.noise3(dg3[..., 0] * 50, dg3[..., 1] * 50, dg3[..., 2] * 50)); tk = tk * M.smooth(0.0, 0.012, hl2) - 0.006 * (1 - M.smooth(-.002, 0.004, hl2))
+    Vf = (dg3 * (sk.look(sk.R, dg3) + tk)[..., None]).reshape(-1, 3) @ sk.ax + sk.c; Ff = M.grid_faces(420, 260, True); Ff = Ff[hl2.ravel()[Ff].min(1) > -0.001]; Mi = np.array(hinv); Vf = Vf @ Mi[:3, :3].T + Mi[:3, 3]
+    fo = M.link(bpy.data.objects.new("foamb", M.mesh("foamb", Vf, Ff, wm))); fo.parent = rig; fo.parent_type = 'BONE'; fo.parent_bone = sk.hn; fo.matrix_parent_inverse = Matrix(); fo.matrix_basis = Matrix.Translation((0, -L_, 0))
+    for sd, sg in (("l", 1), ("r", -1)):
+        ar_ = A.Arm(rig, sd); eh = hp + Vector((sg * 0.42, -0.10, 0.06))
+        for i in range(21):
+            t = i * 0.24; k = math.sin(i * math.pi / 2 + (0 if sd == "l" else 1.2)); k2 = math.cos(i * math.pi / 2 + (0 if sd == "l" else 1.2)); c = hp + Vector((sg * (0.150 + 0.006 * k), -0.055 + 0.022 * k2, 0.066 + 0.022 * k)); ar_.key(F(t), c, (-sg * 0.42, 0.12, 0.90), (-sg * 0.9, 0.1, -0.35), eh, 1.0); A.curl(rig, sd, 20 + 11 * k, F(t), thumb=10, spread=9)
+    hd = [(put_ := M.link(bpy.data.objects.new("fh", sp)), side, ar.normal(size=3)) for side in ("l", "r") for _ in range(0)]
+    wt = bpy.data.materials.new("water"); wt.use_nodes = True; b = wt.node_tree.nodes["Principled BSDF"]; b.inputs["Transmission Weight"].default_value = 1; b.inputs["Roughness"].default_value = 0.02; b.inputs["IOR"].default_value = 1.33; b.inputs["Base Color"].default_value = (0.95, 0.98, 1, 1)
+    dm = M.mesh("drop", [(0.001 * math.sin(math.pi * v / 9) * math.cos(u * math.pi / 4) * (1 - .4 * v / 9), 0.001 * math.sin(math.pi * v / 9) * math.sin(u * math.pi / 4) * (1 - .4 * v / 9), 0.010 * v / 9) for v in range(10) for u in range(8)], M.grid_faces(8, 10, True), wt)
+    WD_ = [(M.link(bpy.data.objects.new("wd", dm)), 0.12 + g.gauss(0, .085), 0.22 + g.gauss(0, .10), g.uniform(0, 1), g.uniform(.8, 1.9), g.uniform(1, 2.6)) for _ in range(620)]
+    class Water:
+        def pose(s, t):
+            for o, x, y, u, k, ln_ in WD_:
+                q = (u + t * 1.9) % 1.0; z = 2.10 - 1.25 * q - .25 * q * q; X = x * (1 + .5 * q); Y = y - .06 * q
+                inside = (X - hp.x) ** 2 + (Y - hp.y) ** 2 < 0.018 and z < hp.z + .15; o.hide_render = inside; o.matrix_world = Matrix.LocRotScale(Vector((X, Y, z)), None, Vector((k, k, ln_ * (1 + 2.5 * q))))
+            for o, sd, n in hd: m = rig.matrix_world @ rig.pose.bones[("middle_01_", "hand_", "index_02_")[int(abs(n[0] * 10)) % 3] + sd].matrix; o.matrix_world = m @ Matrix.Translation((n[0] * .010, .012 + abs(n[1]) * .012, n[2] * .012)) @ Matrix.Scale(0.0015 + .0025 * abs(n[1]), 4)
+    ANIM.append(Water()); area("key", (1.5, -1.1, 2.3), (0, 0, 1.7), 62, 0.4, (1.0, 0.86, 0.68)); area("fill", (-0.7, -1.8, 1.6), (0, 0, 1.6), 16, 1.2, COOL); area("rim", (0.35, 0.55, 2.35), (0, 0, 1.78), 40, 0.35, (0.92, 0.96, 1.0))
+    cam = Cam([(0.0, (0.30, -1.00, 1.84), (0.0, 0, 1.74), 45, 4.0, (0, -.08, 1.72)), (4.5, (0.10, -0.78, 1.88), (0.0, 0, 1.76), 45, 4.0, (0, -.08, 1.75))])
 run(SHOT, ANIM, cam, t0, frame_set=True)

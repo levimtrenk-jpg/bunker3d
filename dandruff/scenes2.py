@@ -62,11 +62,11 @@ if SHOT in ("acid", "split"):              # line 6: after the meal, drops of ac
                 k = o.data.name
                 if k not in vr: vr[k] = o.data.copy(); vr[k].materials.clear(); vr[k].materials.append(rm)
                 o.data = vr[k]; o["st"] = 1
-    am, ab = M.base("acid", (0.80, 1.0, 0.10), 0.04, spec=0.6); ab.inputs["Transmission Weight"].default_value = 0.72; ab.inputs["IOR"].default_value = 1.38; ab.inputs["Emission Color"].default_value = (0.75, 1.0, 0.06, 1); ab.inputs["Emission Strength"].default_value = 0.10
+    am, ab = M.base("acid", (0.80, 1.0, 0.10), 0.04, spec=0.6); ab.inputs["Transmission Weight"].default_value = 0.93; ab.inputs["IOR"].default_value = 1.38; ab.inputs["Emission Color"].default_value = (0.75, 1.0, 0.06, 1); ab.inputs["Emission Strength"].default_value = 0.10
     rs = np.random.default_rng(12); drops = []; dm = [blobmesh(40 + i, am, 3, .10) for i in range(4)]
     def gz(x, y): return float(M.ground_h(np.array([x]), np.array([y]))[0])
     if SHOT == "acid":
-        ANIM += fungi([(-1.0, 3.0, 150, 0.46, 1.7), (2.6, 1.8, 60, 0.45, 1.2), (3.0, 6.4, 90, 0.45, 1.5), (-7, 10, 80, .46, 1.5)], 3); P = [(rs.uniform(-3.4, 3.4), rs.uniform(-3.6, 1.4), rs.uniform(.20, .62)) for _ in range(30)]
+        ANIM += fungi([(-1.0, 3.0, 150, 0.46, 1.7), (2.6, 1.8, 60, 0.45, 1.2), (3.0, 6.4, 90, 0.45, 1.5), (-7, 10, 80, .46, 1.5)], 3); P = [(rs.uniform(-3.4, 3.4), rs.uniform(-3.6, 1.4), rs.uniform(.13, .36)) for _ in range(42)]
         hm_, hb_ = M.base("burn", (0.75, 0.05, 0.02), 0.6, 0.5); 
         for x, y, r in P: M.link(bpy.data.objects.new("burn", M.mesh("burn", [((x + rr * r * math.cos(a) * 2.6), (y + rr * r * math.sin(a) * 2.6), gz(x + rr * r * math.cos(a) * 2.6, y + rr * r * math.sin(a) * 2.6) + 0.36 - .3 * rr) for rr in (0.0001, .5, 1) for a in np.linspace(0, 2 * np.pi, 20, endpoint=False)], M.grid_faces(20, 3, True), hm_)))
     else: P = [(rs.uniform(-6, 6), rs.uniform(-3.6, 6), rs.uniform(.16, .40)) for _ in range(34)]; ANIM += fungi([(-3.0, 3.2, 70, .46, 1.3), (3.2, 3.0, 70, .46, 1.3)], 3)
@@ -109,7 +109,7 @@ if SHOT in ("layers", "clump"):            # lines 9-11: skin cells ride up like
                 o.color = (*col(f), 1)
                 ns = .30 * (1 - f) * (1.0) + (.20 if side else 0) * f; nu.matrix_world = Matrix.LocRotScale(o.matrix_world.translation + Vector((0, -wd * .80, 0)), Euler((0, 0, 0)), Vector((ns + .001, .16 * min(1, ns * 5), min(ns, h * .8) + .001))); nu.hide_render = ns < .04
     ANIM.append(Lift())
-    gm = M.ground_mat(); g0 = put(blobmesh(2, gm, 5, .05), (0, 3, -8.75), (30, 12, 9.4))
+    gm = M.ground_mat(); xg, yg = np.meshgrid(np.linspace(-16, 16, 200), np.linspace(-9, 12, 140)); g0 = M.link(bpy.data.objects.new('derm', M.mesh('derm', np.stack([xg, yg, .18 + .5 * M.fbm(xg * .5, yg * .5, 2, 4) - .05 * np.maximum(0, -1.5 - yg) ** 1.6], -1).reshape(-1, 3), M.grid_faces(200, 140), gm)))
     fm = flake_m = None; import groom as G; pm_ = M.plate_mat(.0, "crust", 0.45); pv = M.plate_variants(pm_, 12); big = []
     for i in range(300 if SHOT == "clump" else 190): x = rs.uniform(.6, 9.6); y = rs.uniform(-.6, 6); lay = rs.random(); hh = 1.9 * math.exp(-((x - 4.6) / 2.6) ** 2 - ((y - 2.0) / 2.4) ** 2) + .15; big.append((put(pv[int(rs.integers(12))], (0, 0, 0), 1), x, y, H1 + .2 + lay * hh * 1.7, tuple(rs.normal(0, .35, 2)) + (rs.uniform(0, 6.28),), rs.uniform(.7, 1.25), lay))
     class Pile:
@@ -120,7 +120,7 @@ if SHOT in ("layers", "clump"):            # lines 9-11: skin cells ride up like
 if SHOT == "flake":                       # line 12: the flake up close: thousands of dead cells stuck together
     sc = reset((0.42, 0.22, 0.12), 0.35); gz = lambda x, y: 0.006 * np.maximum(0, np.asarray(y) - 4) ** 2 + 0.5 * M.noise3(np.asarray(x) * .06, np.asarray(y) * .10, 3.3); knit(30, 40, yarn_mat(), gz); pm_ = M.plate_mat(0, "fl", 0.72); pv = M.plate_variants(pm_, 16); rs = np.random.default_rng(5); N_ = 3400; out = []
     for i in range(N_): a = rs.uniform(0, 6.28); r = math.sqrt(rs.random()); R_ = 4.0 * (1 + .22 * math.sin(3 * a + 1) + .12 * math.sin(7 * a)); x, y = R_ * r * math.cos(a), R_ * .78 * r * math.sin(a); lay = rs.random(); th_ = (1.5 * (1 - r ** 2.2) + .22) * (1 + .3 * math.sin(2.1 * x) * math.cos(1.7 * y)); s_ = rs.uniform(.16, .30); out.append(put(pv[int(rs.integers(16))], (x + .2, y + 1, .75 + lay * th_ + .25 * (r ** 6)), (s_, s_, s_ * 1.1), (rs.normal(0, .30) - .5 * r * math.sin(a) * .5, rs.normal(0, .30) + .5 * r * math.cos(a) * .5, rs.uniform(0, 6.28))))
-    area("key", (-20, -10, 24), (0, 1, 0), 11000, 6, (1.0, 0.86, 0.70)); area("fill", (24, -20, 12), (0, 0, 0), 2200, 18, COOL); area("rim", (8, 26, 14), (0, 2, 0), 12000, 8, (1.0, 0.72, 0.48))
+    area("key", (-16, -16, 26), (0, 1, 0), 19000, 6, (1.0, 0.84, 0.64)); area("fill", (24, -20, 12), (0, 0, 0), 2200, 18, COOL); area("rim", (8, 26, 14), (0, 2, 0), 12000, 8, (1.0, 0.72, 0.48))
     cam = Cam([(0.0, (1.0, -7.2, 5.4), (0.4, .3, 1.5), 55, 4.0, (.3, -1.2, 1.9)), (3.0, (2.2, -14.0, 9.4), (0.2, 1.2, .9), 48, 5.0, (.3, -.6, 1.6))])
 if SHOT == "rinse":                       # line 14: foam and water sweep the oil away from between the hairs
     sc = reset((0.12, 0.10, 0.10)); scalp(); rs = np.random.default_rng(3); fb, bb = M.base("bubble", (0.97, 0.98, 1.0), 0.03, spec=.6); bb.inputs["Transmission Weight"].default_value = 0.94; bb.inputs["IOR"].default_value = 1.12; bb.inputs["Coat Weight"].default_value = 1.0

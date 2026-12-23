@@ -80,7 +80,7 @@ def plate_mat(red=0.0, name="plate", pale=0.0):
     n = ntex(m, 3.2, 8, 0.65); q = N(m, "ShaderNodeMapRange"); q.inputs[1].default_value = 0.35; q.inputs[2].default_value = 0.7; q.inputs[3].default_value = 0.55; q.inputs[4].default_value = 1.15; L(m, n, q.inputs[0])
     c = mixc(m, 1.0, c, q.outputs[0], 'MULTIPLY')
     if red: c = mixc(m, red, c, (0.80, 0.13, 0.08))
-    if pale: c = mixc(m, pale, c, (0.93, 0.86, 0.72))
+    if pale: c = mixc(m, pale, c, (0.96, 0.85, 0.66))
     L(m, c, b.inputs["Base Color"])
     f = ntex(m, 14, 10, 0.72); w = N(m, "ShaderNodeTexVoronoi", feature='DISTANCE_TO_EDGE'); w.inputs["Scale"].default_value = 5.5; t = N(m, "ShaderNodeTexCoord"); L(m, t.outputs["Object"], w.inputs[0])
     ad = N(m, "ShaderNodeMath", operation='MULTIPLY_ADD'); L(m, w.outputs[0], ad.inputs[0]); ad.inputs[1].default_value = 0.7; L(m, f, ad.inputs[2])
