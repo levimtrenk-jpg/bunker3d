@@ -16,12 +16,12 @@ CR = POS.get("crust", (640, 840)); DR = POS.get("drop", (525, 1020))
 LABELS = [("הפינה הפנימית", 3.95, 4.4, CR[0], CR[1] - 190), ("דמעות שהתייבשו", 5.9, 7.3, DR[0], DR[1] - 170)]
 KEY = ("לכלוך", "בפינה", "הפנימית?", "שהתייבשו.", "המוזר:")
 # ---------------- picture: each shot interpolated on its own (no morphing across cuts) ----------------
-GRADE = {}   # the pupil zoom was lit darker: bring its skin to the woman's tone
+GRADE = {"12": "eq=gamma=1.28:saturation=0.92:brightness=0.02,colorbalance=rs=0.04:bs=0.02"}   # the pupil zoom is lit darker: bring its skin to the woman's tone
 parts = []
 for sh, a, b in SHOTS:
     o = f"{TMP}/{sh}.mp4"; n = len(glob.glob(f"{FR}/{sh}_*.png"))
     subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-framerate", f"{n / (b - a):.4f}", "-i", f"{FR}/{sh}_%03d.png",
-        "-vf", f"scale={W}:{H}:flags=lanczos," + ("" if sh in NATIVE else "minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,") + "setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=2,fps=30",
+        "-vf", f"scale={W}:{H}:flags=lanczos,{GRADE.get(sh, 'null')}," + ("" if sh in NATIVE else "minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,") + "setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=2,fps=30",
         "-frames:v", str(int(round((b - a) * 30))), "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", o]); parts.append(o)
 open(f"{TMP}/list.txt", "w").write("".join(f"file '{p}'\n" for p in parts))
 subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", f"{TMP}/list.txt", "-c", "copy", f"{TMP}/pic.mp4"])
@@ -98,7 +98,7 @@ def fx(fr, t):
         g = Image.new("RGBA", (420, 420), (0, 0, 0, 0)); gd = ImageDraw.Draw(g); pul = 0.5 + 0.5 * math.sin((t - 8.75) * 7)
         for rr_ in range(200, 60, -10): gd.ellipse((210 - rr_, 210 - rr_, 210 + rr_, 210 + rr_), fill=(120, 255, 170, int(6 + 10 * pul)))
         g = g.filter(ImageFilter.GaussianBlur(14)); fr.alpha_composite(g, (int(px - 210), int(py - 210)))
-        d.ellipse((px - 120, py - 120, px + 120, py + 120), outline=GRN[:3] + (int(140 + 100 * pul),), width=8)
+        d.ellipse((px - 150, py - 150, px + 150, py + 150), outline=GRN[:3] + (int(140 + 100 * pul),), width=8)
     return fr
 def overlay(fr, t):
     fx(fr, t)

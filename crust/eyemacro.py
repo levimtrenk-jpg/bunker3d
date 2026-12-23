@@ -360,7 +360,7 @@ def eyeball(look=(0.0, 0.0), iris_col=(0.25, 0.42, 0.22)):
     bpy.ops.mesh.primitive_circle_add(vertices=128, radius=0.050, fill_type='TRIFAN', location=(0, -0.1, 0), rotation=(math.pi / 2, 0, 0))
     ir = bpy.context.active_object; ir.name = "iris"; ir.data.materials.append(iris_mat(iris_col))
     bpy.ops.mesh.primitive_circle_add(vertices=64, radius=0.015, fill_type='NGON', location=(0, -0.1006, 0), rotation=(math.pi / 2, 0, 0))
-    pu = bpy.context.active_object; pu.name = "pupil"; pm = newmat("pupil", (0.0, 0.0, 0.0), 0.3); pu.data.materials.append(pm)
+    pu = bpy.context.active_object; pu.name = "pupil"; pm = newmat("pupil", (0.0, 0.0, 0.0), 1.0); _p(pm).inputs["Specular IOR Level"].default_value = 0.0; pu.data.materials.append(pm)   # matte: no grey sheen in the pupil
     # cornea cap
     bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=96, radius=0.078, location=(0, -0.05, 0))
     co = bpy.context.active_object; co.name = "cornea"; co.data.transform(Matrix.Rotation(math.pi / 2, 4, 'X'))

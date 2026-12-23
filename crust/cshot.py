@@ -172,7 +172,6 @@ if S in ("1a", "1b", "2", "3", "5", "6a", "8", "11", "12", "13", "14", "15a", "d
     if S in ("1a", "1b", "11"): camera((0.02, -1.75, 0.10), (0.02, -0.1, 0.075), lens=100, fstop=16)
     if S == "2": camera((0.10, -0.80, 0.01), (0.075, -0.10, -0.012), lens=100, fstop=16)
     if S == "12": camera((0.02, -1.3, 0.03), (0.0, -0.1, 0.0), lens=85, fstop=11)
-    if S == "12": area("facefill", (0.15, -1.6, 0.25), (0.0, -0.2, -0.05), 60, 1.6, (1.0, 0.88, 0.76))   # wide soft light from the camera side: the whole face gets her skin tone, not just the eye
     if S == "dry": camera((0.05, -0.62, -0.13), (0.02, -0.14, -0.19), lens=100, fstop=14)
     if S == "3": camera((0.0, -1.05, -0.12), (0.0, -0.12, -0.08), lens=100, fstop=22)
     if S == "5": camera((0.03, -0.95, 0.03), (0.0, -0.15, 0.02), lens=100, fstop=16)
