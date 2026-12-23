@@ -27,10 +27,29 @@ FOLD = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries",
 INS = GAP0 + FOLD + GAP1
 CIN = HEAD + SPL + GAP0; CTAP = CIN + 2.36           # the narrator says 'תעקבו' at 2.36 s into the line
 def vt(w): return w + HEAD + (INS if w >= SPL else 0.0)
+EN = os.environ.get("LANG_UI") == "en"
+HS_ = [0.0, 3.16, 5.36, 7.36, 8.80, 10.32, 13.84, 15.68, 17.36, 22.64, 26.24, 30.16, 33.28, 37.20, 39.44, 42.56, 46.24, 50.16, 53.44, 56.64]
+if EN:       # English: one Marcus take, each line placed where its Hebrew line starts; Hebrew-timed cues map proportionally into the English line
+    ENL = json.load(open(os.path.join(D, "en_lines.json"))); ENFOL = ENL.pop(11); TAKE = os.path.join(D, "..", "en", "takeA.mp3")
+    _WD0 = json.load(open(os.path.join(D, "words.json")))
+    HE_ = [max(b for a, b, w in _WD0 if HS_[i] <= a < (HS_[i + 1] if i + 1 < len(HS_) else 99)) for i in range(len(HS_))]
+    PL_ = [vt(h) for h in HS_]
+    _vt0 = vt
+    def vt(w):
+        i = max(k for k in range(len(HS_)) if HS_[k] <= w + 1e-6)
+        fr = max(0.0, min(1.0, (w - HS_[i]) / max(0.05, HE_[i] - HS_[i]))); return PL_[i] + fr * (ENL[i]["b"] - ENL[i]["a"])
 fc = (f"[0:a]aformat=channel_layouts=mono,aresample=44100,asplit=2[x][y];[x]atrim=0:{SPL},asetpts=PTS-STARTPTS[a1];[y]atrim={SPL},asetpts=PTS-STARTPTS[a2];"
       f"[1:a]aformat=channel_layouts=mono,aresample=44100[f];anullsrc=r=44100:cl=mono,atrim=0:{HEAD}[h];anullsrc=r=44100:cl=mono,atrim=0:{GAP0}[g0];anullsrc=r=44100:cl=mono,atrim=0:{GAP1}[g1];"
       f"[h][a1][g0][f][g1][a2]concat=n=6:v=0:a=1,apad,atrim=0:{DUR:.3f}[v]")
-subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-i", VO, "-i", FOL, "-filter_complex", fc, "-map", "[v]", "-ar", "44100", f"{TMP}/voice.wav"])
+if EN:
+    CTAP = CIN + (ENFOL["words"][-1][0] - ENFOL["a"])
+    segs = [(PL_[i], L["a"] - 0.04, L["b"] + 0.10) for i, L in enumerate(ENL)] + [(CIN, ENFOL["a"] - 0.04, ENFOL["b"] + 0.10)]
+    fc = ""; lab_ = ""
+    for j, (p0, a0, b0) in enumerate(segs):
+        ms = int(p0 * 1000); fc += f"[0:a]aformat=channel_layouts=mono,aresample=44100,atrim={a0:.3f}:{b0:.3f},asetpts=PTS-STARTPTS,afade=t=in:d=0.02,areverse,afade=t=in:d=0.04,areverse,adelay={ms}|{ms}[s{j}];"; lab_ += f"[s{j}]"
+    fc += f"anullsrc=r=44100:cl=mono,atrim=0:{DUR:.3f}[z];[z]{lab_}amix=inputs={len(segs) + 1}:duration=first:normalize=0,atrim=0:{DUR:.3f}[v]"
+    subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-i", TAKE, "-filter_complex", fc, "-map", "[v]", "-ar", "44100", f"{TMP}/voice.wav"])
+else: subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-i", VO, "-i", FOL, "-filter_complex", fc, "-map", "[v]", "-ar", "44100", f"{TMP}/voice.wav"])
 # ---------------- picture ----------------
 GRADE = {"openeye": "eq=gamma=1.16:saturation=0.88,colorbalance=rs=-0.03:bs=0.03:rm=-0.02",
          "glance": "eq=gamma=1.16:saturation=0.88,colorbalance=rs=-0.03:bs=0.03:rm=-0.02",
@@ -93,6 +112,7 @@ ev.append((NOISE("brown", 4.4) + ",lowpass=f=300,volume='0.5+0.5*sin(2*PI*t/1.8)
 ev.append(("aevalsrc='0.22*sin(2*PI*880*t)*sin(2*PI*4*t)':d=1.2:s=44100,afade=t=in:d=0.3,afade=t=out:st=0.8:d=0.4", at("sleepend", 0.30), 0.05))   # glow on the crust
 for sh, a, b, *_ in SHOTS[1:]: ev.append((os.path.join(SX, "whoosh-short.mp3"), a - 0.10, 0.045))
 sys.path.insert(0, os.path.join(R, "common")); import follow_card11 as FC
+if EN: FC.english()
 ev += [(p_, t__, v_ * 0.12) for t__, p_, v_ in FC.sfx(CIN, CTAP)]
 ev = [e for e in ev if e[1] < DUR - 0.1]
 inp = ["-i", f"{TMP}/voice.wav"]; fc = ""; labs = "[0:a]"
@@ -115,21 +135,29 @@ for it in range(3):          # two-pass loudnorm, then trim the gain until the r
 # ---------------- captions, labels, overlays ----------------
 WD = json.load(open(os.path.join(D, "words.json")))
 caps = [[vt(a), vt(b), w] for a, b, w in WD if vt(a) < DUR]
+if EN: caps = [[PL_[i] + (a - L["a"]), PL_[i] + (b - L["a"]), w] for i, L in enumerate(ENL) for a, b, w in L["words"]]
 for i in range(len(caps)):
     nx = caps[i + 1][0] if i + 1 < len(caps) else caps[i][1] + 0.5; caps[i][1] = min(nx, caps[i][1] + 0.45)
 KEY = ("לכלוך", "בפינה", "הפנימית?", "שהתייבשו.", "המוזר:", "היום.", "שכבות", "דמעות,", "שמן,", "וריר.", "אבק", "עור", "מצמוץ", "ישנים,", "למצמץ.",
        "נערם,", "מתייבש,", "לגוש.", "ביום?", "חורים", "מראה,", "שואב", "צינור", "האף.", "כשבוכים,", "לנזול.", "לאף.")
+if EN: KEY = ("crust", "eyes?", "corner?", "dried", "tears.", "weird", "day", "three", "layers.", "Tears,", "oil,", "mucus.", "dust", "dead", "skin.", "blink", "sleep,", "blinking.",
+              "piles", "dries", "hardens", "crust.", "day?", "two", "tiny", "holes.", "mirror,", "pumps", "tube,", "nose.", "crying", "runny", "never")
+FLA = os.path.join(R, "popcorn", "rubik-la.ttf"); FNT = FLA if EN else FHE
+ENLAB = {"הפינה הפנימית": "INNER CORNER", "דמעות שהתייבשו": "DRIED TEARS", "כל היום": "ALL DAY", "דמעות": "TEARS", "שמן": "OIL", "ריר": "MUCUS", "שלוש שכבות": "3 LAYERS",
+         "אבק": "DUST", "עור מת": "DEAD SKIN", "אפס מצמוצים": "ZERO BLINKS", "נערם": "PILES UP", "מתייבש": "DRIES OUT", "מתקשה לגוש": "HARDENS", "שני חורים קטנטנים": "TWO TINY HOLES",
+         "החור התחתון": "LOWER HOLE", "צינור הדמעות": "TEAR DUCT", "לא הגיע לאף": "NEVER MADE IT"}
 YEL = (255, 217, 61, 255); WH = (255, 255, 255, 255); cache = {}
 def word_layer(raw, size=124):
     t = re.sub(r"[.,?!:]+$", "", raw)
     if raw in cache: return cache[raw]
-    f = ImageFont.truetype(FHE, size); bb = ImageDraw.Draw(Image.new("RGBA", (8, 8))).textbbox((0, 0), t, font=f, stroke_width=11)
+    f = ImageFont.truetype(FNT, size); bb = ImageDraw.Draw(Image.new("RGBA", (8, 8))).textbbox((0, 0), t, font=f, stroke_width=11)
     w_, h_ = bb[2] - bb[0] + 60, bb[3] - bb[1] + 60; col = YEL if raw in KEY else WH
     sh = Image.new("RGBA", (w_, h_), (0, 0, 0, 0)); ImageDraw.Draw(sh).text((36 - bb[0], 40 - bb[1]), t, font=f, fill=(0, 0, 0, 150), stroke_width=11, stroke_fill=(0, 0, 0, 150)); sh = sh.filter(ImageFilter.GaussianBlur(9))
     im = Image.new("RGBA", (w_, h_), (0, 0, 0, 0)); ImageDraw.Draw(im).text((30 - bb[0], 30 - bb[1]), t, font=f, fill=col, stroke_width=11, stroke_fill=(12, 12, 12, 255))
     sh.alpha_composite(im); cache[raw] = sh; return sh
 def label(t, ptr=True, size=70):
-    f = ImageFont.truetype(FHE, size); bb = ImageDraw.Draw(Image.new("RGBA", (8, 8))).textbbox((0, 0), t, font=f)
+    if EN: t = ENLAB.get(t, t)
+    f = ImageFont.truetype(FNT, size); bb = ImageDraw.Draw(Image.new("RGBA", (8, 8))).textbbox((0, 0), t, font=f)
     w_, h_ = bb[2] - bb[0] + 64, bb[3] - bb[1] + 44; im = Image.new("RGBA", (w_, h_ + 34), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     d.rounded_rectangle((0, 0, w_ - 1, h_), 26, fill=(12, 12, 12, 215), outline=YEL, width=5)
     if ptr: d.polygon([(w_ // 2 - 20, h_ - 2), (w_ // 2 + 20, h_ - 2), (w_ // 2, h_ + 30)], fill=YEL)
@@ -163,7 +191,7 @@ LABELS = [("הפינה הפנימית", 4.45, 5.3, lambda t: (CR[0], CR[1] - 190
           ("דמעות", vt(20.0), ST["layB"][1], lambda t: P("lab_water", (402, 600))),
           ("שמן", vt(20.96), ST["layB"][1], lambda t: P("lab_oil", (256, 900))),
           ("ריר", vt(21.72), ST["layB"][1], lambda t: P("lab_mucus", (600, 1180))),
-          ("שלוש שכבות", vt(18.4), ST["layA"][1], lambda t: (540, 520)),
+          ("שלוש שכבות", vt(18.4), min(ST["layA"][1], vt(20.0) - 0.05), lambda t: (540, 520)),
           ("אבק", vt(24.24), ST["dust"][1], deb_pos("dust")),
           ("עור מת", vt(24.76), ST["dust"][1], deb_pos("skin")),
           ("אפס מצמוצים", vt(31.72), ST["sleepC"][1], lambda t: (540, 560)),
@@ -175,7 +203,7 @@ LABELS = [("הפינה הפנימית", 4.45, 5.3, lambda t: (CR[0], CR[1] - 190
           ("צינור הדמעות", vt(50.48), ST["15b"][1], lambda t: P("duct", (700, 900))),
           ("לא הגיע לאף", vt(59.08), DUR - 1.0, lambda t: P("crustend_lab", (440, 820)))]
 LAB = {t: label(t) for t, *_ in LABELS}
-NPROF = os.environ.get("NPROF", ""); ENDL = label(f"עוד {NPROF} סרטונים כאלה בפרופיל", ptr=False, size=64) if NPROF else None
+NPROF = os.environ.get("NPROF", ""); ENDL = (label(f"{NPROF} more videos like this on the profile" if EN else f"עוד {NPROF} סרטונים כאלה בפרופיל", ptr=False, size=64)) if NPROF else None
 def chevrons(fr, t, a, b, p0, p1):
     """yellow arrows sliding from p0 to p1 (the blink wipes toward the inner corner)"""
     if not (a <= t < b): return
