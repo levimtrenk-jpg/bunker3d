@@ -10,8 +10,8 @@ T = lambda v: v + HEAD + (INS if v > SPL else 0)
 A = np.array; J = c.MAIN.j.astype(float); MR = c.MAIN.R.astype(float); MD = -MR[:, 0]
 #        name    start    end      still at (share of the shot)
 SHOTS = [('s01', 0, T(5.12), .33), ('s03', T(5.12), T(8.45), .55), ('s04', T(8.45), T(11.90), .5), ('s05', T(11.90), T(13.2), .45), ('s06', T(13.2), T(15.38), .5),
-         ('s07', T(15.38), T(17.45), .5), ('s08', T(17.45), T(19.0), .5), ('s09', T(19.0), T(24.15), .75), ('s10', T(24.15), T(26.55), .8), ('s11', T(26.55), T(28.6), .27),
-         ('s12', T(28.6), T(33.3), .45), ('s13', T(33.3), T(37.28), .22), ('s14', T(37.28), T(40.45), .6), ('s15', T(40.45), T(42.70), .6), ('s16', T(42.70), T(45.32), .6), ('s17', T(45.32), T(49.65), .3), ('s18', T(49.65), T(51.6), .9)]
+         ('s07', T(15.38), T(17.45), .5), ('s08', T(17.45), T(19.0), .5), ('s09', T(19.0), T(24.15), .75), ('s10', T(24.15), T(26.55), .8), ('s11', T(26.55), T(28.6), .075),
+         ('s12', T(28.6), T(33.3), .37), ('s13', T(33.3), T(37.28), .22), ('s14', T(37.28), T(40.45), .6), ('s15', T(40.45), T(42.70), .6), ('s16', T(42.70), T(45.32), .6), ('s17', T(45.32), T(49.65), .3), ('s18', T(49.65), T(51.6), .9)]
 END = SHOTS[-1][2]
 def ease(u): u = min(1, max(0, u)); return u * u * u * (u * (u * 6 - 15) + 10)
 def keys(K, t):
@@ -55,9 +55,9 @@ class s03(Shot):
     """pitch dark: he swims in from the left, slows down, looks around"""
     def build(s): s.m = rig.FreeMale(h=.004, mouth=.55); s.k = look.area((1.1, -1.7, 1.6), (0, 0, 0), .5, 30, (1.0, .82, .66)); look.area((-1.1, 1.2, 1.2), (0, 0, .05), .7, 48, (.45, .80, 1.0)); look.area((-.8, -1.2, -1.2), (0, 0, 0), 1, 5, (.3, .62, .85)); look.snow((.6, -3.1, .1), (0, 0, 0), 420, 5, .5, 9, .0022)
     def frame(s, t, d):
-        e = 1 - (1 - min(1, t / 1.5)) ** 3; x = -2.0 + 1.92 * e + .10 * max(0, t - 1.2); amp = 1.25 - .8 * ease((t - .5) / 1.0); look_ = ease((t - 1.05) / .50) - 1.75 * ease((t - 1.95) / .60)
+        e = 1 - (1 - min(1, t / 1.5)) ** 3; x = -1.42 + 1.34 * e + .10 * max(0, t - 1.2); amp = 1.25 - .8 * ease((t - .5) / 1.0); look_ = ease((t - 1.05) / .50) - 1.75 * ease((t - 1.95) / .60)
         s.m.pose(t, loc=(x, 0, .02 * math.sin(2 * t)), fwd=(1, -.12 - .95 * look_, .08 + .10 * math.sin(1.4 * t) + .25 * ease((t - 2.3) / .8)), gaze=(30 * math.sin(4.5 * t), 14 * math.sin(3.1 * t)), amp=amp, freq=8.5, turn=.55 * (ease((t - 1.05) / .5) * (1 - ease((t - 1.45) / .4)) - ease((t - 1.95) / .5) * (1 - ease((t - 2.5) / .5))), roll=10 * look_)
-        cam([(0, V_(-.35, -3.4, .02), V_(-.42, 0, .03), 57), (1.5, V_(.55, -3.3, .08), V_(-.12, 0, .02), 57), (d, V_(1.45, -2.80, .16), V_(-.02, 0, .04), 57)], t, focus=(x + .25, -.1, .03), fstop=4.0, shake=.004)
+        cam([(0, V_(-.35, -3.4, .02), V_(-.42, 0, .03), 57), (1.5, V_(.55, -3.3, .08), V_(-.12, 0, .02), 57), (d, V_(1.45, -3.05, .16), V_(.04, 0, .05), 50)], t, focus=(x + .25, -.1, .03), fstop=4.0, shake=.004)
 class s04(Shot):
     """over his shoulder: far above, a black shape with a tiny lamp"""
     def build(s):
@@ -73,13 +73,13 @@ class s05(Shot):
     def build(s):
         s.f = rig.Female(males=(), h=.014, key='bare2'); s.root = bpy.data.objects.new('fr', None); look.S.collection.objects.link(s.root)
         for o in [q[0] for q in s.f.P] + s.f.eyes + [s.f.glow]: o.parent = s.root
-        s.root.location = (3.1, 4.6, 2.35); s.root.rotation_euler = (0, 0, math.radians(-10)); look.area((4.5, 0, 5.5), (2.6, 4.2, 2.2), 1.5, 260, (1.0, .80, .62)); look.area((-1.5, 8, 5.0), (2.6, 4.6, 2.4), 1.8, 420, (.45, .78, 1.0))
+        s.root.location = (2.7, 4.6, 2.55); s.root.rotation_euler = (0, 0, math.radians(-4)); look.area((4.5, 0, 5.5), (2.6, 4.2, 2.2), 1.5, 260, (1.0, .80, .62)); look.area((-1.5, 8, 5.0), (2.6, 4.6, 2.4), 1.8, 420, (.45, .78, 1.0))
         s.m = rig.FreeMale(h=.004, mouth=.8, scale=.84); look.area((1.0, -1.7, 1.4), (0, 0, 0), .6, 30, (1.0, .82, .66)); look.area((-1.0, 1.4, 1.4), (0, 0, .05), .7, 50, (.45, .80, 1.0)); look.snow((-.2, -3.0, -.2), (.6, 2, .8), 420, 6, .5, 9, .0022)
-    def path(s, u): e = u ** 2.2; return V_(-.95, -.30, -.55) * (1 - e) + V_(2.6, 3.9, 1.30) * e + V_(-.12, 0, -.05) * math.sin(math.pi * min(1, u * 3)) * (u < .33)
+    def path(s, u): e = u ** 2.2; return V_(-.55, -.20, -.50) * (1 - e) + V_(2.6, 3.9, 1.30) * e + V_(-.12, 0, -.05) * math.sin(math.pi * min(1, u * 3)) * (u < .33)
     def frame(s, t, d):
         u = t / d; s.f.pose(t, jaw=1.5); p = s.path(u); s.m.pose(t, loc=tuple(p), fwd=tuple(s.path(min(1, u + .04)) - s.path(max(0, u - .04)) + V_(.02, .06, .02)), amp=1.5, freq=26); r = s.m.root; r.animation_data_clear(); L = [(k, s.path(min(1.05, max(0, u + k / FPS / d)))) for k in (-1, 1, 0)]
         for k, q in L: r.location = q; r.keyframe_insert('location', frame=10 + k)
-        cam([(0, V_(-1.0, -3.4, -.50), V_(-.35, 0, -.10), 42), (d, V_(-.5, -2.4, -.15), V_(1.7, 2.9, 1.05), 44)], t, focus=tuple(p), fstop=5.6, blur=True)
+        cam([(0, V_(.9, -4.3, -.50), V_(.15, .6, .30), 37), (d, V_(.6, -2.6, -.10), V_(1.35, 2.8, .95), 38)], t, focus=tuple(p), fstop=5.6, blur=True)
 class s06(Shot):
     """the bite: his jaws sink into her belly, the eye rolls, the camera circles"""
     def build(s): s.f = rig.Female(males=(c.main_at(.10),), h=H, key='bite10'); lights(); join_light(18); look.snow(J + V_(.8, -2.2, -.3), J, 200, 3, .6, 6)
@@ -89,7 +89,7 @@ class s06(Shot):
 class s07(Shot):
     """how big she is next to him"""
     def build(s): s.f = rig.Female(males=(c.main_at(.10),), h=H, key='bite10'); lights(); look.snow((2.2, -7.2, .2), (0, 0, 0), 520, 8, 1.0)
-    def frame(s, t, d): s.f.pose(t + 2, jaw=2 * math.sin(2 * t), gaze=(10, 0)); cam([(0, V_(1.0, -5.6, -.9), V_(.05, 0, -.35), 43), (d, V_(3.2, -8.5, .55), V_(.06, 0, -.10), 39)], t, focus=(.2, -.7, 0), fstop=9)
+    def frame(s, t, d): s.f.pose(t + 2, jaw=2 * math.sin(2 * t), gaze=(10, 0)); cam([(0, V_(1.0, -5.6, -.9), V_(.14, 0, -.35), 42), (d, V_(3.2, -8.5, .55), V_(.18, 0, -.12), 37)], t, focus=(.2, -.7, 0), fstop=9)
 class s08(Shot):
     """she only glances down"""
     def build(s): s.f = rig.Female(males=(c.main_at(.10),), h=H, key='bite10'); lights(); look.snow((4.4, -3.4, .2), (.8, 0, .4), 320, 9, 1.0)
@@ -157,7 +157,7 @@ class s14(Shot):
             else: o = bpy.data.objects.new('cell', me); look.S.collection.objects.link(o)
             a, r = rg.uniform(0, 2 * np.pi), rg.uniform(.05, .80); q = J + MD * rg.uniform(-.12, .62); side = -MR[:, 1] if MR[1, 1] > 0 else MR[:, 1]; up = np.cross(side, MD); tgt = q + up * r * .55 * np.cos(a) + side * .02; tgt = s.onskin(tgt)
             if tgt is None: o.hide_render = True; continue
-            s.c.append((o, tgt + V_(rg.normal() * .8, -rg.uniform(.7, 1.9), rg.uniform(.2, 1.5)), tgt, rg.uniform(0, .5), rg.uniform(.013, .024), rg.uniform(0, 6, 3)))
+            s.c.append((o, tgt + V_(rg.normal() * .8, -rg.uniform(.7, 1.9), rg.uniform(.2, 1.5)), tgt, rg.uniform(0, .5), rg.choice([.011, .015, .020, .027], p=[.35, .35, .2, .1]), rg.uniform(0, 6, 3)))
     def onskin(s, p):
         """slide along the view direction until the cell touches the skin"""
         if not hasattr(s, 'bv'): from mathutils.bvhtree import BVHTree; v, f, _ = rig.cached(f'blind_{H}', None); st = 1; s.bv = BVHTree.FromPolygons(v.tolist(), f.tolist())
@@ -175,7 +175,7 @@ class s16(Shot):
     def build(s): s.f = rig.Female(males=tuple(c.EIGHT), h=H, key='eight'); lights(); s.r = rov(); look.snow((-.6, -6.2, -1.2), (-.1, 0, -.1), 420, 8, 1.0)
     def frame(s, t, d):
         s.f.pose(t + 1.2, jaw=2 * math.sin(2 * t)); u = t / d; s.r.location = V_(-1.15 + 1.35 * u, -2.55 + .10 * u, -1.72 + .14 * u); s.r.rotation_euler = (.03 * math.sin(3 * t), .04 * math.sin(2 * t), math.radians(38 + 10 * u))
-        cam([(0, V_(-.6, -7.0, -1.35), V_(-.12, 0, -.40), 43), (d, V_(.9, -7.2, -1.15), V_(-.02, 0, -.36), 43)], t, focus=(-.1, -.7, -.4), fstop=8)
+        cam([(0, V_(-.6, -7.0, -1.35), V_(.02, 0, -.40), 41), (d, V_(.9, -7.2, -1.15), V_(.12, 0, -.36), 41)], t, focus=(-.1, -.7, -.4), fstop=8)
 class s17(Shot):
     """her face, then the clingy lump, then back out"""
     def build(s): s.f = rig.Female(h=H); lights(); join_light(12); look.snow((4.4, -4.2, .2), (.8, 0, .2), 420, 9, 1.0)
