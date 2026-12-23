@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path[:0] = [D, os.path.join(R, 'common')]
 FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; TMP = '/tmp/angc'; os.makedirs(TMP, exist_ok=True)
 WD = json.load(open(f'{D}/words.json')); HEAD, INS, SPL = .10, 3.95, 28.55; T = lambda v: v + HEAD + (INS if v > SPL else 0); DUR = float(sys.argv[3]) if len(sys.argv) > 3 else T(51.6)
-FHE = os.path.join(R, 'popcorn', 'rubik-he.ttf'); CAPY = 1190
+FHE = os.path.join(R, 'popcorn', 'rubik-he.ttf'); CAPY = 1430          # below the hanging male, still above the platform buttons
 # ---------------- voice ----------------
 FULL = DUR > T(29); FOL = os.path.join(R, 'common', 'follow3s_v4.mp3'); CIN = SPL + HEAD + .10; CTAP = CIN + 2.36
 if FULL: fc = f'[0:a]asplit=2[x][y];[x]atrim=0:{SPL},asetpts=PTS-STARTPTS[a];[y]atrim={SPL},asetpts=PTS-STARTPTS[b];[1:a]aformat=channel_layouts=mono,aresample=44100,apad,atrim=0:{INS - .10}[f];anullsrc=r=44100:cl=mono,atrim=0:{HEAD}[h];anullsrc=r=44100:cl=mono,atrim=0:0.10[g];[h][a][g][f][b]concat=n=5:v=0:a=1,apad,atrim=0:{DUR}[v]'
@@ -92,5 +92,7 @@ for i in range(NF):
     k = i if i in idx else max((q for q in idx if q <= i), default=min(idx))
     im = Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS)
     if im.size and os.environ.get('SHARP', '1') == '1': im = im.filter(ImageFilter.UnsharpMask(2.2, 55, 2))
+    a = np.asarray(im.resize((W // 4, H // 4), Image.BILINEAR), np.float32) / 255; lum = a.max(2); teal = np.clip((np.minimum(a[..., 1], a[..., 2]) - .62) / .3, 0, 1) * (a[..., 1] >= a[..., 0] - .02)          # soft halo in the water around the glowing lamp
+    if teal.max() > .1: b = Image.fromarray((np.clip(a * teal[..., None], 0, 1) * 255).astype(np.uint8)); h1, h2 = [np.asarray(b.filter(ImageFilter.GaussianBlur(r)).resize((W, H), Image.BILINEAR), np.float32) for r in (5, 18)]; x = np.asarray(im, np.float32); im = Image.fromarray(np.clip(255 - (255 - x) * (1 - np.clip(h1 * np.array([.35, .60, .55]) + h2 * np.array([.5, 1.3, 1.2]), 0, 255) / 255), 0, 255).astype(np.uint8))
     pw.stdin.write(overlay(im.convert('RGBA'), i / FPS).convert('RGB').tobytes())
 pw.stdin.close(); pw.wait(); print('done', OUTF)

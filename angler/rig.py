@@ -10,6 +10,8 @@ def cached(key, fn):
     if os.path.exists(p): z = np.load(p); return z['v'], z['f'], {k[2:]: z[k] for k in z.files if k.startswith('t_')}
     v, f, T = fn(); np.savez(p, v=v, f=f, **{'t_' + k: t for k, t in T.items()}); return v, f, T
 def tooth_along(v, n=8, m=10): k = n * m + 2; i = np.arange(len(v)) % k; a = np.minimum(i // n, m - 1) / (m - 1.0); a[i == k - 2] = 0; a[i == k - 1] = 1; return a
+def ring_along(v, n, m): return tooth_along(v, n, m)
+def mem_along(v, m=9): return (np.arange(len(v)) % m) / (m - 1.0)
 def jaw_w(p): return sstep(.02, -.10, p[:, 2] - (c.zu(p[:, 0]) + c.zl(p[:, 0])) / 2) * sstep(.20, .62, p[:, 0]) * sstep(-1.05, -.55, p[:, 2])
 class Fish:
     """a set of meshes in rest pose + pose(t)"""
@@ -19,9 +21,9 @@ class Female(Fish):
     def __init__(s, males=(c.MAIN,), h=.009, key='f1', lure=True):
         super().__init__(); s.males = males; v, f, T = cached(f'{key}_{h}', lambda: c.build_female(h, males)); n = c.vnormals(v, f)
         s.body = s.add('body', (v, f), 'skin', T); U, L = c.teeth(); s.add('tu', U, 'tooth', along=tooth_along(U[0])); s.add('tl', L, 'tooth', along=tooth_along(L[0]))
-        r, m = c.female_fins(); s.add('fr', r, 'ffin_ray'); s.add('fm', m, 'ffin_mem'); s.add('pore', c.pores(), 'pore'); q, b = c.barbel(); s.add('bs', q, 'barb'); s.add('bb', b, 'bead')
-        L = c.lure(); s.lure = [s.add(k, L[k], mt) for k, mt in (('stalk', 'stalk'), ('cap', 'stalk'), ('bulb', 'esca'), ('fil', 'fil'), ('tips', 'tip'))]; s.glow = look.point((1.49, 0, 1.22), .10, 5.0, (.55, 1.0, .93))
-        for i, m in enumerate(males): r, w = c.male_fins(m); s.add(f'mr{i}', r, 'mfin_ray'); s.add(f'mm{i}', w, 'mfin_mem')
+        r, m = c.female_fins(); s.add('fr', r, 'ffin_ray', along=ring_along(r[0], 6, 9)); s.add('fm', m, 'ffin_mem', along=mem_along(m[0])); s.add('pore', c.pores(), 'pore'); q, b = c.barbel(); s.add('bs', q, 'barb'); s.add('bb', b, 'bead')
+        L = c.lure(); s.lure = [s.add(k, L[k], mt) for k, mt in (('stalk', 'stalk'), ('cap', 'stalk'), ('bulb', 'esca'), ('fil', 'fil'), ('tips', 'tip'))]; s.glow = look.point((1.49, 0, 1.22), .10, 42.0, (.35, 1.0, .86))
+        for i, m in enumerate(males): r, w = c.male_fins(m); s.add(f'mr{i}', r, 'mfin_ray', along=ring_along(r[0], 6, 9)); s.add(f'mm{i}', w, 'mfin_mem', along=mem_along(w[0]))
         s.me = []
         for sy in (-1, 1): s.eyes.append(s.eye('eyeF', C(c.EYE_F[0], sy * c.EYE_F[1], c.EYE_F[2]), c.EYE_R, (.25, sy, .18)))
         for m in males:
@@ -51,7 +53,7 @@ class Female(Fish):
 class FreeMale(Fish):
     def __init__(s, h=.0045, mouth=1.0, scale=1.0):
         super().__init__(); s.sc = scale; v, f, T = cached(f'm_{h}_{mouth}', lambda: c.build_male(h, mouth)); s.root = bpy.data.objects.new('male', None); look.S.collection.objects.link(s.root)
-        s.body = s.add('mbody', (v, f), 'skinfree', T); s.add('dn', c.denticles(None, mouth), 'tooth'); r, m = c.male_fins(); s.add('mr', r, 'mfin_ray'); s.add('mm', m, 'mfin_mem'); s.root.scale = (scale,) * 3
+        s.body = s.add('mbody', (v, f), 'skinfree', T); s.add('dn', c.denticles(None, mouth), 'tooth'); r, m = c.male_fins(); s.add('mr', r, 'mfin_ray', along=ring_along(r[0], 6, 9)); s.add('mm', m, 'mfin_mem', along=mem_along(m[0])); s.root.scale = (scale,) * 3
         for sy in (-1, 1): v, f = c.ball((0, 0, 0), 1, 40, 28); o = look.mesh('eye', (v, f), 'eyeM'); o.scale = (c.EYE_MR * 1.06,) * 3; o['rest'] = [float(c.EYE_M[0]), float(sy * c.EYE_M[1]), float(c.EYE_M[2])]; o['dir'] = [.18, float(sy), .10]; s.eyes.append(o)
         for o in [q[0] for q in s.P] + s.eyes: o.parent = s.root
     def bend(s, p, t, amp=1.0, freq=7.0, turn=0.0):

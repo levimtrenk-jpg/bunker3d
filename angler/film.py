@@ -34,7 +34,7 @@ def cam(K, t, focus=None, fstop=4.0, blur=False, shake=.006, roll=0.0):
         o.location = p + hand(t + df / FPS, shake); o.rotation_quaternion = q if last is None or q.dot(last) > 0 else -q; last = o.rotation_quaternion.copy()
         o.keyframe_insert('location', frame=10 + df); o.keyframe_insert('rotation_quaternion', frame=10 + df)
     look.S.frame_set(10); look.S.render.use_motion_blur = True
-def lights(k=1.0, warm=420, rim=520, fill=60, under=170):
+def lights(k=1.0, warm=440, rim=360, fill=60, under=130):
     look.area((2.6, -3.6, 3.4), (0, 0, 0), 1.6, warm * k, (1.0, .80, .60)); look.area((-3.0, 2.6, 3.0), (0, 0, .1), 1.8, rim * k, (.45, .78, 1.0)); look.area((-2.2, -3.2, -2.4), (0, 0, -.4), 2.6, fill * k, (.30, .62, .85)); look.area((2.4, 2.8, -1.6), (0, 0, -.5), 1.4, under * k, (.40, .75, 1.0))
 def join_light(p=16): look.area(tuple(J + A([1.0, -1.5, .1])), tuple(J + MD * .25), .55, p, (1.0, .78, .62))
 H = float(os.environ.get('H', .009))
