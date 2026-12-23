@@ -2,7 +2,7 @@
 # (no per-frame rebuild, so hair and skin never flicker). SHOT=<id> F0 F1 (30 fps frames) RES SMP OUT=<pattern %03d>
 import bpy, os, sys, math
 from mathutils import Vector
-here = '/home/user/bunker3d/crust'; sys.path.insert(0, here); sys.path.insert(0, os.path.join(here, "..", "humans"))
+here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here); sys.path.insert(0, os.path.join(here, "..", "humans"))
 import eyemacro as E, humanscene as HS, hacts, hface
 SHOT = os.environ.get("SHOT", "alarm"); RES = int(os.environ.get("RES", "40")); SMP = int(os.environ.get("SMP", "16"))
 OUT = os.environ.get("OUT", "/tmp/anim_%03d.png"); F0 = int(os.environ.get("F0", "1")); F1 = int(os.environ.get("F1", "48"))
@@ -115,7 +115,7 @@ def shot_yawn():
     hface.ensure_targets(rig)
     inv = rig.matrix_world.inverted()
     Z = {"jawOpen": 0.04, "mouthFunnel": 0.0, "eyeSquintLeft": 0.0, "eyeSquintRight": 0.0, "browInnerUp": 0.0, "noseSneerLeft": 0.0, "noseSneerRight": 0.0, "eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0, "cheekSquintLeft": 0.0, "cheekSquintRight": 0.0}
-    Y = {"jawOpen": 0.95, "mouthFunnel": 0.35, "eyeSquintLeft": 0.8, "eyeSquintRight": 0.8, "browInnerUp": 0.7, "noseSneerLeft": 0.35, "noseSneerRight": 0.35, "eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0, "cheekSquintLeft": 0.6, "cheekSquintRight": 0.6}
+    Y = {"jawOpen": 0.62, "mouthFunnel": 0.25, "eyeSquintLeft": 0.8, "eyeSquintRight": 0.8, "browInnerUp": 0.7, "noseSneerLeft": 0.35, "noseSneerRight": 0.35, "eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0, "cheekSquintLeft": 0.6, "cheekSquintRight": 0.6}
     A = dict(Z, eyeBlinkLeft=0.2, eyeBlinkRight=0.25, eyeSquintLeft=0.35, eyeSquintRight=0.35, browInnerUp=0.2)
     hface.key(rig, 1, Z); hface.key(rig, 8, Z); hface.key(rig, 18, Y); hface.key(rig, 30, Y); hface.key(rig, 40, dict(Z, eyeBlinkLeft=0.9, eyeBlinkRight=0.9)); hface.key(rig, 46, A)
     hd = rig.pose.bones["head"]; base = hd.rotation_euler.copy()
@@ -125,7 +125,7 @@ def shot_yawn():
     for s_, x in (("l", 0.20), ("r", -0.20)):
         eo, ho = hacts.aim_arm(rig, s_, (x * 1.4, -0.02, 1.72), (x * 0.55, -0.05, 2.05), 6, 17, 30, 42, tag="stretch")
         hacts.fingers(rig, s_, "open", 8, 17, 30, 42)
-    cam = HS.camera(tuple(mid + fwd * 0.95 + side * 0.30 - up * 0.10), tuple(mid - up * 0.18), lens=50, fstop=2.8)
+    cam = HS.camera(tuple(mid + fwd * 1.30 + side * 0.30 + up * 0.05), tuple(mid - up * 0.02), lens=42, fstop=2.8)   # wide enough for the arms over her head
     kf(cam, "location", 1, cam.location.copy()); kf(cam, "location", 48, cam.location - fwd * 0.08)
     return rig
 
@@ -150,9 +150,50 @@ def shot_rub():
     HS.camera(tuple(mid + fwd * 0.53 + side * 0.25 - up * 0.035), tuple(mid - up * 0.05 - side * 0.03), lens=75, fstop=5.0)
     return rig
 
+def shot_openeye():
+    """close on her right eye (nose and cheek in frame): the lids peel open, the dried crust in the inner corner cracks and bits fall down the cheek"""
+    rig, mid, fwd, up, side, cr = HS.wake_scene(0.0)
+    hface.ensure_targets(rig)
+    cl, cr, rad, hb = HS.eye_info(rig); tn = (mid - cr).normalized()
+    _ep = [v for v in HS.eval_pts(HS.part(rig, ".high-poly")) if (v - cr).length < 0.02]; er = max((v - cr).dot(tn) for v in _ep)
+    hface.key(rig, 1, {"eyeBlinkRight": 1.0, "eyeBlinkLeft": 1.0, "eyeSquintRight": 0.0, "browInnerUp": 0.0})
+    hface.key(rig, 8, {"eyeBlinkRight": 1.0, "eyeBlinkLeft": 1.0})
+    hface.key(rig, 14, {"eyeBlinkRight": 0.75, "eyeBlinkLeft": 0.7, "eyeSquintRight": 0.4})     # sticky: opens a little...
+    hface.key(rig, 17, {"eyeBlinkRight": 0.80, "eyeBlinkLeft": 0.75})                          # ...catches...
+    hface.key(rig, 26, {"eyeBlinkRight": 0.12, "eyeBlinkLeft": 0.10, "eyeSquintRight": 0.25, "browInnerUp": 0.35})   # ...then pops open
+    bpy.context.view_layer.update(); dg_ = bpy.context.evaluated_depsgraph_get()
+    def onskin(p, lift=0.0004):
+        o = p + fwd * 0.25
+        for _ in range(6):
+            hit, loc, nrm, idx, ob, mw = bpy.context.scene.ray_cast(dg_, o, -fwd)
+            if not hit: return p
+            if ob.name.endswith(".body"): return loc + fwd * lift
+            o = loc - fwd * 0.0002
+        return p
+    cm = E.crust_mat(1.0)
+    corner = onskin(cr + tn * er * 0.98 - up * er * 0.12, 0.0006)
+    E.crust_cluster(corner, 0.0042, cm, 3)
+    import random as _r
+    rr = _r.Random(8)
+    for k in range(7):     # bits that break off when the lids unstick, then fall down the cheek
+        sz = rr.uniform(0.00045, 0.0009); p0 = corner + tn * rr.uniform(-0.002, 0.001) - up * rr.uniform(0.0, 0.0015) + fwd * 0.0008
+        o = E.blob("bit%d" % k, tuple(p0), (sz, sz * 0.8, sz * 0.9), cm, seed=40 + k, lump=0.6, subdiv=2)
+        f0 = 17 + rr.randint(0, 6)
+        for f in (1, f0):
+            o.location = p0; o.keyframe_insert("location", frame=f)
+        for f in range(f0 + 2, 49, 2):
+            t = (f - f0) / 30.0
+            o.location = p0 - up * (4.9 * t * t) * 0.5 + fwd * (0.02 * t) - tn * (0.01 * t * rr.uniform(0.3, 1.0))
+            o.keyframe_insert("location", frame=f)
+            o.rotation_euler = (3 * t, 2 * t, 0); o.keyframe_insert("rotation_euler", frame=f)
+    foc = cr + tn * er * 0.5 - up * er * 0.6
+    cam = HS.camera(tuple(foc + fwd * 0.26 - tn * 0.10 + up * 0.005), tuple(foc + tn * 0.004), lens=85, fstop=5.6)
+    kf(cam, "location", 1, cam.location.copy()); kf(cam, "location", 48, cam.location - fwd * 0.02)
+    return rig
+
 def run():
     sc = reset()
-    {"alarm": shot_alarm, "yawn": shot_yawn, "rub": shot_rub}[SHOT]()
+    {"alarm": shot_alarm, "yawn": shot_yawn, "rub": shot_rub, "openeye": shot_openeye}[SHOT]()
     frames = ONLY or list(range(F0, F1 + 1))
     for f in frames:
         sc.frame_set(f); sc.render.filepath = OUT % f
