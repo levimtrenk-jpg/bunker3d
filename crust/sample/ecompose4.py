@@ -108,7 +108,7 @@ def loud(f):
 J = loud(f"{TMP}/raw.wav"); gain = 0.0
 for it in range(3):          # two-pass loudnorm, then trim the gain until the result reads -14.0
     lf = f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={J['input_i']}:measured_TP={J['input_tp']}:measured_LRA={J['input_lra']}:measured_thresh={J['input_thresh']}:offset={J['target_offset']}:linear=true"
-    subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-i", f"{TMP}/raw.wav", "-af", lf + f",volume={2.6 + gain:.2f}dB,alimiter=limit=0.86:level=false", "-ar", "48000", f"{TMP}/mix.wav"])
+    subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-i", f"{TMP}/raw.wav", "-af", lf + f",volume={2.6 + gain:.2f}dB,alimiter=limit=0.84:level=false", "-ar", "48000", f"{TMP}/mix.wav"])
     got = float(loud(f"{TMP}/mix.wav")["input_i"]); print("loudness", got)
     if abs(got + 14) < 0.15: break
     gain += (-14 - got)
@@ -158,15 +158,15 @@ def deb_pos(kind):
         x, y = j[ks[0]]; return (x * W, y * H - 90)
     return f
 LABELS = [("הפינה הפנימית", 4.45, 5.3, lambda t: (CR[0], CR[1] - 190)),
-          ("דמעות שהתייבשו", vt(5.96), vt(7.2), lambda t: (DRT(t)[0], DRT(t)[1] - 150)),
+          ("דמעות שהתייבשו", vt(5.96), vt(7.2), lambda t: (min(840, max(240, DRT(t)[0])), DRT(t)[1] - 150)),
           ("כל היום", vt(12.8), ST["day"][1], lambda t: P("clock", (700, 560))),
-          ("דמעות", vt(20.0), ST["layB"][1], lambda t: lay_pos("water", "layB")),
-          ("שמן", vt(20.96), ST["layB"][1], lambda t: lay_pos("oil", "layB")),
-          ("ריר", vt(21.72), ST["layB"][1], lambda t: lay_pos("mucus", "layB")),
+          ("דמעות", vt(20.0), ST["layB"][1], lambda t: P("lab_water", (402, 600))),
+          ("שמן", vt(20.96), ST["layB"][1], lambda t: P("lab_oil", (256, 900))),
+          ("ריר", vt(21.72), ST["layB"][1], lambda t: P("lab_mucus", (600, 1180))),
           ("שלוש שכבות", vt(18.4), ST["layA"][1], lambda t: (540, 520)),
           ("אבק", vt(24.24), ST["dust"][1], deb_pos("dust")),
           ("עור מת", vt(24.76), ST["dust"][1], deb_pos("skin")),
-          ("מצמוצים: 0", vt(31.72), ST["sleepC"][1], lambda t: (540, 560)),
+          ("אפס מצמוצים", vt(31.72), ST["sleepC"][1], lambda t: (540, 560)),
           ("נערם", vt(33.92), vt(34.76), lambda t: P("crust11", (640, 700))),
           ("מתייבש", vt(34.76), vt(35.6), lambda t: P("crust11", (640, 700))),
           ("מתקשה לגוש", vt(35.6), ST["11"][1], lambda t: P("crust11", (640, 700))),

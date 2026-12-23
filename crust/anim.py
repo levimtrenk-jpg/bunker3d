@@ -346,9 +346,12 @@ def shot_sleep(view="wide"):
         if o.name.startswith("duvet"):
             for f in range(1, 140, 27):        # slow breaths: the duvet rises and falls
                 o.scale.z = 1.0; o.keyframe_insert("scale", frame=f, index=2); o.scale.z = 1.012; o.keyframe_insert("scale", frame=f + 13, index=2)
-    _rot(rig, "spine_03", (1, 0, 0), [(f + d, a) for f in range(1, 140, 27) for d, a in ((0, 0.0), (13, 1.4))])
-    _rot(rig, "head", (0, 1, 0), ((1, 0), (40, 2.5), (100, 1.0), (140, 3.0)))
-    hface.key(rig, 1, {"mouthClose": 0.15, "jawOpen": 0.0}); hface.key(rig, 60, {"mouthClose": 0.05, "jawOpen": 0.05}); hface.key(rig, 120, {"mouthClose": 0.15, "jawOpen": 0.0})
+    if view != "end":        # (the end keeps the head still: the crust sits on the skin and must not float off it)
+        _rot(rig, "spine_03", (1, 0, 0), [(f + d, a) for f in range(1, 140, 27) for d, a in ((0, 0.0), (13, 1.4))])
+        _rot(rig, "head", (0, 1, 0), ((1, 0), (40, 2.5), (100, 1.0), (140, 3.0)))
+        hface.key(rig, 1, {"mouthClose": 0.15, "jawOpen": 0.0}); hface.key(rig, 60, {"mouthClose": 0.08, "jawOpen": 0.03}); hface.key(rig, 120, {"mouthClose": 0.15, "jawOpen": 0.0})
+    else:
+        hface.key(rig, 1, {"browInnerUp": 0.0, "noseSneerLeft": 0.0}); hface.key(rig, 70, {"browInnerUp": 0.12, "noseSneerLeft": 0.05}); hface.key(rig, 132, {"browInnerUp": 0.0, "noseSneerLeft": 0.0})
     if view == "wide":
         cam = HS.camera((mid.x + 0.10, mid.y - 0.42, mid.z + 0.78), (mid.x, mid.y + 0.04, mid.z - 0.02), lens=45, fstop=2.2)
         kf(cam, "location", 1, cam.location.copy()); kf(cam, "location", 112, cam.location + Vector((0.0, 0.10, -0.14)))
