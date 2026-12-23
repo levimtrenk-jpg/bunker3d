@@ -41,17 +41,17 @@ def male(p, mouth=1.0, eye=0.0):
     d = smin(d, cap(p, (-.10, 0, .0), (-.47, 0, .004), .095, .030), .08)
     d = smin(d, ell(p, (.28, 0, .012), (.19, .112, .142)), .05)
     if mouth > 0:           # beak like jaws: upper and lower cone, open
-        g = .055 * mouth
-        up = cap(p, (.38, 0, .030), (.545, 0, .012 + g), .062, .016); lo = cap(p, (.37, 0, -.035), (.525, 0, -.030 - g), .055, .015)
+        g = .046 * mouth
+        up = cap(p, (.37, 0, .034), (.500, 0, .006 + g), .078, .026); lo = cap(p, (.36, 0, -.040), (.488, 0, -.034 - g), .066, .022)
         d = smin(smin(d, up, .04), lo, .04)
-        x = p[:, 0]; wz = np.interp(x, [.36, .56], [.0, .055 * mouth + .012]); cz = np.interp(x, [.36, .56], [-.005, -.012])
+        x = p[:, 0]; wz = np.interp(x, [.36, .53], [.0, .050 * mouth + .010]); cz = np.interp(x, [.36, .56], [-.005, -.012])
         d = smax(d, -(np.maximum(np.abs(p[:, 2] - cz) - wz, .375 - x) * .8), .012)
     q = p.copy(); q[:, 1] = np.abs(q[:, 1])
     d = smax(d, -(ell(q, (.315, .098, .046), (.062, .034, .062)) + .075 * eye), .012 + .02 * eye)
     ring = np.sqrt((np.hypot(q[:, 0] - .315, q[:, 2] - .046) - .061) ** 2 + (q[:, 1] - .100) ** 2) - .009 + .03 * eye; d = smin(d, ring, .014)
-    gill = np.abs(np.hypot(q[:, 0] - .265, (q[:, 2] + .01) * .85) - .105) ; gill = np.maximum(gill - .003, q[:, 0] - .215)
-    return smax(d, -np.maximum(gill, .05 - q[:, 1]), .012)
-EYE_M = C(.315, .080, .046); EYE_MR = .058
+    ga = np.hypot(q[:, 0] - .265, (q[:, 2] + .01) * .85); d = d - .013 * np.exp(-((ga - .120) / .016) ** 2) * sstep(.225, .19, q[:, 0]) * sstep(.02, .06, q[:, 1])       # edge of the gill cover: a soft raised flap
+    return d + .012 * np.exp(-((ga - .099) / .010) ** 2) * sstep(.225, .19, q[:, 0]) * sstep(.02, .06, q[:, 1])                                                   # and the shadow groove behind it
+EYE_M = C(.315, .070, .046); EYE_MR = .058
 # ---------------- frames ----------------
 def frame(o, tail, up=(0, 0, 1), roll=0):
     """local x axis points from the tail to the head"""
@@ -75,9 +75,9 @@ def surf(p0, d):
 MAIN = Male(surf((.10, 0, -.35), (.02, -.62, -.78)), (-.50, -.34, -.80), L=.84, sink=.36)
 def main_at(melt, eye=0.0):
     """the same male through time: 0 = has just bitten (mouth on the skin), 1 = melted in up to the eyes"""
-    return Male(MAIN.j, -MAIN.R[:, 0], L=.84, sink=.535 - .175 * melt, k=.012 + .073 * melt, mouth=max(0, 1 - 2.2 * melt), melt=melt, eye=eye)
+    return Male(MAIN.j, -MAIN.R[:, 0], L=.84, sink=.505 - .145 * melt, k=.012 + .073 * melt, mouth=max(0, 1 - 2.2 * melt), melt=melt, eye=eye)
 EIGHT = [MAIN] + [Male(surf((x, 0, z), dr), t, L=l, sink=.38, roll=r) for x, z, dr, t, l, r in [
-    (.45, -.40, (.25, -.75, -.60), (-.25, -.45, -.85), .56, 20), (-.35, -.25, (-.2, -.72, -.70), (-.75, -.40, -.60), .60, -15), (-.55, .0, (-.25, -.95, -.10), (-.85, -.50, -.05), .54, 10),
+    (.45, -.40, (.25, -.75, -.60), (-.25, -.45, -.85), .56, 20), (-.35, -.25, (-.2, -.72, -.70), (-.75, -.40, -.60), .60, -15), (-.86, .24, (-.35, -.90, .32), (-.85, -.50, .05), .50, 10),
     (.05, .02, (.05, -1, .05), (-.80, -.62, .12), .58, 0), (-.30, .30, (-.1, -.85, .50), (-.80, -.45, .40), .52, 25), (.30, -.28, (.1, -.95, -.25), (-.55, -.70, -.45), .50, -20), (-.70, -.30, (-.5, -.55, -.65), (-.85, -.10, -.55), .50, 0)]]
 def skin_disp(p, n, tags):
     """vertex displacement along the normal: folds, wrinkles, warts (the finest layer lives in the shader bump)"""
@@ -85,6 +85,7 @@ def skin_disp(p, n, tags):
     d = (.040 * fbm(p, 2.2, 2) + .020 * fbm(p, 6.0, 2, 3.3)) * keep * ins
     q = p * C(1, 1, 1) + .10 * np.stack([noise(p * 3 + 5), noise(p * 3 + 25), noise(p * 3 + 45)], 1)
     d = d + (ridged(q, 4.2, 2) - .55) * .015 * keep * ins                         # wrinkle net
+    d = d + .0125 * fbm(p, 9.0, 3, 5.5) * keep * ins
     d = d + np.maximum(0, noise(p * 13 + 3) - .30) * .035 * keep * ins             # warts
     cor = np.hypot(p[:, 0] - .24, p[:, 2] - .06); a = np.arctan2(p[:, 2] - .06, p[:, 0] - .24)      # stretched folds behind the mouth corner
     d = d + .016 * np.cos(cor * 46 + 1.5 * noise(p * 4)) * np.exp(-((cor - .20) / .12) ** 2) * (np.abs(a) > .9) * keep
@@ -104,6 +105,12 @@ def tag(p, males):
         T['fold'] += .026 * k * (.45 + .55 * m.melt) * fold
     d0 = outer(p); w = wedge(p); T['mouth'] = (sstep(.045, .13, -d0) * (p[:, 0] > .05) * (p[:, 2] < .75) * (p[:, 2] > -.42)).astype(F)
     return T
+def bake(p, T, free=False):
+    """slow noises live on the vertices (cheap to render); only the finest grain is computed in the shader"""
+    N = lambda sc, o, off, g=.6: (.5 + .5 * fbm(p, sc, o, off, g)).astype(F)
+    T['na'] = N(2.1, 5, 1.0); T['nb'] = N(7.0, 4, 7.7); T['nc'] = N(3.3, 4, 13.1); T['np'] = N(6.0 if free else 9.0, 4, 3.9); T['nr'] = N(11.0, 3, 21.0); T['nv'] = N(4.2, 2, 31.0); T['nw'] = N(8.2, 2, 37.0)
+    for i, k in enumerate(('w0', 'w1', 'w2')): T[k] = p[:, i] + (.34 * (.5 * fbm(p, 5.0, 3, 41.0 + 9 * i, .5))).astype(F)
+    return T
 def build_female(h=.009, males=(MAIN,), box=None, disp=1.0):
     def fn(p):
         d = female(p)
@@ -113,13 +120,13 @@ def build_female(h=.009, males=(MAIN,), box=None, disp=1.0):
             d = smin(d, dm, m.k * m.L / .66)
         return d
     lo, hi = box or ((-1.80, -1.15, -1.75), (1.80, .95, 1.25))
-    v, f = march(fn, lo, hi, h); n = vnormals(v, f); T = tag(v, males); v = v + n * (skin_disp(v, n, T) * disp)[:, None]; return v, f, T
+    v, f = march(fn, lo, hi, h); n = vnormals(v, f); T = tag(v, males); v = v + n * (skin_disp(v, n, T) * disp)[:, None]; return v, f, bake(v, T)
 def build_male(h=.0045, mouth=1.0):
     v, f = march(lambda p: male(p, mouth), (-.60, -.20, -.24), (.62, .20, .24), h); n = vnormals(v, f)
     v = v + n * (.0045 * fbm(v, 9, 3) + .0030 * (ridged(v, 22, 2) - .55))[:, None]
     T = {k: np.zeros(len(v), F) for k in ('pink', 'red', 'mouth', 'cav')}; T['pink'][:] = 1
     x = v[:, 0]; T['mouth'] = (sstep(.385, .40, x) * (np.abs(v[:, 2] + .006) < np.interp(x, [.36, .56], [.0, .055 * mouth + .013])) ).astype(F)
-    return v, f, T
+    return v, f, bake(v, T, True)
 
 # ---------------- sweeps, teeth, fins ----------------
 def sweep(P, R, n=10, seed=None, rough=0.0):
@@ -194,6 +201,13 @@ def male_fins(m=None):
     for s in (-1, 1):
         a = np.linspace(-1, 1, 9); add([(.125, s * .106, -.050 + .026 * x) for x in a], [(-.045 + .02 * x * x, s * (.185), -.060 + .105 * x) for x in a], (0, s * .10, 0), .0043, 5 + s, notch=.20)
     return merge(R), merge(M)
+def denticles(m=None, mouth=1.0):
+    rg = np.random.default_rng(3); L = []; W = (lambda q: m.wor(q)) if m else (lambda q: np.asarray(q, F)); k = m.L if m else 1.0; g = .046 * mouth
+    for up in (1, -1):
+        for i in range(7):
+            a = -1.1 + 2.2 * i / 6; b = np.array([.487 + .018 * np.cos(a) - (.012 if up < 0 else 0), .020 * np.sin(a), (.000 + g - .010) if up > 0 else (-.030 - g + .010)]); l = rg.uniform(.016, .026); s = np.linspace(0, 1, 6)[:, None]
+            L.append(sweep(W(b + np.array([.1, .05 * np.sin(a), -up * 1.0]) * l * s + np.array([-.45, 0, 0]) * l * s ** 2), .0042 * k * (1 - .9 * s[:, 0]), 6))
+    return merge(L)
 def female_fins():
     R, M = [], []
     def add(*a, **k): r, m = fin(*a, **k); R.append(r); M.append(m)
@@ -248,21 +262,21 @@ def vessels(m=MAIN, seed=2):
         p = start.copy(); P = [p.copy()]; d = np.cos(a) * m.R[:, 1] + np.sin(a) * m.R[:, 2]
         for i in range(7):
             d = d + rg.normal(size=3) * .28; e = .02; g = np.array([(outer((p + e * np.eye(3)[k])[None].astype(F)) - outer((p - e * np.eye(3)[k])[None].astype(F)))[0] for k in range(3)]); g /= np.linalg.norm(g); d = d - g * (d @ g); d /= np.linalg.norm(d); p = p + d * l / 7; p = p - g * (outer(p[None].astype(F))[0] + .045 + .02 * rg.random()); P.append(p.copy())
-        c = catmull(P, 26); al1 = max(0, al0 - l * .42); L.append(sweep_al(c, np.linspace(r, r * .45, 26), al0, al1))
+        c = catmull(P, 26); c = c + .014 * np.stack([noise((c * 9 + 7 * q).astype(F)) for q in range(3)], 1) * np.linspace(0, 1, 26)[:, None] ** .5; al1 = max(0, al0 - l * .42); L.append(sweep_al(c, np.linspace(r, r * .45, 26), al0, al1))
         if dep: 
             for u in (9, 16, 25): her(a + rg.uniform(-1.1, 1.1), l * .55, r * .5, dep - 1, c[u], al0 + (al1 - al0) * u / 25)
-    for k in range(8): her(k * 2 * np.pi / 8 + rg.uniform(-.2, .2), rg.uniform(.55, .95), rg.uniform(.017, .026), 1, j + inw * .03, .45)
+    for k in range(8): her(k * 2 * np.pi / 8 + rg.uniform(-.2, .2), rg.uniform(.55, .95), rg.uniform(.012, .019), 2, j + inw * .03, .45)
     W = lambda q: m.wor(np.asarray(q, float)); jx = float(m.loc(j[None])[0][0])
-    for k in range(7):
-        y, z = .050 * np.cos(k * 2.4), .075 * np.sin(k * 2.4); xs = np.linspace(jx + .02, rg.uniform(-.47, -.30), 8); P = [(x, y * (1 - .55 * u) * (u > 0) + rg.normal() * .012, z * (1 - .75 * u) * (u > 0) + rg.normal() * .014) for x, u in zip(xs, np.linspace(0, 1, 8))]; c = catmull(W(P), 60); r = rg.uniform(.010, .018); L.append(sweep_al(c, np.linspace(r, r * .35, 60), .45, 1.0))
-        for u in range(8, 56, 6):
+    for k in range(8):
+        y, z = .050 * np.cos(k * 2.4), .075 * np.sin(k * 2.4); xs = np.linspace(jx + .02, rg.uniform(-.47, -.30), 8); P = [(x, y * (1 - .55 * u) * (u > 0) + rg.normal() * .012, z * (1 - .75 * u) * (u > 0) + rg.normal() * .014) for x, u in zip(xs, np.linspace(0, 1, 8))]; c = catmull(W(P), 60); c = c + .012 * np.stack([noise((c * 14 + 7 * q + k * 3.1).astype(F)) for q in range(3)], 1) * np.sin(np.linspace(0, np.pi, 60))[:, None] ** .3; r = rg.uniform(.0065, .0125); L.append(sweep_al(c, np.linspace(r, r * .35, 60), .45, 1.0))
+        for u in range(5, 57, 4):
             q = m.loc(c[u][None].astype(F))[0].astype(float); dr = rg.normal(size=3) * (0.4, 1, 1); dr[0] -= .5; dr /= np.linalg.norm(dr); l = rg.uniform(.05, .12); pts = [q, q + dr * l * .5 + rg.normal(size=3) * .012, q + dr * l + rg.normal(size=3) * .012]
             pts = [np.array([a, np.clip(b, -.085, .085), np.clip(e, -.12, .12)]) for a, b, e in pts]; L.append(sweep_al(catmull(W(pts), 12), np.linspace(r * .45, r * .15, 12), .45 + .55 * u / 60, .52 + .55 * u / 60, 6))
     return merge_al(L)
 def organs(m=MAIN):
     W = lambda q: m.wor(np.asarray(q, float)); O = {}
-    P = [(.12 - .022 * i / 6 + .0, .040 * np.sin(i * .9), -.035 + .040 * np.cos(i * .9) * (1 - i / 70)) for i in range(44)]; P = [(.10 - .0052 * i, y, z) for i, (x, y, z) in enumerate(P)]
-    O['gut'] = sweep(catmull(W(P), 260), .0135 * m.L * (1 + .22 * np.sin(np.linspace(0, 120, 260))), 10)
+    rg = np.random.default_rng(12); P = [(.115 - .0042 * i + .030 * np.sin(i * 1.9), .038 * np.sin(i * .83 + .5 * np.sin(i * .31)), -.030 + .046 * np.cos(i * .67 + .8 * np.sin(i * .23)) * (1 - i / 90)) for i in range(56)]
+    O['gut'] = sweep(catmull(W(P), 420), .0098 * m.L * (1 + .16 * np.sin(np.linspace(0, 260, 420))), 10)
     v, f = march(lambda p: smin(ell(p, (.17, .0, .02), (.07, .055, .035)), ell(p, (.10, .02, .045), (.06, .04, .024)), .03) + .006 * noise(p * 40), (.02, -.1, -.06), (.28, .1, .12), .004); O['liver'] = (W(v).astype(F), f)
     v, f = march(lambda p: ell(p, (-.03, 0, -.005), (.165, .070, .082)) + .004 * noise(p * 22), (-.24, -.1, -.12), (.18, .1, .12), .005); O['testis'] = (v, f)
     v, f = march(lambda p: smin(ell(p, (0, 0, 0), (.030, .026, .030)), smin(ell(p, (-.022, .004, .022), (.022, .019, .017)), cap(p, (.018, 0, .012), (.050, .0, .034), .012, .0085), .010), .008) + .0015 * noise(p * 90), (-.06, -.05, -.05), (.09, .05, .07), .0025); O['heart'] = (v, f)

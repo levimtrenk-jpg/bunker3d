@@ -3,7 +3,8 @@ import numpy as np, bpy, os, math
 import creature as c, look
 from creature import C, F
 from sdf import *
-CACHE = os.environ.get('ANGCACHE', '/tmp/angcache'); os.makedirs(CACHE, exist_ok=True)
+import hashlib
+CACHE = os.environ.get('ANGCACHE', '/tmp/angcache') + '_' + hashlib.md5(open(os.path.dirname(os.path.abspath(__file__)) + '/creature.py', 'rb').read()).hexdigest()[:8]; os.makedirs(CACHE, exist_ok=True)
 def cached(key, fn):
     p = f'{CACHE}/{key}.npz'
     if os.path.exists(p): z = np.load(p); return z['v'], z['f'], {k[2:]: z[k] for k in z.files if k.startswith('t_')}
@@ -50,7 +51,7 @@ class Female(Fish):
 class FreeMale(Fish):
     def __init__(s, h=.0045, mouth=1.0, scale=1.0):
         super().__init__(); s.sc = scale; v, f, T = cached(f'm_{h}_{mouth}', lambda: c.build_male(h, mouth)); s.root = bpy.data.objects.new('male', None); look.S.collection.objects.link(s.root)
-        s.body = s.add('mbody', (v, f), 'skinfree', T); r, m = c.male_fins(); s.add('mr', r, 'mfin_ray'); s.add('mm', m, 'mfin_mem'); s.root.scale = (scale,) * 3
+        s.body = s.add('mbody', (v, f), 'skinfree', T); s.add('dn', c.denticles(None, mouth), 'tooth'); r, m = c.male_fins(); s.add('mr', r, 'mfin_ray'); s.add('mm', m, 'mfin_mem'); s.root.scale = (scale,) * 3
         for sy in (-1, 1): v, f = c.ball((0, 0, 0), 1, 40, 28); o = look.mesh('eye', (v, f), 'eyeM'); o.scale = (c.EYE_MR * 1.06,) * 3; o['rest'] = [float(c.EYE_M[0]), float(sy * c.EYE_M[1]), float(c.EYE_M[2])]; o['dir'] = [.18, float(sy), .10]; s.eyes.append(o)
         for o in [q[0] for q in s.P] + s.eyes: o.parent = s.root
     def bend(s, p, t, amp=1.0, freq=7.0, turn=0.0):
