@@ -105,12 +105,13 @@ def fungus_mat():
     n = ntex(m, 7, 8, 0.7); q = N(m, "ShaderNodeMapRange"); q.inputs[1].default_value = 0.3; q.inputs[2].default_value = 0.72; q.inputs[3].default_value = 0.6; q.inputs[4].default_value = 1.2; L(m, n, q.inputs[0])
     c = mixc(m, 1.0, r.outputs[0], q.outputs[0], 'MULTIPLY'); c = mixc(m, attr(m, "dirt"), c, (0.055, 0.22, 0.12)); c = mixc(m, attr(m, "scar"), c, (0.42, 0.54, 0.27))
     lw = N(m, "ShaderNodeLayerWeight"); lw.inputs[0].default_value = 0.35; fz = N(m, "ShaderNodeMath", operation='MULTIPLY'); fz.inputs[1].default_value = 0.35; L(m, lw.outputs["Facing"], fz.inputs[0])
-    c = mixc(m, fz.outputs[0], c, (0.55, 0.80, 0.42)); L(m, c, b.inputs["Base Color"])
+    c = mixc(m, fz.outputs[0], c, (0.55, 0.80, 0.42)); inv = N(m, "ShaderNodeMath", operation='SUBTRACT'); inv.inputs[0].default_value = 1.0; L(m, oi.outputs["Alpha"], inv.inputs[1]); c = mixc(m, inv.outputs[0], c, oi.outputs["Color"]); L(m, c, b.inputs["Base Color"])      # object.color alpha < 1: the cell fills up with oil
     bump(m, b, ntex(m, 26, 12, 0.8), 0.9, 0.035); return m
-def oil_mat(name="oil", col=(1.0, 0.72, 0.28)):
-    m, b = base(name, col, 0.06, spec=0.5); b.inputs["Transmission Weight"].default_value = 0.95; b.inputs["IOR"].default_value = 1.46; return m
+def oil_mat(name="oil", col=(1.0, 0.60, 0.13)):
+    m, b = base(name, col, 0.05, spec=0.5); b.inputs["Transmission Weight"].default_value = 0.86; b.inputs["IOR"].default_value = 1.46; return m
 
 # ---------------------------------------------------------------- terrain
+CLEAR = []          # (x, y, r): bare hollow without loose plates
 HAIRS = []          # (x, y, r, tiltx, tilty, rot, variant)
 def ground_h(x, y):
     x = np.asarray(x, float); y = np.asarray(y, float)
@@ -119,7 +120,12 @@ def ground_h(x, y):
     for hx, hy, r, *_ in HAIRS:
         d = np.hypot(x - hx, y - hy) / r
         z = z + 1.0 * np.exp(-((d - 2.1) / 0.55) ** 2) - 2.6 * np.exp(-(d / 1.35) ** 4)              # raised rim, then the follicle hole
+    for cx, cy, cr in CLEAR: k = np.exp(-(np.hypot(x - cx, y - cy) / cr) ** 4); z = z * (1 - 0.75 * k) + k * (0.75 * ground_c(cx, cy) - 0.35)
     return z
+_gc = {}
+def ground_c(cx, cy):
+    if (cx, cy) not in _gc: sv = CLEAR[:]; CLEAR.clear(); _gc[(cx, cy)] = float(ground_h(np.array([cx]), np.array([cy]))[0]); CLEAR.extend(sv)
+    return _gc[(cx, cy)]
 def normal(x, y, e=0.25):
     dx = (ground_h(x + e, y) - ground_h(x - e, y)) / (2 * e); dy = (ground_h(x, y + e) - ground_h(x, y - e)) / (2 * e)
     n = np.stack([-dx, -dy, np.ones_like(dx)], -1); return n / np.linalg.norm(n, axis=-1, keepdims=True)
@@ -148,6 +154,7 @@ def scatter_plates(var, x0, x1, y0, y1, step=0.95, layers=2, lift=0.18, near=Non
         st = step * (1 + 0.15 * l); X, Y = np.meshgrid(np.arange(x0, x1, st), np.arange(y0, y1, st)); X = (X + g.uniform(-.45, .45, X.shape) * st).ravel(); Y = (Y + g.uniform(-.45, .45, Y.shape) * st).ravel()
         keep = np.ones(len(X), bool)
         for hx, hy, r, *_ in HAIRS: keep &= np.hypot(X - hx, Y - hy) > r * 1.18
+        for cx, cy, cr in CLEAR: keep &= np.hypot(X - cx, Y - cy) > cr
         if near is not None: keep &= near(X, Y)
         X, Y = X[keep], Y[keep]; Z = ground_h(X, Y); Nn = normal(X, Y)
         for x, y, z, n in zip(X, Y, Z, Nn):

@@ -1,3 +1,4 @@
 #!/bin/bash
-# r.sh out SHOT T [RES] [SMP]
-SHOT=$2 T=$3 RES=${4:-40} SMP=${5:-16} OUT=$1 timeout 170 python3 $(dirname $0)/scenes.py 2>&1 | grep -v "^Fra\|Saved\|Deprec\|worlds.new" | tail -8
+# r.sh OUT.png SHOT T[,T2..] [RES] [SMP]
+D=$(dirname $0); case $2 in shirt|head|lift|wash) S=scenes_h.py;; *) S=scenes.py;; esac
+SHOT=$2 T=$3 RES=${4:-40} SMP=${5:-14} OUT=$1 timeout 175 python3 $D/$S 2>&1 | grep -vE "^Fra|Saved|Deprec|use_nodes|importing|^$" | tail -12
