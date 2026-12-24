@@ -20,6 +20,9 @@ def keys(K, t):
     for a, b in zip(K, K[1:]):
         if t <= b[0]: e = ease((t - a[0]) / (b[0] - a[0])); return tuple(A(x, float) * (1 - e) + A(y, float) * e for x, y in zip(a[1:], b[1:]))
     return K[-1][1:]
+def fly(P, G, L, u):
+    """one continuous curved move through the points (no stop at each key); u = 0..1"""
+    q = np.concatenate([catmull([tuple(x) for x in P], 201), catmull([tuple(x) for x in G], 201)], 1); i = min(1, max(0, u)) * 200; a = int(min(199, i)); v = q[a] * (1 - i + a) + q[a + 1] * (i - a); return v[:3], v[3:], float(np.interp(u, np.linspace(0, 1, len(L)), L))
 def hand(t, a=.006): return a * A([math.sin(1.3 * t) + .5 * math.sin(2.9 * t + 1), math.sin(1.1 * t + 2) + .4 * math.sin(3.3 * t), math.sin(.9 * t + 4) + .5 * math.sin(2.3 * t + 3)])
 def cam(K, t, focus=None, fstop=4.0, blur=False, shake=.006, roll=0.0):
     """with blur the camera is keyed on the neighbouring frames, so a whip move really smears"""
@@ -49,7 +52,7 @@ class s01(Shot):
     def build(s): s.f = rig.Female(h=H); lights(); join_light(); look.snow(WIDE[0], WIDE[1], 520, near=1.0)
     K = [(0, *MACRO), (.12, *MACRO), (.62, *WIDE), (2.20, V_(1.7, -7.3, -1.05), V_(.06, 0, -.16), 41.5), (3.15, J + V_(1.45, -2.05, -.05), J + MD * .30, 56), (5.45, J + V_(-1.20, -1.70, -.55), J + MD * .30, 58)]
     def frame(s, t, d):
-        s.f.pose(t + .4, jaw=1.5 - 7.5 * ease((t - .75) / .6) + 9 * ease((t - 1.45) / .5), mal=1 + 1.1 * ease((t - 2.9) / .4), gaze=(16 * math.sin(2.0 * t + .4), 5 * math.sin(1.3 * t)), mgaze=(24 * math.sin(1.7 * t), 8 * math.sin(2.6 * t)))
+        s.f.pose(t + .4, jaw=1.5 - 7.5 * ease((t - .75) / .6) + 13 * ease((t - 1.40) / .45) - 12 * ease((t - 2.0) / .5) + 8 * ease((t - 2.55) / .45), mal=1 + 1.1 * ease((t - 2.9) / .4), gaze=(16 * math.sin(2.0 * t + .4), 5 * math.sin(1.3 * t)), mgaze=(24 * math.sin(1.7 * t), 8 * math.sin(2.6 * t)))
         cam(s.K, t, focus=(J + MD * .2 if t < .3 or t > 2.9 else V_(.45, -.6, .0)), fstop=5.6 if t > 2.8 or t < .3 else 9, blur=t < .75 or 2.2 < t < 3.2)
 class s03(Shot):
     """pitch dark: he swims in from the left, slows down, looks around"""
@@ -64,41 +67,45 @@ class s04(Shot):
         s.f = rig.Female(males=(), h=.016, key='bare'); s.root = bpy.data.objects.new('fr', None); look.S.collection.objects.link(s.root)
         for o in [q[0] for q in s.f.P] + s.f.eyes + [s.f.glow]: o.parent = s.root
         s.root.location = (2.0, 13.5, 6.3); s.root.rotation_euler = (0, math.radians(-8), math.radians(-14)); s.root.scale = (1.05,) * 3; s.f.glow.data.energy = 200; look.simple("esca", (.6, .8, .75), .4, 0, (.45, 1, .9), 14); [q.data.materials.__setitem__(0, look.M['esca']) for q in s.f.lure[2:3] + s.f.lure[4:]]
-        s.m = rig.FreeMale(h=.004, mouth=.6); look.area((1.3, -1.5, 1.4), (0, 0, 0), .5, 26, (1.0, .82, .66)); look.area((-1.0, 1.4, 1.2), (0, 0, .05), .7, 60, (.45, .80, 1.0)); look.area((-.8, -1.2, -1.2), (0, 0, 0), 1, 4, (.3, .62, .85)); look.snow((-.2, -2.6, -.35), (.15, 2, .75), 420, 6, .5, 9, .0022)
+        s.m = rig.FreeMale(h=.004, mouth=.6); look.area((1.3, -1.5, 1.4), (0, 0, 0), .5, 26, (1.0, .82, .66)); look.area((-1.0, 1.4, 1.2), (0, 0, .05), .7, 60, (.45, .80, 1.0)); look.area((1.6, 1.5, 1.3), (0, .2, 0), .5, 20, (1.0, .84, .68)); look.area((.2, 2.6, 1.0), (0, .3, 0), .3, 9, (.40, 1.0, .86)); look.area((-.8, -1.2, -1.2), (0, 0, 0), 1, 4, (.3, .62, .85)); look.snow((-.2, -2.6, -.35), (.15, 2, .75), 420, 6, .5, 9, .0022)
     def frame(s, t, d):
-        s.root.location = (1.55 + .10 * t, 13.5, 6.2 + .10 * math.sin(t)); s.f.pose(t, jaw=2 * math.sin(1.4 * t)); s.f.glow.data.energy = 200; s.m.pose(t, loc=(.04 * math.sin(.9 * t), .06 * t, -.10 + .03 * math.sin(1.7 * t)), fwd=(.30 + .16 * math.sin(1.5 * t), 1, .30), gaze=(0, 12), amp=.75, freq=5.0, turn=.22 * math.sin(1.1 * t + .5), roll=6 * math.sin(1.2 * t))
-        cam([(0, V_(-.75, -2.55, -.42), V_(.02, .6, .22), 44), (d, V_(.15, -3.0, -.62), V_(.12, .6, .36), 46)], t, focus=(0, .1, -.05) if t < 1.5 else (0, .1, -.05), fstop=5.6, shake=.005)
+        see = ease((t - .55) / .35); go = ease((t - 2.15) / 1.2)
+        s.root.location = (.70 + .10 * t, 13.5, 6.2 + .10 * math.sin(t)); s.f.pose(t, jaw=-6 * ease((t - 1.6) / .5) + 9 * ease((t - 2.4) / .5)); s.f.glow.data.energy = 200
+        s.m.pose(t, loc=(.04 * math.sin(.9 * t) + .06 * go, .04 * t + .42 * go, -.10 + .03 * math.sin(1.7 * t) + .16 * go), fwd=(.62 - .42 * see + .10 * math.sin(1.5 * t), 1, -.10 + .42 * see), gaze=(24 * math.sin(6 * t) * (1 - see), 16 * see), amp=.55 + .35 * go, freq=5.0 + 0 * go, turn=.30 * math.sin(1.3 * t + .5) * (1 - .6 * go), roll=8 * math.sin(1.4 * t))
+        q, g, l = fly([(1.05, 1.62, -.02), (1.50, .95, -.10), (1.42, -.75, -.30), (.62, -2.35, -.52), (.10, -2.75, -.62)], [(.06, .20, -.06), (.02, .30, -.04), (.04, .36, .03), (.12, .56, .28), (.16, .66, .40)], [54, 50, 44, 43, 45], .04 * t / d + .96 * ease((t - .35) / (d - .75))); cam([(0, q, g, l)], t, focus=(.02, .16, -.05), fstop=5.6, shake=.005)
 class s05(Shot):
     """he shoots toward her"""
     def build(s):
         s.f = rig.Female(males=(), h=.014, key='bare2'); s.root = bpy.data.objects.new('fr', None); look.S.collection.objects.link(s.root)
         for o in [q[0] for q in s.f.P] + s.f.eyes + [s.f.glow]: o.parent = s.root
-        s.root.location = (2.7, 4.6, 2.55); s.root.rotation_euler = (0, 0, math.radians(-4)); look.area((4.5, 0, 5.5), (2.6, 4.2, 2.2), 1.5, 260, (1.0, .80, .62)); look.area((-1.5, 8, 5.0), (2.6, 4.6, 2.4), 1.8, 420, (.45, .78, 1.0))
+        s.root.location = (3.05, 2.6, 2.35); s.root.rotation_euler = (0, 0, math.radians(-4)); look.area((5.2, -1.6, 5.0), (3.0, 2.4, 2.0), 1.5, 520, (1.0, .80, .62)); look.area((-.6, 6.2, 5.0), (3.0, 2.6, 2.4), 1.8, 420, (.45, .78, 1.0)); s.goal = V_(3.05, 2.6, 2.35) + J + MD * .46
         s.m = rig.FreeMale(h=.004, mouth=.8, scale=.84); look.area((1.0, -1.7, 1.4), (0, 0, 0), .6, 30, (1.0, .82, .66)); look.area((-1.0, 1.4, 1.4), (0, 0, .05), .7, 50, (.45, .80, 1.0)); look.snow((-.2, -3.0, -.2), (.6, 2, .8), 420, 6, .5, 9, .0022)
-    def path(s, u): e = u ** 2.2; return V_(-.55, -.20, -.50) * (1 - e) + V_(2.6, 3.9, 1.30) * e + V_(-.12, 0, -.05) * math.sin(math.pi * min(1, u * 3)) * (u < .33)
+    def path(s, u): e = u ** 1.55; return V_(-.75, -.10, -.62) * (1 - e) + s.goal * e + V_(.10, 0, -.14) * math.sin(math.pi * min(1, u * 1.6)) * (u < .625)
     def frame(s, t, d):
-        u = t / d; s.f.pose(t, jaw=1.5); p = s.path(u); s.m.pose(t, loc=tuple(p), fwd=tuple(s.path(min(1, u + .04)) - s.path(max(0, u - .04)) + V_(.02, .06, .02)), amp=1.5, freq=26); r = s.m.root; r.animation_data_clear(); L = [(k, s.path(min(1.05, max(0, u + k / FPS / d)))) for k in (-1, 1, 0)]
+        u = t / d; s.f.pose(t, jaw=1.5); p = s.path(u); s.m.pose(t, loc=tuple(p), fwd=tuple(s.path(min(1, u + .04)) - s.path(max(0, u - .04)) + V_(.02, .02, .02)), amp=.75, freq=24); r = s.m.root; r.animation_data_clear(); L = [(k, s.path(min(1.05, max(0, u + k / FPS / d)))) for k in (-1, 1, 0)]
         for k, q in L: r.location = q; r.keyframe_insert('location', frame=10 + k)
-        cam([(0, V_(.9, -4.3, -.50), V_(.15, .6, .30), 37), (d, V_(.6, -2.6, -.10), V_(1.35, 2.8, .95), 38)], t, focus=tuple(p), fstop=5.6, blur=True)
+        e = ease(u); o = V_(.35, -2.15, .02) * (1 - e) + V_(-.55, -2.60, -.70) * e; K = [(k, s.path(max(0, min(1.05, u + k / FPS / d - .05)))) for k in (-1, 0, 1)]
+        lead = V_(.22, .10, .14) * (1 - e) + V_(.22, .20, .42) * e
+        cam([(t + k / FPS, q + o + V_(0, 0, 0), q + lead, 40 - 4 * e) for k, q in K], t, focus=tuple(p), fstop=5.6, blur=True)
 class s06(Shot):
     """the bite: his jaws sink into her belly, the eye rolls, the camera circles"""
     def build(s): s.f = rig.Female(males=(c.main_at(.10),), h=H, key='bite10'); lights(); join_light(18); look.snow(J + V_(.8, -2.2, -.3), J, 200, 3, .6, 6)
     def frame(s, t, d):
-        tug = math.exp(-3.5 * t) * math.sin(22 * t) * 2.2; s.f.pose(t * 1.3 + 1, gaze=(0, 0), mgaze=(30 * math.sin(4.2 * t + .4), 24 * math.sin(3.1 * t)), mal=1.5 + tug); q = J + MD * .20
+        tug = math.exp(-3.5 * t) * math.sin(22 * t) * 2.2; s.f.pose(t * 1.3 + 1, gaze=(0, 0), mgaze=(17 * math.sin(4.2 * t + 1.2), 12 * math.sin(3.1 * t)), mal=1.5 + tug); q = J + MD * .20
         cam([(0, J + V_(-.55, -1.60, -.40), q, 50), (.22, J + V_(-.35, -1.30, -.30), q, 58), (d, J + V_(.75, -1.25, -.12), q, 62)], t, focus=J + MD * .15 + V_(0, -.1, 0), fstop=6.3, shake=.008)
 class s07(Shot):
     """how big she is next to him"""
     def build(s): s.f = rig.Female(males=(c.main_at(.10),), h=H, key='bite10'); lights(); look.snow((2.2, -7.2, .2), (0, 0, 0), 520, 8, 1.0)
-    def frame(s, t, d): s.f.pose(t + 2, jaw=2 * math.sin(2 * t), gaze=(10, 0)); cam([(0, V_(1.0, -5.6, -.9), V_(.14, 0, -.35), 42), (d, V_(3.2, -8.5, .55), V_(.18, 0, -.12), 37)], t, focus=(.2, -.7, 0), fstop=9)
+    def frame(s, t, d): s.f.pose(t + 2, jaw=2 * math.sin(2 * t), gaze=(10, 0)); cam([(0, V_(1.3, -6.2, -.9), V_(.24, 0, -.28), 41), (d, V_(3.2, -8.5, .55), V_(.18, 0, -.12), 37)], t, focus=(.2, -.7, 0), fstop=9)
 class s08(Shot):
     """she only glances down"""
     def build(s): s.f = rig.Female(males=(c.main_at(.10),), h=H, key='bite10'); lights(); look.snow((4.4, -3.4, .2), (.8, 0, .4), 320, 9, 1.0)
     def frame(s, t, d): g = ease((t - .25) / .22) - ease((t - .95) / .25); s.f.pose(t + 3, jaw=2.5 * math.sin(2.4 * t), gaze=(-26 * g, -34 * g)); cam([(0, V_(3.9, -4.2, .70), V_(.84, -.05, .46), 56), (d, V_(4.1, -3.6, .62), V_(.92, -.05, .50), 61)], t, focus=(.75, -.6, .5), fstop=8)
 class Melt(Shot):
     """per frame rebuild of the skin around the join, so the two bodies really run together"""
-    n = 14
+    n = int(os.environ.get('MELTN', 42))
     def body(s, m, eye=0.0, key='melt'):
-        k = round(m * s.n) / s.n; e = round(eye * 12) / 12
+        k = round(m * s.n) / s.n; e = round(eye * 40) / 40
         for o in list(look.S.collection.objects):
             if o.get('fish'): bpy.data.objects.remove(o)
         f = rig.Female(males=(c.main_at(k, e),), h=H, key=f'{key}{k:.3f}_{e:.3f}')
@@ -130,7 +137,7 @@ class s12(Melt):
     """his eye clouds over, shrinks, and the skin closes on it"""
     def build(s): lights(.9); join_light(16)
     def frame(s, t, d):
-        e = ease((t - 1.9) / 2.0); f = s.body(1.0, e, 'eye'); look.val('eyeM', 'cloud', ease((t - .9) / 1.3)); f.pose(t * .8 + 1, mal=.5, mgaze=(30 * math.sin(3.2 * t) * (1 - ease((t - 1.0) / .8)), 16 * math.sin(2.3 * t))); p = c.MAIN.wor(c.EYE_M * A([1, -1, 1])); p = A(p, float); n = -MR[:, 1] if (-MR[:, 1])[1] < 0 else MR[:, 1]
+        e = .42 * ease((t - 1.7) / 1.7) + .58 * ease((t - 3.0) / 1.1); f = s.body(1.0, e, 'eye'); look.val('eyeM', 'cloud', ease((t - .9) / 1.3)); look.val('eyeM', 'film', ease((t - 1.6) / 1.7)); f.pose(t * .8 + 1, mal=.5, mgaze=(17 * math.sin(3.2 * t) * (1 - .8 * ease((t - 1.0) / .8)) + 4 * math.sin(7 * t) * (t < 3), 9 * math.sin(2.3 * t))); p = c.MAIN.wor(c.EYE_M * A([1, -1, 1])); p = A(p, float); n = -MR[:, 1] if (-MR[:, 1])[1] < 0 else MR[:, 1]
         cam([(0, p + V_(.35, -1.45, .02), p + MD * .16, 60), (1.3, p + V_(.10, -.90, .05), p + MD * .03, 72), (d, p + V_(-.18, -.72, .03), p, 80)], t, focus=p + V_(0, -.04, 0), fstop=8, shake=.003)
 class s13(Shot):
     """inside him: the gut withers, the big testis stays, the heart keeps beating"""
@@ -149,22 +156,23 @@ class s13(Shot):
         q = J + MD * .30; cam([(0, J + V_(.25, -2.0, -.42), q, 56), (1.9, J + V_(-.15, -1.75, -.42), q, 58), (d, J + V_(-.45, -1.25, -.34), J + MD * .16, 62)], t, focus=q + V_(0, -.06, 0), fstop=9)
 class s14(Shot):
     """'your body': an immune swarm attacks the graft"""
-    N = 300
+    N = 190
     def build(s):
-        s.f = rig.Female(males=(c.main_at(1.0, 1.0),), h=H, key='blind'); [setattr(e, 'hide_render', True) for e in s.f.me]; lights(); join_light(18); vf = c.cell(); rg = np.random.default_rng(4); s.c = []; me = None
+        s.f = rig.Female(males=(c.main_at(1.0, 1.0),), h=H, key='blind'); [setattr(e, 'hide_render', True) for e in s.f.me]; lights(); join_light(18); vf = [c.cell(), c.cell2()]; rg = np.random.default_rng(4); s.c = []; me = None
         for i in range(s.N):
-            if me is None: o = look.mesh('cell', vf, 'cell'); me = o.data
-            else: o = bpy.data.objects.new('cell', me); look.S.collection.objects.link(o)
+            kd = int(rg.random() < .22)
+            if me is None: me = [look.mesh('cell', q, 'cell') for q in vf]; [setattr(q, 'hide_render', True) for q in me]; me = [q.data for q in me]
+            o = bpy.data.objects.new('cell', me[kd]); look.S.collection.objects.link(o)
             a, r = rg.uniform(0, 2 * np.pi), rg.uniform(.05, .80); q = J + MD * rg.uniform(-.12, .62); side = -MR[:, 1] if MR[1, 1] > 0 else MR[:, 1]; up = np.cross(side, MD); tgt = q + up * r * .55 * np.cos(a) + side * .02; tgt = s.onskin(tgt)
             if tgt is None: o.hide_render = True; continue
-            s.c.append((o, tgt + V_(rg.normal() * .8, -rg.uniform(.7, 1.9), rg.uniform(.2, 1.5)), tgt, rg.uniform(0, .5), rg.choice([.011, .015, .020, .027], p=[.35, .35, .2, .1]), rg.uniform(0, 6, 3)))
+            s.c.append((o, tgt + V_(rg.normal() * .8, -rg.uniform(.7, 1.9), rg.uniform(.2, 1.5)), tgt, rg.uniform(-.35, .75), rg.choice([.018, .025, .034, .046], p=[.35, .35, .2, .1]), rg.uniform(0, 6, 3)))
     def onskin(s, p):
         """slide along the view direction until the cell touches the skin"""
         if not hasattr(s, 'bv'): from mathutils.bvhtree import BVHTree; v, f, _ = rig.cached(f'blind_{H}', None); st = 1; s.bv = BVHTree.FromPolygons(v.tolist(), f.tolist())
-        h = s.bv.ray_cast(Vector(p + V_(0, -1.6, 0)), Vector((0, 1, 0)), 3.0); return A(h[0], float) + V_(0, -.012, 0) if h[0] is not None else None
+        h = s.bv.ray_cast(Vector(p + V_(0, -1.6, 0)), Vector((0, 1, 0)), 3.0); return A(h[0], float) + V_(0, -.016, 0) if h[0] is not None else None
     def frame(s, t, d):
         s.f.pose(t + 1, mal=.25, wave=.4)
-        for o, a, b, dl, r, ph in s.c: u = ease((t - dl) / 1.1); p = a * (1 - u) + b * u + V_(*(.05 * (1 - u) * np.sin(3 * t + ph))) + V_(*(.007 * np.sin(17 * t + ph * 3))) * u; o.location = p; o.scale = (r * (1 + .08 * math.sin(9 * t + ph[0])),) * 3; o.rotation_euler = ph + t * 1.2
+        for o, a, b, dl, r, ph in s.c: u = ease((t - dl) / 1.0 + .12); p = a * (1 - u) + b * u + V_(*(.05 * (1 - u) * np.sin(3 * t + ph))) + V_(*(.007 * np.sin(17 * t + ph * 3))) * u; o.location = p; o.scale = (r * (1 + .08 * math.sin(9 * t + ph[0])),) * 3; o.rotation_euler = ph + t * 1.2
         q = J + MD * .22; cam([(0, J + V_(.55, -2.1, -.12), q, 55), (d, J + V_(.10, -1.75, -.20), q, 58)], t, focus=q + V_(0, -.12, 0), fstop=7, shake=.010)
 class s15(Shot):
     """'her body': calm, nothing attacks, he sways on her pulse"""
@@ -174,8 +182,8 @@ class s16(Shot):
     """eight on one female, a research robot drives past with its lamps on"""
     def build(s): s.f = rig.Female(males=tuple(c.EIGHT), h=H, key='eight'); lights(); s.r = rov(); look.snow((-.6, -6.2, -1.2), (-.1, 0, -.1), 420, 8, 1.0)
     def frame(s, t, d):
-        s.f.pose(t + 1.2, jaw=2 * math.sin(2 * t)); u = t / d; s.r.location = V_(-1.15 + 1.35 * u, -2.55 + .10 * u, -1.72 + .14 * u); s.r.rotation_euler = (.03 * math.sin(3 * t), .04 * math.sin(2 * t), math.radians(38 + 10 * u))
-        cam([(0, V_(-.6, -7.0, -1.35), V_(.02, 0, -.40), 41), (d, V_(.9, -7.2, -1.15), V_(.12, 0, -.36), 41)], t, focus=(-.1, -.7, -.4), fstop=8)
+        s.f.pose(t + 1.2, jaw=2 * math.sin(2 * t)); u = t / d; s.r.location = V_(-1.35 + 1.75 * u, -2.55 + .10 * u, -1.72 + .14 * u); s.r.rotation_euler = (.03 * math.sin(3 * t), .04 * math.sin(2 * t), math.radians(38 + 10 * u))
+        cam([(0, V_(-1.5, -7.2, -1.45), V_(-.10, 0, -.36), 38), (d, V_(1.5, -6.8, -.95), V_(-.02, 0, -.32), 38)], t, focus=(-.1, -.7, -.4), fstop=8)
 class s17(Shot):
     """her face, then the clingy lump, then back out"""
     def build(s): s.f = rig.Female(h=H); lights(); join_light(12); look.snow((4.4, -4.2, .2), (.8, 0, .2), 420, 9, 1.0)

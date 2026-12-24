@@ -284,12 +284,22 @@ def organs(m=MAIN):
     v, f = march(lambda p: smin(ell(p, (0, 0, 0), (.030, .026, .030)), smin(ell(p, (-.022, .004, .022), (.022, .019, .017)), cap(p, (.018, 0, .012), (.050, .0, .034), .012, .0085), .010), .008) + .0015 * noise(p * 90), (-.06, -.05, -.05), (.09, .05, .07), .0025); O['heart'] = (v, f)
     return O
 def cell(seed=0):
-    rg = np.random.default_rng(seed); K = rg.normal(size=(60, 3)); K /= np.linalg.norm(K, axis=1, keepdims=True)
+    """white blood cell as under an electron microscope: a round body covered with short soft fingers"""
+    rg = np.random.default_rng(seed); K = rg.normal(size=(150, 3)); K /= np.linalg.norm(K, axis=1, keepdims=True); T = K + rg.normal(size=K.shape) * .30; T /= np.linalg.norm(T, axis=1, keepdims=True); ln = rg.uniform(.10, .30, 150)
     def fn(p):
-        d = np.linalg.norm(p, axis=1) - .80
-        for q in K: d = smin(d, np.linalg.norm(p - q * .84, axis=1) - .165, .10)
+        d = np.linalg.norm(p, axis=1) - .74 - .05 * noise(p * 2.2) - .025 * ridged(p, 4.0, 2)
+        for q, t, l in zip(K, T, ln): d = smin(d, cap(p, tuple(q * .70), tuple(q * .72 + t * l), .062, .030), .05)
         return d
-    return march(fn, (-1.2,) * 3, (1.2,) * 3, .05)
+    return march(fn, (-1.2,) * 3, (1.2,) * 3, .035)
+def cell2(seed=5):
+    """a big eater: a flat crawling body with ruffled edges and long arms that hold on to the skin"""
+    rg = np.random.default_rng(seed); A_ = [(a + rg.uniform(-.25, .25), rg.uniform(.75, 1.35)) for a in np.linspace(0, 2 * np.pi, 9, endpoint=False)]; K = rg.normal(size=(60, 3)); K /= np.linalg.norm(K, axis=1, keepdims=True)
+    def fn(p):
+        d = ell(p, (0, 0, 0), (.72, .42, .66)) - .05 * ridged(p, 3.6, 3) - .03 * noise(p * 5)
+        for a, l in A_: e = np.array([np.cos(a), .10, np.sin(a)]); m = e * .55 * l + np.array([0, -.10, 0]); d = smin(d, smin(cap(p, tuple(e * .4), tuple(m + e * .2), .17, .09), cap(p, tuple(m + e * .2), tuple(e * l + np.array([0, .16, 0])), .09, .030), .05), .12)
+        for q in K: b = q * (.70, .42, .64); d = smin(d, cap(p, tuple(b * .95), tuple(b + q * .16), .040, .022), .04)
+        return d
+    return march(fn, (-1.5, -.8, -1.5), (1.5, .8, 1.5), .040)
 def prey():
     v, f = march(lambda p: smin(ell(p, (.05, 0, 0), (.45, .075, .125)), cap(p, (-.2, 0, 0), (-.52, 0, 0), .06, .018), .06), (-.6, -.12, -.2), (.6, .12, .2), .012); a = np.linspace(-1, 1, 8); R = [fin([(-.51, 0, .02 * x) for x in a], [(-.70 - .08 * abs(x), 0, .17 * x) for x in a], (0, .1, 0), .006), fin([(x, 0, .10) for x in (.12, .04, -.04, -.12)], [(x - .08, 0, .21) for x in (.12, .04, -.04, -.12)], (0, 0, 0), .005)]
     return (v, f), merge([r for r, _ in R]), merge([q for _, q in R])

@@ -27,7 +27,7 @@ class Female(Fish):
         s.me = []
         for sy in (-1, 1): s.eyes.append(s.eye('eyeF', C(c.EYE_F[0], sy * c.EYE_F[1], c.EYE_F[2]), c.EYE_R, (.25, sy, .18)))
         for m in males:
-            for sy in (-1, 1): p = m.wor(c.EYE_M * C(1, sy, 1)); e = s.eye('eyeM', p, c.EYE_MR * m.L * (1 - .55 * m.eye), m.R @ np.array([.15, sy, .12])); s.eyes.append(e); s.me.append(e)
+            for sy in (-1, 1): p = m.wor(c.EYE_M * C(1, sy * (1 - .22 * m.eye), 1)); e = s.eye('eyeM', p, c.EYE_MR * m.L * (1 - .55 * m.eye), m.R @ np.array([.15, sy, .12])); s.eyes.append(e); s.me.append(e)
     def eye(s, mat, p, r, d):
         v, f = c.ball((0, 0, 0), 1, 40, 28); o = look.mesh('eye', (v, f), mat); o.scale = (r, r, r); o['rest'] = list(map(float, p)); o['dir'] = list(map(float, d)); o['rad'] = float(r); return o
     def deform(s, p, t, jaw=0.0, wave=1.0, swing=1.0, breathe=1.0, mal=1.0):
