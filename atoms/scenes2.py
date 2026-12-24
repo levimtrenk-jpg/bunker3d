@@ -68,6 +68,11 @@ class Cryo(Shot):
         for ch, sg in zip(tx, s.dg): [setattr(o.material_slots[0], 'material', s.on if ch != ' ' and q in s.S[ch] else s.of) for q, o in sg.items()]
         for m in s.cold: m.node_tree.nodes['warm'].outputs[0].default_value = 15 * (1 - ss(.3, 2.9, d))
         s.ice.node_tree.nodes['al'].outputs[0].default_value = ss(1.4, 3.0, d); s.fr.location.z = -500 if d < 1.4 else 0
+def soft(p, k=3):
+    """corner cutting: a pressed steel shoulder has no facets"""
+    p = np.array(p, float)
+    for _ in range(k): p = np.vstack([p[:1], np.stack([p[:-1] * .75 + p[1:] * .25, p[:-1] * .25 + p[1:] * .75], 1).reshape(-1, 2), p[-1:]])
+    return p.tolist()
 class Chamber(Shot):
     """the steel vacuum chamber: flanges, bolts, a glowing window, a pump. 1 unit = 1 cm"""
     dust = Real.dust; render = Real.render
@@ -82,11 +87,11 @@ class Chamber(Shot):
                 ob.append(L.revolve('ring', [(R * .98, zt - .3), (R * .90, zt - .35), (R * .86, zt - .9), (R * .86, zt - 3)], bt, 120)); gm, gn = L.new('gl%f' % R); gb = L.bsdf(gn, col=(.9, 1, .97), rough=.02, trans=1.0, ior=1.45); ob.append(L.cyl((0, 0, zt - .75), R * .87, .5, gm, seg=96))
             for k in ob: k.matrix_world = Q @ k.matrix_basis
             return ob
-        L.revolve('body', [(.001, -9.5), (8.2, -9.5), (9.6, -8.9), (10.3, -7.5), (10.4, -6), (10.4, 7), (10.1, 9), (8.8, 11), (6.5, 12.2), (5.6, 12.4)], m, 220); L.torus((0, 0, -6.2), 10.42, .22, weld, seg=160, rs=10); L.torus((0, 0, 7.1), 10.42, .22, weld, seg=160, rs=10)
+        L.revolve('body', soft([(.001, -9.5), (8.2, -9.5), (9.6, -8.9), (10.3, -7.5), (10.4, -6), (10.4, 7), (10.1, 9), (8.8, 11), (6.5, 12.2), (5.6, 12.4)]), m, 220); L.torus((0, 0, -6.2), 10.42, .22, weld, seg=160, rs=10); L.torus((0, 0, 7.1), 10.42, .22, weld, seg=160, rs=10)
         port((0, 0, 9), (0, 0, 1), 5.5, 5.5); port((0, -5, 0), (.0, -1, .06), 5.0, 8.2, True); port((5, -2, 1.2), (1, -.42, .1), 3.0, 10); port((-5, -2, 2.0), (-1, -.5, .22), 2.6, 10.5); port((-4, -4, -4.4), (-.62, -1, -.12), 1.5, 9.2); port((4, -5, 6.0), (.62, -1, .62), 1.8, 8.4, True); port((5, -4, -4.6), (.8, -1, -.2), 1.6, 9)
         L.revolve('turbo', [(5.2, -26), (5.8, -26), (6, -25.5), (6, -13), (7.6, -12.8), (7.7, -12.6), (7.7, -11.2), (7.5, -11), (6, -10.8), (6, -9)], L.simple('turboB', (.02, .07, .12), .4, .3, .3, 6), 160); [L.torus((0, 0, z), 6.0, .22, L.simple('fin', (.05, .05, .055), .5, .7), seg=120, rs=8) for z in np.arange(-24.5, -14, 1.0)]
         for k, (p, q) in enumerate((((-9, -13, 5), (-15, -4, -12)), ((14, -9, 3.5), (19, 2, -14)))): P = [V(p).lerp(V(q), u) + V((0, -3 * math.sin(math.pi * u), -4 * math.sin(math.pi * u))) for u in np.linspace(0, 1, 60)]; L.tube('cab', P, .45 if k else .30, L.simple('cab%d' % k, ((.012, .012, .013), (.40, .12, .02))[k], .6, 0, .4, 8), 14)
-        s.in_ = L.simple('glowI', (1, .34, .06), .5, es=60.0); L.cyl((0, -5.5, .2), 1.0, 7, m, seg=48, r2=.05).matrix_world = M.Translation((0, -12.6, 3.4)) @ M.Rotation(math.pi, 4, 'X'); L.cyl((0, -12.4, -2.4), 2.9, .8, L.simple('cuS', (.7, .28, .12), .3, 1.0, .2, 8), seg=64, bev=.1); L.ball((0, -12.6, -.75), .34, s.in_); l = bpy.data.lights.new('p', 'POINT'); l.energy = 1500; l.color = (1, .42, .14); l.shadow_soft_size = .4; o = bpy.data.objects.new('p', l); L.S.collection.objects.link(o); o.location = (2.9, -13.4, 2.2); s.lt = l
+        s.in_ = L.simple('glowI', (1, .34, .06), .5, es=60.0); L.cyl((0, -5.5, .2), 1.0, 7, m, seg=48, r2=.05).matrix_world = M.Translation((0, -12.6, 3.4)) @ M.Rotation(math.pi, 4, 'X'); L.cyl((0, -12.4, -2.4), 2.9, .8, L.simple('cuS', (.7, .28, .12), .3, 1.0, .2, 8), seg=64, bev=.1); L.ball((0, -12.6, -.98), .13, s.in_); l = bpy.data.lights.new('p', 'POINT'); l.energy = 1500; l.color = (1, .42, .14); l.shadow_soft_size = .4; o = bpy.data.objects.new('p', l); L.S.collection.objects.link(o); o.location = (2.9, -13.4, 2.2); o.visible_camera = o.visible_transmission = False; s.lt = l
         L.box('tb', (0, 20, -30), (300, 300, 2), L.simple('mat', (.010, .055, .036), .8, 0, .5, 12)); L.area((-34, 6, 34), (0, 0, 0), 8, 42000, (1, .62, .32)); L.area((38, 8, 16), (0, 0, 0), 10, 15000, (.34, .68, 1)); L.area((0, -50, 30), (0, 0, 0), 26, 3000, (.9, .97, 1))
     def pose(s, d): s.cam([(0, (-24, -70, 24, 0, -4, 0.5, 33)), (4, (7, -58, 9, 0, -4, .4, 34))], d, .16, (0, -16, 0), .06)
 class Map(Shot):

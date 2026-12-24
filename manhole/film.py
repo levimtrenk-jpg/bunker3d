@@ -143,11 +143,11 @@ class Press(Push):
     def light(s, t): s.puff.pose(t - s.T0, R=.08, k=.8); s.val('FA', .9 * ss(20.2, 20.7, t)); s.val('flow', .15 + .75 * ((t - 20.2) / .7 % 1)); 
 class Corners(Push):
     """the load runs out along the diagonals and piles up in the corners, one after another on each "here" """
-    kind = 'square'; KT = (22.71, 23.35, 23.87, 24.58); ORD = (3, 0, 1, 2)
+    kind = 'square'; KT = (22.12, 22.72, 23.36, 24.02); ORD = (3, 0, 1, 2)
     def high(s, t): return 0.0
     def view(s, t): s.cam([(20.9, (.30, -1.02, .98, 0, .0, 0, 34)), (22.6, (-.22, -.98, 1.04, -.03, -.02, 0, 35)), (23.6, (.20, -.98, 1.08, .02, 0, 0, 35)), (24.841, (.34, -.86, 1.24, 0, 0, 0, 34))], t, 5.6, (0, -.05, 0))
     def light(s, t):
-        s.puff.pose(-1); s.val('FA', 1.0 * (1 - ss(22.4, 22.8, t))); s.val('flow', .15 + .80 * ((t - 20.2) / .7 % 1)); b = .16 * ss(21.5, 22.4, t)
+        s.puff.pose(-1); s.val('FA', 1.0 * (1 - ss(21.75, 22.1, t))); s.val('flow', .15 + .80 * ((t - 20.2) / .7 % 1)); b = .16 * ss(21.1, 21.8, t)
         for i, (k, a) in enumerate(zip(s.ORD, s.KT)): h = ss(a - .04, a + .07, t); s.val(f'K{k}', b * (1 - h) + h * (1.0 + .55 * math.exp(-5 * max(0, t - a))))
 class Ring(Push):
     """the round lid: a tight ring of light round the ram runs outward and ends as one thin, even ring at the rim"""

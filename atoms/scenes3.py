@@ -58,17 +58,20 @@ class Window(Z.Chamber):
     """up to the glass: a spark of light, a needle moving inside, and nothing else to see"""
     def build(s): super().build(); s.ne = min((o for o in L.S.collection.objects if o.type == 'MESH' and abs(o.location.y + 12.6) < .01 and o.location.z > 3), key=lambda o: o.dimensions.x); s.n0 = s.ne.matrix_world.copy(); s.mv.append(s.ne)
     def pose(s, d): s.ne.matrix_world = M.Translation((.5 * math.sin(2.1 * d), 0, .9 - .75 * ease(d / 1.2))) @ s.n0; s.lt.energy = 1500 * (.7 + .3 * math.sin(9 * d) * math.sin(5.3 * d)); s.cam([(0, (6, -50, 7, 0, -10, .2, 40)), (1.8, (1.5, -34, 2.2, 0, -10, .1, 46))], d, .10, (0, -12.6, 0), .05)
+def halo(name, col, st):
+    """soft glow round a hot line: adds light, strongest through the middle, nothing at the edge"""
+    m, n = L.new(name); fc = n('ShaderNodeLayerWeight', i={'Blend': .5}).outputs['Facing']; e = n('ShaderNodeEmission', i={'Color': col, 'Strength': n.m('MULTIPLY', n.m('POWER', n.m('SUBTRACT', 1.0, fc), 3.0), st)}); t = n('ShaderNodeBsdfTransparent'); a = n('ShaderNodeAddShader'); n.l.new(t.outputs[0], a.inputs[0]); n.l.new(e.outputs[0], a.inputs[1]); n.l.new(a.outputs[0], n('ShaderNodeOutputMaterial').inputs[0]); return m
 class Light(Shot):
     """a light wave is thousands of times wider than an atom: it rolls over the crystal and never notices it"""
     near, far = 52, 170; st = .22; key = ((-46, 44, 40), 14, 22000, (1, .66, .34))
     def build(s):
-        s.at = np.array([(1, 1, XZ), (-13, 9, XZ), (15, 13, XZ)]); s.floor(s.at, .5, nx=62, ny0=-34, ny1=110, holes=8); s.xo = s.xe(s.at, 'xl', glow=np.full(3, 1.0)); m, n = L.new('wave'); e = n('ShaderNodeEmission', i={'Color': (1.0, .50, .06), 'Strength': 1.15}); t = n('ShaderNodeBsdfTransparent'); fc = n('ShaderNodeLayerWeight', i={'Blend': .4}).outputs['Facing']; mx = n('ShaderNodeMixShader', i={0: n.m('MULTIPLY', n.ramp(fc, .95, .2), .92)}); n.l.new(t.outputs[0], mx.inputs[1]); n.l.new(e.outputs[0], mx.inputs[2]); n.l.new(mx.outputs[0], n('ShaderNodeOutputMaterial').inputs[0]); s.wm = m; s.ln = []; s.gl = L.area((0, 6, 20), (0, 6, 0), 26, 3000, (1, .72, .25), 14)
+        s.at = np.array([(1, 1, XZ), (-13, 9, XZ), (15, 13, XZ)]); s.floor(s.at, .5, nx=62, ny0=-34, ny1=110, holes=8); s.xo = s.xe(s.at, 'xl', glow=np.full(3, 1.0)); m, n = L.new('wave'); v = n.attr('v'); q = n.attr('w'); tri = n.m('ABSOLUTE', n.m('SUBTRACT', n.m('FRACT', n.m('MULTIPLY', v, 11.0)), .5)); line = n.m('POWER', n.m('SUBTRACT', 1.0, n.m('MULTIPLY', tri, 2.0)), 5.0); edge = n.m('MULTIPLY', n.ramp(v, .0, .22), n.ramp(v, 1.0, .78)); st_ = n.m('MULTIPLY', edge, n.m('ADD', n.m('MULTIPLY', line, .85), n.m('ADD', .07, n.m('MULTIPLY', n.m('POWER', q, 4.0), .22)))); e = n('ShaderNodeEmission', i={'Color': n.mix(q, (1.0, .26, .02), (1.0, .58, .14)), 'Strength': n.m('MULTIPLY', st_, 1.5)}); t = n('ShaderNodeBsdfTransparent'); mx = n('ShaderNodeAddShader'); n.l.new(t.outputs[0], mx.inputs[0]); n.l.new(e.outputs[0], mx.inputs[1]); n.l.new(mx.outputs[0], n('ShaderNodeOutputMaterial').inputs[0]); s.wm = m; s.ln = []; s.gl = L.area((0, 6, 20), (0, 6, 0), 26, 3000, (1, .72, .25), 14)
     LAM = 62
     def h(s, x, d): return 15.5 + 9.5 * math.cos(2 * math.pi * (x / s.LAM - .62 * d) + .4)
     def pose(s, d): s.cam([(0, (-12, -58, 17, 0, 2, 9.5, 31)), (2.0, (8, -56, 13, 0, 2, 9.5, 31))], d, .32, (1, 1, XZ))
     def extra(s, d):
         for o in s.ln: me = o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(me)
-        s.ln = [L.tube('wv', [(x, y, s.h(x + y * .25, d)) for x in np.arange(-52, 53, 1.3)], .34 * (1 - .035 * abs(i - 4)), s.wm, 8) for i, y in enumerate(np.linspace(-4, 26, 9))]; s.gl.location.x = (((.62 * d - .06) * s.LAM) + s.LAM / 2) % s.LAM - s.LAM / 2; s.gl.location.z = 22
+        X = np.linspace(-58, 58, 181); Y = np.linspace(-9, 30, 67); hh = np.array([[s.h(x + y * .25, d) for x in X] for y in Y]); xx, yy = np.meshgrid(X, Y); P = np.stack([xx, yy, hh], -1).reshape(-1, 3); o = L.mesh('wv', P, L.grid_faces(67, 181, False), s.wm, {'v': np.repeat(np.linspace(0, 1, 67), 181), 'w': ((hh - 6) / 19).ravel()}); o.visible_shadow = False; s.ln = [o]; s.gl.location.x = (((.62 * d - .06) * s.LAM) + s.LAM / 2) % s.LAM - s.LAM / 2; s.gl.location.z = 22
 class Current(Lift):
     """a weak current: charges run down the needle and hop across the gap into the atom"""
     def build(s):
@@ -78,7 +81,7 @@ class Current(Lift):
             for k in range(int(K.max()), -1, -1):
                 l = T[K == k]; sc = (l[:, 0] * math.cos(a) + l[:, 1] * math.sin(a)) + r.normal(0, .3, len(l)); q = l[int(np.argmax(sc))]; n_ = np.array([math.cos(a), math.sin(a), .1]) * 1.12 * min(1, k / 2); P.append(q + n_)
             s.paths.append(np.array(P))
-        s.nb = 26 * 5; s.off = r.uniform(0, 1, s.nb); s.el = A.cloud('el', np.zeros((s.nb, 3)), dict(sc=r.uniform(.20, .34, s.nb)), 1.0, L.simple('elec', (.35, .85, 1.0), .4, es=9.0), 2); s.sp = L.simple('spark', (.45, .85, 1.0), .5, es=26.0); s.ln = []; s.lt = L.area((0, 0, 0), (0, 0, -1), 1.4, 130, (.35, .8, 1))
+        s.nb = 26 * 5; s.off = r.uniform(0, 1, s.nb); s.el = A.cloud('el', np.zeros((s.nb, 3)), dict(sc=r.uniform(.17, .27, s.nb)), 1.0, L.simple('elec', (.06, .55, 1.0), .4, es=1.25), 2); s.sp = L.simple('spark', (.30, .78, 1.0), .5, es=7.0); s.hl = halo('halo', (.04, .42, 1.0), .55); s.ln = []; s.lt = L.area((0, 0, 0), (0, 0, -1), 1.4, 130, (.35, .8, 1))
     def apex(s, d): return V((s.x0.x, s.x0.y, s.x0.z + XR + 1 + 1.55 - .55 * ss(0, 1.2, d) + .05 * math.sin(4 * d)))
     def pose(s, d): p = s.apex(d); s.tp.location = p; s.x.location = s.x0; s.gl.location = (s.x0.x, s.x0.y, s.x0.z - XR); s.cam([(0, (-15, -25, 13, 1, 1, 13, 33)), (1.3, (-9, -21, 7.5, 1, 1, 7.8, 36)), (2.8, (-3, -17, 5.6, 1, 1, 5.6, 40))], d, .30, p)
     def extra(s, d):
@@ -88,7 +91,7 @@ class Current(Lift):
         A.setpts(s.el, np.array(Q))
         for o in s.ln: me = o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(me)
         s.ln = []; r = random.Random(int(d * 30)); a, b = p - [0, 0, .95], np.array(s.x0[:]) + [0, 0, XR * .96]
-        for _ in range(3): o = V((r.gauss(0, .35), r.gauss(0, .35), 0)); s.ln.append(L.tube('sp', [V(a) .lerp(V(b) + o, i / 8) + V((r.gauss(0, .13), r.gauss(0, .13), 0)) * (0 < i < 8) for i in range(9)], .045, s.sp, 6))
+        for _ in range(4): o = V((r.gauss(0, .5), r.gauss(0, .5), 0)); o.z = -.5 * o.length ** 2; q = [V(a).lerp(V(b) + o, i / 10) + V((r.gauss(0, .10), r.gauss(0, .10), 0)) * (0 < i < 10) for i in range(11)]; s.ln += [L.tube('sp', q, .024 + .012 * r.random(), s.sp, 6), L.tube('hl', q, .15, s.hl, 12)]
         s.lt.location = V((a + b) / 2) + V((0, -.8, 0)); s.lt.data.energy = 150 * r.uniform(.6, 1.2) * ss(.2, .8, d)
 class Stick(Lift):
     """seen from the surface: the needle sinks, the last gap closes, the atom clicks onto the tip"""

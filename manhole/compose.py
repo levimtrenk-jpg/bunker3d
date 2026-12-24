@@ -17,7 +17,7 @@ add(7.55, P.chain(1.3, 26, 6), .07); add(8.98, P.iron(1.1, 320, 24, 10, .95, 5),
 add(9.40, P.chain(.3, 50, 7), .12); add(9.5, P.chain(1.1, 26, 8), .07); add(9.6, P.swish(.9, 180, 700), .05); add(10.72, P.iron(1.1, 312, 24, 10, .95, 6), .55); add(10.72, P.rattle([.09, .165, .225, .275], [.35, .26, .18, .1], 440, 40), .28)
 add(17.70, P.ram(1.25), .085); add(18.95, P.thud(.9, 50), .50); add(18.96, P.iron(.8, 260, 16, 18, .6, 12), .30); add(19.05, P.creak(1.2, 190), .10)                      # the ram meets the square lid
 add(20.2, P.hum(2.4, 70, 150), .075)
-for i, t in enumerate((22.71, 23.35, 23.87, 24.58)): add(t - .02, P.pulse(88 + 6 * i), .34); add(t, P.creak(.35, 300 + 30 * i, i), .07)                              # each corner takes its load on its own word
+for i, t in enumerate((22.12, 22.72, 23.36, 24.02)): add(t - .02, P.pulse(88 + 6 * i), .34); add(t, P.creak(.35, 300 + 30 * i, i), .07)                              # each corner takes its load on its own word
 add(24.62, P.ram(.55), .07); add(25.18, P.thud(.9, 50), .46); add(25.19, P.iron(.8, 280, 16, 18, .6, 14), .26); add(25.9, P.hum(1.45, 120, 330), .085); add(27.15, P.pulse(110, .9), .20)
 wav = '/tmp/mh_mix.wav'; os.path.exists(wav) and 'keep' in kw or P.master(voice, ev, DUR, wav, '/tmp/post_mh')
 WD = [(f(a), f(b), w) for w, a, b in json.load(open(f'{HERE}/words.json')) if a < A1 or B0 <= a < B1]; KEY = {'עגול', 'סיבות', 'ליפול', 'החור', 'מתיישב', 'מושלם', 'כשלוחצים', 'מרובע', 'מתרכז', 'בפינות', 'כאן', 'וכאן', 'בעיגול', 'שווה', 'ההיקף'}
