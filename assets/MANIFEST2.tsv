@@ -1,0 +1,26 @@
+model	tree_small_02	SKIP size	100
+model	island_tree_01	ok	66
+model	island_tree_02	SKIP size	46
+model	jacaranda_tree	SKIP size	214
+model	pine_tree_01	SKIP size	958
+model	shrub_02	ok	1
+model	shrub_04	ok	1
+model	potted_plant_01	ok	6
+model	planter_box_01	ok	2
+hdri	aarfontein_dawn	ok	Aarfontein Dawn
+hdri	aarfontein_dawn_2	ok	Aarfontein Dawn 2
+hdri	aarfontein_dusk	ok	Aarfontein Dusk
+hdri	aarfontein_pan	ok	Aarfontein Pan
+hdri	aarfontein_sunrise	ok	Aarfontein Sunrise
+hdri	abandoned_bakery	ok	Abandoned Bakery
+hdri	abandoned_construction	ok	Abandoned Construction
+hdri	abandoned_factory_canteen_01	ok	Abandoned Factory Canteen 01
+tex	concrete_pavement	ok	
+tex	plaster_grey_02	FAIL	HTTP Error 404: Not Found
+tex	painted_plaster_wall	ok	
+tex	plastered_wall_02	ok	
+tex	concrete_wall_008	ok	
+tex	rusty_metal_02	ok	
+tex	cast_iron	FAIL	HTTP Error 404: Not Found
+tex	metal_plate	ok	
+tex	rust_coarse_01	ok	

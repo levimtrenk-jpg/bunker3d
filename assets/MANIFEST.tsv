@@ -1,0 +1,59 @@
+models	WetFloorSign_01	Wet Floor Sign 01	prop|plastic|sign|safety|caution|warning|yellow|hazard|slippery|slippery when wet|utility
+models	bench_vice_01	Bench Vice 01	workshop|garage|used|metal|old|shed|woodwork
+models	concrete_road_barrier	Concrete Road Barrier	road barrier|traffic barrier|safety barrier|wall|road|road block|blockade|partition|infrastructure
+models	concrete_road_barrier_02	Concrete Road Barrier 02	road barrier|traffic barrier|safety barrier|wall|road|road block|blockade
+models	covered_car	Covered Car	garage|stored|vehicle|car|workshop|mechanic|automotive|repair shop|junkyard|scrapyard
+models	dead_tree_trunk	Dead Tree Trunk	log|dead tree|tree|trunk|bark|natural|foliage|nature|forest|plant|dead|dry|woodland|decayed|rough texture|forest floor
+models	dead_tree_trunk_02	Dead Tree Trunk 02	trunk|log|tree trunk|dead|decayed|dry|rough texture|forest floor|stump|bark|woodland|debris|environment|ground cover
+models	desk_lamp_arm_01	Desk Lamp Arm 01	industrial|lamp|mounted|fixed|desk|table|light|arm
+models	fir_tree_01	SKIP size	487
+models	fire_hydrant	Fire Hydrant	city|urban|street|road|emergency|valve|extinguisher|utility|municipal|infrastructure
+models	hand_truck	Hand Truck	dolly|sack truck|warehouse equipment|load carrier|portable trolley|cart|storage|freight|tool|garage|warehouse|factory
+models	hanging_industrial_lamp	Hanging Industrial Lamp	industrial lighting|hanging lamp|warehouse lighting|bunker|metal lamp|factory|warehouse
+models	industrial_pipe_lamp	Industrial Pipe Lamp	desk light|lamp|metal|industrial|workshop lamp|mechanical
+models	industrial_wall_lamp	Industrial Wall Lamp	industrial|factory|warehouse|wall light|metal|bunker|mine
+models	island_tree_01	SKIP size	66
+models	island_tree_02	SKIP size	46
+models	island_tree_03	SKIP size	84
+models	jacaranda_tree	SKIP size	214
+models	metal_trash_can	Metal Trash Can	bin|rubbish|garbage|disposal|litter|dumpster|outdoor trash can| urban|utility
+models	modern_ceiling_lamp_01	Modern Ceiling Lamp 01	lighting|light|modern|glass|round|hanging|hanging lamp|ceiling lamp|decorative lighting|modern decor|interior design
+models	modular_chainlink_fence	Modular Chainlink Fence	infrastructure|city|urban|fencing|barrier|security|fencing|boundary|wall|wire
+models	modular_street_seating	Modular Street Seating	chair|outdoor|urban|cityscape|contemporary|bench|city|infrastructure
+models	painted_wooden_bench	Painted Wooden Bench	vintage|old|wooden|worn|antique|farmhouse|aged|rustic|small|seat|stool
+models	pine_tree_01	SKIP size	958
+models	quiver_tree_01	Quiver Tree 01	karoo|south africa|desert|succulent|aloe
+models	quiver_tree_02	Quiver Tree 02	south africa|karoo|succulent|aloe
+models	shrub_01	Shrub 01	plant|foliage|nature|forest|leaf|botany|green|leaves|bush|shrub|small|meadow|flower|floral|ground cover|garden|environment|ageratina adenophora
+models	shrub_02	Shrub 02	sapling|vegetation|environment|ground cover|foliage|forest|leaves|bush|jungle|nature|leaf|plant|green
+models	shrub_03	Shrub 03	meadow|field|shrub|botany|green|nature|plant|leaf|bush|foliage|small|ground cover|undergrowth|garden|flora|environment|vegetation
+models	shrub_04	Shrub 04	plant|shrub|bush|nature|green|leaf|foliage|ground cover|vegetation|undergrowth
+models	shrub_sorrel_01	Shrub Sorrel 01	nature|sorrel|potplant|bush|shrub|leaf|leaves|green|small|forest|field|floral|flower
+models	street_lamp_01	Street Lamp 01	street|road|light|lamppost|outdoor|pole|sidewalk|night| urban|city
+models	street_lamp_02	Street Lamp 02	street|road|light|lamppost|outdoor|pole|sidewalk|night|urban|city
+models	street_rat	Street Rat	rat|mouse|animal|vermin|rodent|alleyway|pest|feral
+models	tree_small_02	SKIP size	100
+models	tree_stump_01	Tree Stump 01	tree|trunk|stump|dead tree|bark|forest|natural|nature|woodland|foliage|environment|forest floor|leaf|dead|roots|decayed|log|dry|mossy|debris|ground cover|moss|rough texture
+models	tree_stump_02	Tree Stump 02	woodland|tree|stump|dead|environment|trunk|bark|forest|natural|forest floor|dry|dead tree|decayed|mossy|moss|rough texture|roots|leaf|leaves
+models	vintage_oil_lamp	Vintage Oil Lamp	lamp|oil|antique|victorian|manor|historic
+models	wild_rooibos_bush	SKIP size	2
+textures	anti_slip_concrete	Anti Slip Concrete	rough|concrete|antislip|outdoor|weathered|exterior|scuffed|chipped|scratched|nonslip|pavement|rough  |coarse
+textures	asphalt_02	Asphalt 02	asphalt|cracked|flat|road|asphalt road|tarmac road|gritty|weathered|grey|cracking|tar|cracks
+textures	asphalt_04	Asphalt 04	rough|weathered|dry|cracked|discolored|asphalt|road|street
+textures	asphalt_05	Asphalt 05	rough|floor|road|asphalt|coarse|brown|street|roadway
+textures	blue_plaster_wall	Blue Plaster Wall	rough|painted|cracking paint|cracks|bumpy|cracking|plaster|blue|plastering|painted concrete|chalky
+textures	blue_plaster_weathered	Blue Plaster Weathered	old|weathered|worn|discolored|chipped|damaged|wall|plaster|plastered|deteriorated|exterior|blue|peeling|timeworn
+textures	brick_pavement	Brick Pavement	brick|pavement|sidewalk|bricks|red brick|interlocking bricks|pavement patterned|patterned|interlocking|pavers|building|sidewalk texture|roadway|concrete|urban|architecture|urban|city|street|walkway|pathway|stone pathway
+textures	brick_pavement_02	Brick Pavement 02	old|rough|brick|bricks|pavement|gray|outdoor flooring|urban|sidewalk
+textures	brick_pavement_03	Brick Pavement 03	rough|uneven|brick|bricks|pavement|paving|interlocking bricks|pavement patterned|sidewalk|rough  |patterned|interlocking pattern
+textures	brick_pavement_04	Brick Pavement 04	rough|brick|bricks|pavement|exterior|rough  |outdoor walkway
+textures	brushed_concrete	Brushed Concrete 	rough|weathered|dirty|floor|ground|discolored|stained
+textures	brushed_concrete_03	Brushed Concrete 03	rough|weathered|dirty|dry|worn|scratched|brown|concrete|chipped
+textures	brushed_concrete_04	Brushed Concrete 04	rough|weathered|concrete|plaster|brushed|linear grooves|scratched|grooved|concrete blocks|chipped|cement|worn|exterior
+textures	brushed_concrete_2	Brushed Concrete 2	rough|weathered|dirty|discolored|ground|stained|floor
+textures	checkered_pavement_tiles	Checkered Pavement Tiles	rough|outdoor|outdoor flooring|concrete|tiled|pavement|urban|sidewalk|rough  |checkerboard|sidewalk texture|pavement patterned|pavers|square pattern
+textures	chipped_concrete	Chipped Concrete	rough|pitted|weathered|concrete|chipped|cement|stippled|rough  |scuffed|plaster|plasterconcrete|dimpled
+textures	clay_plaster	Clay Plaster	rough|wall|plaster|plastered|cracked|exterior|cracks|scratched|uneven|clay|coarse
+textures	cobblestone_01	Cobblestone 01	cobblestone|old|garden|moss
+textures	cobblestone_02	Cobblestone 02	cobblestone|path|footpath|stones|pebbles|dirty|walkway|garden walkway|outdoors|dry
+textures	cobblestone_03	Cobblestone 03	rough|weathered|concrete|cobblestone|walkway|pavement|outdoor|floor|outdoor flooring|pavement patterned
