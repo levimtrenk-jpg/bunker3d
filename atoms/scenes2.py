@@ -100,9 +100,9 @@ class Drag(Lift):
         w = A.waves(s.P, np.vstack([s.row, [s.path(d)[:]]]), amp=.5); u = np.linspace(0, ease(d / 2.3), 60)[:, None]; Q = np.array(s.x0[:2]) * (1 - u) + np.array(s.tgt[:2]) * u; dd = np.min(np.hypot(s.P[:, 0:1] - Q[:, 0], s.P[:, 1:2] - Q[:, 1]), 1); A.setpts(s.fl, s.P, wv=np.maximum(w, .85 * np.exp(-(dd / 1.3) ** 2)) * s.top)
 class Ibm(Name):
     """1989: the 35 xenon atoms of the real picture, on nickel"""
-    W = 'IBM'; near, far = 110, 230
+    W = 'IBM'; near, far = 115, 230; key = ((-56, 50, 40), 10, 120000, (1, .62, .30)); rim = ((60, 40, 24), 12, 70000, (.25, .62, 1))
     def build(s): f = A.word; A.word = lambda w: f(w, rtl=False); super().build(); A.word = f; s.pool.data.size = 40; assert len(s.wd) == 35
-    def pose(s, d): super().pose(d); s.cam([(0, (-26, -66, 36, -14, 0, 4, 32)), (1.15, (-10, -90, 60, -1.5, 1, 1, 31)), (2.3, (4, -96, 74, 0, 1, 0, 31))], d, .25, (0, 0, 2))
+    def pose(s, d): super().pose(d); s.cam([(0, (-26, -66, 36, -14, 0, 4, 32)), (1.15, (-9, -88, 52, -1.5, 3, 1, 32)), (2.3, (4, -92, 60, 0, 3, 0, 32))], d, .25, (0, 0, 2))
 class Salt(Shot):
     """one grain of table salt, as big as a room. 1 unit = 0.05 mm"""
     dust = Real.dust; render = Real.render
@@ -114,7 +114,7 @@ class Salt(Shot):
                 d_ = V((r.choice((-1, 1)), r.choice((-1, 1)), r.choice((-1, 1)))); e = d_ * a * .5; e[r.randrange(3)] *= r.uniform(-.8, .8); q = L.box('ct', (0, 0, 0), (a * r.uniform(.10, .34),) * 3, m); q.matrix_world = M.Translation(V(c)) @ o.rotation_euler.to_matrix().to_4x4() @ M.Translation(e) @ M.Rotation(r.uniform(-.25, .25), 4, 'Z') @ M.Rotation(r.uniform(-.25, .25), 4, 'X'); q.hide_render = True; b = o.modifiers.new('c', 'BOOLEAN'); b.object = q; b.operation = 'DIFFERENCE'; b.solver = 'EXACT'
             for _ in range(int(9 * (a > 6))): z = r.uniform(.12, .5); L.ball(tuple(V(c) + o.rotation_euler.to_matrix() @ V([r.uniform(-.38, .38) * a for _ in range(3)])), (z, z * r.uniform(.5, 1), z * .5), L.simple('brine', (.5, .6, .6), .2, 0, 0, 5, .2, .8), 12)
             return o
-        grain((0, 0, 5.0), 10, (.0, .0, .42), 11); [grain((x, y, a * .5), a, (0, 0, r.uniform(0, 1.5)), 4) for x, y, a in ((-13, 9, 6.5), (12, 13, 7.5), (10, -5, 3.4), (-9, -4, 2.2), (-3, 19, 8), (22, 24, 9), (-24, 22, 8))]
+        grain((0, 0, 5.0), 10, (.0, .0, 1.02), 11); [grain((x, y, a * .5), a, (0, 0, r.uniform(0, 1.5)), 4) for x, y, a in ((-13, 9, 6.5), (12, 13, 7.5), (10, -5, 3.4), (-9, -4, 2.2), (-3, 19, 8), (22, 24, 9), (-24, 22, 8))]
         MM = []; T = (np.array([(-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1), (-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)], float) * .5, np.array([(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]))
         for _ in range(500): z = r.uniform(.1, .5) * (2 if r.random() < .08 else 1); MM.append(M.Translation((r.uniform(-30, 30), r.uniform(-18, 50), z * .5)) @ M.Rotation(r.uniform(0, 3), 4, 'Z') @ M.Diagonal((z, z, z, 1)))
         sc = L.scatter('crumb', T, MM, m); [setattr(p, 'use_smooth', False) for p in sc.data.polygons]; w, n = L.new('cloth'); o = n.obj(); sx = n('ShaderNodeSeparateXYZ', i={0: o}); wv = lambda a, b: n.m('ABSOLUTE', n.m('SINE', n.m('ADD', n.m('MULTIPLY', a, 1.1), n.m('MULTIPLY', n.noise(o, .3, 3), 2.0)))); h = n.m('MAXIMUM', n.m('MULTIPLY', wv(sx.outputs[0], 0), n.m('GREATER_THAN', n.m('SINE', n.m('MULTIPLY', sx.outputs[1], 1.1)), 0)), n.m('MULTIPLY', wv(sx.outputs[1], 0), n.m('LESS_THAN', n.m('SINE', n.m('MULTIPLY', sx.outputs[1], 1.1)), 0))); fb = n.noise(n('ShaderNodeMapping', i={'Vector': o, 'Scale': (9, 1.5, 1)}).outputs[0], 1.0, 6, .75)
