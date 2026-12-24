@@ -5,7 +5,8 @@ for t in ${TAGS:-full hand hand2}; do [ -e $W/$t.ok ] || { git fetch -q --depth 
 rm -f $W/fr/f*.jpg; cp $W/full/f*.jpg $W/fr/; rm -f $W/fr/f07[0-9][0-9].jpg $W/fr/f080[0-9].jpg $W/fr/f081[01].jpg          # the old writing hand is replaced as a whole
 python3 - $W <<'P'
 import sys,glob,os,cv2; W=sys.argv[1]
-for d in ('/tmp/s11lo','/tmp/s11hi',W+'/hand',W+'/hand2'):
+K='/mnt/project-files/click-pen/.work'
+for d in (K+'/s11lo',K+'/s11hi',W+'/hand',W+'/hand2'):
     for f in sorted(glob.glob(d+'/f*.*')):
         j=int(os.path.basename(f)[1:5])
         if not 701<=j<=811: continue
