@@ -52,6 +52,7 @@ class Guy(_Guy):
         if k0 and name != 'dafm':
             try: s.recolor(k0, .56, top=w[0], bottom=w[1], k=.9, cre=.30)
             except Exception as e: print('cloth', name, e)
+        if name in ('hmil', 'hgent', 'hcas', 'hlady', 'hasw', 'dafm'): s.wrists()
         bob = next((o for o in s.rig.children_recursive if 'bob' in o.name and not o.name.endswith('strands')), None)
         if name in ('hlady', 'hasw'):          # nylon stockings of the time: legs less orange, a little even
             o = next(q for q in s.rig.children_recursive if q.name.endswith('.body')); a = o.data.attributes.new('leg', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.array([float((o.matrix_world @ v.co).z - s.mw.translation.z < .52 * s.h) for v in o.data.vertices], np.float32))
@@ -60,29 +61,47 @@ class Guy(_Guy):
                 if b and b.inputs['Base Color'].links: src = b.inputs['Base Color'].links[0].from_socket; n.link(n.mix(n.m('MULTIPLY', n.attr('leg'), .8), src, n.mix(1.0, hsv(n, src, .5, .55, 1.0), (.92, .84, .80), blend='MULTIPLY')), b.inputs['Base Color'])
         if bob and name in ('hlady', 'hasw'):
             import skin as SK; [setattr(o, 'hide_render', True) for o in s.rig.children_recursive if o.name.endswith('.strands')]; q = hair or {'hlady': (.20, .45, (.23, .125, .045)), 'hasw': (.97, .2, (.012, .009, .007))}[name]; SK.longhair(s.rig, bob, name + '_h', n=30000, zcut=-.115, melanin=q[0], redness=q[1]); SK.hhair.darken_card(bob, q[2])
+    def wrists(s, up=.075):
+        """the skin under the clothes is masked away; give the wrist back, or a bent hand shows a hole in the cuff"""
+        o = next(q for q in s.rig.children_recursive if q.name.endswith('.body')); B = s.rig.data.bones; V_ = np.array([tuple(v.co) for v in (o.data.shape_keys.key_blocks[0].data if o.data.shape_keys else o.data.vertices)]); M_ = np.array(s.rig.matrix_world.inverted() @ o.matrix_world); V_ = V_ @ M_[:3, :3].T + M_[:3, 3]; ix = []
+        for sd in 'lr': a, h = np.array(B['lowerarm_' + sd].head_local), np.array(B['hand_' + sd].head_local); d = (h - a) / np.linalg.norm(h - a); q = V_ - h; t = q @ d; r = np.linalg.norm(q - t[:, None] * d, axis=1); ix += [int(i) for i in np.nonzero((t > -up) & (t < .14) & (r < .075))[0]]
+        for m in o.modifiers:
+            if m.type == 'MASK' and m.vertex_group in o.vertex_groups and (m.vertex_group == 'covered' or 'suit' in m.vertex_group): o.vertex_groups[m.vertex_group].remove(ix)
 # ---------- hands that really hold a letter
-GR = json.load(open(D1 + '/grip.json'))['0']; LL, LW = .215, .123; IN = .045; OY = .030          # letter size; how deep it sits in the fingers
-def _mir(rig):
+GR = json.load(open(D1 + '/grip.json'))['0']; LL, LW = .215, .123; IN = .034; OY = .014          # letter size; how deep it sits in the fingers
+def _mir(rig, g=None):
     """the solved grip belongs to the right hand; the left one is its mirror image in the rest pose"""
     S_ = Matrix.Diagonal((-1, 1, 1)); B = rig.data.bones; r = lambda n: B[n].matrix_local.to_3x3(); o = {}
     for f in ('thumb', 'index', 'middle', 'ring', 'pinky'):
         for i in range(3):
-            a = GR['fl'][f][i] if f != 'thumb' else 0; e = Euler((math.radians(GR['th'][i]), math.radians(GR['th'][3]) if i == 0 else 0, math.radians(GR['th'][4]) if i == 0 else 0)) if f == 'thumb' else Euler((math.radians(a), 0, 0)); n = f'{f}_0{i + 1}_'; M_ = r(n + 'r') @ e.to_matrix() @ r(n + 'r').inverted(); o[n + 'l'] = (r(n + 'l').inverted() @ (S_ @ M_ @ S_) @ r(n + 'l')).to_euler()
+            a = GR['fl'][f][i] if f != 'thumb' else 0; e = Euler((math.radians(_th(g, i)), math.radians(GR['th'][3]) if i == 0 else 0, math.radians(GR['th'][4]) if i == 0 else 0)) if f == 'thumb' else Euler((math.radians(a), 0, 0)); n = f'{f}_0{i + 1}_'; M_ = r(n + 'r') @ e.to_matrix() @ r(n + 'r').inverted(); o[n + 'l'] = (r(n + 'l').inverted() @ (S_ @ M_ @ S_) @ r(n + 'l')).to_euler()
     h = r('hand_l').inverted() @ S_ @ r('hand_r'); return o, [h @ Vector(GR[k]) for k in ('c', 'n', 'd')]
 def _fit(g):
-    """every hand has its own size: where thumb and forefinger of this person really meet (metres along d and n of the solved hand)"""
+    """every hand has its own size and thickness: the paper lies on the front of this person's four fingers and the thumb comes down on it. returns (along d, along n), sets g._dth"""
     if hasattr(g, '_go'): return g._go
-    L = [g.pb[f'{f}_0{i}_r'] for f in ('thumb', 'index') for i in (1, 2, 3)]; old = [(b.rotation_mode, b.matrix_basis.copy()) for b in L]
-    for b in L:
-        f, i = b.name[:-5], int(b.name[-3]) - 1; b.rotation_mode = 'XYZ'; b.rotation_euler = (math.radians(GR['th'][i]), math.radians(GR['th'][3]) if i == 0 else 0, math.radians(GR['th'][4]) if i == 0 else 0) if f == 'thumb' else (math.radians(GR['fl'][f][i]), 0, 0)
-    bpy.context.view_layer.update(); q = g.rig.evaluated_get(bpy.context.evaluated_depsgraph_get()); H = q.pose.bones['hand_r'].matrix.inverted(); c, n, d = [Vector(GR[k]) for k in ('c', 'n', 'd')]; t, x = [H @ q.pose.bones[f + '_03_r'].tail - c for f in ('thumb', 'index')]
+    F4 = ('index', 'middle', 'ring', 'pinky'); L = [g.pb[f'{f}_0{i}_r'] for f in ('thumb',) + F4 for i in (1, 2, 3)]; old = [(b.rotation_mode, b.matrix_basis.copy()) for b in L]; c, n, d = [Vector(GR[k]) for k in ('c', 'n', 'd')]
+    def put(dt):
+        for b in L:
+            f, i = b.name[:-5], int(b.name[-3]) - 1; b.rotation_mode = 'XYZ'; b.rotation_euler = (math.radians(GR['th'][i] + dt * (0, .5, .5)[i]), math.radians(GR['th'][3]) if i == 0 else 0, math.radians(GR['th'][4] + (dt if i == 0 else 0) * 0) if i == 0 else 0) if f == 'thumb' else (math.radians(GR['fl'][f][i]), 0, 0)
+        bpy.context.view_layer.update(); q = g.rig.evaluated_get(bpy.context.evaluated_depsgraph_get()); H = q.pose.bones['hand_r'].matrix.inverted(); return lambda f, i, tail=False: (lambda v: (v.dot(d), v.dot(n), v.dot(n.cross(d))))(H @ (q.pose.bones[f'{f}_0{i}_r'].tail if tail else q.pose.bones[f'{f}_0{i}_r'].head) - c)
+    P = put(0); r = .0082 * (g.pb['middle_01_r'].bone.length + g.pb['middle_02_r'].bone.length) / .075; r = min(.0095, max(.0060, r)); t = P('thumb', 3, True); d0 = t[0] + .0008; Z = []
+    for f in F4:
+        J = [P(f, 1), P(f, 2), P(f, 3), P(f, 3, True)]
+        for (x0, y0, w0), (x1, y1, w1), k in zip(J, J[1:], (1.05, 1.0, .9)):
+            for u in np.linspace(0, 1, 6):
+                x = x0 + (x1 - x0) * u
+                if x > d0 - IN and -LW / 2 - r * .5 < w0 + (w1 - w0) * u - OY - t[2] < LW / 2 + r * .5: Z.append(y0 + (y1 - y0) * u + r * k)
+    z = max(Z) if Z else 0; best = (9, 0)
+    for dt in range(-60, 61, 6): e = abs(put(dt)('thumb', 3, True)[1] - z - r * .80); best = min(best, (e, dt))
+    g._dth = best[1]
     for b, (m, M_) in zip(L, old): b.rotation_mode = m; b.matrix_basis = M_
-    bpy.context.view_layer.update(); g._go = (t.dot(d) + .0008, (t.dot(n) + x.dot(n)) / 2 - .00015); print(g.nm, 'grip', [round(1000 * v, 1) for v in g._go], flush=True); return g._go
+    bpy.context.view_layer.update(); g._go = (d0, z); print(g.nm, 'grip', [round(1000 * v, 1) for v in g._go], 'thumb', g._dth, 'miss', round(best[0] * 1000, 1), 'r', round(r * 1000, 1), flush=True); return g._go
+def _th(g, i): return GR['th'][i] + (0, .5, .5)[i] * getattr(g, '_dth', 0)
 def grip_local(g, sd):
     o = _fit(g)
     if sd == 'r': c, n, d = [Vector(GR[k]) for k in ('c', 'n', 'd')]
     else:
-        if not hasattr(g, '_ml'): g._ml = _mir(g.rig)
+        if not hasattr(g, '_ml'): g._ml = _mir(g.rig, g)
         c, n, d = g._ml[1]
     return c + d * o[0] + n * o[1], n, d
 def handmat(g, sd, C, d, n, inn=IN, L=LL, oy=OY):
@@ -100,12 +119,13 @@ def arm_letter(g, sd, keys, inn=IN, L=LL, oy=OY):
 OPEN = dict(thumb=(2, 0, 0), index=(-6, 6, 4), middle=(-4, 7, 4), ring=(-6, 9, 5), pinky=(-14, 9, 5)); SOFT = dict(thumb=(12, 8, 8), index=(14, 18, 12), middle=(18, 22, 14), ring=(20, 24, 16), pinky=(20, 24, 16))
 def fingers_letter(g, sd, t, k=1.0, other=OPEN):
     """k = 1: closed on the paper, 0: the hand `other`"""
-    if sd == 'l' and not hasattr(g, '_ml'): g._ml = _mir(g.rig)
+    _fit(g)
+    if sd == 'l' and not hasattr(g, '_ml'): g._ml = _mir(g.rig, g)
     for f in ('thumb', 'index', 'middle', 'ring', 'pinky'):
         for i in range(3):
             b = g.pb[f'{f}_0{i + 1}_{sd}']; b.rotation_mode = 'XYZ'
             if sd == 'l': e = g._ml[0][f'{f}_0{i + 1}_l']
-            else: e = Euler((math.radians(GR['th'][i]), math.radians(GR['th'][3]) if i == 0 else 0, math.radians(GR['th'][4]) if i == 0 else 0)) if f == 'thumb' else Euler((math.radians(GR['fl'][f][i]), 0, 0))
+            else: e = Euler((math.radians(_th(g, i)), math.radians(GR['th'][3]) if i == 0 else 0, math.radians(GR['th'][4]) if i == 0 else 0)) if f == 'thumb' else Euler((math.radians(GR['fl'][f][i]), 0, 0))
             q = Euler((math.radians(other[f][i]), 0, 0)); b.rotation_euler = [x * k + y * (1 - k) for x, y in zip(e, q)]; b.keyframe_insert('rotation_euler', frame=1 + (t + g.t0) * 30)
 def held(g, sd, L=LL, inn=IN, oy=OY):
     """where the letter is now: 4x4 with x = from the hand to the free end, z = thumb side"""

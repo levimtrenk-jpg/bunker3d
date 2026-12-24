@@ -63,4 +63,16 @@ def usmap(src='/tmp/geo'):
     a = np.asarray(im, float); y, x = np.mgrid[0:MH, 0:MW]; q = sum(np.exp(-((x - MW * u) / 9) ** 2) for u in (.25, .5, .75)) + np.exp(-((y - MH * .5) / 9) ** 2); a = a * (1 - .16 * q[..., None]); b = np.clip(noise(MW, MH, 4, 5) - .25, 0, 1)[..., None] * 1.4; a = a * (1 - b) + a * np.array([.72, .60, .42]) * b; paperify(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), amt=11).save(f'{O}/usmap.jpg', quality=90); json.dump({k: [float(v) for v in mxy(*p)] for k, p in dict(omaha=(-96.0, 41.26), lincoln=(-99.0, 41.3), boston=(-71.06, 42.36), wichita=(-97.33, 37.69)).items()} | {'wh': [MW, MH]}, open(D1 + '/map.json', 'w'))
 def plate():
     im = Image.new('RGB', (1400, 300), (52, 34, 20)); a = np.asarray(im, float) + noise(1400, 300, 3)[..., None] * 30; im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im); d.rectangle((26, 26, 1373, 273), outline=(196, 156, 84), width=7); d.text((700, 146), 'סטנלי מילגרם', font=ImageFont.truetype(HE, 176), fill=(226, 190, 112), anchor='mm'); im.save(f'{O}/plate.jpg', quality=93)
-if __name__ == '__main__': front(); back(); plate(); usmap()
+def mail():
+    im = Image.new('RGB', (1400, 700), (238, 232, 214)); im = paperify(im, amt=10); m = Image.new('L', im.size, 0); d = ImageDraw.Draw(m); d.rounded_rectangle((30, 30, 1370, 670), 40, outline=255, width=16); d.text((700, 330), 'דואר', font=ImageFont.truetype(HE, 430), fill=255, anchor='mm'); im = ink(im, m, (24, 58, 140)); im.save(f'{O}/mail.jpg', quality=92)
+def phone():
+    """a plain friends list of 2016: invented names, faces of our own people, no logo"""
+    W, H = 900, 1700; im = Image.new('RGB', (W, H), (246, 247, 250)); d = ImageDraw.Draw(im); F = lambda s: ImageFont.truetype(HE, s); d.rectangle((0, 0, W, 210), fill=(58, 104, 176)); d.text((W - 60, 130), 'החברים שלי', font=F(76), fill='white', anchor='rm'); d.text((60, 130), '2016', font=F(56), fill=(200, 218, 245), anchor='lm')
+    for i, (n, f, c) in enumerate((('דנה כהן', 'hlady', 214), ('אורי לוי', 'hcas', 187), ('נועה ביטון', 'hasw', 342), ('סבא משה', 'hgent', 28), ('אבי פרץ', 'hmil', 156), ('יעל אדרי', 'dafw', 265), ('רון גל', 'dafm', 91))):
+        y = 250 + i * 205; d.rounded_rectangle((30, y, W - 30, y + 185), 26, fill='white', outline=(222, 226, 234), width=3); p = f'/tmp/faces/{f}.png'
+        if os.path.exists(p): a = Image.open(p).convert('RGB').resize((150, 150), Image.LANCZOS); m = Image.new('L', (600, 600), 0); ImageDraw.Draw(m).ellipse((4, 4, 596, 596), fill=255); im.paste(a, (W - 205, y + 17), m.resize((150, 150), Image.LANCZOS))
+        d.text((W - 235, y + 66), n, font=F(58), fill=(32, 36, 46), anchor='rm'); d.text((W - 235, y + 130), f'{c} חברים', font=F(40), fill=(120, 128, 142), anchor='rm'); d.rounded_rectangle((60, y + 58, 210, y + 126), 20, fill=(228, 236, 250)); d.text((135, y + 92), 'חבר', font=F(42), fill=(58, 104, 176), anchor='mm')
+    im.save(f'{O}/phone.jpg', quality=94)
+if __name__ == '__main__':
+    import sys
+    for q in sys.argv[1:] or ['front', 'back', 'plate', 'mail', 'usmap']: globals()[q]()

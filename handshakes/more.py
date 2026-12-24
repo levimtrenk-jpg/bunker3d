@@ -24,7 +24,7 @@ def _ball(r, n=14): a = np.linspace(0, math.pi, n); return tube(np.stack([0 * a,
 class s02(St):
     """all kinds of people come towards us down the street, the letter flies over them; on "all of us" a golden thread runs from heart to heart"""
     def build(s):
-        s.sun = street(ground=True); s.f, s.r = az(112), az(22); W = [('hlady', -.34, 3.0, 0), ('dafm', .42, 3.25, 37), ('girl', .06, 2.55, 60), ('hgent', -.86, 3.95, 20), ('hasw', .04, 4.15, 75), ('hcas', .92, 4.30, 50), ('dred', -.38, 5.1, 90), ('dold', .50, 5.35, 10), ('dafw', -1.25, 5.6, 33), ('dman', .10, 6.4, 66)]; s.W = []; T = time.time()
+        s.sun = street(ground=True); s.f, s.r = az(112), az(22); W = [('dafw', -.34, 3.0, 0), ('dafm', .42, 3.25, 37), ('girl', .06, 2.55, 60), ('hgent', -.86, 3.95, 20), ('hasw', .04, 4.15, 75), ('hcas', .92, 4.30, 50), ('dred', -.38, 5.1, 90), ('dold', .50, 5.35, 10), ('hlady', -1.25, 5.6, 33), ('dman', .10, 6.4, 66)]; s.W = []; T = time.time()
         for i, (nm, x, y, f0) in enumerate(W): g = Guy(nm, (0, 0, 0), 0, seed=i + 1); q = Walk(g, 2.9, 12 + f0); g.face([(0, WARMF if i % 2 == 0 else CALM), (1.1 + .13 * i, WARMF if i % 2 == 0 else CALM), (1.18 + .13 * i, BLINK(CALM)), (1.27 + .13 * i, WARMF)]); s.W.append((q, x, y, i)); print(nm, f'{time.time() - T:.1f}', flush=True)
         s.th = Threads([(2, 0, 1.55, .35), (2, 1, 1.62, .35), (0, 3, 1.85, .35), (1, 5, 1.92, .35), (0, 4, 1.90, .40), (4, 5, 2.12, .3), (3, 6, 2.15, .3), (4, 7, 2.20, .3), (6, 8, 2.32, .3), (6, 9, 2.36, .3), (7, 9, 2.40, .3), (1, 4, 2.0, .35)]); s.th.fwd = -s.f; s.L = Letter(); area(tuple(az(60) * 1.6 + V(0, 0, 2.6)), tuple(s.f * 3 + V(0, 0, 1.3)), .9, 150, WARM)
     def frame(s, t, d):

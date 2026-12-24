@@ -28,7 +28,7 @@ class s01(St):
         s.L.put(M_); g_ = max(0, t - .36)
         for i, (o, ax, w, k_) in enumerate(s.lv): q = g_ * (1.2 + .3 * (i % 4)) + (i * .137) % 1 * 2.4 - .75; a_ = 62 + 52 * q; R_ = 1.0 + (i * .37) % 1 * 2.0; o.location = az(a_) * R_ + V(0, 0, .75 + (i * .71) % 1 * 1.5 + .22 * math.sin(5 * q + i)) if t > .32 else (0, 0, -5); o.rotation_euler = Euler([w * t * x + i for x in ax]); o.scale = (k_,) * 3
         ln = 50 - 12 * ease(u / .6) if u > 0 else 50 - 2 * (1 - t / s.T0); kcam([(0, c0, s.look_(t), ln), (3, c0, s.look_(t), ln)], t, focus=tuple(np.array(M_.translation)), fstop=4.5, shake=.005)
-exec(compile(open(D1 + '/more.py').read(), 'more.py', 'exec')) if os.path.exists(D1 + '/more.py') else None
+for q_ in ('more.py', 'more2.py', 'more3.py'): exec(compile(open(D1 + '/' + q_).read(), q_, 'exec')) if os.path.exists(D1 + '/' + q_) else None
 if __name__ == '__main__':
     O, WD, SMP, job, names = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5].split() or [s[0] for s in SHOTS if s[0] in REG]; still = len(sys.argv) > 6; os.makedirs(O, exist_ok=True); k, n = map(int, job.split('/')); Shot.WD, Shot.SMP = WD, SMP; LIM = float(os.environ.get('LIMIT', 999)); todo = []
     for nm in names:
