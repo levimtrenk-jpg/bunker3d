@@ -5,9 +5,11 @@ from mathutils import Vector as V, Matrix as M
 FPS = 30; ss, ease = L.ss, L.ease; R, TH = cast.R, cast.TH; X4 = lambda *a: M.Translation(V(a)); RX = lambda a: M.Rotation(a, 4, 'X'); RY = lambda a: M.Rotation(a, 4, 'Y'); RZ = lambda a: M.Rotation(a, 4, 'Z'); rad = math.radians
 # (name, from, to) in seconds of full-take1.mp3; part A = lines 1-4, part B = lines 6-7
 SHOTS = [('hook', 0.0, 1.50), ('hero', 1.50, 3.40), ('lift', 3.40, 4.88), ('jam', 4.88, 7.50), ('sit', 7.50, 11.26), ('press', 17.541, 20.90), ('corners', 20.90, 24.841), ('ring', 24.841, 28.26)]
-def frames():
+# the whole film: the same shots plus the ones between and after them, on the word times of words.json
+FULL = SHOTS[:5] + [('fallsq', 11.26, 14.10), ('falltri', 14.10, 15.50), ('align', 15.50, 17.541)] + SHOTS[5:] + [('gas', 28.26, 29.60), ('pipe', 29.60, 33.20), ('roll', 33.20, 35.62), ('pocket', 35.62, 37.00), ('coin', 37.00, 39.60), ('wheel', 39.60, 42.80), ('endcoin', 42.80, 43.46), ('endwheel', 43.46, 44.12), ('endlid', 44.12, 45.10)]
+def frames(full=False):
     o = []; k = 0
-    for n, a, b in SHOTS:
+    for n, a, b in FULL if full else SHOTS:
         for i in range(round(a * FPS), round(b * FPS)): o.append((k, n, i / FPS)); k += 1
     return o
 def keys(K, t):
@@ -162,11 +164,11 @@ def same(p, last):
     from PIL import Image
     a = np.asarray(Image.open(p).convert('L').resize((9, 16), Image.BOX), float); return a, (0.0 if last is None else float(np.percentile(abs(a - last), 80)))
 if __name__ == '__main__':
-    sys.modules['film'] = sys.modules['__main__']; import shots2
+    sys.modules['film'] = sys.modules['__main__']; import shots2, shots3
     out = sys.argv[1]; kw = dict(a.split('=', 1) for a in sys.argv[2:] if '=' in a); pos = [a for a in sys.argv[2:] if '=' not in a]; W = int(pos[0]) if pos else 720; SMP = int(pos[1]) if len(pos) > 1 else 32; os.makedirs(out, exist_ok=True); job = []
     if 't' in kw: job = [(f'{n}_{float(x):.2f}', n, float(x)) for n, x in (q.split(':') for q in kw['t'].split(','))]
     else:
-        fr = frames(); fr = [f for f in fr if 'only' not in kw or f[1] in kw['only'].split(',')]; fr = [f for f in fr if 'rng' not in kw or int(kw['rng'].split('-')[0]) <= f[0] <= int(kw['rng'].split('-')[1])][:: int(kw.get('step', 1))]; i, n = map(int, (pos[2] if len(pos) > 2 else '0/1').split('/')); a, b = len(fr) * i // n, len(fr) * (i + 1) // n; job = [(f'f{k:05d}', q, t) for k, q, t in fr[a:b]]
+        fr = frames('full' in kw); fr = [f for f in fr if 'only' not in kw or f[1] in kw['only'].split(',')]; fr = [f for f in fr if 'rng' not in kw or int(kw['rng'].split('-')[0]) <= f[0] <= int(kw['rng'].split('-')[1])][:: int(kw.get('step', 1))]; i, n = map(int, (pos[2] if len(pos) > 2 else '0/1').split('/')); a, b = len(fr) * i // n, len(fr) * (i + 1) // n; job = [(f'f{k:05d}', q, t) for k, q, t in fr[a:b]]
     cur = None; last = None
     for name, q, t in job:
         p = f'{out}/{name}.png'

@@ -2,8 +2,8 @@
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, post as P, film
 HERE = os.path.dirname(os.path.abspath(__file__)); kw = dict(a.split('=') for a in sys.argv if '=' in a)
-A1, B0, B1 = 11.26, 17.541, 28.26; NA = sum(n in ('hook', 'hero', 'lift', 'jam', 'sit') for _, n, _ in film.frames()); FR = film.frames(); NF = len(FR); OFFB = NA / 30; f = lambda t: t if t < A1 + .01 else OFFB + t - B0; DUR = NF / 30
-full = P.load(f'{HERE}/full-take1.mp3'); cut = lambda a, b: full[int(a * P.SR):int(b * P.SR)]; voice = np.concatenate([cut(0, A1), np.zeros(max(0, int(OFFB * P.SR) - int(A1 * P.SR))), cut(B0, B1)])
+FULL = 'full' in kw; A1, B0, B1 = 11.26, 17.541, 28.26; NA = sum(n in ('hook', 'hero', 'lift', 'jam', 'sit') for _, n, _ in film.frames()); FR = film.frames(FULL); NF = len(FR); OFFB = NA / 30; f = lambda t: t if FULL or t < A1 + .01 else OFFB + t - B0; DUR = NF / 30
+full = P.load(f'{HERE}/full-take1.mp3'); cut = lambda a, b: full[int(a * P.SR):int(b * P.SR)]; voice = np.concatenate([full, np.zeros(P.SR)])[:int(DUR * P.SR)] if FULL else np.concatenate([cut(0, A1), np.zeros(max(0, int(OFFB * P.SR) - int(A1 * P.SR))), cut(B0, B1)])
 ev = []; add = lambda t, x, g: ev.append((f(t), x, g))
 add(0, P.street(DUR), .055); add(0, P.birds(DUR, 16), .008)
 g = P.grind(.95); add(0, g * np.linspace(.55, 1, len(g)) * P.env(.95, .04, .08), .30)                                # the lid rolls in
@@ -19,8 +19,19 @@ add(17.70, P.ram(1.25), .085); add(18.95, P.thud(.9, 50), .50); add(18.96, P.iro
 add(20.2, P.hum(2.4, 70, 150), .075)
 for i, t in enumerate((22.12, 22.72, 23.36, 24.02)): add(t - .02, P.pulse(88 + 6 * i), .34); add(t, P.creak(.35, 300 + 30 * i, i), .07)                              # each corner takes its load on its own word
 add(24.62, P.ram(.55), .07); add(25.18, P.thud(.9, 50), .46); add(25.19, P.iron(.8, 280, 16, 18, .6, 14), .26); add(25.9, P.hum(1.45, 120, 330), .085); add(27.15, P.pulse(110, .9), .20)
-wav = '/tmp/mh_mix.wav'; os.path.exists(wav) and 'keep' in kw or P.master(voice, ev, DUR, wav, '/tmp/post_mh')
-WD = [(f(a), f(b), w) for w, a, b in json.load(open(f'{HERE}/words.json')) if a < A1 or B0 <= a < B1]; KEY = {'עגול', 'סיבות', 'ליפול', 'החור', 'מתיישב', 'מושלם', 'כשלוחצים', 'מרובע', 'מתרכז', 'בפינות', 'כאן', 'וכאן', 'בעיגול', 'שווה', 'ההיקף'}
+if FULL:          # the shots that are not in the sample
+    add(11.3, P.chain(1.6, 24, 9), .07); add(12.2, P.creak(.7, 230, 5), .05); add(13.52, P.chain(.12, 60, 5), .20); add(13.56, P.swish(.45, 160, 900), .14); add(13.60, P.grind(.16, 300, 2200, 80), .16); add(14.02, P.thud(1.0, 44), .34)          # the square slips through and lands far below
+    add(14.12, P.chain(.8, 24, 10), .07); add(15.05, P.chain(.12, 60, 5), .18); add(15.08, P.swish(.4, 180, 1000), .13)
+    add(15.52, P.chain(1.1, 26, 11), .07); add(15.92, P.iron(1.0, 270, 20, 13, .8, 15), .44); add(15.93, P.rattle([.07, .14, .20], [.4, .28, .16], 400, 41), .22); add(16.12, P.grind(.42, 260, 2100, 80) * P.env(.42, .08, .1), .12); add(16.80, P.iron(1.2, 255, 22, 9, .85, 16), .58); add(16.81, P.thud(.8, 55), .34)          # corners on the frame, a turn, and in
+    add(28.28, P.norm(P.hp(P.noise(1.35), 3200)) * P.env(1.35, .15, .3), .030); add(28.45, P.creak(.5, 420, 8), .05); add(28.9, P.iron(.7, 520, 14, 12, .5, 17), .06)          # gas under pressure
+    w_ = P.norm(P.bp(P.noise(3.7), 260, 1500) * (.35 + P.smooth(3.7, 7))) * P.env(3.7, .15, .25); add(29.58, w_, .10); [add(29.6 + t, P.norm(np.sin(2 * np.pi * np.cumsum(np.linspace(f0, f0 * 1.7, int(.07 * P.SR))) / P.SR) * P.env(.07, .006, .05)), g_) for t, f0, g_ in ((.35, 620, .08), (.8, 840, .05), (1.3, 560, .08), (1.9, 960, .05), (2.35, 700, .07), (2.9, 610, .06))]; add(29.6, P.hum(3.6, 70, 82) * P.env(3.6, .3, .4), .03)          # water running through a pipe
+    n_ = int(1.05 * P.SR); rl = P.norm(P.bp(P.noise(1.05), 1800, 6500) * (.4 + .6 * abs(np.sin(np.linspace(0, 40, n_))))) * np.linspace(.4, 1, n_); add(33.20, rl, .09); T_ = np.cumsum(.105 * .84 ** np.arange(17)); add(34.56, P.iron(.35, 2600, 10, 26, 1.0, 21), .20); [add(34.56 + a, P.iron(.16, 2750 + 25 * i, 7, 40, 1.0, 22 + i), .17 * .90 ** i) for i, a in enumerate(T_)]          # a coin rolls, topples and rings down
+    [(add(35.62 + a - .02, P.swish(.10, 900, 3800), .05), add(35.62 + a + .05, P.iron(.22, 2500 + 180 * i, 8, 34, .9, 50 + i), .11 + .03 * i)) for i, a in enumerate((.17, .45, .73, 1.03))]          # into the pocket, each one on the last
+    add(37.0, rl[:int(.9 * P.SR)], .08); add(38.32, P.iron(.4, 2300, 10, 22, 1.0, 60), .22); add(38.42, P.rattle([.0, .10, .19, .30, .38], [.5, .4, .4, .3, .3], 1500, 61), .24); add(38.95, P.thud(.4, 95), .18); add(39.02, P.iron(.5, 900, 14, 16, .7, 62), .16)          # through the machine
+    add(39.55, P.carby(3.2), .24); add(39.6, P.norm(P.bp(P.noise(3.2), 120, 900) * (.6 + .3 * P.smooth(3.2, 5))) * P.env(3.2, .5, .7), .07)          # tyre on asphalt
+    add(42.80, P.iron(.8, 2500, 12, 10, 1.0, 70), .16); add(43.44, P.swish(.3, 200, 1400), .08); add(43.46, P.norm(P.bp(P.noise(.7), 120, 900)) * P.env(.7, .05, .1), .09); add(44.10, P.swish(.3, 200, 1200), .07); add(44.50, P.iron(1.2, 290, 26, 8, .95, 71), .60); add(44.50, P.rattle([.10, .19, .27, .33], [.4, .3, .2, .1], 430, 72), .30)          # coin, wheel, cover
+wav = '/tmp/mh_mix%s.wav' % ('_full' * FULL); os.path.exists(wav) and 'keep' in kw or P.master(voice, ev, DUR, wav, '/tmp/post_mh' + '_full' * FULL)
+WD = [(f(a), f(b), w) for w, a, b in json.load(open(f'{HERE}/words.json')) if FULL or a < A1 or B0 <= a < B1]; KEY = {'עגול', 'סיבות', 'ליפול', 'החור', 'מתיישב', 'מושלם', 'כשלוחצים', 'מרובע', 'מתרכז', 'בפינות', 'כאן', 'וכאן', 'בעיגול', 'שווה', 'ההיקף', 'ככה', 'משולש', 'ליישר', 'בדיוק', 'לחץ', 'וצינורות', 'פינות', 'להיתקע', 'מטבעות', 'בכיס', 'מתגלגלים', 'וגלגלים', 'עיגול', 'חלק', 'עיגולים', 'מקום'}
 CAP = P.pages(WD, 1.5, solo=('כאן', 'וכאן', 'בעיגול')); T1, T2 = P.text(['למה', 'הכול'], 150, 15), P.text(['עגול?'], 190, 17, KEY); CY = 1440
 def overlay(fr, t):
     if t < 1.5:
