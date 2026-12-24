@@ -14,10 +14,10 @@ def H0(x, y):
     z = np.log(acc + np.exp(k * (-78 + 10 * fb(x / 300, y / 300, 3) + 60))) / k - 60
     return z
 Z0 = float(H0(0., 0.))
-CLOUDS = [False]; COAST = [False]; LEDGE = [None]
+ROAD = -3; CLOUDS = [False]; COAST = [False]; LEDGE = [None]
 def bay(x, y):
-    """1 = open water: the sea behind the town and a round bay that cuts in on its left"""
-    x, y = np.asarray(x, float), np.asarray(y, float); w = 26 * pn(x / 90 + 3, y / 90) + 9 * pn(x / 27, y / 27 + 8); r = np.hypot((x + 190) / 1.0, (y - 1812) / 1.18) + w; m = ss(r, 262, 205); return np.maximum(m, ss(y + w - .10 * np.abs(x - 130), 2075, 2150))
+    """1 = open water: the sea to the north and west, and a round bay that cuts in below the town"""
+    x, y = np.asarray(x, float), np.asarray(y, float); w = 26 * pn(x / 90 + 3, y / 90) + 9 * pn(x / 27, y / 27 + 8); r = np.hypot((x + 190) / 1.0, (y - 1812) / 1.18) + w; m = ss(r, 285, 190); west = ss(-x - 55 + w, 0, 90) * ss(y + .5 * w, 1590, 1700); return np.maximum(np.maximum(m, west), ss(y + w - .10 * np.abs(x - 130), 2060, 2170))
 def H(x, y, fine=True):
     x, y = np.asarray(x, float), np.asarray(y, float); z = H0(x, y) - Z0; top = np.ones_like(z) * 1.
     for hx, hy, h, s in HILLS[:7]: top = np.minimum(top, ss(np.hypot(x - hx, y - hy), 5, 30))
@@ -54,8 +54,11 @@ CITY = (20, 108, 40); HAIFA = (112, 1935); SEA = -96
 def sea(live=False):
     """evening sea; live = close enough to see: swell and ripples, a path of light, turquoise shallows, little haze"""
     m, n = look.new('sea'); v = coord(n, 'world'); b = n('ShaderNodeBsdfPrincipled', i={'Base Color': (.012, .035, .055, 1), 'Roughness': .16, 'Specular IOR Level': .5}); q = n('ShaderNodeBump', i={'Strength': .5, 'Distance': 1.2}); mp = n('ShaderNodeMapping', i={'Scale': (1, 2.4, 1), 'Rotation': (0, 0, .35)}); n.link(v, mp.inputs[0]); n.link(n.m('ADD', n.noise(v, .06, 6, .6), n.m('MULTIPLY', n.noise(mp.outputs[0], .30, 5, .66), .55)) if live else n.noise(v, .06, 6, .6), q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal'])
-    if live: b.inputs['Roughness'].default_value = .10; q.inputs['Strength'].default_value = .85; n.link(n.mix(n.ramp(n.noise(v, .011, 4, .6), .35, .65), (.012, .060, .085), (.030, .130, .145)), b.inputs['Base Color']); gl = n.noise(mp.outputs[0], .42, 5, .7, .3); gl2 = n.noise(v, .020, 3, .5); b.inputs['Emission Strength'].default_value = 1.0; n.link(n.mix(n.m('MULTIPLY', n.ramp(gl, .50, .66), n.ramp(gl2, .30, .62, .15, 1.0)), (.030, .026, .040), (.62, .25, .115)), b.inputs['Emission Color'])          # the evening sky broken up on the ripples
-    k = dict(HAZE); HAZE.update(dict(far=5200, near=300, max=.80)) if live and HAZE else 0; out(n, b.outputs[0]); HAZE.update(k); poly('sea', [(-30000, 1500, SEA), (30000, 1500, SEA), (30000, 60000, SEA), (-30000, 60000, SEA)], np.array([[0, 1, 2, 3]]), 'sea', False)
+    if live: b.inputs['Roughness'].default_value = .14; b.inputs['Specular IOR Level'].default_value = .22; q.inputs['Strength'].default_value = 1.0; q.inputs['Distance'].default_value = 1.7; n.link(n.mix(n.ramp(n.noise(v, .011, 4, .6), .35, .65), (.012, .060, .085), (.030, .130, .145)), b.inputs['Base Color']); gl = n.noise(mp.outputs[0], .42, 5, .7, .3); gl2 = n.noise(v, .020, 3, .5); b.inputs['Emission Strength'].default_value = 1.0; rel = n('ShaderNodeVectorMath', operation='SUBTRACT', i={1: (-116, 1508, SEA)}); n.link(v, rel.inputs[0]); nr = n('ShaderNodeVectorMath', operation='NORMALIZE'); n.link(rel.outputs[0], nr.inputs[0]); dt = n('ShaderNodeVectorMath', operation='DOT_PRODUCT', i={1: (math.sin(math.radians(ROAD)), math.cos(math.radians(ROAD)), 0)}); n.link(nr.outputs[0], dt.inputs[0]); road = n.m('POWER', n.ramp(dt.outputs['Value'], .990, .9998), 1.3); g_ = n.m('MULTIPLY', n.ramp(gl, .44, .62), n.ramp(gl2, .28, .60, .35, 1.0)); base = n.mix(g_, (.018, .028, .055), (.17, .080, .085)); n.link(n.mix(road, base, n.mix(n.ramp(gl, .44, .60), (.075, .040, .055), (.95, .30, .055))), b.inputs['Emission Color'])          # the evening sky broken up on the ripples
+    sh = b.outputs[0]
+    if live:          # tinted mirror: a real sea at dusk takes the orange of the horizon but stays darker than the sky
+        gb = n('ShaderNodeBsdfAnisotropic', i={'Color': (.23, .135, .115, 1), 'Roughness': .11}); n.link(q.outputs[0], gb.inputs['Normal']); em = n('ShaderNodeEmission'); n.link(b.inputs['Emission Color'].links[0].from_socket, em.inputs[0]); ad = n('ShaderNodeAddShader'); n.link(gb.outputs[0], ad.inputs[0]); n.link(em.outputs[0], ad.inputs[1]); sh = ad.outputs[0]
+    k = dict(HAZE); HAZE.update(dict(far=5200, near=300, max=.80)) if live and HAZE else 0; out(n, sh); HAZE.update(k); poly('sea', [(-30000, 1500, SEA), (30000, 1500, SEA), (30000, 60000, SEA), (-30000, 60000, SEA)], np.array([[0, 1, 2, 3]]), 'sea', False)
 def boats(P, seed=3):
     """fishing boats at anchor: wooden hull, one mast with a furled or set sail, a lamp"""
     if 'boat' not in M: plain('boat', (.11, .050, .022), .85, sc=9, kind='obj', dirt=(.03, .02, .015)); plain('sail', (.62, .50, .36), .9, sc=5, kind='obj', dirt=(.30, .20, .12)); emit('lamp', (1.0, .45, .12), 9)
@@ -119,6 +122,16 @@ def haifa(n=230, seed=8, sc=2.0, spread=(95, 60), glow=False):
     if glow: ashlar('ashlar2', tone=(2.6, 2.1, 1.55))
     emit('window2', (1.0, .50, .16), 6.0); g = np.random.default_rng(seed); B = Blocks()
     for i in range(n): x, y = HAIFA[0] + g.normal() * spread[0], HAIFA[1] + g.normal() * spread[1]; house(B, x, y, g, sc, .85) if not COAST[0] or h1(x, y) > SEA + 6 else None
+    if glow:          # what makes it read as a town: domes, a tall tower, a lighthouse on the shore
+        plain('dome', (.62, .50, .36), .8, sc=.4, kind='world', dirt=(.30, .22, .14)); L_ = []
+        for i in range(26):
+            x, y = HAIFA[0] - 10 + g.normal() * spread[0] * .75, HAIFA[1] - 20 + g.normal() * spread[1] * .75; z = h1(x, y)
+            if z < SEA + 10: continue
+            R0 = g.uniform(3.4, 6.0) * sc / 2.2; v_, f_ = sphere(24, 16); v_ = v_.copy(); v_[:, 2] = np.maximum(v_[:, 2], -.1); L_.append((v_ * R0 + V(x, y, z + 7.0 * sc), f_)); B.box((x, y, z + 3 * sc), (R0 * 2.1, R0 * 2.1, 8 * sc), .3); B.light((x, y, z + 4.5 * sc), (1.3, 2.4), .3 - .3, R0 * 1.06 + .1)
+        poly('domes', *merge(L_), 'dome')
+        for x, y, h_, w_ in ((HAIFA[0] + 14, HAIFA[1] - 6, 46, 11), (HAIFA[0] - 52, HAIFA[1] - 30, 34, 9), (HAIFA[0] + 60, HAIFA[1] - 20, 36, 9)):
+            z = h1(x, y); B.box((x, y, z + h_ / 2 - 3), (w_, w_, h_), .2); B.box((x, y, z + h_ - 2), (w_ * 1.25, w_ * 1.25, 3), .2)
+            for q in range(4): [B.light((x, y, z + e), (1.8, 3.4), .2 + q * math.pi / 2, w_ / 2 + .1) for e in (h_ * .45, h_ * .75)]
     if glow:          # lanterns in the lanes, so the walls are not black against the sunset
         for i in range(26): a, r = i * 2.4, math.sqrt((i + .5) / 26) * 1.7; x, y = HAIFA[0] - 20 + spread[0] * r * math.cos(a), HAIFA[1] - 25 + spread[1] * r * math.sin(a); point((x, y, h1(x, y) + 15), 3, 5000, (1.0, .50, .20)).visible_glossy = False
     B.done('ashlar2' if glow else 'ashlar', 'window2')
