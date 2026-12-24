@@ -2,6 +2,17 @@
 from kit import *
 import cast, act, hload, hface
 from act import Arm, curl
+def _face_forward():
+    """the groom took 'forward' from the body, but a held stance turns the head a little: the hairline slid off one temple. Take it from the head itself."""
+    import groom as G, inspect, textwrap; q = textwrap.dedent(inspect.getsource(G.Skull.__init__)); a = 'f = rig.matrix_world.to_3x3() @ Vector((0, -1, 0))'; assert a in q
+    ns = dict(G.__dict__); exec(q.replace(a, 'f = s.hb.to_3x3() @ rig.data.bones[hn].matrix_local.to_3x3().inverted() @ Vector((0, -1, 0))'), ns); i0 = ns['__init__']
+    def init(s, *k):
+        i0(s, *k); th = np.pi * np.arange(s.NT)[:, None] / (s.NT - 1); ph = 2 * np.pi * np.arange(s.NP)[None] / s.NP; d = np.stack([np.sin(th) * np.sin(ph), np.sin(th) * np.cos(ph), np.cos(th) * np.ones_like(ph)], -1); az = np.degrees(np.arctan2(np.abs(d[..., 0]), d[..., 1])); hl = G.hairline((d * s.R[..., None]).reshape(-1, 3)).reshape(az.shape); s.M = np.maximum(s.M, np.clip(hl / .006, 0, 1) * (az < 84))          # the hair card stops short at the temples
+    G.Skull.__init__ = init; h = inspect.getsource(G.hairline); b = '[0.058, 0.062, 0.068, 0.058, 0.040, 0.012, -0.022, -0.05, -0.06]'; assert b in h; exec(h.replace(b, '[0.048, 0.051, 0.054, 0.043, 0.020, -0.008, -0.034, -0.05, -0.06]'), G.__dict__);    # lower, fuller temples and sideburns
+_face_forward()
+def islands(me):
+    """number of the loose piece each vertex belongs to"""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; n = len(me.vertices); e = np.zeros(len(me.edges) * 2, int); me.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); return connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)), directed=False)[1]
 class Guy:
     def __init__(s, name, loc, yaw, hold=(0, 0), seed=1, **kw):
         # stance is made at the origin: turning first would twist the legs against the body
@@ -75,12 +86,12 @@ class Guy:
         bpy.context.view_layer.update(); return Mx
     def recolor(s, part, z0, top=None, bottom=None, k=.9):
         """dye the clothes above / below a height (share of the body) without losing folds and weave"""
-        o = [q for q in s.rig.children_recursive if part in q.name][0]; me = o.data; zz = np.array([(o.matrix_world @ v.co).z - s.mw.translation.z for v in me.vertices]) / s.h; a = me.attributes.new('up', 'FLOAT', 'POINT'); a.data.foreach_set('value', (zz > z0).astype(np.float32))
+        o = [q for q in s.rig.children_recursive if part in q.name][0]; me = o.data; zz = np.array([(o.matrix_world @ v.co).z - s.mw.translation.z for v in me.vertices]) / s.h; isl = islands(me); up_ = (np.array([zz[isl == k].max() for k in range(isl.max() + 1)]) > .72)[isl]; up_ = up_ if up_.any() and not up_.all() else zz > z0; a = me.attributes.new('up', 'FLOAT', 'POINT'); a.data.foreach_set('value', up_.astype(np.float32))         # the shirt is its own piece of cloth: dye it down to the hem
         for m in {q.material for q in o.material_slots if q.material}:
             n = NT(m); b = next(q for q in m.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'); src = b.inputs['Base Color'].links[0].from_socket; g = hsv(n, src, .5, 0, 1); up = n.attr('up')
             for c, f in ((top, up), (bottom, n.m('SUBTRACT', 1, up))):
                 if c: src = n.mix(n.m('MULTIPLY', f, k), src, n.mix(1.0, n.mix(.55, g, (.5, .5, .5)), tuple(2 * x for x in c), blend='MULTIPLY'))
-            uv = n('ShaderNodeTexCoord').outputs['UV']; wv = tx(n, uv, 'Fabric086_disp', .055, True, flat=True); src = n.mix(1.0, src, n.mix(wv, (.62, .62, .64), (1.22, 1.2, 1.16)), blend='MULTIPLY'); ob = n('ShaderNodeTexCoord').outputs['Generated']; mp = n('ShaderNodeMapping', i={'Scale': (1, 1, 1)}); n.link(ob, mp.inputs[0]); fo = n.noise(mp.outputs[0], 4.2, 3, .5, .35)
+            uv = n('ShaderNodeTexCoord').outputs['UV']; wv = tx(n, uv, 'Fabric086_disp', .055, True, flat=True); src = n.mix(1.0, src, n.mix(wv, (.62, .62, .64), (1.22, 1.2, 1.16)), blend='MULTIPLY'); ob = n('ShaderNodeTexCoord').outputs['Generated']; mp = n('ShaderNodeMapping', i={'Scale': (1, 1, 1)}); n.link(ob, mp.inputs[0]); fo = n.noise(mp.outputs[0], 4.2, 3, .5, .35); m2 = n('ShaderNodeMapping', i={'Scale': (1.0, 1.0, .42), 'Rotation': (0, .5, .3)}); n.link(ob, m2.inputs[0]); w1 = n.noise(m2.outputs[0], 6.5, 2, .4, 1.6); cr = n.m('POWER', n.m('SUBTRACT', 1.0, n.m('MULTIPLY', n.m('ABSOLUTE', n.m('SUBTRACT', w1, .5)), 4.0)), 3.0); cr = n.m('MULTIPLY', n.m('MAXIMUM', cr, 0), n.ramp(n.noise(ob, 3.1, 2), .38, .62)); fo = n.m('ADD', fo, n.m('MULTIPLY', cr, .16)); src = n.mix(n.m('MULTIPLY', cr, .22), src, n.mix(1.0, src, (1.7, 1.5, 1.5), blend='MULTIPLY')); src = n.mix(n.m('MULTIPLY', n.ramp(n.noise(ob, 5.5, 5, .65), .55, .78), .14), src, (.30, .19, .10))       # creases that catch the light, dust
             n.link(src, b.inputs['Base Color']); b.inputs['Roughness'].default_value = .92; [n.l.remove(l) for l in list(b.inputs['Roughness'].links)]; old = b.inputs['Normal'].links[0].from_socket if b.inputs['Normal'].links else None; q1 = n('ShaderNodeBump', i={'Strength': .55, 'Distance': .05}); n.link(fo, q1.inputs['Height']); q2 = n('ShaderNodeBump', i={'Strength': .6, 'Distance': .0016}); n.link(wv, q2.inputs['Height']); n.link(q1.outputs[0], q2.inputs['Normal']); n.link(old, q1.inputs['Normal']) if old else None; n.link(q2.outputs[0], b.inputs['Normal'])
     def pt(s, bone, tail=False):
         q = s.rig.evaluated_get(bpy.context.evaluated_depsgraph_get()).pose.bones[bone]; return np.array(s.rig.matrix_world @ (q.tail if tail else q.head))

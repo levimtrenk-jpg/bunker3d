@@ -14,14 +14,15 @@ def K(keys, t):
         if t <= b[0]: e = ease((t - a[0]) / (b[0] - a[0])); return [np.array(x, float) * (1 - e) + np.array(y, float) * e for x, y in zip(a[1:], b[1:])]
     return [np.array(x, float) for x in keys[-1][1:]]
 def hand(t, a=.006): return a * V(math.sin(1.3 * t) + .5 * math.sin(2.9 * t + 1), math.sin(1.1 * t + 2) + .4 * math.sin(3.3 * t), math.sin(.9 * t + 4) + .5 * math.sin(2.3 * t + 3))
-def kcam(keys, t, focus=None, fstop=5.6, shake=.006, blur=False):
+def kcam(keys, t, focus=None, fstop=5.6, shake=.006, blur=False, lift=None):
     """keyed camera (time, place, target, lens); with blur the neighbouring frames are keyed so fast moves smear"""
     o = look.S.camera
     if o: o.animation_data_clear(); o.data.animation_data_clear()
-    p, g, l = K(keys, t); c = cam(p + hand(t, shake), g, float(l), focus, fstop)
+    up = (lambda q: V(0, 0, lift[2] * math.sin(math.pi * ease((q - lift[0]) / (lift[1] - lift[0]))))) if lift else (lambda q: 0)          # a leap over the hills
+    p, g, l = K(keys, t); p = p + up(t); c = cam(p + hand(t, shake), g, float(l), focus, fstop)
     if blur:
         f0 = look.S.frame_current_final
-        for df in (-1, 1): q, h, _ = K(keys, max(0, t + df / FPS)); c.location = q + hand(t + df / FPS, shake); c.rotation_mode = 'QUATERNION'; c.rotation_quaternion = (Vector(h) - Vector(q)).to_track_quat('-Z', 'Y'); c.keyframe_insert('location', frame=f0 + df); c.keyframe_insert('rotation_quaternion', frame=f0 + df)
+        for df in (-1, 1): q, h, _ = K(keys, max(0, t + df / FPS)); q = q + up(max(0, t + df / FPS)); c.location = q + hand(t + df / FPS, shake); c.rotation_mode = 'QUATERNION'; c.rotation_quaternion = (Vector(h) - Vector(q)).to_track_quat('-Z', 'Y'); c.keyframe_insert('location', frame=f0 + df); c.keyframe_insert('rotation_quaternion', frame=f0 + df)
         look.S.render.use_motion_blur = True
     return p
 class Shot:
@@ -38,6 +39,7 @@ def licks(c, n=11, seed=2, r=.60, side=-1):
     """small flames between and in front of the logs, so the fire wraps the pile"""
     g = np.random.default_rng(seed); R = []
     for i in range(n): a = side * math.pi * (.02 + .96 * (i + .5) / n) + g.normal() * .08; h = g.uniform(.35, .95); q = r * g.uniform(.72, 1.05); R.append(Fire(c + V(q * math.cos(a), q * math.sin(a), g.uniform(-.05, .22) - .06 * h), h, 'fireA', 0, i, g.uniform(0, 4), 0, 0, .85))
+    for i in range(6): a = side * math.pi * (.10 + .80 * (i + .5) / 6) + g.normal() * .1; z = g.uniform(.42, .95); q = .40 * (1 - z / 2.1); R.append(Fire(c + V(q * math.cos(a), q * math.sin(a), z), g.uniform(.7, 1.25), 'fireA', 0, i + 40, g.uniform(0, 4), 0, 0, .9))            # and climb the pile
     g.shuffle(R); return R
 @shot
 class s01(Hill):
@@ -50,29 +52,36 @@ class s01(Hill):
         w = g.w; g.stick('r', [(0, w((-.27, -.36, 1.02)), tip + V(.16, .06, .40)), (.22, w((-.24, -.50, .84)), tip), (.62, w((-.24, -.48, .86)), tip + V(0, 0, .02)), (1.0, w((-.36, -.20, 1.05)), w((-.40, -.80, 1.42))), (2.4, w((-.38, -.16, 1.02)), w((-.42, -.70, 1.48)))]); g.grip('r', 74, 40)
         up = Vector((0, 0, 1)); fw = g.d((0, -1, 0)); lf = g.d((1, 0, 0)); g.arm('l', [(0, w((.27, -.02, .86)), -up + fw * .2, -lf, w((.55, .4, 1.0))), (.55, w((.27, -.05, .88)), -up + fw * .2, -lf, w((.55, .4, 1.0))), (.92, w((.20, -.36, 1.50)), up - lf * .9, fw, w((.62, -.10, 1.10))), (1.7, w((.20, -.34, 1.46)), up - lf * .9, fw, w((.62, -.10, 1.08))), (2.4, w((.26, -.26, 1.22)), up - lf * .5, fw, w((.60, 0, 1.0)))]); g.grip('l', 12, 8)
         g.face([(0, {**{k: 0 for k in hface.SCARED}, **hface.FOCUS}), (.6, {**{k: 0 for k in hface.SCARED}, **hface.FOCUS}), (.85, {**{k: 0 for k in hface.FOCUS}, **hface.SCARED})])
-        s.T = torch(); g.hold('r', s.T, 0); s.tf = Fire((0, 0, 0), .62, 'fireA', 11, 1, .7, .15, 1, .95); s.f = Fire(c + V(0, 0, .02), 3.9, 'fireA', 560, 2, 0, .2, 3, 1.0, embers=130); s.f.born = .30; s.k = area((-1.6, -3.4, 3.0), (.5, 0, .7), 1.2, 0, (1.0, .50, .20)); s.lk = licks(c); area((3.5, 4.0, 3.2), (1.0, 0, 1.0), 1.5, 130, (.42, .58, 1.0))
+        s.T = torch(); g.hold('r', s.T, 0); s.tf = Fire((0, 0, 0), .62, 'fireA', 11, 1, .7, 0, 1, .95); s.f = Fire(c + V(0, 0, .02), 3.9, 'fireA', 560, 2, 0, .2, 3, 1.0, embers=130); s.f.born = .30; s.k = area((-1.6, -3.4, 3.0), (.5, 0, .7), 1.2, 0, (1.0, .50, .20)); s.lk = licks(c); area((3.5, 4.0, 3.2), (1.0, 0, 1.0), 1.5, 130, (.42, .58, 1.0))
     def frame(s, t, d):
-        s.set(t); o = s.T[0]; p = np.array(o.matrix_world @ Vector((0, 0, .50))); kk = [(0, V(.02, -1.95, .62), V(.62, .10, .80), 33), (.40, V(-.05, -2.05, .66), V(.58, .10, .82), 33), (1.25, V(-.95, -4.35, 1.15), V(.36, .1, 1.42), 36), (d, V(-1.35, -4.75, 1.30), V(.34, .1, 1.50), 36)]
-        c = kcam(kk, t, focus=(.4, .1, .4) if t < .5 else (.6, .1, 1.0), fstop=5.6 if t < .6 else 8, blur=.45 < t < 1.2, shake=.008); s.tf.loc = p; s.tf.o.location = p; s.tf.frame(t, c); u = max(0, t - .24); g_ = (1 - math.exp(-2.6 * max(0, u - .05))) * (1 + .22 * math.exp(-((u - .75) / .25) ** 2)); s.f.frame(t, c, min(1.0, u * 5), g_); s.k.data.energy = 26 + 85 * ease((t - .35) / .5)
+        s.set(t); o = s.T[0]; p = np.array(o.matrix_world @ Vector((0, 0, .50))); kk = [(0, V(.30, -3.55, .80), V(.56, .10, .98), 33), (.34, V(.32, -3.30, .78), V(.56, .10, .96), 33), (1.15, V(-.55, -4.45, 1.12), V(.40, .1, 1.40), 36), (d, V(-.95, -4.75, 1.26), V(.38, .1, 1.48), 36)]          # man and pile whole in the first frame
+        c = kcam(kk, t, focus=(.4, .1, .4) if t < .5 else (.6, .1, 1.0), fstop=5.6 if t < .6 else 8, blur=.45 < t < 1.2, shake=.008); s.tf.loc = p; s.tf.o.location = p; s.tf.frame(t, c); u = max(0, t - .24); g_ = (1 - math.exp(-2.6 * max(0, u - .05))) * (1 + .22 * math.exp(-((u - .75) / .25) ** 2)); s.f.frame(t, c, min(1.0, u * 5), g_); s.k.data.energy = 26 + 48 * ease((t - .35) / .5)
         for i, q in enumerate(s.lk): q.frame(t, c, ease((t - .30 - .05 * i) / .35))
 @shot
 class s02(Hill):
-    """from the friend's town by the sea the camera races back over the hills to him: he stands by the fire above the city wall"""
+    """the friend stands carefree above his town by the sea; the camera races back over the hills to our man by the fire above the city wall"""
+    P = (62, 1372)
     def build(s):
         s.ground(); s.tr = trees('ab'); sea(); city(); haifa(); nature(s.F, (-6, 6, -6, 8), [(0, 0, 1.15), (1.5, -1.2, .5), CITY], s.tr, lambda x, y: wedge((0, -6), 90, 34)(x, y) & (np.hypot(x - CITY[0], y - CITY[1]) > CITY[2] * 1.25)); s.L, c = pyre(); ring(s.F[0], c); s.f = Fire(c + V(0, 0, .02), 3.7, 'fireA', 560, 2, 0, .2, embers=110); s.lk = licks(c); g = s.g = s.you((1.15, -1.75), 172); w = g.w
         g.pose([(0, {'spine_03': (0, 0, -4)}, (0, 0, 0)), (1.5, {'spine_03': (0, 0, -4), 'head': (4, 0, 0)}, (0, 0, 0)), (2.0, {'spine_03': (0, 0, 10), 'neck_01': (0, 0, 18), 'head': (0, 0, 24)}, (.03, 0, 0)), (2.7, {'spine_03': (0, 0, 14), 'neck_01': (0, 0, 20), 'head': (0, 0, 30)}, (.03, 0, 0))])
-        up = Vector((0, 0, 1)); fw = g.d((0, -1, 0)); lf = g.d((1, 0, 0)); g.stick('r', [(0, w((-.36, -.12, .95)), w((-.40, -.5, 1.6))), (1.6, w((-.36, -.12, .95)), w((-.40, -.5, 1.6))), (2.7, w((-.36, -.18, 1.02)), w((-.40, -.5, 1.8)))]); g.grip('r', 74, 40); s.T = torch(); g.hold('r', s.T, 0); s.tf = Fire((0, 0, 0), .62, 'fireA', 11, 1, .7, .15, 1, .95)
+        up = Vector((0, 0, 1)); fw = g.d((0, -1, 0)); lf = g.d((1, 0, 0)); g.stick('r', [(0, w((-.36, -.12, .95)), w((-.40, -.5, 1.6))), (1.6, w((-.36, -.12, .95)), w((-.40, -.5, 1.6))), (2.7, w((-.36, -.18, 1.02)), w((-.40, -.5, 1.8)))]); g.grip('r', 74, 40); s.T = torch(); g.hold('r', s.T, 0); s.tf = Fire((0, 0, 0), .62, 'fireA', 11, 1, .7, 0, 1, .95)
         side = lambda x, y, z: w((x, y, z)); g.arm('l', [(0, side(.27, 0, .86), -up, -lf, side(.6, .4, 1.0)), (1.7, side(.27, 0, .86), -up, -lf, side(.6, .4, 1.0)), (2.15, side(.42, -.22, 1.12), fw + lf * .5, up, side(.55, .35, .95)), (2.7, side(.44, -.20, 1.10), fw + lf * .6, up, side(.55, .35, .95))]); g.grip('l', 14, 8)
         area((-2.5, -5.0, 3.4), (1.2, -1.7, 1.2), 1.4, 60, (.50, .62, 1.0))
+        x, y = s.P; z = h1(x, y) + .55; s.q = np.array([x, y, z]); f = s.fr = Guy('dafm', (x, y, z), -14); w = f.w; up = Vector((0, 0, 1)); lf = f.d((1, 0, 0)); fw = f.d((0, -1, 0))
+        for i, (dx, dy, k) in enumerate(((0, .1, 1.35), (-1.9, 1.6, .7), (1.9, 2.4, .75))): v, F_ = rock(60 + i); v = v * (k * 1.25, k, k * .62); v[:, 2] -= v[:, 2].max() if i == 0 else .2; v[:, 2] = np.minimum(v[:, 2], 0) if i == 0 else v[:, 2]; o = poly('rk', v, F_, 'land' if 'land' in M else s.F[0].data.materials[0]); o.location = (x + dx, y + dy, z if i == 0 else h1(x + dx, y + dy) + .2)
+        scatter(s.F[0], 45, (x - 5, x + 5, y - 1, y + 9), 71, (.12, .40), [(x, y, 1.3)], .3); scatter(s.F[2], 700, (x - 7, x + 7, y - 1, y + 14), 72, (.8, 1.9), [(x, y, .8)], .05, clump=10)
+        f.pose([(0, {'spine_03': (-4, 0, 6), 'neck_01': (0, 0, 10), 'head': (6, 7, 12)}, (0, 0, 0)), (.35, {'spine_03': (-3, 0, 2), 'neck_01': (2, 0, 2), 'head': (5, -5, 0)}, (.02, 0, 0)), (.8, {'spine_03': (-5, 0, -4), 'neck_01': (2, 0, -6), 'head': (5, -7, -10)}, (.03, 0, 0))])
+        f.arm('r', [(t_, w((-.115 - .02 * k_, .10, 1.70 + .025 * k_)), up * .35 + lf * .9, fw, w((-.75, .05, 1.62))) for t_, k_ in ((0, 0), (.14, 1), (.28, 0), (.42, 1), (.56, 0), (.8, 0))]); f.grip('r', 38, 16, spread=5); f.arm('l', [(0, w((.29, -.03, .84)), -up, -lf, w((.6, .4, 1.0)))]); f.grip('l', 22, 12); f.face([(0, {**hface.SMILE})])
+        area((x - 1.5, y - 3.2, z + 2.1), (x, y, z + 1.45), 1.2, 260, (1.0, .74, .50)); area((x + 2.6, y + 2.2, z + 2.6), (x, y, z + 1.4), 1.2, 110, (.50, .66, 1.0))
     def frame(s, t, d):
-        s.set(t); p = np.array(s.T[0].matrix_world @ Vector((0, 0, .50))); c = kcam([(0, V(70, 1380, 78), V(112, 1935, 36), 46), (.35, V(66, 1330, 76), V(110, 1935, 36), 46), (1.05, V(.35, -4.9, 1.95), V(3.2, 40, -3.5), 34), (d, V(.55, -4.5, 1.9), V(3.4, 40, -3.4), 35)], t, focus=None if t < .9 else (1.2, -1.7, 1.4), fstop=0 if t < .9 else 9, blur=.33 < t < 1.1); s.f.frame(t + 1, c); [q.frame(t + 1, c) for q in s.lk]; s.tf.loc = p; s.tf.o.location = p; s.tf.frame(t, c)
+        s.set(t); p = np.array(s.T[0].matrix_world @ Vector((0, 0, .50))); q = s.q; c = kcam([(0, q + V(-.75, -2.7, 1.95), q + V(-.26, 0, 1.30), 32), (.55, q + V(-.60, -2.5, 2.0), q + V(-.24, 0, 1.34), 32), (1.12, V(.35, -4.9, 1.95), V(3.2, 40, -3.5), 34), (d, V(.55, -4.5, 1.9), V(3.4, 40, -3.4), 35)], t, focus=q + V(0, 0, 1.5) if t < .6 else None if t < .95 else (1.2, -1.7, 1.4), fstop=11, blur=.5 < t < 1.16, lift=(.55, 1.12, 95)); s.f.frame(t + 1, c); [q.frame(t + 1, c) for q in s.lk]; s.tf.loc = p; s.tf.o.location = p; s.tf.frame(t, c)
 def pine(s): s.tr = trees('ab'); sea()
 @shot
 class s03(Hill):
     """the fire roars, he lifts the torch high; the camera climbs over the flames and finds the next hill"""
     def build(s):
         s.ground(); pine(s); nature(s.F, (-6, 6, -6, 9), [(0, 0, 1.15), (-1.7, .9, .5)], s.tr, wedge((0, -5), 96, 36)); s.L, c = pyre(); s.c = c; ring(s.F[0], c); s.f = Fire(c, 3.9, 'fireA', 600, 2, 1.5, .2, embers=170); s.lk = licks(c); g = s.g = s.you((-1.7, .85), 215); w = g.w
-        g.pose([(0, {}, (0, 0, 0)), (.5, {'spine_02': (-6, 0, 0), 'spine_03': (-8, 0, -6), 'head': (-10, 0, 0)}, (0, 0, .01)), (1.4, {'spine_02': (-8, 0, 0), 'spine_03': (-8, 0, -10), 'head': (-12, 0, 0)}, (0, 0, .01))]); g.stick('r', [(0, w((-.42, -.30, 1.25)), w((-.40, -.6, 2.2))), (.45, w((-.38, -.12, 1.98)), w((-.36, -.2, 3)), w((-.7, .1, 1.5))), (.8, w((-.50, -.12, 1.94)), w((-.9, -.2, 3)), w((-.7, .1, 1.5))), (1.2, w((-.30, -.12, 1.98)), w((-.05, -.2, 3)), w((-.7, .1, 1.5))), (1.5, w((-.42, -.12, 1.96)), w((-.6, -.2, 3)), w((-.7, .1, 1.5)))]); g.grip('r', 74, 40); s.T = torch(); g.hold('r', s.T, 0); s.tf = Fire((0, 0, 0), .8, 'fireA', 14, 1, .7, .15, 1, .95); g.grip('l', 20, 10); g.arm('l', [(0, w((.28, .02, .86)), Vector((0, 0, -1)), g.d((-1, 0, 0)), w((.6, .4, 1.0)))])
+        g.pose([(0, {}, (0, 0, 0)), (.5, {'spine_02': (-6, 0, 0), 'spine_03': (-8, 0, -6), 'head': (-10, 0, 0)}, (0, 0, .01)), (1.4, {'spine_02': (-8, 0, 0), 'spine_03': (-8, 0, -10), 'head': (-12, 0, 0)}, (0, 0, .01))]); g.stick('r', [(0, w((-.42, -.30, 1.25)), w((-.40, -.6, 2.2))), (.45, w((-.38, -.12, 1.98)), w((-.36, -.2, 3)), w((-.7, .1, 1.5))), (.8, w((-.50, -.12, 1.94)), w((-.9, -.2, 3)), w((-.7, .1, 1.5))), (1.2, w((-.30, -.12, 1.98)), w((-.05, -.2, 3)), w((-.7, .1, 1.5))), (1.5, w((-.42, -.12, 1.96)), w((-.6, -.2, 3)), w((-.7, .1, 1.5)))]); g.grip('r', 74, 40); s.T = torch(); g.hold('r', s.T, 0); s.tf = Fire((0, 0, 0), .8, 'fireA', 14, 1, .7, 0, 1, .95); g.grip('l', 20, 10); g.arm('l', [(0, w((.28, .02, .86)), Vector((0, 0, -1)), g.d((-1, 0, 0)), w((.6, .4, 1.0)))])
         x, y, *_ = HILLS[1]; s.f2 = Fire((x, y, h1(x, y)), 9, 'fireA', 9000, 5, .4, .3, 2); s.f2.o.scale = (1.2,) * 3; area((3.0, -3.0, 4.0), (-.6, 1.0, 1.2), 1.6, 60, (.45, .60, 1.0))
     def frame(s, t, d):
         s.set(t); p = np.array(s.T[0].matrix_world @ Vector((0, 0, .50))); c = kcam([(0, V(.9, -4.4, .75), V(-.62, .6, 1.45), 32), (d, V(.6, -4.6, 2.5), V(-1.35, 8, 2.1), 33)], t, focus=(-1.2, .8, 1.4), fstop=9); s.f.frame(t, c); [q.frame(t, c) for q in s.lk]; s.tf.loc = p; s.tf.o.location = p; s.tf.frame(t, c); s.f2.frame(t, c, ease((t - .75) / .35))
@@ -81,15 +90,15 @@ class s04(Hill):
     """the watchman on the next hill sees our fire behind the city and puts his own torch to his pile"""
     at = (-52, 235)
     def build(s):
-        x, y = s.at; s.o = np.array([x, y, h1(x, y)]); sky(sun_az=SKY_AZ, light=.75, view=.5); sun(SUN_AZ + 8, 9, s.sun, (1.0, .56, .30), 3); landmat(); bark(); ragmat(); robemats(); s.F = flora(); terrain(s.at, ((9, .05), (44, .22), (330, 1.6), (900, 6), (5200, 40))); s.tr = trees('ab'); city(); L, c = pyre(s.at, seed=9); s.c = c; ring(s.F[0], c, seed=5)
+        x, y = s.at; s.o = np.array([x, y, h1(x, y)]); sky(sun_az=SKY_AZ, light=.75, view=.5, sat=2.3, gam=1.25); sun(SUN_AZ + 8, 9, s.sun, (1.0, .56, .30), 3); landmat(); bark(); ragmat(); robemats(); s.F = flora(); terrain(s.at, ((9, .05), (44, .22), (330, 1.6), (900, 6), (5200, 40))); s.tr = trees('ab'); city(); L, c = pyre(s.at, seed=9); s.c = c; ring(s.F[0], c, seed=5)
         F = s.F; nature(F, (x - 6, x + 6, y - 8, y + 6), [(x, y, 1.15), (x - 1.15, y + .55, .5), CITY, (0, 0, 9)], None, far=False, seed=20); scatter(F[2], 1500, (x - 70, x + 90, y - 130, y), 31, (.8, 2.2), [CITY[:2] + (52,), (x, y, 5)], .05, clump=14); scatter(F[0], 700, (x - 70, x + 90, y - 130, y), 32, (.15, 1.0), [CITY[:2] + (52,), (x, y, 4)], .3, tilt=.4, power=3); scatter(s.tr, 600, (-260, 320, -160, y - 14), 33, (.9, 1.7), [CITY[:2] + (54,), (0, 0, 16)], .1, tilt=.05, clump=50)
         g = s.g = Guy('dold', (x - 1.28, y + .50, h1(x - 1.28, y + .50)), 62); robe(g, 'wool'); w = g.w; tip = c + V(-.42, .16, .22); s.f = Fire(c, 3.9, 'fireA', 560, 2, 0, .2, embers=120); s.f.born = .74; s.lk = licks(c, side=1); s.far = Fire((0, 0, h1(0, 0) - .2), 12, 'fireA', 14000, 4, .3, .1, 2, .8)
         A0 = {'spine_03': (0, 0, -16), 'neck_01': (0, 0, -14), 'head': (0, 0, -20)}; A1 = {'spine_01': (13, 0, 0), 'spine_02': (12, 0, 0), 'spine_03': (8, 0, 4), 'head': (-2, 0, 0)}; A2 = {'spine_01': (-5, 0, 0), 'spine_02': (-5, 0, 0), 'head': (3, 0, 0)}
-        g.pose([(0, A0, (0, 0, 0)), (.22, A0, (0, 0, 0)), (.62, A1, (0, -.14, -.08)), (.95, A1, (0, -.14, -.08)), (1.35, A2, (0, .08, -.02)), (1.7, A2, (0, .09, -.02))]); g.stick('r', [(0, w((-.36, -.32, 1.22)), w((-.36, -.8, 2.0))), (.22, w((-.36, -.32, 1.22)), w((-.36, -.8, 2.0))), (.62, w((-.22, -.52, .90)), tip), (.95, w((-.22, -.50, .90)), tip), (1.35, w((-.36, -.24, 1.12)), w((-.40, -.8, 1.7))), (1.7, w((-.36, -.24, 1.12)), w((-.40, -.8, 1.7)))]); g.grip('r', 74, 40); s.T = torch(); g.hold('r', s.T, 0); s.tf = Fire((0, 0, 0), .62, 'fireA', 12, 1, .7, .15, 1, .95); g.arm('l', [(0, w((.28, -.10, 1.0)), g.d((-.4, -1, -.3)), g.d((-1, 0, 0)), w((.6, .4, 1.0)))]); g.grip('l', 25, 12); s.k = area(tuple(s.o + V(1.6, 3.4, 3.0)), tuple(c + V(-.4, 0, .8)), 1.2, 0, (1.0, .50, .20)); area(tuple(s.o + V(-3.4, 3.4, 3.2)), tuple(s.o + V(-1.2, .5, 1.2)), 1.4, 55, (.45, .60, 1.0))
+        g.pose([(0, A0, (0, 0, 0)), (.22, A0, (0, 0, 0)), (.62, A1, (0, -.14, -.08)), (.95, A1, (0, -.14, -.08)), (1.35, A2, (0, .08, -.02)), (1.7, A2, (0, .09, -.02))]); g.stick('r', [(0, w((-.36, -.32, 1.22)), w((-.36, -.8, 2.0))), (.22, w((-.36, -.32, 1.22)), w((-.36, -.8, 2.0))), (.62, w((-.22, -.52, .90)), tip), (.95, w((-.22, -.50, .90)), tip), (1.35, w((-.36, -.24, 1.12)), w((-.40, -.8, 1.7))), (1.7, w((-.36, -.24, 1.12)), w((-.40, -.8, 1.7)))]); g.grip('r', 74, 40); s.T = torch(); g.hold('r', s.T, 0); s.tf = Fire((0, 0, 0), .62, 'fireA', 12, 1, .7, 0, 1, .95); g.arm('l', [(0, w((.27, -.04, .87)), g.d((-.05, -.2, -1)), g.d((-1, 0, 0)), w((.6, .4, 1.0)))]); g.grip('l', 25, 12); s.k = area(tuple(s.o + V(1.6, 3.4, 3.0)), tuple(c + V(-.4, 0, .8)), 1.2, 0, (1.0, .50, .20)); area(tuple(s.o + V(-3.4, 3.4, 3.2)), tuple(s.o + V(-1.2, .5, 1.2)), 1.4, 55, (.45, .60, 1.0))
     def frame(s, t, d):
         s.set(t); p = np.array(s.T[0].matrix_world @ Vector((0, 0, .50))); o = s.o; c = kcam([(0, o + V(-1.75, 3.6, 1.95), o + V(-.35, -6, .55), 34), (d, o + V(-1.05, 4.25, 1.75), o + V(-.30, -6, 1.05), 33)], t, focus=o + V(-1.2, .5, 1.3), fstop=9); u = t - .68; g_ = (1 - math.exp(-2.8 * max(0, u))) * (1 + .22 * math.exp(-((u - .6) / .25) ** 2)); s.f.frame(t, c, max(0, min(1.0, u * 5)), g_); s.k.data.energy = 20 + 80 * ease(u / .5); [q.frame(t, c, ease((t - .74 - .04 * i) / .3)) for i, q in enumerate(s.lk)]; s.tf.loc = p; s.tf.o.location = p; s.tf.frame(t, c); s.far.frame(t, c)
 class Chain(Hill):
-    def fires(s, H_=(9, 15, 24, 32, 44, 56, 70), P=(6000, 30000, 60000, 90000, 150000, 260000, 400000)): s.fr = [Fire((x, y, h1(x, y) - .3), hh, 'fireA', pw, i, i * .8, .4, 2) for i, ((x, y, *_), hh, pw) in enumerate(zip(HILLS, H_, P))]
+    def fires(s, H_=(9, 20, 32, 44, 58, 76, 95), P=(6000, 30000, 60000, 90000, 150000, 260000, 400000)): s.fr = [Fire((x, y, h1(x, y) - .3), hh, 'fireA', pw, i, i * .8, .4, 2) for i, ((x, y, *_), hh, pw) in enumerate(zip(HILLS, H_, P))]
 @shot
 class s05(Chain):
     """flying along the ridge: hill after hill catches fire"""
@@ -99,8 +108,8 @@ class s05(Chain):
 class s06(Chain):
     """from Jerusalem the chain runs all the way to Babylon"""
     expo = .3
-    def build(s): s.ground(((60, .3), (300, 1.2), (1000, 5), (5200, 34))); s.tr = trees('ab'); city(); babel(); nature(s.F, (-6, 6, -6, 8), [(0, 0, 1.15), CITY], s.tr, lambda x, y: np.hypot(x - CITY[0], y - CITY[1]) > CITY[2] * 1.25); s.fires()
-    def frame(s, t, d): s.set(t); c = kcam([(0, V(4, 34, 9), V(22, 140, -13), 32), (d, V(-10, -26, 46), V(24, 400, -8), 35)], t, fstop=0, shake=.05); [f.frame(t, c) for f in s.fr]
+    def build(s): s.ground(((60, .3), (300, 1.2), (1000, 5), (5200, 34))); s.tr = trees('ab'); city(); babel(s=1.75); nature(s.F, (-6, 6, -6, 8), [(0, 0, 1.15), CITY], s.tr, lambda x, y: np.hypot(x - CITY[0], y - CITY[1]) > CITY[2] * 1.25); s.fires((9, 24, 34, 46, 60, 80, 110), (6000, 60000, 120000, 200000, 400000, 800000, 1500000))
+    def frame(s, t, d): s.set(t); c = kcam([(0, V(6, 30, 6), V(20, 140, -10), 30), (1.2, V(0, 6, 26), V(26, 300, -8), 33), (d, V(-8, -22, 44), V(38, 460, 4), 40)], t, fstop=0, shake=.05); [f.frame(t, c, ease((t - q) / .22) * (1 + .5 * math.exp(-max(0, t - q) * 5))) for f, q in zip(s.fr, (-9, .12, .50, .88, 1.26, 1.62, 2.10))]
 from bird import Bird
 exec(compile(open(D0 + '/scenes2.py').read(), 'scenes2.py', 'exec'))
 if __name__ == '__main__':

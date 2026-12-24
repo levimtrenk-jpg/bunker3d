@@ -25,12 +25,13 @@ jobs:
           sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0
           for i in 1 2 3; do pip install -q bpy==5.3.0 pillow numpy scipy scikit-image numba && break || sleep 15; done
       - run: |
-          git fetch -q --depth 1 origin dandruff-people && git --work-tree=dandruff/people checkout FETCH_HEAD -- . && git reset -q
+          mkdir -p dandruff/people && git fetch -q --depth 1 origin dandruff-people && git archive FETCH_HEAD | tar -x -C dandruff/people && ls dandruff/people
           git fetch -q --depth 1 origin pigeon-assets && git archive FETCH_HEAD | tar -x -C pigeon
           cd pigeon && ls assets cache
           LIMIT=${{ inputs.limit }} python3 film.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/20 "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true
-          ls out | wc -l
+          ls out | wc -l; test -n "$(ls out)"
       - uses: actions/upload-artifact@v4
+        if: always()
         with: { name: 'fr-${{ matrix.g }}', path: 'pigeon/out/*.png', retention-days: 2, if-no-files-found: warn }
   collect:
     needs: render
