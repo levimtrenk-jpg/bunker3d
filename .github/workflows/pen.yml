@@ -50,9 +50,9 @@ jobs:
           sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0 fonts-dejavu-core
           for i in 1 2 3; do pip install -q bpy==5.3.0 pillow numpy scipy scikit-image numba && break || sleep 15; done
       - run: |
-          mkdir -p dandruff/people && git fetch -q --depth 1 origin dandruff-people && git archive FETCH_HEAD | tar -x -C dandruff/people
+          mkdir -p /tmp/hlib && git fetch -q --depth 1 origin humans-lib && git archive FETCH_HEAD | tar -x -C /tmp/hlib
           git fetch -q --depth 1 origin pigeon-assets && git archive FETCH_HEAD | tar -x -C pigeon
-          cd pen; export HLIB=$(dirname $(find $PWD/../dandruff/people -name boy.blend | head -1)) THR=.08
+          cd pen; export HLIB=$(dirname $(find /tmp/hlib -name boy.blend | head -1)) THR=.08
           python3 kid.py $PWD/out ${{ inputs.res }} 8 ${{ matrix.g }}/4 ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true
           TRIAL=1 python3 kid.py $PWD/out ${{ inputs.res }} 8 ${{ matrix.g }}/4 ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true          # the other opening, f90000+
           ls out | wc -l
