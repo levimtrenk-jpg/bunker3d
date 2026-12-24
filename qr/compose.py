@@ -11,7 +11,7 @@ if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TM
 OFF = sound.trial(TMP + '/tr.wav') if TRIAL and not os.environ.get('LIST') else 0.0
 if TRIAL and os.path.exists(TMP + '/mix.wav') and not os.environ.get('PV'): subprocess.check_call(['ffmpeg', '-y', '-v', 'error', '-i', TMP + '/tr.wav', '-i', TMP + '/mix.wav', '-filter_complex', f'[0:a]aresample=48000,atrim=0:{round(OFF * 30) / 30:.5f},apad=whole_dur={round(OFF * 30) / 30:.5f}[a];[1:a]aresample=48000[b];[a][b]concat=n=2:v=0:a=1', TMP + '/both.wav'])
 if os.environ.get('AUDIO'): sys.exit()
-B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = dict(s01=1480, s02=1480, s03=1470, s04=1480); SH = [(n, a, S_[i + 1][1] if i + 1 < len(S_) else 99) for i, (n, a) in enumerate(S_)]; FORCE = {'פינה', 'והוא', 'והטלפון', 'למה', 'כי', 'שבכלל', 'הם'}          # caption height per shot: never on the action
+B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = dict(s01=1480, s02=1480, s03=1470, s04=1480, s16=1500); SH = [(n, a, S_[i + 1][1] if i + 1 < len(S_) else 99) for i, (n, a) in enumerate(S_)]; FORCE = {'פינה', 'והוא', 'והטלפון', 'למה', 'כי', 'שבכלל', 'הם'}          # caption height per shot: never on the action
 HOOK = 1.22; KEY = set('פינה נסרק הפינה כלום למה שלושה ריבועים להודעה הסימן מחפש'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
 WA = [[T(a), T(b), w] for a, b, w in WT]
 if EN: FORCE = {'and', 'and your', 'Why', 'Because', "that", "They're", 'But'}; KEY = set('corner scans nothing Why three squares message mark looking'.split())
