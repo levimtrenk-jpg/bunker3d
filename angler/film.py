@@ -41,7 +41,7 @@ def cam(K, t, focus=None, fstop=4.0, blur=False, shake=.006, roll=0.0):
 def lights(k=1.0, warm=440, rim=360, fill=60, under=130):
     look.area((2.6, -3.6, 3.4), (0, 0, 0), 1.6, warm * k, (1.0, .80, .60)); look.area((-3.0, 2.6, 3.0), (0, 0, .1), 1.8, rim * k, (.45, .78, 1.0)); look.area((-2.2, -3.2, -2.4), (0, 0, -.4), 2.6, fill * k, (.30, .62, .85)); look.area((2.4, 2.8, -1.6), (0, 0, -.5), 1.4, under * k, (.40, .75, 1.0))
 def join_light(p=16): look.area(tuple(J + A([1.0, -1.5, .1])), tuple(J + MD * .25), .55, p, (1.0, .78, .62))
-H = float(os.environ.get('H', .009))
+H = float(os.environ.get('H', .009)); GY = float(os.environ.get('GY', -35))
 V_ = lambda *a: A(a, float)
 MC = J + MD * .30                                   # centre of the hanging male
 class Shot:
@@ -79,14 +79,14 @@ class s05(Shot):
     def build(s):
         s.f = rig.Female(males=(), h=.014, key='bare2'); s.root = bpy.data.objects.new('fr', None); look.S.collection.objects.link(s.root)
         for o in [q[0] for q in s.f.P] + s.f.eyes + [s.f.glow]: o.parent = s.root
-        s.root.location = (3.05, 2.6, 2.35); s.root.rotation_euler = (0, 0, math.radians(-4)); look.area((5.2, -1.6, 5.0), (3.0, 2.4, 2.0), 1.5, 520, (1.0, .80, .62)); look.area((-.6, 6.2, 5.0), (3.0, 2.6, 2.4), 1.8, 420, (.45, .78, 1.0)); s.goal = V_(3.05, 2.6, 2.35) + J + MD * .46
+        s.root.location = (2.75, 2.6, 1.95); s.root.rotation_euler = (0, 0, math.radians(-4)); look.area((5.2, -1.6, 5.0), (3.0, 2.4, 2.0), 1.5, 520, (1.0, .80, .62)); look.area((-.6, 6.2, 5.0), (3.0, 2.6, 2.4), 1.8, 420, (.45, .78, 1.0)); s.goal = V_(2.75, 2.6, 1.95) + J + MD * .46
         s.m = rig.FreeMale(h=.004, mouth=.8, scale=.84); look.area((1.0, -1.7, 1.4), (0, 0, 0), .6, 30, (1.0, .82, .66)); look.area((-1.0, 1.4, 1.4), (0, 0, .05), .7, 50, (.45, .80, 1.0)); look.snow((-.2, -3.0, -.2), (.6, 2, .8), 420, 6, .5, 9, .0022)
     def path(s, u): e = u ** 1.55; return V_(-.75, -.10, -.62) * (1 - e) + s.goal * e + V_(.10, 0, -.14) * math.sin(math.pi * min(1, u * 1.6)) * (u < .625)
     def frame(s, t, d):
         u = t / d; s.f.pose(t, jaw=1.5); p = s.path(u); s.m.pose(t, loc=tuple(p), fwd=tuple(s.path(min(1, u + .04)) - s.path(max(0, u - .04)) + V_(.02, .02, .02)), amp=.75, freq=24); r = s.m.root; r.animation_data_clear(); L = [(k, s.path(min(1.05, max(0, u + k / FPS / d)))) for k in (-1, 1, 0)]
         for k, q in L: r.location = q; r.keyframe_insert('location', frame=10 + k)
-        e = ease(u); o = V_(.35, -2.15, .02) * (1 - e) + V_(-.55, -2.60, -.70) * e; K = [(k, s.path(max(0, min(1.05, u + k / FPS / d - .05)))) for k in (-1, 0, 1)]
-        lead = V_(.22, .10, .14) * (1 - e) + V_(.22, .20, .42) * e
+        e = ease(u); o = V_(-.45, -2.55, -.30) * (1 - e) + V_(-.75, -2.55, -.75) * e; K = [(k, s.path(max(0, min(1.05, u + k / FPS / d - .05)))) for k in (-1, 0, 1)]
+        lead = V_(.42, .10, .34) * (1 - e) + V_(.34, .20, .46) * e
         cam([(t + k / FPS, q + o + V_(0, 0, 0), q + lead, 40 - 4 * e) for k, q in K], t, focus=tuple(p), fstop=5.6, blur=True)
 class s06(Shot):
     """the bite: his jaws sink into her belly, the eye rolls, the camera circles"""
@@ -115,8 +115,8 @@ class Melt(Shot):
 class s09(Melt):
     def build(s): lights(); join_light(18); look.snow(J + V_(.8, -2.2, -.3), J, 200, 3, .6, 6)
     def frame(s, t, d):
-        m = .10 + .90 * ease((t - .55) / (d - 1.7)); f = s.body(m); f.pose(t + 1, mgaze=(26 * math.sin(3 * t), 18 * math.sin(2.2 * t)), mal=1.3 - .5 * m); q = J + MD * .14
-        cam([(0, V_(2.4, -4.6, -1.0), J, 46), (.7, J + V_(.95, -1.35, -.25), q, 60), (d, J + V_(-.60, -1.35, -.12), q, 60)], t, focus=J + MD * .10 + V_(0, -.12, 0), fstop=6.3, blur=t < .7)
+        m = .10 + .90 * ease((t - .55) / (d - 1.7)); f = s.body(m); b = lambda a, c: ease((t - a) / .15) * (1 - ease((t - c + .3) / .3)); tug = b(2.95, 3.75) + .8 * b(4.05, 4.75); f.pose(t + 1, mgaze=(26 * math.sin(3 * t) * (1 - ease((t - 2.6) / .6)) + GY * (ease((t - 2.6) / 1.0) - ease((t - d + .45) / .4)) + 9 * math.sin(9 * t) * tug, 18 * math.sin(2.2 * t) * (1 - .5 * tug)), mal=1.3 - .5 * m, tug=tug); q = J + MD * .14
+        cam([(0, V_(2.4, -4.6, -1.0), J, 46), (.7, J + V_(.95, -1.35, -.25), q, 60), (3.0, J + V_(.10, -1.38, -.20), q, 60), (d, J + V_(-.60, -1.75, -.12), J + MD * .20, 55)], t, focus=J + MD * .10 + V_(0, -.12, 0), fstop=6.3, blur=t < .7)
 class s10(Shot):
     """skin turns to glass: her arteries grow into him"""
     def build(s): s.f = rig.Female(h=H); look.xray_faces(s.f.body, J + MD * .22, 1.02); s.v = s.vess(); lights(.75); join_light(12); look.snow(J + V_(.8, -2.2, -.3), J, 200, 3, .6, 6)
@@ -138,7 +138,7 @@ class s12(Melt):
     """his eye clouds over, shrinks, and the skin closes on it"""
     def build(s): lights(.9); join_light(16)
     def frame(s, t, d):
-        e = .42 * ease((t - 1.7) / 1.7) + .58 * ease((t - 3.0) / 1.1); f = s.body(1.0, e, 'eye'); look.val('eyeM', 'cloud', ease((t - .9) / 1.3)); look.val('eyeM', 'film', ease((t - 1.6) / 1.7)); f.pose(t * .8 + 1, mal=.5, mgaze=(17 * math.sin(3.2 * t) * (1 - .8 * ease((t - 1.0) / .8)) + 4 * math.sin(7 * t) * (t < 3), 9 * math.sin(2.3 * t))); p = c.MAIN.wor(c.EYE_M * A([1, -1, 1])); p = A(p, float); n = -MR[:, 1] if (-MR[:, 1])[1] < 0 else MR[:, 1]
+        e = .42 * ease((t - 2.25) / 1.85) + .58 * ease((t - 3.95) / .6); f = s.body(1.0, e, 'eye'); look.val('eyeM', 'cloud', ease((t - 1.05) / 1.5)); look.val('eyeM', 'film', ease((t - 2.2) / 1.75)); f.pose(t * .8 + 1, mal=.5, mgaze=(17 * math.sin(3.2 * t) * (1 - .8 * ease((t - 1.0) / .8)) + 4 * math.sin(7 * t) * (t < 3), 9 * math.sin(2.3 * t))); p = c.MAIN.wor(c.EYE_M * A([1, -1, 1])); p = A(p, float); n = -MR[:, 1] if (-MR[:, 1])[1] < 0 else MR[:, 1]
         cam([(0, p + V_(.35, -1.45, .02), p + MD * .16, 60), (1.3, p + V_(.10, -.90, .05), p + MD * .03, 72), (d, p + V_(-.18, -.72, .03), p, 80)], t, focus=p + V_(0, -.04, 0), fstop=8, shake=.003)
 class s13(Shot):
     """inside him: the gut withers, the big testis stays, the heart keeps beating"""
@@ -221,7 +221,8 @@ if __name__ == '__main__':
     O, WD, SMP, job, names = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5].split() or [s[0] for s in SHOTS]; still = len(sys.argv) > 6; os.makedirs(O, exist_ok=True); k, n = map(int, job.split('/'))
     LIM = float(os.environ.get('LIMIT', 999)); todo = []
     for nm in names:
-        nm, *at = nm.split('@'); s = shot(nm); f0, f1 = round(s[1] * FPS), round(min(s[2], LIM) * FPS)
+        nm, *rg = nm.split(':'); nm, *at = nm.split('@'); s = shot(nm); f0, f1 = round(s[1] * FPS), round(min(s[2], LIM) * FPS)          # 's09:650-727' = only these frames
+        if rg: a, b = map(int, rg[0].split('-')); f0, f1 = max(f0, a), min(f1, b + 1)
         if still: u = float(at[0]) if at else s[3]; todo.append((nm, f0 + round((f1 - f0 - 1) * u), f'{nm}{"_" + at[0] if at else ""}.png'))
         else: todo += [(nm, f, f'f{f:04d}.png') for f in range(f0, f1) if f % int(os.environ.get('STEP', 1)) == 0]
     if still: todo = todo[k::n]

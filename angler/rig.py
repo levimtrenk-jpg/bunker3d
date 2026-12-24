@@ -30,7 +30,7 @@ class Female(Fish):
             for sy in (-1, 1): p = m.wor(c.EYE_M * C(1, sy * (1 - .22 * m.eye), 1)); e = s.eye('eyeM', p, c.EYE_MR * m.L * (1 - .55 * m.eye), m.R @ np.array([.15, sy, .12])); s.eyes.append(e); s.me.append(e)
     def eye(s, mat, p, r, d):
         v, f = c.ball((0, 0, 0), 1, 40, 28); o = look.mesh('eye', (v, f), mat); o.scale = (r, r, r); o['rest'] = list(map(float, p)); o['dir'] = list(map(float, d)); o['rad'] = float(r); return o
-    def deform(s, p, t, jaw=0.0, wave=1.0, swing=1.0, breathe=1.0, mal=1.0):
+    def deform(s, p, t, jaw=0.0, wave=1.0, swing=1.0, breathe=1.0, mal=1.0, tug=0.0):
         q = p.copy(); x, y, z = p[:, 0], p[:, 1], p[:, 2]
         a = np.radians(jaw) * jaw_w(p); cx, cz = .22, .06; ca, sa = np.cos(a), np.sin(a); q[:, 0] = cx + (x - cx) * ca - (z - cz) * sa * -1 * -1; q[:, 2] = cz + (x - cx) * sa + (z - cz) * ca
         up = np.radians(-jaw * .28) * sstep(.02, .10, z - (c.zu(x) + c.zl(x)) / 2) * sstep(.10, .60, x); X, Z = q[:, 0].copy(), q[:, 2].copy(); q[:, 0] = cx + (X - cx) * np.cos(up) - (Z - cz) * np.sin(up); q[:, 2] = cz + (X - cx) * np.sin(up) + (Z - cz) * np.cos(up)
@@ -38,16 +38,17 @@ class Female(Fish):
         fl = sstep(.70, 1.05, np.abs(y)) * sstep(.10, -.4, x); q[:, 0] += wave * .10 * fl * np.sin(3.1 * t); q[:, 2] += wave * .07 * fl * np.cos(3.1 * t + .6)
         for m in s.males:            # the male sways gently, hanging from the join
             l = m.loc(p); k = sstep(.18, -.75, l[:, 0]) * (np.abs(l[:, 1]) < .36) * (np.abs(l[:, 2]) < .34) * (l[:, 0] > -1); dy = m.R[:, 1] * np.float32(.115 * m.L * mal * math.sin(2.6 * t + m.o[0] * 7)); q += k[:, None] * dy + (k ** 2)[:, None] * m.R[:, 1] * np.float32(.06 * m.L * mal * math.sin(5.3 * t + m.o[2] * 5))
+            if tug: k2 = sstep(.30, -.75, l[:, 0]) * (k > 0); q += k2[:, None] * m.R[:, 2] * np.float32(.30 * m.L * tug * math.sin(13 * t)) + (k2 ** 2)[:, None] * m.R[:, 2] * np.float32(.16 * m.L * tug * math.sin(13 * t - 1.3)) + (k2 * (.4 + .6 * k))[:, None] * -m.R[:, 0] * np.float32(.14 * m.L * tug * (.6 + .4 * math.sin(7.5 * t)))          # he thrashes and pulls away, the skin holds
         return q
     def deform_lure(s, p, t, swing=1.0, dy=0.0):
         u = sstep(.95, 1.9, p[:, 2] + .55 * np.maximum(0, p[:, 0] - .93) + .8 * np.maximum(0, 1.45 - p[:, 2]) * (p[:, 0] > 1.15)); q = p.copy(); q[:, 1] += swing * u * (.09 * math.sin(1.25 * t) + dy); q[:, 0] += swing * u * .045 * math.sin(1.7 * t + 1); q[:, 2] += swing * u * .03 * math.sin(2.3 * t)
         c0 = np.array([1.49, 0, 1.25]); r = np.linalg.norm(p - c0, axis=1); k = sstep(.12, .40, r) * (p[:, 0] > 1.12) * (p[:, 2] < 1.45); q[:, 0] += k * .035 * np.sin(2.9 * t + p[:, 1] * 9); q[:, 1] += k * .035 * np.sin(2.4 * t + p[:, 0] * 8); q[:, 2] += k * .025 * np.sin(3.3 * t + p[:, 1] * 6); return q
-    def pose(s, t, jaw=0.0, gaze=(0, 0), mgaze=(0, 0), wave=1.0, dy=0.0, mal=1.0, world=None):
+    def pose(s, t, jaw=0.0, gaze=(0, 0), mgaze=(0, 0), wave=1.0, dy=0.0, mal=1.0, tug=0.0, world=None):
         for o, p in s.P:
-            q = s.deform_lure(p, t, dy=dy) if o in s.lure else s.deform(p, t, jaw, wave, mal=mal); o.data.vertices.foreach_set('co', q.astype(F).ravel()); o.data.update()
+            q = s.deform_lure(p, t, dy=dy) if o in s.lure else s.deform(p, t, jaw, wave, mal=mal, tug=tug); o.data.vertices.foreach_set('co', q.astype(F).ravel()); o.data.update()
         g = s.deform_lure(np.array([[1.49, 0, 1.22]], F), t, dy=dy)[0]; s.glow.location = g
         for e in s.eyes:
-            p = np.array([e['rest']], F); d = np.array(e['dir']); p2 = s.deform(p, t, jaw, wave, mal=mal)[0]; ga = mgaze if e in s.me else gaze
+            p = np.array([e['rest']], F); d = np.array(e['dir']); p2 = s.deform(p, t, jaw, wave, mal=mal, tug=tug)[0]; ga = mgaze if e in s.me else gaze
             from mathutils import Vector, Matrix
             v = Vector(d).normalized(); q = v.to_track_quat('X', 'Z').to_matrix(); q = q @ Matrix.Rotation(math.radians(ga[0]), 3, 'Z') @ Matrix.Rotation(math.radians(-ga[1]), 3, 'Y'); e.location = p2; e.rotation_euler = q.to_euler()
 class FreeMale(Fish):
