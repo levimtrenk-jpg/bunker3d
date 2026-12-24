@@ -162,7 +162,7 @@ def lens(k, r):
     return lc[key]
 def link_(fr, x0, y0, x1, y1): d = ImageDraw.Draw(fr); d.line((x0, y0, x1, y1), fill=(12, 12, 12, 255), width=14); d.line((x0, y0, x1, y1), fill=YEL, width=6); d.ellipse((x1 - 11, y1 - 11, x1 + 11, y1 + 11), fill=YEL, outline=(12, 12, 12, 255), width=4)
 PT = dict(fungus=("Fungus", "פטרייה"), oil=("Skin oil", "שומן מהעור"), gland=("Oil gland", "בלוטת שומן"), acid=("Acid", "חומצה"), calm=("Calm", "רגוע"), stress=("Stressed", "בלחץ"), month=("A month", "חודש"), week=("A week", "שבוע"), flake=("Flake", "קשקש"), cells=("Dead cells", "תאים מתים")); PILL = {k: pill(v[0 if EN else 1]) for k, v in PT.items()}
-def flat(t_, size=62):          # the end line: no pointer
+def flat(t_, size=54):          # the end line: no pointer
     f = ImageFont.truetype(FHE, size); num = ImageFont.truetype(f"{R}/popcorn/rubik-la.ttf", size); d = ImageDraw.Draw(Image.new("RGBA", (8, 8))); parts = t_.split(" "); sp = int(size * .26); bb = [d.textbbox((0, 0), p, font=num if p.isascii() else f, anchor="ls") for p in parts]; ws = [b[2] - b[0] for b in bb]; w = sum(ws) + sp * (len(parts) - 1) + 72; h = int(size * 1.75); im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rounded_rectangle((0, 0, w - 1, h - 1), 26, fill=(12, 12, 12, 225), outline=YEL, width=5); x = w - 36
     for p, b, q in zip(parts, bb, ws): x -= q; d.text((x - b[0], int(h * .67)), p, font=num if p.isascii() else f, fill=YEL if p.isascii() else WH, anchor="ls"); x -= sp
     return im
