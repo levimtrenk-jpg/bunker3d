@@ -1,6 +1,6 @@
 # the atomic world: crystal floor, xenon atoms, a needle built atom by atom, haze. 1 unit = radius of a nickel atom
 import sys, os, math, random; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'manhole')]
-import numpy as np, bpy, lib as L
+import numpy as np, bpy, lib as L, bake
 from mathutils import Vector as V, Matrix as M
 D = bpy.data; HD = os.path.join(HERE, '..', 'manhole', 'assets', 'hdri', 'aarfontein_dusk_1k.hdr'); HAZE = (.010, .034, .036); XR = 1.45; XZ = math.sqrt((1 + XR) ** 2 - 2)
 def world(st=.55, rot=110, haze=HAZE):
@@ -10,20 +10,20 @@ def world(st=.55, rot=110, haze=HAZE):
 def finish(n, b, near=40, far=150, haze=HAZE):
     """depth haze on top of a principled shader"""
     d = n('ShaderNodeCameraData').outputs['View Distance']; e = n('ShaderNodeEmission', i={'Color': haze}); mx = n('ShaderNodeMixShader', i={0: n.m('MULTIPLY', n.ramp(d, near, far), .97)}); n.l.new(b.outputs[0], mx.inputs[1]); n.l.new(e.outputs[0], mx.inputs[2]); o = [q for q in n.n if q.type == 'OUTPUT_MATERIAL'][0]; n.l.new(mx.outputs[0], o.inputs[0])
+def skin(n, img, o):
+    """the three baked channels, looked up by direction from the atom's centre"""
+    x = n('ShaderNodeSeparateXYZ', i={0: n('ShaderNodeVectorMath', operation='NORMALIZE', i={0: o}).outputs[0]}); u = n.m('ADD', n.m('DIVIDE', n.m('ARCTAN2', x.outputs[1], x.outputs[0]), 2 * math.pi), .5); v = n.m('ADD', n.m('DIVIDE', n.m('ARCSINE', x.outputs[2]), math.pi), .5); t = n('ShaderNodeTexImage', interpolation='Linear'); t.image = img; n.l.new(n('ShaderNodeCombineXYZ', i={0: u, 1: v, 2: 0.0}).outputs[0], t.inputs[0]); c = n('ShaderNodeSeparateColor', i={0: t.outputs[0]}); return c.outputs[0], c.outputs[1], c.outputs[2]
 def atom_mat(name, col, col2, rough=.34, metal=.75, near=40, far=150, rim=(.10, .55, .62), rimk=.35, wave=False, grain=1.0):
     """an atom you could touch: satin metal under a thin electron haze. attributes per atom: rnd (0-1), glow, wv (standing wave)"""
-    m, n = L.new(name); o = n.obj(); ia = lambda a: n('ShaderNodeAttribute', attribute_name=a, attribute_type='INSTANCER').outputs['Fac']; r = ia('rnd'); of = n('ShaderNodeVectorMath', operation='ADD', i={0: o, 1: n('ShaderNodeCombineXYZ', i={0: n.m('MULTIPLY', r, 37.0), 1: n.m('MULTIPLY', r, 91.0), 2: 0.0}).outputs[0]}).outputs[0]
-    big = n.noise(of, 1.6, 5, .62, .6); fine = n.noise(of, 22, 5, .7); pit = n('ShaderNodeTexVoronoi', feature='F1', i={'Vector': of, 'Scale': 15.0}).outputs[0]; scr = n.noise(n('ShaderNodeMapping', i={'Vector': of, 'Scale': (3, 46, 5), 'Rotation': (.4, .7, .2)}).outputs[0], 1.0, 4, .7)
+    m, n = L.new(name); o = n.obj(); ia = lambda a: n('ShaderNodeAttribute', attribute_name=a, attribute_type='INSTANCER').outputs['Fac']; r = ia('rnd'); sep = skin(n, bake.metal(), o); big, fine, h = sep
     c = n.mix(n.ramp(big, .32, .68), col, col2); c = n.mix(n.m('MULTIPLY', r, .55), c, tuple(q * .42 for q in col)); c = n.mix(n.m('MULTIPLY', n.ramp(fine, .56, .74), .5), c, tuple(q * .22 for q in col)); fc = n('ShaderNodeLayerWeight', i={'Blend': .35}).outputs['Facing']; edge = n.ramp(fc, .45, 1.0)
     es = n.m('MULTIPLY', edge, rimk * .4); ec = rim
     if wave: wv = ia('wv'); es = n.m('ADD', es, n.m('MULTIPLY', n.m('MULTIPLY', wv, wv), n.ramp(n('ShaderNodeSeparateXYZ', i={0: n('ShaderNodeNewGeometry').outputs['Normal']}).outputs[2], .1, 1.0))); ec = n.mix(n.ramp(wv, .2, 1.1), rim, (.08, .85, .62))
-    h = n.m('ADD', n.m('MULTIPLY', fine, .5), n.m('ADD', n.m('MULTIPLY', n.ramp(pit, .0, .35), .35), n.m('MULTIPLY', scr, .55)))
     b = L.bsdf(n, col=c, rough=n.m('ADD', n.ramp(fine, .3, .7, rough - .08, rough + .14), n.m('MULTIPLY', n.ramp(big, .5, .7), .10)), metal=metal, spec=.5, n=n.bump(h, .30 * grain, .06), ec=ec, es=es); finish(n, b, near, far); return m
 def xenon_mat(name='xe', col=(.80, .13, .006), near=60, far=220, k=1.0):
     """a xenon atom: glowing amber core seen through a cloudy shell with drifting swirls"""
-    m, n = L.new(name); o = n.obj(); ia = lambda a: n('ShaderNodeAttribute', attribute_name=a, attribute_type='INSTANCER').outputs['Fac']; r = ia('rnd'); of = n('ShaderNodeVectorMath', operation='ADD', i={0: o, 1: n('ShaderNodeCombineXYZ', i={0: n.m('MULTIPLY', r, 57.0), 1: n.val('swirl'), 2: 0.0}).outputs[0]}).outputs[0]
-    sw = n.noise(of, 1.1, 6, .55, .9); fi = n.noise(of, 26, 4, .7); fc = n('ShaderNodeLayerWeight', i={'Blend': .5}).outputs['Facing']; core = n.ramp(fc, .85, .0); g = ia('glow')
-    es = n.m('MULTIPLY', n.m('MULTIPLY', n.m('ADD', .12, n.m('MULTIPLY', core, .75)), n.ramp(sw, .25, .75, .5, 1.1)), n.m('MULTIPLY', g, k)); ec = n.mix(core, (1.0, .07, .002), (1.0, .26, .018)); b = L.bsdf(n, col=n.mix(n.ramp(sw, .35, .65), tuple(q * .35 for q in col), col), rough=n.ramp(fi, .3, .7, .20, .40), metal=0.0, spec=.6, coat=.25, coatr=.12, n=n.bump(n.m('ADD', n.m('MULTIPLY', fi, .4), sw), .22, .10), ec=ec, es=es); finish(n, b, near, far); return m
+    m, n = L.new(name); o = n.obj(); ia = lambda a: n('ShaderNodeAttribute', attribute_name=a, attribute_type='INSTANCER').outputs['Fac']; sw, fi, hx = skin(n, bake.xenon(), o); fc = n('ShaderNodeLayerWeight', i={'Blend': .5}).outputs['Facing']; core = n.ramp(fc, .85, .0); g = ia('glow')
+    es = n.m('MULTIPLY', n.m('MULTIPLY', n.m('ADD', .12, n.m('MULTIPLY', core, .75)), n.ramp(sw, .25, .75, .5, 1.1)), n.m('MULTIPLY', g, k)); ec = n.mix(core, (1.0, .07, .002), (1.0, .26, .018)); b = L.bsdf(n, col=n.mix(n.ramp(sw, .35, .65), tuple(q * .35 for q in col), col), rough=n.ramp(fi, .3, .7, .20, .40), metal=0.0, spec=.6, coat=.25, coatr=.12, n=n.bump(hx, .22, .10), ec=ec, es=es); finish(n, b, near, far); return m
 def cloud(name, objs_pts, at, sphere_r, mat, res=4):
     """thousands of atoms as instances on points. at = dict of per-atom values (sc = size). returns the point object: move its vertices to move atoms"""
     P = np.asarray(objs_pts, np.float32).reshape(-1, 3); me = D.meshes.new(name); me.vertices.add(len(P)); me.vertices.foreach_set('co', P.ravel()); at = dict(at); at.setdefault('sc', np.ones(len(P))); at.setdefault('rnd', np.random.default_rng(len(P)).random(len(P))); at.setdefault('glow', np.ones(len(P))); at.setdefault('wv', np.zeros(len(P)))

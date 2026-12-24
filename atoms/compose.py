@@ -1,7 +1,7 @@
 # atoms sample: frames of film.py -> finished clip. python3 compose.py FRAMES OUT.mp4 [sheet=N]
 import sys, os, json; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '..', 'manhole')]
 import numpy as np, post as P
-kw = dict(a.split('=') for a in sys.argv if '=' in a); TM = json.load(open(f'{HERE}/times.json')); END = max(b for a, b in TM.values()); NF = round(END * 30); DUR = NF / 30; voice = P.load(f'{HERE}/full-take1.mp3')[:int((END + .02) * P.SR)]
+kw = dict(a.split('=') for a in sys.argv if '=' in a); TM = json.load(open(f'{HERE}/times.json')); END = float(kw.get('end', max(b for a, b in TM.values()))); NF = round(END * 30); DUR = NF / 30; voice = P.load(f'{HERE}/full-take1.mp3')[:int((END + .02) * P.SR)]
 SR = P.SR; t_ = P.tt; ev = []; add = lambda t, x, g: ev.append((t, x, g)); r = np.random.default_rng(7)
 def drone(d, f=46):
     """the empty hum of a vacuum chamber: low beating tones and a breath of air far away"""
