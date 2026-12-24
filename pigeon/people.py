@@ -32,6 +32,8 @@ class Guy:
         """plain canvas shoes: no stripes, no maker's marks; light rubber sole"""
         for o in s.rig.children_recursive:
             if o.type != 'MESH' or 'shoes' not in o.name: continue
+            hem = [min((q.matrix_world @ v.co).z for v in q.data.vertices) for q in s.rig.children_recursive if q.type == 'MESH' and 'suit' in q.name]
+            if hem: import bmesh; bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if (o.matrix_world @ v.co).z > min(hem) + .045], context='VERTS'); bm.to_mesh(o.data); bm.free()          # the boot's tall shaft poked through the trousers when the knee bent
             z = np.array([(o.matrix_world @ v.co).z for v in o.data.vertices]); a = o.data.attributes.new('sole', 'FLOAT', 'POINT'); a.data.foreach_set('value', (z - z.min()).astype(np.float32))
             dk = s.rig.name.startswith('dafm') or getattr(s, 'nm', '') == 'dafm'; sh = 'shoeB' if dk else 'shoe'; c0, c1 = ((.105, .042, .016), (.165, .072, .030)) if dk else ((.055, .060, .070), (.095, .100, .110))
             if sh not in M: m, n = look.new(sh); uv = n('ShaderNodeTexCoord').outputs['Object']; wv = n.noise(uv, 400, 3, .6); c = n.mix(n.ramp(n.attr('sole'), .024, .027), (.52, .50, .45), n.mix(n.ramp(n.noise(uv, 30, 4), .35, .65), c0, c1)); c = n.mix(n.m('MULTIPLY', n.ramp(n.noise(uv, 14, 5, .7), .5, .7), .35), c, (.26, .19, .11)); b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .85, 'Specular IOR Level': .2}); n.link(c, b.inputs['Base Color']); q = n('ShaderNodeBump', i={'Strength': .5, 'Distance': .001}); n.link(wv, q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal']); out(n, b.outputs[0], False)
@@ -45,6 +47,20 @@ class Guy:
                     for q in t.nodes:
                         if q.type == 'BUMP' and abs(q.inputs['Distance'].default_value - .0009) < 2e-4 and not q.get('sf'): q.inputs['Strength'].default_value *= k; q['sf'] = 1
                         if q.type == 'TEX_VORONOI' and not q.get('sf'): q.inputs['Scale'].default_value *= 2.4; q['sf'] = 1
+    def realskin(s, sides='lr', tone=(1.14, 1.20, 1.24)):
+        """hands that fill the frame: folds, knuckles, pad ridges and nails (material of pen/world.py), one copy per hand"""
+        import importlib.util, types; sp = importlib.util.spec_from_file_location('pen_world', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'pen', 'world.py')); src = open(sp.origin).read(); i0 = src.index('class Hand:'); i1 = src.index('    def marks(s, o):'); i2 = src.index('    def bone(s, n, tail=False):'); pl = open(os.path.join(os.path.dirname(sp.origin), 'look.py')).read(); q = dict(bpy=bpy, Sock=bpy.types.NodeSocket); exec(pl[pl.index('class NT:'):pl.index('def new(name)')], q); ns = dict(bpy=bpy, np=np, math=math, D=D, M=M, look=types.SimpleNamespace(NT=q['NT'], out=lambda n, sh: out(n, sh, False))); exec('class H:\n' + src[i1:i2], ns)
+        o = next(q for q in s.rig.children_recursive if q.type == 'MESH' and q.name.endswith('.body')); keep = [q.material for q in o.material_slots]
+        for sd in sides:
+            h = ns['H'](); h.sd = sd; h.rig = s.rig; h.kids = [o]; o.material_slots[0].material = keep[0]; h.skin(); m = o.material_slots[0].material; o.material_slots[0].material = keep[0]; m.name = 'hand_' + sd
+            for a in ('h_dip', 'h_pip', 'h_tipd', 'h_dor', 'h_nail', 'h_nu', 'h_rest'): o.data.attributes[a].name = a + '_' + sd
+            for q in m.node_tree.nodes:
+                if q.type == 'BUMP': q.inputs['Distance'].default_value /= 100          # that scene is in centimetres
+                if q.type == 'BSDF_PRINCIPLED': q.inputs['Subsurface Scale'].default_value /= 100
+                if q.type == 'ATTRIBUTE' and q.attribute_name.startswith('h_'): q.attribute_name += '_' + sd
+            o.data.materials.append(m); k = len(o.data.materials) - 1; gi = {g.index for g in o.vertex_groups if g.name.endswith('_' + sd) and any(x in g.name for x in ('hand', 'index', 'middle', 'ring', 'pinky', 'thumb'))}; w = np.array([sum(e.weight for e in v.groups if e.group in gi) for v in o.data.vertices])
+            for f in o.data.polygons:
+                if f.material_index == 0 and min(w[i] for i in f.vertices) > .5: f.material_index = k
     def cap(s, part, hi):
         """no glaring white patches in a clothes photo"""
         for o in s.rig.children_recursive:
