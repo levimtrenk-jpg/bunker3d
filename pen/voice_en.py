@@ -6,9 +6,17 @@ L = [(None, "We all have that friend who can't stop clicking a pen, with no idea
 ends = [1.62, 3.24, 5.64, 6.60, 10.5, 13.45, 15.86, 18.0, 20.7, 23.32, 24.70, None, 26.86, 29.38, 32.5, 34.98, 39.1, 41.2, 44.75]
 W = json.load(open(D + '/words_en_raw.json')); rd = lambda f: np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', D + '/' + f, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True).stdout, np.float32).astype(float); x = np.concatenate([rd('voice_en.mp3'), np.zeros(SR)])
 e = np.sqrt(np.convolve(x ** 2, np.ones(960) / 960, 'same')); quiet = lambda a, b, first: next((t for t in (np.arange(a, b, .005) if first else np.arange(b, a, -.005)) if e[int(min(t, len(x) / SR - .001) * SR)] > .012), a)
-i = 0; R = []
+def pause(a, b):
+    """the longest silence between a and b: (start, end). a line ends where it starts, the next line begins where it ends, so no sound of a neighbour is ever inside"""
+    q = e[int(a * SR):int(min(b, len(x) / SR) * SR)] < .012; best = (0, 0); s0 = None
+    for k in range(0, len(q) + 48, 48):
+        on = k < len(q) and q[k]
+        if on and s0 is None: s0 = k
+        if not on and s0 is not None: best = max(best, (k - s0, s0)); s0 = None
+    assert best[0] > .07 * SR, ('no pause', a, b, best); return a + best[1] / SR, a + (best[0] + best[1]) / SR
+i = 0; R = []; beg = quiet(0, W[0][1], True) - .02
 for st, tx in L:
-    n = len(tx.split()); ws = W[i:i + n]; assert [q[2] for q in ws] == tx.split(), (tx, ws); i += n; a = quiet(max(0, ws[0][0] - .10), ws[0][1], True) - .02; nx = W[i][0] if i < len(W) and W[i][0] > ws[-1][0] and W[i][0] - ws[-1][1] < 3 else ws[-1][1] + .25; b = quiet(ws[-1][0], min(len(x) / SR, max(ws[-1][1], nx) + .05), False) + .05; R.append((st, tx, max(0, a), b, ws))
+    n = len(tx.split()); ws = W[i:i + n]; assert [q[2] for q in ws] == tx.split(), (tx, ws); i += n; p0, p1 = pause((ws[-1][0] + ws[-1][1]) / 2, min(W[i][0] + .16, W[i][1]) if i < len(W) else len(x) / SR); R.append((st, tx, max(0, beg), min(p0 + .06, (p0 + p1) / 2), [[max(q[0], beg), q[1], q[2]] for q in ws])); beg = max(p1 - .03, (p0 + p1) / 2)
 def tempo(y, k): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', f'atempo={k}', '-f', 'f32le', '-'], input=y.astype(np.float32).tobytes(), capture_output=True).stdout, np.float32).astype(float)
 def squeeze(a, b, keep=.10):
     """pauses inside a line longer than `keep` are shortened"""; q = e[int(a * SR):int(b * SR)] < .010; cut = []; s0 = None
