@@ -33,7 +33,7 @@ def cam(K, t, focus=None, fstop=4.0, blur=False, shake=.006, roll=0.0):
         p, g, l = keys(K, t); look.camera(p + hand(t, shake), g, float(l), focus, fstop, roll); return
     o = look.S.camera or look.camera((0, 0, 0), (1, 0, 0)); o.animation_data_clear(); o.data.animation_data_clear(); o.rotation_mode = 'QUATERNION'; last = None
     for df in (-1, 1, 0):
-        p, g, l = keys(K, max(0, t + df / FPS)); d = Vector(g) - Vector(p); q = d.to_track_quat('-Z', 'Y')
+        p, g, l = keys(K, max(0, t + df / FPS)); d = Vector(g) - Vector(p + hand(t + df / FPS, shake)); q = d.to_track_quat('-Z', 'Y')
         if df == 0: o.data.lens = float(l); o.data.sensor_fit = 'VERTICAL'; o.data.sensor_height = 36; o.data.clip_start = .01; o.data.dof.use_dof = fstop > 0; o.data.dof.focus_distance = (Vector(focus) - Vector(p)).length if focus is not None else d.length; o.data.dof.aperture_fstop = max(.1, fstop)
         o.location = p + hand(t + df / FPS, shake); o.rotation_quaternion = q if last is None or q.dot(last) > 0 else -q; last = o.rotation_quaternion.copy()
         o.keyframe_insert('location', frame=10 + df); o.keyframe_insert('rotation_quaternion', frame=10 + df)
