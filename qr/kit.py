@@ -21,7 +21,7 @@ def im_color(name, A):
     j.name = name; return j
 _L = {}
 def lab_im(key='main', **k):
-    p = f'/tmp/qr_lab_{key}.npy'
+    p = f'/tmp/qr_lab_{key}{"_en" if os.environ.get("EN") else ""}.npy'
     if key not in _L:
         if not os.path.exists(p): np.save(p, tex.label(2048, **k))
         _L[key] = np.load(p)
@@ -50,7 +50,7 @@ def rnd(n, sc, seed): return tex.nz(n, sc, seed, 2)
 class Label:
     """the printed code on a face. two sheets: what stays and the corner that is torn off. place(matrix) puts it; rip(front, pull) opens the tear"""
     def __init__(s, w=14.0, key='main', torn=True, paper=(.78, .75, .68), n=130, thick=.02):
-        s.w = w; s.k = w / tex.S; I = im_float('lab_' + key, lab_im(key, **({} if key == 'main' else dict(seed=7, clean=True, m=qcode.matrix('מזויף!', 5))))) if ('lab_' + key) not in D.images else D.images['lab_' + key]; s.torn = torn; nm = f'lab_{key}_'
+        s.w = w; s.k = w / tex.S; I = im_float('lab_' + key, lab_im(key, **({} if key == 'main' else dict(seed=7, clean=True, m=qcode.matrix('Fake!' if os.environ.get('EN') else 'מזויף!', 5))))) if ('lab_' + key) not in D.images else D.images['lab_' + key]; s.torn = torn; nm = f'lab_{key}_'
         label_mat(nm + 'a', I, -1, paper, torn); s.a = Sheet('la', w, nm + 'a', n)
         if torn: label_mat(nm + 'b', I, 1, paper, True); s.b = Sheet('lb', w, nm + 'b', n)
         x = (s.a.uv[:, 0] * tex.S - tex.B); y = ((1 - s.a.uv[:, 1]) * tex.S - tex.B); s.tw = -x * tex.D[1] + y * tex.D[0]; s.td = x * tex.D[0] + y * tex.D[1] - tex.OFF * tex.N; wr = rnd(n, 5, 31)[::-1].ravel() * .035 + rnd(n, 14, 32)[::-1].ravel() * .012; s.wr = wr; s.nm = nm; s.root = empty(nm, [s.a.o] + ([s.b.o] if torn else [])); s.rest()

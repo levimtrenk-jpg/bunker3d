@@ -18,16 +18,16 @@ def code_pic(torn, note=0.0, key='main'):
     if note > 0: n = I.width; s = int(n * 9.6 / tex.S); ImageDraw.Draw(I).rectangle((int(n * 2.2 / tex.S), int(n * 2.2 / tex.S) - int((1 - note) * n * .5), int(n * 2.2 / tex.S) + s, int(n * 2.2 / tex.S) + s - int((1 - note) * n * .5)), fill=(222, 172, 40, 255))
     return I
 def screen(img): kit.im_color('scr', np.asarray(img.convert('RGB'), np.float32) / 255)
-def phone_ui(code, t, ok=-1, bad=-1, word='נתפסת!', jig=1.0, search=True):
+def phone_ui(code, t, ok=-1, bad=-1, word='Gotcha!' if ui.EN else 'נתפסת!', jig=1.0, search=True):
     """ok / bad: seconds since the answer (negative = still looking)"""
     j = lambda k: jig * 5 * math.sin(3.1 * t + k); cx, cy, r = 270, 230, 172; q = [(cx - r + j(1), cy - r + j(2)), (cx + r + j(2), cy - r + 4 + j(3)), (cx + r - 3 + j(1), cy + r + j(4)), (cx - r + j(3), cy + r + j(2))]; im = ui.view(code, q); d = ImageDraw.Draw(im); d.rectangle((520, 0, 1000, 460), fill=(20, 21, 24))
     if ok >= 0: k = eout(ok / .16); e = 14 + 26 * (1 - k); ui.brackets(d, [(q[0][0] - e, q[0][1] - e), (q[1][0] + e, q[1][1] - e), (q[2][0] + e, q[2][1] + e), (q[3][0] - e, q[3][1] + e)], ui.GRN, 12); ui.tick(d, 760, 165, max(2, 92 * (k + .18 * math.sin(math.pi * min(1, ok / .3)))));
     elif bad >= 0: im.paste(Image.blend(im, Image.new('RGB', im.size, (10, 10, 12)), .45).crop((0, 0, 520, 460)), (0, 0)); d = ImageDraw.Draw(im); k = eout(bad / .16); ui.cross(d, 760 + 14 * math.sin(42 * bad) * math.exp(-6 * bad), 165, max(2, 92 * k))
     if ok >= 0: ui.he(d, word, (760, 350), 84, (255, 255, 255))
-    elif bad >= 0: ui.he(d, 'לא רואה קוד', (760, 350), 66, (255, 255, 255))
+    elif bad >= 0: ui.he(d, 'No code' if ui.EN else 'לא רואה קוד', (760, 350), 66, (255, 255, 255))
     if ok < 0:
         e = 30 + 22 * math.sin(6 * t) if bad >= 0 else 24 + 12 * math.sin(7 * t); c = ui.YEL if bad < 0 else (150, 150, 155); ui.brackets(d, [(q[0][0] - e, q[0][1] - e), (q[1][0] + e, q[1][1] - e), (q[2][0] + e, q[2][1] + e), (q[3][0] - e, q[3][1] + e)], c, 9)
-        if bad < 0: ui.he(d, 'סורק', (760, 350), 72, (200, 200, 205)); a = t * 7; [d.ellipse((760 + 62 * math.cos(a + i * .7) - 9, 165 + 62 * math.sin(a + i * .7) - 9, 760 + 62 * math.cos(a + i * .7) + 9, 165 + 62 * math.sin(a + i * .7) + 9), fill=(int(90 + 18 * i),) * 3) for i in range(9)]
+        if bad < 0: ui.he(d, 'Scanning' if ui.EN else 'סורק', (760, 350), 72, (200, 200, 205)); a = t * 7; [d.ellipse((760 + 62 * math.cos(a + i * .7) - 9, 165 + 62 * math.sin(a + i * .7) - 9, 760 + 62 * math.cos(a + i * .7) + 9, 165 + 62 * math.sin(a + i * .7) + 9), fill=(int(90 + 18 * i),) * 3) for i in range(9)]
     screen(im)
 class Desk:
     def sweep(s, t, a, b):

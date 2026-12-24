@@ -1,7 +1,7 @@
 # the real code of the film: version 2, level H, plain text only (no address, opens nothing). Which square is what, and the tear
-import numpy as np, qrcode
+import os, numpy as np, qrcode
 from qrcode.constants import ERROR_CORRECT_H
-TEXT = 'נתפסת!'; N = 25
+TEXT = 'Gotcha!' if os.environ.get('EN') else 'נתפסת!'; N = 25
 def matrix(txt=TEXT, mask=2):
     q = qrcode.QRCode(version=2, error_correction=ERROR_CORRECT_H, border=0, mask_pattern=mask); q.add_data(txt.encode('utf8')); q.make(fit=False); return np.array(q.modules, bool)
 QM = matrix()

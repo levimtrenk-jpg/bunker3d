@@ -2,6 +2,7 @@
 import sys; F = sys.modules.get('__main__') if hasattr(sys.modules.get('__main__'), 'Desk') else None
 from base import *
 import random
+EN = bool(os.environ.get('EN')); L_ = lambda he_, en: en if EN else he_          # every word that stands in the picture, in both languages
 P_ = os.path.dirname(os.path.abspath(__file__)) + '/../popcorn/'
 def film(): return sys.modules['__main__']
 def S(n): return next(s for s in film().SHOTS if s[0] == n)[1]
@@ -15,17 +16,17 @@ def pic_mat(name, im, rough=.85, bump=.5, dist=.01, tint=(1, 1, 1), alpha=False,
     if alpha: x = n('ShaderNodeMixShader'); n.link(t.outputs[1], x.inputs[0]); n.link(n('ShaderNodeBsdfTransparent').outputs[0], x.inputs[1]); n.link(sh, x.inputs[2]); sh = x.outputs[0]
     out(n, sh); return m
 # ---- 5, 6: newspapers and cartons
-WORDS = 'השמש זרחה היום מעל העיר ורבים יצאו לרחוב כדי לראות את השוק החדש ליד התחנה הישנה בבוקר קר מחירי הלחם ירדו שוב והנהג אמר שהדרך פתוחה הילדים חזרו מבית הספר מוקדם מהרגיל בגלל הגשם והמורה סיפרה על הטיול לצפון שבו ראו נחל רחב וציפורים'.split()
+WORDS = ('market road early train river story school light garden winter price bread rain morning people city north later quiet driver open street mayor bridge weather coffee window letter summer teacher ship nobody' if EN else 'השמש זרחה היום מעל העיר ורבים יצאו לרחוב כדי לראות את השוק החדש ליד התחנה הישנה בבוקר קר מחירי הלחם ירדו שוב והנהג אמר שהדרך פתוחה הילדים חזרו מבית הספר מוקדם מהרגיל בגלל הגשם והמורה סיפרה על הטיול לצפון שבו ראו נחל רחב וציפורים').split()
 def paper_page(seed, heads, W=1100, H=1500, blank=False):
-    from PIL import ImageFont; g = random.Random(seed); im = Image.new('RGB', (W, H), (214, 205, 184)); d = ImageDraw.Draw(im); INK = (38, 35, 33); ui.he(d, heads[0], (W / 2, 92), 122, INK); d.line((50, 176, W - 50, 176), fill=INK, width=6); d.line((50, 190, W - 50, 190), fill=INK, width=2); ui.he(d, '1994', (150, 218), 34, INK); ui.he(d, 'גיליון הבוקר', (W - 200, 218), 34, INK); d.line((50, 246, W - 50, 246), fill=INK, width=2); y = 300
+    from PIL import ImageFont; g = random.Random(seed); im = Image.new('RGB', (W, H), (214, 205, 184)); d = ImageDraw.Draw(im); INK = (38, 35, 33); ui.he(d, heads[0], (W / 2, 92), 122, INK); d.line((50, 176, W - 50, 176), fill=INK, width=6); d.line((50, 190, W - 50, 190), fill=INK, width=2); ui.he(d, '1994', (150, 218), 34, INK); ui.he(d, L_('גיליון הבוקר', 'Morning edition'), (W - 200, 218), 34, INK); d.line((50, 246, W - 50, 246), fill=INK, width=2); y = 300
     def col(x0, x1, y0, y1, sz=21):
-        f = ImageFont.truetype(P_ + 'rubik-he.ttf', sz, layout_engine=ImageFont.Layout.BASIC); y = y0
+        f = ImageFont.truetype(P_ + L_('rubik-he.ttf', 'rubik-la.ttf'), sz, layout_engine=ImageFont.Layout.BASIC); y = y0
         while y < y1:
             x = x1
             while True:
                 w = g.choice(WORDS); L = f.getlength(w)
                 if x - L < x0: break
-                d.text((x - L, y), w[::-1], font=f, fill=INK); x -= L + 7
+                d.text((x0 + x1 - x if EN else x - L, y), w if EN else w[::-1], font=f, fill=INK); x -= L + 7
             y += sz + 8
     ui.he(d, heads[1], (W / 2, y + 28), 84, INK); y += 110
     def photo(x0, y0, x1, y1, k):
@@ -35,13 +36,13 @@ def finder_im(n=512, seed=4):
     y, x = np.mgrid[:n, :n]; m = np.maximum(np.abs(x - n / 2), np.abs(y - n / 2)) / n * 9; a = ((m < 3.5) & ~((m > 1.5) & (m < 2.5))).astype(np.float32); from scipy.ndimage import gaussian_filter as G; a = np.clip((G(a, 2.2) - .5 + .10 * tex.nz(n, 120, seed, 2)) * 6 + .5, 0, 1); a *= np.clip(1.5 - .42 * np.clip(tex.nz(n, 60, seed + 1, 3) * .7 + .35, 0, 1.5), .25, 1); return a
 def stamped(b, word, w, z, y):
     """a word stamped in ink on the front of a carton: a thin sheet that lies exactly on the dented face"""
-    im = Image.new('L', (900, 300), 0); ui.he(ImageDraw.Draw(im), word, (450, 150), 230, 255); a = np.asarray(im, np.float32) / 255; n = tex.nz(900, 70, len(word), 3)[:300]; a = a * np.clip(1.25 - .9 * np.clip(n * .8 + .2, 0, 1), .25, 1); k = 'ink' + word
+    im = Image.new('L', (900, 300), 0); ui.he(ImageDraw.Draw(im), word, (450, 150), 230 if len(word) < 7 else 180 if len(word) < 9 else 118, 255); a = np.asarray(im, np.float32) / 255; n = tex.nz(900, 70, len(word), 3)[:300]; a = a * np.clip(1.25 - .9 * np.clip(n * .8 + .2, 0, 1), .25, 1); k = 'ink' + word
     pic_mat(k, kit.im_color(k, np.dstack([np.full(a.shape, c, np.float32) for c in (.16, .09, .055)] + [a * .92])), .85, .2, .004, alpha=True); q = Sheet(k, w, k, 60, w / 3)
     bpy.context.view_layer.update(); e = b.evaluated_get(bpy.context.evaluated_depsgraph_get()); hit = []
     for p in q.P: ok, c, *_ = e.ray_cast(Vector((p[0], y - 3, p[1] + z)), Vector((0, 1, 0))); hit.append(c.y if ok else y)
     hit = np.array(hit); q.shape(lambda p, uv: np.stack([p[:, 0], p[:, 1] + z, y - hit + .025], 1)); q.o.matrix_world = b.matrix_basis @ Matrix.Translation((0, y, 0)) @ Matrix.Rotation(math.radians(90), 4, 'X')
 class News:
-    H1 = [('הבוקר', 'השמש זרחה גם היום', 'מחיר הלחם ירד', 'חורף קר בדרך'), ('העיר', 'הקבוצה ניצחה 2:1', 'התחנה נפתחה', 'גשם בצפון'), ('חדשות', 'שוק חדש במרכז', 'הרכבת איחרה', 'הטיול נדחה')]
+    H1 = [('MORNING', 'Sun rises once again', 'Bread gets cheaper', 'Cold winter ahead'), ('THE CITY', 'Home team wins 2:1', 'Station opens', 'Rain up north'), ('NEWS', 'New market in town', 'Train runs late', 'Trip postponed')] if EN else [('הבוקר', 'השמש זרחה גם היום', 'מחיר הלחם ירד', 'חורף קר בדרך'), ('העיר', 'הקבוצה ניצחה 2:1', 'התחנה נפתחה', 'גשם בצפון'), ('חדשות', 'שוק חדש במרכז', 'הרכבת איחרה', 'הטיול נדחה')]
     def __init__(s, blank=False):
         world.table(); shift(-10); lights(c=(0, 0, 2), key=.85); s.N = []
         for i, (x, y, r, z) in enumerate(((-7.5, 4, 14, .04), (9, 6, -17, .12), (.4, -4.5, -4, .30))):
@@ -49,7 +50,7 @@ class News:
             def fn(p, uv, g=g, i=i): q = p.copy(); q[:, 2] = (.10 if i == 2 else .02) * np.sin(p[:, 0] * .33 + g) * np.sin(p[:, 1] * .21 + g) + (.34 if i == 2 else .03) * np.exp(-(p[:, 1] / .9) ** 2) + .12 + 1.3 * np.clip(uv[:, 0] + (1 - uv[:, 1]) - 1.72, 0, 1) ** 1.5 * (i != 1); return q
             sh.shape(fn); sh.o.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(r), 4, 'Z'); s.N.append(sh)
         kraft(); tape(); kraft('inkprint', (.10, .055, .032));
-        for x, y, w, d, h, r in ((-11, 20, 15, 11, 10, 14), (6, 23, 18, 12, 8, -9), (4.5, 22.5, 11, 9, 7, 12)): z = 8.1 if h == 7 else 0; b = rbox('bx', (w, d, h), 'kraft', .35, .12); b.location = (x, y, z + h / 2); b.rotation_euler.z = math.radians(r); t = rbox('tp', (3.4, d + .1, .06), 'tape', .02); t.location = (x, y, z + h + .04); t.rotation_euler.z = math.radians(r); stamped(b, ('שביר', 'למעלה', 'זהירות')[(x > 0) + (h == 7)], 6.2, -.4, -d / 2)
+        for x, y, w, d, h, r in ((-11, 20, 15, 11, 10, 14), (6, 23, 18, 12, 8, -9), (4.5, 22.5, 11, 9, 7, 12)): z = 8.1 if h == 7 else 0; b = rbox('bx', (w, d, h), 'kraft', .35, .12); b.location = (x, y, z + h / 2); b.rotation_euler.z = math.radians(r); t = rbox('tp', (3.4, d + .1, .06), 'tape', .02); t.location = (x, y, z + h + .04); t.rotation_euler.z = math.radians(r); stamped(b, (L_('שביר', 'FRAGILE'), L_('למעלה', 'THIS SIDE UP'), L_('זהירות', 'CAREFUL'))[(x > 0) + (h == 7)], 6.2, -.4, -d / 2)
     def lens(s):
         """magnifying glass: brass ring, real glass, turned handle"""
         O = [parts.lathe('ring', parts.bezel([(4.0, -.30), (4.42, -.30), (4.42, .30), (4.0, .30)], 5, .10), 'brass', 120)]; z = np.linspace(0, 4.05, 24); pr = [(r, .20 * (1 - (r / 4.05) ** 2) + .05) for r in z] + [(r, -.20 * (1 - (r / 4.05) ** 2) - .05) for r in z[::-1]]; m, n = new('glass'); b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .0, 'Transmission Weight': 1.0, 'IOR': 1.52, 'Base Color': (.97, .99, .98)}); out(n, b.outputs[0]); g = parts.lathe('gl', pr, 'glass', 96, ang=80); O.append(g); g.visible_shadow = False; import bmesh; q = bmesh.new(); q.from_mesh(g.data); bmesh.ops.remove_doubles(q, verts=q.verts[:], dist=1e-4); bmesh.ops.recalc_face_normals(q, faces=q.faces[:]); q.to_mesh(g.data); q.free()
@@ -115,7 +116,7 @@ class _s10(_s09):
     """together they write: the letters of the real message stand up out of the numbers"""
     def __init__(s):
         super().__init__(); s.L = []; x = 0
-        for i, ch in enumerate('נתפסת!'): o = text_mesh('L', ch, 4.3, 'yel', P_ + ('rubik-he.ttf' if ch != '!' else 'rubik-la.ttf'), .45, .05); s.L.append(o)
+        for i, ch in enumerate(L_('נתפסת!', '!ahctoG')): o = text_mesh('L', ch, 4.3, 'yel', P_ + ('rubik-he.ttf' if ch != '!' and not EN else 'rubik-la.ttf'), .45, .05); s.L.append(o)
         w = [o.dimensions.x + .32 for o in s.L]; tot = sum(w); x = tot / 2; s.x = []
         for q in w: s.x.append(x - q / 2); x -= q
         s.sc = min(1, 6.9 / tot)
@@ -145,9 +146,9 @@ def wrapper(W=1500, H=640):
     """chocolate bar label with the torn letter. alpha = the hole"""
     im = Image.new('RGB', (W, H), (92, 16, 30)); d = ImageDraw.Draw(im)
     for i in range(-10, 40): d.line((i * 60, 0, i * 60 + 260, H), fill=(100, 20, 34), width=20)
-    d.rectangle((26, 26, W - 26, H - 26), outline=(214, 164, 84), width=8); d.rectangle((44, 44, W - 44, H - 44), outline=(214, 164, 84), width=3); from PIL import ImageFont; f = ImageFont.truetype(P_ + 'rubik-he.ttf', 330, layout_engine=ImageFont.Layout.BASIC); w = [f.getlength(c) for c in 'שוקולד']; x = W / 2 + sum(w) / 2; X = []
-    for c, q in zip('שוקולד', w): x -= q; d.text((x + 6, 128 + 6), c, font=f, fill=(40, 6, 12)); d.text((x, 128), c, font=f, fill=(246, 226, 186)); X.append((x, x + q))
-    ui.he(d, 'חלב', (W / 2, 555), 84, (214, 164, 84)); a = np.ones((H, W), np.float32); yy, xx = np.mgrid[:H, :W].astype(np.float32); c = (X[3][0] + X[3][1]) / 2; g = np.random.default_rng(5); th = np.arctan2((yy - 300) / 1.55, xx - c); r = np.hypot((yy - 300) / 1.55, xx - c); R = 104 + sum(g.normal(0, 11 / (k ** .6)) * np.sin(k * th + g.uniform(0, 6)) for k in range(2, 22)); e = r - R; q = np.asarray(im, np.float32) / 255; rim = np.clip(1 - np.abs(e - 5 - 3 * np.sin(th * 7)) / 6, 0, 1)[..., None]; q = q * (1 - rim) + rim * np.array((.86, .82, .75)); return np.dstack([q, np.clip(e / 3, 0, 1)]), (c - W / 2) / W, X
+    d.rectangle((26, 26, W - 26, H - 26), outline=(214, 164, 84), width=8); d.rectangle((44, 44, W - 44, H - 44), outline=(214, 164, 84), width=3); from PIL import ImageFont; WD_, SZ_, HI = ('ETALOCOHC', 214, 4) if EN else ('שוקולד', 330, 3); f = ImageFont.truetype(P_ + L_('rubik-he.ttf', 'rubik-la.ttf'), SZ_, layout_engine=ImageFont.Layout.BASIC); w = [f.getlength(c) for c in WD_]; Y_ = 128 if not EN else 176; x = W / 2 + sum(w) / 2; X = []
+    for c, q in zip(WD_, w): x -= q; d.text((x + 6, Y_ + 6), c, font=f, fill=(40, 6, 12)); d.text((x, Y_), c, font=f, fill=(246, 226, 186)); X.append((x, x + q))
+    ui.he(d, L_('חלב', 'MILK'), (W / 2, 555), 84, (214, 164, 84)); a = np.ones((H, W), np.float32); yy, xx = np.mgrid[:H, :W].astype(np.float32); c = (X[HI][0] + X[HI][1]) / 2; g = np.random.default_rng(5); th = np.arctan2((yy - 300) / 1.55, xx - c); r = np.hypot((yy - 300) / 1.55, xx - c); R = 104 + sum(g.normal(0, 11 / (k ** .6)) * np.sin(k * th + g.uniform(0, 6)) for k in range(2, 22)); e = r - R; q = np.asarray(im, np.float32) / 255; rim = np.clip(1 - np.abs(e - 5 - 3 * np.sin(th * 7)) / 6, 0, 1)[..., None]; q = q * (1 - rim) + rim * np.array((.86, .82, .75)); return np.dstack([q, np.clip(e / 3, 0, 1)]), (c - W / 2) / W, X
 class s12:
     """a chocolate bar with a torn letter: you read it anyway"""
     def __init__(s):
@@ -155,7 +156,7 @@ class s12:
         s.f = Sheet('foil', 23.5, 'foil', 80, 8.6); rg = np.random.default_rng(3); wr = kit.rnd(80, 14, 8).ravel(); s.f.shape(lambda p, u: p + np.stack([0 * wr, 0 * wr, -.42 + .05 * wr - 1.1 * np.clip(np.abs(p[:, 1]) - 4.0, 0, 9) ** 2 + .22 * np.sin(p[:, 1] * 9) * np.clip(np.abs(p[:, 0]) - 10.4, 0, 1)], 1)); wv = kit.rnd(90, 6, 12).ravel(); s.w.shape(lambda p, u: p + np.stack([0 * wv, 0 * wv, .06 + .05 * wv - 1.0 * np.clip(np.abs(p[:, 1]) - 4.1, 0, 9) ** 2], 1))
         b = rbox('body', (21.5, 8.3, .8), 'choc', .15); b.location.z = -.62; s.O = empty('bar', [s.w.o, s.f.o, b]); s.O.matrix_world = Matrix.Translation((0, 1.0, 7.0)) @ Matrix.Rotation(math.radians(66), 4, 'X') @ Matrix.Rotation(math.radians(90), 4, 'Z') if False else Matrix.Translation((0, 1.4, 5.0)) @ Matrix.Rotation(math.radians(66), 4, 'X') @ Matrix.Scale(.68, 4)
         for i in range(5): q = rbox('sq', (3.3, 2.4, .95), 'choc', .22); q.location = ((-6.5, -3.4, 4.4, 7.6, 1.2)[i], (-6.4, -8.0, -7.0, -5.6, -9.4)[i], .48 + .02 * i); q.rotation_euler.z = (.3, -.5, .2, 1.0, .75)[i]; t = rbox('sq2', (2.5, 1.6, .16), 'choc', .06); t.location = q.location + Vector((0, 0, .50)); t.rotation_euler = q.rotation_euler
-        st = rbox('st', (10, 4.0, 1.9), 'woodp', .16); st.location = (0, .2, .95); paints(); s.v = text_mesh('vav', 'ו', 4.62, 'yel', P_ + 'rubik-he.ttf', .16, .035); s.vk = 3.35 / s.v.dimensions.y; s.lt = look.area((0, -10, 14), (0, 0, 6), 3, 300, WARM)
+        st = rbox('st', (10, 4.0, 1.9), 'woodp', .16); st.location = (0, .2, .95); paints(); s.v = text_mesh('vav', L_('ו', 'O'), 4.62, 'yel', P_ + L_('rubik-he.ttf', 'rubik-la.ttf'), .16, .035); s.vk = (2.25 if EN else 3.35) / s.v.dimensions.y; s.lt = look.area((0, -10, 14), (0, 0, 6), 3, 300, WARM)
     def frame(s, t, d):
         k = at('השלמתם') - S('s12') + .10; e = ease((t - k) / .30); b = .22 * math.sin(math.pi * min(1, max(0, (t - k - .24) / .26))); M_ = s.O.matrix_world; s.v.hide_render = e <= 0; s.v.matrix_world = M_ @ Matrix.Translation((s.cx * 21, .36, .20 + 7 * (1 - e) + b)) @ Matrix.Rotation(2.2 * (1 - e), 4, 'Y') @ Matrix.Scale(s.vk, 4); look.val('yel', .35 * ease((t - k - .2) / .2)); sw = 1.6 * math.sin(1.7 * t); cam([(0, V(-6 + sw * .2, -37, 15.5), V(-.2, 0, 4.6), 43), (k, V(-1.5, -34, 14.5), V(.1, 0, 4.8), 44), (d, V(3, -32, 14), V(.2, 0, 4.9), 44)], t, focus=V(0, 0, 6.4), fstop=5.6, sh=.02)
 class _s13(_s11):
@@ -188,7 +189,7 @@ class _s15:
         a = at('מדבקה') - S('s15'); b = at('עובדת') - S('s15'); n = at('לתלוש') - S('s15'); g0 = 2.6 * ease((t - n + .02) / .85) ** 1.5; s.L.rip(30, film().torn_pull(.10 + g0, 5 * math.sin(10 * t) * (g0 > .1)), curl=.5); s.L.b.o.hide_render = g0 > 2.5; w0 = at('לא', 3) - S('s15'); u0 = min(1, max(0, (t - w0) / .45)); s.ph.matrix_world = Matrix.Translation((0, 0, .5 * math.sin(math.pi * u0))) @ s.pm @ Matrix.Rotation(math.radians(8 * math.sin(2 * math.pi * u0)), 4, 'X'); s.sweep(t, .05, w0); u = ease((t - a + .45) / .75); v = ease((t - b + .02) / .26); LM = s.L.root.matrix_world; g = V(9.5, -3, 9.5) * (1 - u) + V(1.2, -.4, 4.4) * u * (1 - v) + V(0, .2, 0) * v; bend = (1 - v)
         def fn(p, uv): q = p.copy(); w = np.clip((p[:, 0] + p[:, 1] * .3 + 7) / 14, 0, 1); q[:, 2] = .20 + .34 * np.exp(-((uv[:, 0] + 1 - uv[:, 1] - 1.42) / .16) ** 2) * (1 - bend) + .9 * bend * (np.sin(uv[:, 0] * 2.2) * .8 + (1 - w) ** 2 * 1.2) + np.abs(s.k.wr) * .5; return q
         s.k.a.shape(fn); s.k.root.matrix_world = LM @ Matrix.Translation(tuple(g)) @ Euler((math.radians(-10 * bend), math.radians(22 * bend), math.radians(8 * bend - 3))).to_matrix().to_4x4(); s.k.root.hide_render = s.k.a.o.hide_render = u <= 0; out_ = ease((t - b - .35) / .5); p = s.k.root.matrix_world @ Vector((5.9 + 9 * out_, -4.6 - 3 * out_, .7 + 7 * out_)); s.h.pose(p, (-.6, .3, .74), (.7, .7, .2)); [setattr(o, 'hide_render', True) for o in s.h.kids if t < a - .45]
-        film().phone_ui(film().code_pic(g0 > .45) if v < .5 else film().code_pic(False, key='fake'), t, t - w0 if v < .5 else t - b - .22, word='נתפסת!' if v < .5 else 'לתשלום'); cam([(0, V(-2.0, -45, 22), V(0, -2, 7.4), 47), (d, V(2.4, -42.5, 21), V(.3, -2, 7.6), 47)], t, focus=V(0, -2, 12), sh=.02)
+        film().phone_ui(film().code_pic(g0 > .45) if v < .5 else film().code_pic(False, key='fake'), t, t - w0 if v < .5 else t - b - .22, word=L_('נתפסת!', 'Gotcha!') if v < .5 else L_('לתשלום', 'Pay now')); cam([(0, V(-2.0, -45, 22), V(0, -2, 7.4), 47), (d, V(2.4, -42.5, 21), V(.3, -2, 7.6), 47)], t, focus=V(0, -2, 12), sh=.02)
 class Sign:
     """a parking pay sign: enamelled steel plate on a pole, screws, rust, the code of the town"""
     def __init__(s, torn_=False):
@@ -196,21 +197,21 @@ class Sign:
         P('enamt', (.022, .115, .42), (.018, .10, .36), (.05, .16, .46), .5, 14, 1.0, False, 4, .4, .3, var=.2); P('whitet', (.74, .73, .69), (.66, .64, .59), (.62, .58, .50), .5, 14, 1.0, False, 4, .35, .3, var=.2)
         for x in (-8.5, 8.5):
             for z in (2.6, 25.8): s.O.append(world.cyl('sc', (x, .06, z), (x, -.12, z), .38, 'rod', .06, 20))
-        t = text_mesh('tt', heb('חניה בתשלום'), 2.7, 'whitet', None, .02); t.matrix_world = Matrix.Translation((-1.4, -.02, 23.1)) @ Matrix.Rotation(math.radians(90), 4, 'X'); c = world.cyl('pc', (7.1, .0, 23.1), (7.1, -.10, 23.1), 1.65, 'whitet', .03, 64); q = text_mesh('pp', 'P', 2.7, 'enamt', P_ + 'rubik-la.ttf', .02); q.matrix_world = Matrix.Translation((7.1, -.13, 23.1)) @ Matrix.Rotation(math.radians(90), 4, 'X'); s.L = Label(13.6, 'main', True); s.L.b.o.hide_render = True; s.L.a.shape(lambda p, u: p + np.array([0, 0, .03])); s.L.front(-99); M['lab_main_a'].node_tree.nodes['front'].outputs[0].default_value = -99
-        t2 = text_mesh('t2', heb('סרקו ושלמו'), 1.55, 'enamt', None, .01); t2.matrix_world = Matrix.Translation((0, -.075, 3.9)) @ Matrix.Rotation(math.radians(90), 4, 'X'); label_mat('lab_plain', D.images['lab_main'], -1, (.78, .75, .68), False); s.L.a.o.data.materials[0] = M['lab_plain']; face(s.L.root, (0, -.08, 12.6)); s.k = Label(13.2, 'fake', False, (.83, .82, .80), 120)
+        t = text_mesh('tt', 'PAY PARKING' if EN else heb('חניה בתשלום'), 2.0 if EN else 2.7, 'whitet', P_ + 'rubik-la.ttf' if EN else None, .02); t.matrix_world = Matrix.Translation((-1.4, -.02, 23.1)) @ Matrix.Rotation(math.radians(90), 4, 'X'); c = world.cyl('pc', (7.1, .0, 23.1), (7.1, -.10, 23.1), 1.65, 'whitet', .03, 64); q = text_mesh('pp', 'P', 2.7, 'enamt', P_ + 'rubik-la.ttf', .02); q.matrix_world = Matrix.Translation((7.1, -.13, 23.1)) @ Matrix.Rotation(math.radians(90), 4, 'X'); s.L = Label(13.6, 'main', True); s.L.b.o.hide_render = True; s.L.a.shape(lambda p, u: p + np.array([0, 0, .03])); s.L.front(-99); M['lab_main_a'].node_tree.nodes['front'].outputs[0].default_value = -99
+        t2 = text_mesh('t2', 'SCAN TO PAY' if EN else heb('סרקו ושלמו'), 1.45 if EN else 1.55, 'enamt', P_ + 'rubik-la.ttf' if EN else None, .01); t2.matrix_world = Matrix.Translation((0, -.075, 3.9)) @ Matrix.Rotation(math.radians(90), 4, 'X'); label_mat('lab_plain', D.images['lab_main'], -1, (.78, .75, .68), False); s.L.a.o.data.materials[0] = M['lab_plain']; face(s.L.root, (0, -.08, 12.6)); s.k = Label(13.2, 'fake', False, (.83, .82, .80), 120)
 class s16(Sign):
     """the crook's sticker goes over the real code; the phone sees nothing wrong"""
     def __init__(s): super().__init__(); s.h = Point((-.62, .40, .62), (.35, -.80, .50), (0, 1, 0), 'r', dict(middle=(16, 22, 12), ring=(22, 28, 16), pinky=(28, 34, 20))); s.ph = phone(); s.gl = P_
     def frame(s, t, d):
         a = at('מדביקים') - S('s16'); b = at('מעל') - S('s16'); LM = s.L.root.matrix_world; e = ease((t - a + .30) / .45); f = ease((t - a - .05) / (b - a + .35)); X = -7 + 15 * f; lift = 1 - e
         def fn(p, uv): q = p.copy(); w = np.clip((p[:, 0] - X) / 7, 0, 2); q[:, 2] = .10 + w ** 2 * 1.7 + 5 * lift + np.abs(s.k.wr) * .4; q[:, 0] -= w ** 2 * .35; return q
-        s.k.a.shape(fn); s.k.root.matrix_world = LM @ Matrix.Translation((.25 + 5 * lift, .15, .0)) @ Matrix.Rotation(math.radians(-2.2 + 8 * lift), 4, 'Z'); g = ease((t - b - .5) / .6); s.h.put(LM @ Vector((min(X + .4, 6.0) + 12 * lift + 16 * g, 2.2 * math.sin(5 * t) * (1 - g) - .6 - 9 * g, .22 + 6 * lift + 6 * g))); k = at('והטלפון', 1) - S('s16'); r = ease((t - k + .35) / .45); s.ph.matrix_world = Matrix.Translation((.2 + 22 * (1 - r), -10.5 - 3 * (1 - r), 6.2 + .12 * math.sin(2.6 * t))) @ Matrix.Rotation(math.radians(-12), 4, 'X') @ Matrix.Rotation(math.radians(2 * math.sin(1.9 * t)), 4, 'Y'); film().phone_ui(film().code_pic(False, key='fake'), t, t - k - .55, word='לתשלום')
+        s.k.a.shape(fn); s.k.root.matrix_world = LM @ Matrix.Translation((.25 + 5 * lift, .15, .0)) @ Matrix.Rotation(math.radians(-2.2 + 8 * lift), 4, 'Z'); g = ease((t - b - .5) / .6); s.h.put(LM @ Vector((min(X + .4, 6.0) + 12 * lift + 16 * g, 2.2 * math.sin(5 * t) * (1 - g) - .6 - 9 * g, .22 + 6 * lift + 6 * g))); k = at('והטלפון', 1) - S('s16'); r = ease((t - k + .35) / .45); s.ph.matrix_world = Matrix.Translation((.2 + 22 * (1 - r), -10.5 - 3 * (1 - r), 6.2 + .12 * math.sin(2.6 * t))) @ Matrix.Rotation(math.radians(-12), 4, 'X') @ Matrix.Rotation(math.radians(2 * math.sin(1.9 * t)), 4, 'Y'); film().phone_ui(film().code_pic(False, key='fake'), t, t - k - .55, word=L_('לתשלום', 'Pay now'))
         cam([(0, V(-9, -33, 18), V(-.4, 0, 13.6), 48), (b, V(-5.5, -31, 17), V(0, 0, 13.4), 48), (k, V(-1.5, -47, 20), V(0, -2, 10.4), 47), (d, V(1.0, -46, 19.5), V(0, -2, 10.4), 47)], t, focus=V(0, -2, 13), sh=.02)
 class _s17:
     """torn code: fine. the phone nods"""
     def __init__(s): film().Desk.__init__(s); s.L.b.o.hide_render = True
     def frame(s, t, d):
-        s.L.rip(30, film().torn_pull(1)); k = at('בסדר') - S('s17'); s.sweep(t, .02, k); u = min(1, max(0, (t - k) / .5)); s.ph.matrix_world = Matrix.Translation((0, 0, .55 * math.sin(math.pi * u))) @ s.pm @ Matrix.Rotation(math.radians(10 * math.sin(2 * math.pi * u) * (1 - .5 * u)), 4, 'X'); film().phone_ui(film().code_pic(True), t, t - k + .05, word='בסדר גמור'); cam([(0, V(7, -29, 17), V(1.8, 0, 12.4), 47), (k, V(3, -42, 20.5), V(.3, -2, 7.7), 47), (d, V(1.5, -43, 21), V(.1, -2, 7.5), 47)], t, focus=V(1, -1, 12), sh=.02)
+        s.L.rip(30, film().torn_pull(1)); k = at('בסדר') - S('s17'); s.sweep(t, .02, k); u = min(1, max(0, (t - k) / .5)); s.ph.matrix_world = Matrix.Translation((0, 0, .55 * math.sin(math.pi * u))) @ s.pm @ Matrix.Rotation(math.radians(10 * math.sin(2 * math.pi * u) * (1 - .5 * u)), 4, 'X'); film().phone_ui(film().code_pic(True), t, t - k + .05, word=L_('בסדר גמור', 'All good')); cam([(0, V(7, -29, 17), V(1.8, 0, 12.4), 47), (k, V(3, -42, 20.5), V(.3, -2, 7.7), 47), (d, V(1.5, -43, 21), V(.1, -2, 7.5), 47)], t, focus=V(1, -1, 12), sh=.02)
 class s18(Sign):
     """a corner is lifted and the sticker peels off: the real code was under it all along"""
     def __init__(s): super().__init__(); s.h = Pinch()
