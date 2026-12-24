@@ -60,7 +60,7 @@ def march(fn, lo, hi, h):
     V = np.full(n, 1.0, F); m = (n - 1) // B
     gc = np.stack(np.meshgrid(*[np.arange(k) for k in m], indexing='ij'), -1).reshape(-1, 3)
     cc = (lo + (gc * B + B / 2) * h).astype(F); dc = fn(cc)
-    near = np.abs(dc) < h * B * 1.6; V_s = np.where(dc < 0, -1.0, 1.0)
+    near = np.abs(dc) < h * B * 1.8; V_s = np.where(dc < 0, -1.0, 1.0)
     r = np.arange(B + 1); off = np.stack(np.meshgrid(r, r, r, indexing='ij'), -1).reshape(-1, 3)
     for g, s in zip(gc[~near], V_s[~near]):
         if s < 0: a = g * B; V[a[0]:a[0] + B + 1, a[1]:a[1] + B + 1, a[2]:a[2] + B + 1] = -1.0

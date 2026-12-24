@@ -49,7 +49,8 @@ def male(p, mouth=1.0, eye=0.0):
             .352 - x) * .8), .012)
     q = p.copy(); q[:, 1] = np.abs(q[:, 1])
     d = smax(d, -ell(q, (.418, .052, .052), (.017, .014, .011)), .008)          # nostril (he finds her by smell)
-    d = smax(d, -(ell(q, (.315, .098, .046), (.062, .034, .062)) + .075 * eye), .012 + .02 * eye)
+    sh = 1 - eye / .50                                                           # the socket closes by shrinking (an offset would cross the centre of the ellipsoid, where its distance jumps)
+    if sh > .03: d = smax(d, -ell(q, (.315, .098, .046), (.062 * sh, .034 * sh ** .5, .062 * sh)), .012 + .02 * eye)
     ring = np.sqrt((np.hypot(q[:, 0] - .315, q[:, 2] - .046) - .061) ** 2 + (q[:, 1] - .100) ** 2) - .009 + .03 * eye; d = smin(d, ring, .014)
     ga = np.hypot(q[:, 0] - .265, (q[:, 2] + .01) * .85); d = d - .013 * np.exp(-((ga - .120) / .016) ** 2) * sstep(.225, .19, q[:, 0]) * sstep(.02, .06, q[:, 1])       # edge of the gill cover: a soft raised flap
     return d + .012 * np.exp(-((ga - .099) / .010) ** 2) * sstep(.225, .19, q[:, 0]) * sstep(.02, .06, q[:, 1])                                                   # and the shadow groove behind it
