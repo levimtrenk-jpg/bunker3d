@@ -48,7 +48,8 @@ if FULL:          # the shots that are not in the sample
     add(40.86, P.grind(1.9, 200, 1500, 70) * P.env(1.9, .1, .3), .13); [(add(40.86 + q, P.iron(1.0, 262 - 14 * i, 20, 11, .85, 80 + i), .52), add(40.86 + q, P.thud(.8, 52), .36)) for i, q in enumerate((.62, 1.34))]; add(42.24, P.rattle([.12, .24, .34, .42], [.4, .25, .15, .08], 400, 83), .22)          # the square thumps, the round one rolls
     add(39.55, P.carby(1.6), .24); add(39.6, P.norm(P.bp(P.noise(1.5), 120, 900) * (.6 + .3 * P.smooth(1.5, 5))) * P.env(1.5, .2, .4), .07)          # tyre on asphalt
     add(42.80, P.iron(.8, 2500, 12, 10, 1.0, 70), .16); add(43.44, P.swish(.3, 200, 1400), .08); add(43.46, P.norm(P.bp(P.noise(.7), 120, 900)) * P.env(.7, .05, .1), .09); add(44.10, P.swish(.3, 200, 1200), .07); add(44.50, P.iron(1.2, 290, 26, 8, .95, 71), .60); add(44.50, P.rattle([.10, .19, .27, .33], [.4, .3, .2, .1], 430, 72), .30)          # coin, wheel, cover
-VAR = '_full' * FULL + '_trial' * TRIAL + '_en' * EN; wav = f'/tmp/mh_mix{VAR}.wav'; os.path.exists(wav) and 'keep' in kw or P.master(voice, ev, DUR, wav, '/tmp/post_mh' + VAR)
+CUTS = [] if not FULL or 'long' in kw else [(round(f(a) * 30) / 30, round(f(b) * 30) / 30) for a, b in ((11.27, 11.40), (33.20, 39.60))]          # Levi 24.12: 30-40 s. the coins leave the short version
+VAR = '_full' * FULL + '_trial' * TRIAL + '_en' * EN; wav = f'/tmp/mh_mix{VAR}.wav'; os.path.exists(wav) and 'keep' in kw or P.master(voice, ev, DUR, wav, '/tmp/post_mh' + VAR, cuts=CUTS)
 WD = [(f(a), f(b), w) for w, a, b in json.load(open(f'{HERE}/words.json')) if FULL and a >= (T0 if TRIAL else 0) or not FULL and (a < A1 or B0 <= a < B1)]; KEY = {'עגול', 'סיבות', 'ליפול', 'החור', 'מתיישב', 'מושלם', 'כשלוחצים', 'מרובע', 'מתרכז', 'בפינות', 'כאן', 'וכאן', 'בעיגול', 'שווה', 'ההיקף', 'ככה', 'משולש', 'ליישר', 'בדיוק', 'לחץ', 'וצינורות', 'פינות', 'להיתקע', 'מטבעות', 'בכיס', 'מתגלגלים', 'וגלגלים', 'עיגול', 'חלק', 'עיגולים', 'מקום'}
 CAP = P.pages(WD, 1.5, solo=('כאן', 'וכאן', 'בעיגול')); T1, T2 = P.text(['למה', 'הכול'], 150, 15), P.text(['עגול?'], 190, 17, KEY); CY = 1440
 if EN: FC.english(); WD = EW; KEY = set('round circle fall hole perfectly square triangle exactly stress corners here evenly pressure stuck coins pocket jamming wheels smoothly circles everywhere'.split()); CAP = [q for q in P.pages(WD, 0 if TRIAL else f(1.55), cmax=15, solo=())]; T1, T2 = P.text(['Why', 'is', 'everything'], 118, 14, ltr=True), P.text(['round?'], 190, 17, {'round'}, ltr=True)
@@ -62,5 +63,5 @@ def overlay(fr, t):
         return
     for a, b, w in CAP:
         if a <= t < b: k = P.ease((t - a) / .09); P.paste(fr, P.text(w, 104 if EN else 116, 13, KEY, ltr=EN), 540, CY, .90 + .10 * k, min(1, .4 + .6 * k)); break
-CUTS = [n for _, n, _ in FR]          # a shot name for every film frame: the clean-up never looks across a cut
+if CUTS: NF, src, CAP, un = P.shorten(CUTS, NF, src, CAP); d_ = sum(b - a for a, b in CUTS if b <= CIN + OFF); CIN -= d_; CTAP -= d_
 if __name__ == '__main__': [print('%.2f-%.2f %s' % (a, b, ' '.join(w))) for a, b, w in CAP]; P.encode(sys.argv[1], NF, overlay, wav, sys.argv[2], int(kw.get('sheet', 0)), crf=int(kw.get('crf', 16)), src=src)

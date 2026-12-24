@@ -54,13 +54,22 @@ def birds(d, n=9, seed=4):
 def street(d): return norm(lp(noise(d), 210) * (.7 + .5 * smooth(d, .7)) * 3 + bp(noise(d), 1200, 4200) * .10 * (.3 + smooth(d, 1.2)))
 def wet(x, d=.55, mix=.16, lo=250, hi=4200): t = tt(d); ir = bp(noise(d), lo, hi) * np.exp(-t * 9); ir /= np.sqrt((ir ** 2).sum()); return x + mix * fftconvolve(x, ir)[:len(x)]
 def load(f): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True).stdout, np.float32).astype(float)
-def master(voice, ev, dur, out, tmp='/tmp/post', target=-14.0):
+def splice(x, cuts, fade=.03):
+    """take the ranges [(from, to)] in seconds out of a track, each joint a short cross-fade"""
+    n = int(fade * SR); keep = []; p = 0
+    for a, b in cuts: keep.append((p, int(a * SR))); p = int(b * SR)
+    keep.append((p, len(x))); y = x[keep[0][0]:keep[0][1]].copy(); u = np.linspace(0, 1, n)
+    for a, b in keep[1:]: z = x[a:b].copy(); tail = x[a - n:a] * u; y[-n:] = y[-n:] * (1 - u) + tail; y = np.concatenate([y, z])
+    return y
+def master(voice, ev, dur, out, tmp='/tmp/post', target=-14.0, cuts=()):
     """voice array + [(time, array, gain)] -> wav at target loudness"""
     from scipy.io import wavfile
     os.makedirs(tmp, exist_ok=True); n = int(dur * SR); fx = np.zeros(n)
     for t, x, g in ev: a = int(t * SR); s = max(0, -a); a = max(0, a); x = x[s:s + n - a]; fx[a:a + len(x)] += x * g
     v = np.zeros(n); v[:min(n, len(voice))] = voice[:n]; v *= .11 / np.sqrt((v[np.abs(v) > .02] ** 2).mean()); e = np.sqrt(lp(v ** 2, 6).clip(0)); fx *= 1 - .38 * np.clip(e / .07, 0, 1)          # effects step back a little while she speaks
-    x = v + wet(fx); f = np.clip((dur - np.arange(n) / SR) / .12, 0, 1); wavfile.write(f'{tmp}/raw.wav', SR, (x * f).astype(np.float32)); wavfile.write(f'{tmp}/v.wav', SR, v.astype(np.float32)); wavfile.write(f'{tmp}/fx.wav', SR, fx.astype(np.float32))
+    x = v + wet(fx)
+    if cuts: x, v, fx = (splice(q, cuts) for q in (x, v, fx)); n = len(x); dur = n / SR
+    f = np.clip((dur - np.arange(n) / SR) / .12, 0, 1); wavfile.write(f'{tmp}/raw.wav', SR, (x * f).astype(np.float32)); wavfile.write(f'{tmp}/v.wav', SR, v.astype(np.float32)); wavfile.write(f'{tmp}/fx.wav', SR, fx.astype(np.float32))
     def loud(p): o = subprocess.run(['ffmpeg', '-hide_banner', '-i', p, '-af', 'loudnorm=I=-14:TP=-1.5:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr; return json.loads(o[o.rindex('{'):o.rindex('}') + 1])
     print('voice', loud(f'{tmp}/v.wav')['input_i'], 'fx', loud(f'{tmp}/fx.wav')['input_i']); g = target - float(loud(f'{tmp}/raw.wav')['input_i'])
     for _ in range(8):
@@ -68,6 +77,11 @@ def master(voice, ev, dur, out, tmp='/tmp/post', target=-14.0):
         if abs(d) < .15: break
         g += d
     print('LUFS', q['input_i'], 'TP', q['input_tp']); return out
+def shorten(cuts, nf, src, cap):
+    """the same ranges out of the picture and the captions: -> frames, output frame -> source frame, captions, output time -> uncut time"""
+    c = [(round(a * FPS), round(b * FPS)) for a, b in cuts]; ks = [k for k in range(nf) if not any(a <= k < b for a, b in c)]; back = lambda t: t - sum(min(b, t) - a for a, b in cuts if t > a)
+    cap = [[back(a), back(min([b] + [x for x, _ in cuts if x > a])), w] for a, b, w in cap if not any(x - .02 <= a < y - .02 for x, y in cuts)]; full = lambda t: (ks[min(int(round(t * FPS)), len(ks) - 1)]) / FPS
+    return len(ks), (lambda i: src(ks[i])), cap, full
 # ---------------- captions ----------------
 FHE = f'{ROOT}/popcorn/rubik-he.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); clean = lambda w: re.sub(r'[.,?!:]+$', '', w); _c = {}; LEAD = {'על', 'דרך', 'את', 'של', 'עד', 'לא', 'עשרות'}
 def pages(words, start=0, nmax=3, cmax=13, solo=()):

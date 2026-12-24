@@ -37,7 +37,8 @@ b = TM['etch'][0]; add(b - .05, P.swish(.5, 120, 700), .12); add(b + .05, rumble
 for i in range(120): t = .15 + 3.0 * r.beta(1.6, 1.5); add(b + t, bead(20 + i, r.uniform(650, 1700)), r.uniform(.015, .075))                                                       # hundreds of atoms rattle away
 add(b + 2.9, P.hum(.55, 180, 520), .05); add(b + 3.36, P.pulse(62, .9), .40); add(b + 3.38, glass(1320, 1.5, 3.2), .12); add(b + 3.40, glass(1980, 1.2, 4), .05)                                    # one atom is left
 if FULL: import sounds; sounds.rest(add, TM, dict(P=P, r=r, glass=glass, bead=bead, rumble=rumble, steel=steel, SR=SR, t_=t_))
-VAR = '_full' * FULL + '_trial' * TRIAL + '_en' * EN; wav = f'/tmp/at_mix{VAR}.wav'; os.path.exists(wav) and 'keep' in kw or P.master(voice, ev, DUR, wav, '/tmp/post_at' + VAR)
+CUTS = [] if not FULL or 'long' in kw else [(round(a * 30) / 30, round(b * 30) / 30) for a, b in ((tm(6.14), tm(10.30)), (SP + INS + OFF, tm(45.72)), (tm(61.6), tm(66.6)))]          # Levi 24.12: 30-40 s. tweezers, chamber and map, salt leave the short version
+VAR = '_full' * FULL + '_trial' * TRIAL + '_en' * EN; wav = f'/tmp/at_mix{VAR}.wav'; os.path.exists(wav) and 'keep' in kw or P.master(voice, ev, DUR, wav, '/tmp/post_at' + VAR, cuts=CUTS)
 def spoken(W):
     """numbers and names are written the short way: 269, 1989, 35, 22, IBM"""
     M_ = {('מאתיים', 'שישים', 'ותשע'): '269', ('שלושים', 'וחמישה'): '35', ('עשרים', 'ושתיים'): '22', ('איי', 'בי', 'אם:'): 'IBM:'}; o = []; i = 0
@@ -59,4 +60,5 @@ def overlay(fr, t):
         return
     for a, b, w in CAP:
         if a <= t < b: k = P.ease((t - a) / .09); P.paste(fr, P.text(w, 104 if EN else 116, 13, KEY, ltr=EN), 540, CY, .90 + .10 * k, min(1, .4 + .6 * k)); break
+if CUTS: NF, src, CAP, un = P.shorten(CUTS, NF, src, CAP); d_ = sum(b - a for a, b in CUTS if b <= CIN + OFF); CIN -= d_; CTAP -= d_
 if __name__ == '__main__': [print('%.2f-%.2f %s' % (a, b, ' '.join(w))) for a, b, w in CAP]; P.encode(sys.argv[1], NF, overlay, wav, sys.argv[2], int(kw.get('sheet', 0)), crf=int(kw.get('crf', 16)), src=src)
