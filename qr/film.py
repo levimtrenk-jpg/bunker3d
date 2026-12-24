@@ -1,12 +1,12 @@
 # "how does a QR code work": all shots.   python3 film.py OUTDIR WIDTH SAMPLES JOB/NJOBS "shots" [still]
 # still = one key frame per shot (name@share for others); otherwise every frame at 30 fps, frames split over the jobs by cost
 from base import *; import time
-W_ = json.load(open(D0 + '/words.json')); HEAD, INS = .10, 3.95; _w = [x[2].strip('.,?!') for x in W_]; SPL = W_[_w.index('וכל')][0] - .06
+EN = ui.EN; LD = D0 + ('/en' if EN else ''); W_ = json.load(open(LD + ('/keys.json' if EN else '/words.json'))); HEAD, INS = .10, 3.95; _w = [x[2].strip('.,?!') for x in W_]; SPL = W_[_w.index('וכל')][0] - .06          # English: the same key words, at the English times
 T = lambda v: v + HEAD + (INS if v > SPL else 0)
 def at(w, k=0, end=False): i = [i for i, x in enumerate(_w) if x == w][k]; return T(W_[i][1 if end else 0])
 A0 = lambda w, k=0: at(w, k) - .07
 S_ = [('s01', 0), ('s02', A0('אבל')), ('s03', A0('כי')), ('s04', A0('הם', 0)), ('s05', A0('הממציא')), ('s06', A0('וחיפש')), ('s07', A0('ולמה')), ('s08', A0('לפי')), ('s09', T(SPL) + INS), ('s10', A0('וביחד')), ('s11', A0('אבל', 1)), ('s12', A0('תקראו')), ('s13', A0('גם')), ('s14', A0('כי', 1)), ('s15', A0('אז', 1)), ('s16', A0('נוכלים')), ('s17', A0('אז', 2)), ('s18', A0('קוד', 2))]
-END = at('תקלפו', end=True) + .55; SHOTS = [(n, a, S_[i + 1][1] if i + 1 < len(S_) else END) for i, (n, a) in enumerate(S_)]; STILL = dict(s01=.93, s02=.62, s03=.60, s04=.72, s05=.6, s06=.75, s07=.55, s08=.7, s09=.8, s10=.8, s11=.6, s12=.35, s13=.6, s14=.45, s15=.8, s16=.6, s17=.6, s18=.5); COST = {}
+END = at('תקלפו', end=True) + .55; SHOTS = [(n, a, S_[i + 1][1] if i + 1 < len(S_) else END) for i, (n, a) in enumerate(S_)]; TR = json.load(open(LD + '/trial.json')) if os.path.exists(LD + '/trial.json') else [[0, 3.4, '-']]; TR0 = math.ceil(END) + 1; SHOTS.append(('s00', TR0, TR0 + TR[-1][1] + .12)); STILL = dict(s00=.6, s01=.93, s02=.62, s03=.60, s04=.72, s05=.6, s06=.75, s07=.55, s08=.7, s09=.8, s10=.8, s11=.6, s12=.35, s13=.6, s14=.45, s15=.8, s16=.6, s17=.6, s18=.5); COST = {}
 LZ, LW, LY = 14.6, 14.0, -.10                           # the label on the parcel
 _code = None
 def code_pic(torn, note=0.0, key='main'):

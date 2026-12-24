@@ -3,21 +3,28 @@ import json, subprocess, os, sys, re, glob, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path[:0] = [D, R + '/common']
 import sound; from sound import T, CIN, CTAP, SPL, S_, at, A0
-FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; END = T(sound.W_[-1][1]) + .55; DUR = float(sys.argv[3]) if len(sys.argv) > 3 else END; FULL = DUR > T(22); TMP = '/tmp/qrc'; os.makedirs(TMP, exist_ok=True)
+FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; END = T(sound.W_[-1][1]) + .55; DUR = float(sys.argv[3]) if len(sys.argv) > 3 else END; FULL = DUR > T(22); TMP = f"/tmp/qrc{'_en' if os.environ.get('EN') else ''}{'_tr' if os.environ.get('TRIAL') else ''}"; os.makedirs(TMP, exist_ok=True)
 import follow_card11 as FC
+EN, TRIAL = sound.EN, bool(os.environ.get('TRIAL')); D_ = sound.LD; WT = json.load(open(D_ + '/words_en.json')) if EN else sound.W_          # words for the captions
+if EN: FC.english()
 if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TMP + '/mix.wav', FULL)
+OFF = sound.trial(TMP + '/tr.wav') if TRIAL and not os.environ.get('LIST') else 0.0
+if TRIAL and os.path.exists(TMP + '/mix.wav') and not os.environ.get('PV'): subprocess.check_call(['ffmpeg', '-y', '-v', 'error', '-i', TMP + '/tr.wav', '-i', TMP + '/mix.wav', '-filter_complex', f'[0:a]aresample=48000,atrim=0:{round(OFF * 30) / 30:.5f},apad=whole_dur={round(OFF * 30) / 30:.5f}[a];[1:a]aresample=48000[b];[a][b]concat=n=2:v=0:a=1', TMP + '/both.wav'])
 if os.environ.get('AUDIO'): sys.exit()
 B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = dict(s01=1480, s02=1480, s03=1470, s04=1480); SH = [(n, a, S_[i + 1][1] if i + 1 < len(S_) else 99) for i, (n, a) in enumerate(S_)]; FORCE = {'פינה', 'והוא', 'והטלפון', 'למה', 'כי', 'שבכלל', 'הם'}          # caption height per shot: never on the action
 HOOK = 1.22; KEY = set('פינה נסרק הפינה כלום למה שלושה ריבועים להודעה הסימן מחפש'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
-WA = [[T(a), T(b), w] for a, b, w in sound.W_]; pages, cur = [], []
+WA = [[T(a), T(b), w] for a, b, w in WT]
+if EN: FORCE = {'and', 'and your', 'Why', 'Because', "that", "They're", 'But'}; KEY = set('corner scans nothing Why three squares message mark looking'.split())
+LIM = 15 if EN else 13; pages, cur = [], []
 for a, b, w in WA:
-    if cur and ((clean(w) in FORCE) or len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > 13 or len(cur) == 3 or re.search(r'[.,?!]$', cur[-1][2]) or (a - cur[-1][1] > .30)): pages.append(cur); cur = []
+    if cur and ((clean(w) in FORCE) or len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > LIM or len(cur) == 3 or re.search(r'[.,?!]$', cur[-1][2]) or (a - cur[-1][1] > .30)): pages.append(cur); cur = []
     cur.append((a, b, w))
 pages.append(cur); caps = [[max(p[0][0], HOOK - .08), p[-1][1], [clean(x[2]) for x in p]] for p in pages if p[-1][1] > HOOK + .2]          # the title leaves before the phone slides in under it
 for i, c in enumerate(caps): n = caps[i + 1][0] if i + 1 < len(caps) else c[1] + .5; c[1] = min(n, c[1] + (.04 if c[2][-1] == 'כלום' and c[0] < 8 else .40))          # gone before the camera drops to the phone
 if os.environ.get('LIST'): print(' | '.join(' '.join(c[2]) for c in caps)); sys.exit()
 _c = {}
 def text(words, size=112, stroke=12, key=KEY):
+    if EN: words = [w[::-1] for w in words][::-1]; key = {q[::-1] for q in key}          # drawn from the right, so mirrored twice
     k = (tuple(words), size)
     if k in _c: return _c[k]
     f = ImageFont.truetype(FHE, size, layout_engine=B); fl = ImageFont.truetype(FLA, size, layout_engine=B); he = lambda c: '\u0590' <= c <= '\u05ff'; sp = int(size * .27); ws = [sum((f if he(c) else fl).getlength(c) for c in w) for w in words]; bb = f.getbbox('םק'); w_ = int(sum(ws) + sp * (len(words) - 1) + 100); h_ = bb[3] - bb[1] + 130
@@ -35,7 +42,8 @@ def paste(fr, l, cx, cy, sc=1.0, al=1.0):
     if sc != 1.0: l = l.resize((max(1, int(l.width * sc)), max(1, int(l.height * sc))), Image.LANCZOS)
     if al < 1: l = l.copy(); l.putalpha(l.getchannel('A').point(lambda p: int(p * al)))
     fr.alpha_composite(l, (int(cx - l.width / 2), int(cy - l.height / 2)))
-T1, T2 = text(['קרוע'], 150, 16, set()), text(['ועדיין', 'עובד'], 150, 16, {'עובד'})
+T1, T2 = (text(['Ripped'], 140, 16, set()), text(['still', 'works'], 140, 16, {'works'})) if EN else (text(['קרוע'], 150, 16, set()), text(['ועדיין', 'עובד'], 150, 16, {'עובד'}))
+TT = [text(w, 124, 15, k) for w, k in (((['This', 'code'], {'x'}), (['steals', 'money'], {'steals', 'money'}), (['The', 'real', 'one'], {'real'}), (['is', 'underneath'], {'underneath'})) if EN else ((['הקוד', 'הזה'], {'x'}), (['גונב', 'לכם', 'כסף'], {'גונב', 'כסף'}), (['האמיתי'], {'האמיתי'}), (['מסתתר', 'מתחתיו'], {'מתחתיו'})))]
 def pill(word):
     """part label: black pill, yellow border, yellow letters"""
     k = ('pill', word)
@@ -52,6 +60,9 @@ def labels(fr, t):
             k = ease((t - a) / .16) * (1 - ease((t - b + .12) / .12)); q = [[float(np.interp(t, [p[0] for p in P], [p[i] for p in P])) for i in range(1, 5)]][0]; x, y, u, v = q; d = ImageDraw.Draw(fr); e = min(1, k * 1.2); X, Y = x + (u - x) * e, y + (v - y) * e; d.line((x, y, X, Y), fill=(14, 14, 16, 255), width=13); d.line((x, y, X, Y), fill=YEL, width=6)
             if k > .8: d.ellipse((u - 13, v - 13, u + 13, v + 13), fill=YEL, outline=(14, 14, 16, 255), width=4)
             paste(fr, pill(w), x, y, .7 + .3 * k, min(1, k * 1.4))
+def opening(fr, t):
+    """the trial opening: its own title, two halves"""
+    m = json.load(open(D_ + '/trial.json')); h = m[5][0] - .05; q = TT[:2] if t < h else TT[2:]; t0 = -.2 if t < h else h; k = ease((t - t0) / .14); [paste(fr, l, 540, y, .84 + .16 * k, min(1, k * 1.3)) for l, y in zip(q, (1385, 1515))]; return fr
 def overlay(fr, t):
     if not FULL or not FC.visible(t, CIN, CTAP): labels(fr, t)
     if t < HOOK:
@@ -64,19 +75,21 @@ def overlay(fr, t):
     for a, b, w in caps:
         if a <= t < b: k = ease((t - a) / .09); paste(fr, text(w), 540, next(CAPS.get(n, 1470) for n, s0, s1 in SH if (a + b) / 2 < s1), .90 + .10 * k, min(1, .4 + .6 * k)); break
     return fr
-idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(f'{FR}/f[0-9]*.*')}; NF = round(DUR * FPS); miss = [i for i in range(NF) if i not in idx]; print('missing frames', len(miss), miss[:10])
-def one(i):
-    k = i if i in idx else max((q for q in idx if q <= i), default=min(idx)); im = Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS)
+idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(f'{FR}/f[0-9]*.*')}; NO = round(OFF * FPS); I0 = 0
+if TRIAL: import film_times; I0 = film_times.TR0 * FPS
+NF = round(DUR * FPS) + NO; at_ = lambda i: I0 + i if i < NO else i - NO; miss = [i for i in range(NF) if at_(i) not in idx]; print('missing frames', len(miss), miss[:10])
+def one(j):
+    i = at_(j); k = i if i in idx else max((q for q in idx if q <= i), default=min(idx)); im = Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS)
     if os.environ.get('SHARP', '1') == '1': im = im.filter(ImageFilter.UnsharpMask(2.0, 50, 2))
     if FULL and CIN <= i / FPS < CTAP + FC.HOLD: a = ease((i / FPS - CIN) / .3) * (1 - ease((i / FPS - CTAP - FC.HOLD + .28) / .28)); im = im.filter(ImageFilter.GaussianBlur(7 * a)) if a > .02 else im
-    return overlay(im.convert('RGBA'), i / FPS).convert('RGB').tobytes()
+    return (opening(im.convert('RGBA'), j / FPS) if j < NO else overlay(im.convert('RGBA'), i / FPS)).convert('RGB').tobytes()
 from multiprocessing import get_context
 step = int(os.environ.get('PV', 0))
 if step:
     n = int(os.environ.get('COLS', 11)); q = list(range(0, NF, step)); q += [NF - 1] * (-len(q) % n)
     with get_context('fork').Pool(3) as p: t = [np.asarray(Image.frombytes('RGB', (W, H), x).resize((180, 320))) for x in p.imap(one, q)]
     Image.fromarray(np.concatenate([np.concatenate(t[k:k + n], 1) for k in range(0, len(q), n)])).save(OUTF + '.jpg', quality=88); sys.exit()
-pw = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-i', TMP + '/mix.wav', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{DUR:.3f}', OUTF], stdin=subprocess.PIPE)
+pw = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-i', TMP + ('/both.wav' if TRIAL else '/mix.wav'), '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{NF / FPS:.3f}', OUTF], stdin=subprocess.PIPE)
 with get_context('fork').Pool(4) as p:
     for b in p.imap(one, range(NF), chunksize=6): pw.stdin.write(b)
 pw.stdin.close(); pw.wait(); print('done', OUTF)

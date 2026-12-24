@@ -215,13 +215,17 @@ class _s17:
 class s18(Sign):
     """a corner is lifted and the sticker peels off: the real code was under it all along"""
     def __init__(s): super().__init__(); s.h = Pinch()
+    def when(s): return at('קודם') - S('s18') - .10
     def frame(s, t, d):
-        a = at('קודם') - S('s18') - .10; LM = s.L.root.matrix_world; lift = .10 + ease((t - .15) / .7) * .10 + .80 * ease((t - a) / 1.0); s.k.root.matrix_world = LM @ Matrix.Translation((.25, .15, 0)) @ Matrix.Rotation(math.radians(-2.2), 4, 'Z'); n_ = V(.7071, -.7071); R = 2.3
+        a = s.when(); LM = s.L.root.matrix_world; lift = .10 + ease((t - .15) / .7) * .10 + .80 * ease((t - a) / 1.0); s.k.root.matrix_world = LM @ Matrix.Translation((.25, .15, 0)) @ Matrix.Rotation(math.radians(-2.2), 4, 'Z'); n_ = V(.7071, -.7071); R = 2.3
         def bend(p):
             """roll the paper over a cylinder that travels from the lower right corner to the upper left"""
             s_ = p[:, 0] * n_[0] + p[:, 1] * n_[1]; X = 9.6 - 21.5 * lift; u = s_ - X; th = np.clip(u / R, 0, 2.6); far = np.clip(u - 2.6 * R, 0, None); ns = X + R * np.sin(th) + far * math.cos(2.6); z = R * (1 - np.cos(th)) + far * math.sin(2.6); ds = np.where(u > 0, ns - s_, 0); q = p.copy(); q[:, 0] += ds * n_[0]; q[:, 1] += ds * n_[1]; q[:, 2] = .12 + np.where(u > 0, z, 0); return q
         s.k.a.shape(lambda p, uv: bend(p)); c = bend(np.array([[5.9, -5.9, 0.0]]))[0]; p = s.k.root.matrix_world @ Vector(tuple(c)); e_ = ease((lift - .28) / .34); m_ = lambda a_, b_: tuple(x * (1 - e_) + y * e_ for x, y in zip(a_, b_)); s.h.pose(p, m_((-.5, .3, .8), (-.95, .30, -.12)), m_((.7, .7, .2), (.1, .85, .5)))
         cam([(0, V(7, -29, 14), V(1.8, 0, 11.4), 50), (a, V(5.5, -29, 14.5), V(1.4, 0, 11.8), 49), (d, V(-1.5, -37, 17.5), V(0, 0, 12.8), 48)], t, focus=V(1, -1, 12), sh=.02)
+class s00(s18):
+    """opening of the trial version: this code steals, the real one is under it"""
+    def when(s): return film().TR[4][0]
 def __getattr__(n):
     q = globals().get('_' + n)
     if q is None: raise AttributeError(n)

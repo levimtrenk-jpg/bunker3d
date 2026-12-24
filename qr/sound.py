@@ -2,7 +2,7 @@
 import os, sys, json, importlib.util, numpy as np
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D)
 _s = importlib.util.spec_from_file_location('ssound', R + '/shalom/sound.py'); B = importlib.util.module_from_spec(_s); _s.loader.exec_module(B)
-W_ = json.load(open(D + '/words.json')); _w = [x[2].strip('.,?!') for x in W_]; HEAD, INS = .10, 3.95; SPL = W_[_w.index('וכל')][0] - .06; B.D = D; B.W_ = W_; B.HEAD, B.INS, B.SPL = HEAD, INS, SPL
+EN = bool(os.environ.get('EN')); LD = D + ('/en' if EN else ''); W_ = json.load(open(LD + ('/keys.json' if EN else '/words.json'))); _w = [x[2].strip('.,?!') for x in W_]; HEAD, INS = .10, 3.95; SPL = W_[_w.index('וכל')][0] - .06; B.D = LD; B.W_ = W_; B.HEAD, B.INS, B.SPL = HEAD, INS, SPL
 T = lambda v: v + HEAD + (INS if v > SPL else 0); B.T = T
 def at(w, k=0): return T(W_[[i for i, x in enumerate(_w) if x == w][k]][0])
 B.at = at; CIN = B.CIN = T(SPL) + .10; CTAP = B.CTAP = CIN + 2.36; A0 = lambda w, k=0: at(w, k) - .07
@@ -67,8 +67,19 @@ def build(DUR, FULL):
     # ---- 18: a nail under the corner, then the long peel
     s, a = S['s18'], at('קודם') - .10; [add(s + .16 + i * .16, fx('paper_01', 1.7 + .2 * i, dur=.10, hp=900), .13) for i in range(4)]; pe = env(noise(1.0, 5200, 1400), .05, .15); n_ = len(pe); pe = pe * (.35 + .65 * np.abs(np.sin(np.linspace(0, 60, n_) + 3 * np.sin(np.linspace(0, 9, n_))))); add(a, pe, .26); add(a, rip(.95, 12) * .5, .20); add(a + .85, swoosh(.4, 700), .18); add(a + .98, tone(.30, 659, k=9), .06)
     return mix[:int(DUR * SR)]
+if EN: B.FOL = LD + '/follow.wav'
 _v = B.voice
 def voice(DUR, trial=None): return _v(max(DUR, 56))[:int(DUR * SR)]
 B.voice = voice; B.build = build
 def master(DUR, out, FULL, sv=1.0):
     import subprocess; B.master(DUR, out + '.m.wav', FULL, sv); subprocess.check_call(['ffmpeg', '-y', '-v', 'error', '-i', out + '.m.wav', '-af', 'aresample=192000,alimiter=limit=0.80:attack=2:release=40:level=false,aresample=48000', out])
+
+def trial(out):
+    """sound of the other opening: the line, the nail, the long peel, a soft bell when the real code shows"""
+    import subprocess; TR = json.load(open(LD + '/trial.json')); a = TR[4][0]; d = TR[-1][1] + .12; keep = B.voice, B.build, B.SHOTS
+    def bd(DUR, FULL):
+        mix = np.zeros(int((DUR + 2) * SR), np.float32)
+        def add(t, x, v): i = max(0, int(t * SR)); x = x[:len(mix) - i]; mix[i:i + len(x)] += x * v
+        add(0, env(noise(DUR + .3, 240) * .7, .02, .2), .045); [add(.05 + i * .20, fx('paper_01', 1.6 + .15 * i, dur=.11, hp=900), .16) for i in range(max(2, int((a - .1) / .20)))]; pe = env(noise(1.0, 5200, 1400), .05, .15); n = len(pe); pe = pe * (.35 + .65 * np.abs(np.sin(np.linspace(0, 60, n) + 3 * np.sin(np.linspace(0, 9, n))))); add(a, pe, .28); add(a, rip(.95, 12) * .5, .22); add(a + .80, swoosh(.4, 700), .20); add(a + .95, tone(.30, 659, k=9), .07); return mix[:int(DUR * SR)]
+    def vo(DUR, trial=None): v = B.load(LD + '/trial.wav'); m = np.zeros(int(DUR * SR), np.float32); v = v[:len(m)]; m[:len(v)] = v; return m
+    B.voice, B.build = vo, bd; master(d, out, False); B.voice, B.build = keep[0], keep[1]; return d
