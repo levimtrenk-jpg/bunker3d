@@ -106,6 +106,19 @@ class EndCoin(Roll):
     """closing match cut 1: the coin from above, turning"""
     T0 = 42.80
     def pose(s, t): d = t - 42.80; a = -W_ * d; s.put(s.c, X4(0, -.009, .001) @ RZ(a) @ RX(-math.pi / 2)); c = V((0, -.009, 0)); L.look(c + V((0, -.004, DIST(.0184) * (1.10 - .10 * ease(d / .5)))), c, F_, c, 9)
+class Race(Shot):
+    """only a circle rolls smoothly: the square lid thumps over its corners and gives up, the round one just rolls past it"""
+    sun_ = (26, 236, 15.0); T0 = 40.86; SL = (.62, 1.34); X0 = -.62; YS = -.60
+    def build(s):
+        s.cov = cast.lid(); s.put(s.cov, RZ(rad(20))); s.rd = cast.lid(); s.sq = cast.lid('square'); s.mv += [s.rd, s.sq]; s.pf = [street.Puff(14, 5 + k) for k in (0, 1)]
+    def pose(s, t):
+        d = t - s.T0; a, b = s.SL; R_ = R * .995; HT = TH / 2
+        if d < b: k, u = (0, d / a) if d < a else (1, (d - a - .10) / (b - a - .10)); u = min(1, max(0, u)); ph = math.pi / 2 * (.62 * math.sin(math.pi / 2 * min(1, u / .62)) ** 1.0 if u < .62 else .62 + .38 * ((u - .62) / .38) ** 1.9); xk = s.X0 + 2 * R_ * k
+        else: q = d - b; k, xk = 1, s.X0 + 2 * R_; ph = math.pi / 2 - rad(5.5) * abs(math.sin(11 * q)) * math.exp(-4.5 * q)
+        base = X4(xk + R_, s.YS, 0) @ RY(ph) @ X4(-R_, 0, R_) @ RY(k * math.pi / 2) @ RX(math.pi / 2) @ X4(0, 0, HT); s.put(s.sq, base)
+        x = -2.15 + 1.95 * d; s.put(s.rd, X4(x, -1.02 + .02 * math.sin(3 * d), R) @ RZ(.03 * math.sin(4 * d)) @ RY(x / R) @ RX(math.pi / 2) @ X4(0, 0, HT))
+        s.cam([(0, (-.36, -2.75, .40, -.28, -.6, .34, 31)), (1.0, (.04, -2.60, .42, .06, -.6, .31, 32)), (1.95, (.46, -2.55, .46, .44, -.6, .29, 32))], d, 4.5, (.2, -.8, .3), .004)
+    def extra(s, t): [p.pose(t - s.T0 - a, c=(s.X0 + 2 * R * (k + 1), s.YS, 0), R=.10, k=.75) for k, (p, a) in enumerate(zip(s.pf, s.SL))]
 class EndLid(Shot):
     """closing match cut 3: the cover from above; it stops turning and the picture is the first word of the film again"""
     bl = False; sun_ = (30, 215, 14.0); gob = dict(n=360, gap=.6)
@@ -119,4 +132,4 @@ class EndWheel(shots2.Wheel):
         d = t - 43.46; r = .327; x = -1.0 + W_ * r * d; s.car.location.x = x; w = x + 1.328
         for a in s.ax: a.rotation_euler.y = x / r
         c = V((w, .74, .33)); L.look(c + V((0, -DIST(.654), .06)), c, F_, c, 8)
-F.CLS.update(align=Align, pipe=Pipe, pipe2=Pipe2, roll=Roll, pocket=Pocket, endcoin=EndCoin, endwheel=EndWheel, endlid=EndLid)
+F.CLS.update(align=Align, pipe=Pipe, pipe2=Pipe2, race=Race, roll=Roll, pocket=Pocket, endcoin=EndCoin, endwheel=EndWheel, endlid=EndLid)

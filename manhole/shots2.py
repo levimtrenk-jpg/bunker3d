@@ -66,7 +66,7 @@ class Wheel(Shot):
     sun_ = (22, 232, 15.0); shut = .16
     def build(s): s.lid = cast.lid(); s.put(s.lid, RZ(rad(20))); s.car, o = street.car(0, 1.55, 0, (.020, .085, .24)); s.mv.append(s.car); s.ax = street.axles(s.car, o); rb = L.simple('tyreB', (.0095, .0093, .009), .86, 0, .7, 90, .5); [setattr(sl, 'link', 'OBJECT') or setattr(sl, 'material', rb) for q in o if q.name.startswith('tyre') for sl in q.material_slots]; s.mv += s.ax; import wheel; wheel.dress(s.car, o, s.ax)
     def pose(s, t):
-        d = t - 39.6; x = -3.2 + 1.55 * d; s.car.location.x = x; w = x + 1.328
+        d = t - 39.6; x = -2.55 + 1.75 * d; s.car.location.x = x; w = x + 1.328
         for a in s.ax: a.rotation_euler.y = x / .327
-        k = ss(0, 3.2, d); s.cam([(0, (-2.6, -.75, .24, -1.75, 1.0, .33, 34)), (1.5, (.15, -.62, .30, .45, 1.0, .33, 33)), (3.3, (3.1, -.95, .52, 3.05, 1.0, .30, 32))], d, 4.0, (w, .72, .32))
+        s.cam([(0, (-1.75, -.80, .22, -1.20, 1.0, .33, 33)), (1.26, (.70, -.62, .30, 1.0, 1.0, .33, 33))], d, 4.0, (w, .72, .32))
 F.CLS.update(fallsq=FallSq, falltri=FallTri, gas=Gas, coin=Coin, wheel=Wheel)

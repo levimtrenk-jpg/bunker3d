@@ -139,7 +139,7 @@ class Ready(Name):
     def extra(s, d): u = 30 - 26 * d; s.gl2.location = (u, -10, 12); L.aim(s.gl2, (u, 2, 0)); s.gl2.data.energy = 5200; g = lambda x: .85 + .8 * np.exp(-((x - u) / 6.0) ** 2); A.setpts(s.xw, s.rest, glow=g(s.rest[:, 0])); A.setpts(s.x, [(0, 0, 0)], glow=[float(g(s.last.x))]); s.pool.data.energy = 2200; A.setpts(s.fl, s.P, wv=A.waves(s.P, s.wd, amp=.36) * s.top)
 class Cold1(Z.Cryo):
     """close on the coil: ice needles creep over the copper while the numbers fall"""
-    OFF, SP = 0.0, .80
+    OFF, SP = .55, .60
     def pose(s, d): super().pose(d * s.SP + s.OFF); s.view(d)
     def view(s, d): s.cam([(0, (-17, -17, 13, -.2, 0, 6.8, 36)), (2.7, (-13, -13.5, 8.6, -.4, 0, 4.6, 38))], d, .12, (-1.5, -2.6, 5.0), .05)
 class Cold2(Cold1):
