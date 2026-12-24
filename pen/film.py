@@ -151,14 +151,14 @@ class s11(Shot):
     def grip(s, e, ax):
         """the index finger lies along the pen, its pad on the rubber; up = side of the pen it rests on"""
         if not s.aimed:
-            F = [float(x) for x in os.environ.get('GR', '8,15,3.5').split(',')]; u = (Vector((0, 0, 1)) - ax * ax.z).normalized(); w = ax.cross(u); a, b = math.radians(F[0]), math.radians(F[1]); s.side = u * math.cos(a) + w * math.sin(a); s.up = F[2]
+            F = [float(x) for x in os.environ.get('GR', '4,15,3.5').split(',')]; u = (Vector((0, 0, 1)) - ax * ax.z).normalized(); w = ax.cross(u); a, b = math.radians(F[0]), math.radians(F[1]); s.side = u * math.cos(a) + w * math.sin(a); s.up = F[2]
             s.h.aim(tuple(-ax * math.cos(b) - s.side * math.sin(b)), tuple(-s.side)); v = s.h.v; tip = np.array(s.h.bone('index_03', True)); m = v[np.linalg.norm(v - tip, axis=1) < 1.5]; s.h.low = m[np.argmin(m @ np.array(s.side))]; s.aimed = True
         s.h.put(Vector(e) + ax * s.up + s.side * .56)
     def frame(s, t, d):
         u = min(1, max(.012, (t - .25) / 4.2)) ** .9; n = max(4, int(u * 899)); q = s.path[:n]
         if s.ln: bpy.data.objects.remove(s.ln)
-        s.ln = world.tube('ln', q + V(0, 0, .0), .022, 'inkline', 8); s.ln.scale.z = 1; e = s.path[n - 1]; ax = s.AX; R = Vector((0, 0, 1)).rotation_difference(ax).to_matrix().to_4x4(); tip = s.p.LIFT + .227 - REST; s.p.root.matrix_world = Matrix.Translation(Vector(e) + Vector((0, 0, .012))) @ R @ Matrix.Rotation(.6, 4, 'Z') @ Matrix.Translation((0, 0, -tip)); s.grip(e, ax)
-        cam([(0, V(-5.6, -7.4, 8.6), V(-.9, -.5, 2.1), 46), (d, V(-3.4, -9.0, 9.8), V(2.0, -.7, 2.3), 44)], t, focus=V(*e), fstop=5.6, sh=.008)
+        s.ln = world.tube('ln', q + V(0, 0, .0), .026, 'inkline', 8); s.ln.scale.z = .12; s.ln.location.z = .378 * .88; e = s.path[n - 1]; ax = s.AX; R = Vector((0, 0, 1)).rotation_difference(ax).to_matrix().to_4x4(); tip = s.p.LIFT + .227 - REST; s.p.root.matrix_world = Matrix.Translation(Vector(e) + Vector((0, 0, .012))) @ R @ Matrix.Rotation(.6, 4, 'Z') @ Matrix.Translation((0, 0, -tip)); s.grip(e, ax)
+        A_ = [float(q) for q in os.environ.get('S11', '-10,-2.4,6.8,-7.5,-3.6,8.3').split(',')]; cam([(0, V(*A_[:3]), V(-.9, -.5, 2.1), 46), (d, V(*A_[3:]), V(2.0, -.7, 2.3), 44)], t, focus=Vector(e) + ax * 1.5, fstop=20, sh=.008)          # the tip, the grip and the finger are all sharp
 class s12(Shot):
     """the same finger, the same press, on an open pen: seen from the other side, tip and button in one frame"""
     def build(s): s.r = stage(True); lights(); s.a = Sim([1.02], 2.4, f0=45.0)
