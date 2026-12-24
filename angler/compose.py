@@ -2,6 +2,7 @@
 # python3 compose.py FRAMES OUT.mp4 [DUR]      env EN=1 English version, TRIAL=1 the other opening (the eye that disappears), AUDIO=1 sound only
 import json, subprocess, os, sys, re, math, glob
 import numpy as np
+__import__('cv2').setNumThreads(1)
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path[:0] = [D, os.path.join(R, 'common')]
 FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; TMP = f'/tmp/angc_{int(bool(os.environ.get("EN")))}{int(bool(os.environ.get("TRIAL")))}'; os.makedirs(TMP, exist_ok=True)
@@ -125,19 +126,15 @@ def one(i):
     i0, i = i, (E0 + 10 + int(i * 1.12) if i < NO else i - NO)          # the trial runs the eye shot a little faster, so it closes on its word
 
     k = i if i in idx else max((q for q in idx if q <= i), default=min(idx))
-    im = Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS)
-    x = np.asarray(im, np.float32) / 255; r_, g_, b_ = x[..., 0], x[..., 1], x[..., 2]          # wet rim light must read as wet skin, not as frost: tame bright bluish-white patches
-    k_ = np.clip((b_ - g_) / .05, 0, 1) * np.clip((r_ - .22) / .25, 0, 1) * np.clip((b_ - .38) / .25, 0, 1); im = Image.fromarray((np.clip(x * (1 - k_[..., None] * np.array([.58, .50, .42])), 0, 1) * 255).astype(np.uint8))
-    if im.size and os.environ.get('SHARP', '1') == '1': im = im.filter(ImageFilter.UnsharpMask(2.2, 55, 2))
-    a = np.asarray(im.resize((W // 4, H // 4), Image.BILINEAR), np.float32) / 255; lum = a.max(2); teal = np.clip((np.minimum(a[..., 1], a[..., 2]) - .62) / .3, 0, 1) * (a[..., 1] >= a[..., 0] - .02)          # soft halo in the water around the glowing lamp
-    if teal.max() > .1: b = Image.fromarray((np.clip(a * teal[..., None], 0, 1) * 255).astype(np.uint8)); h1, h2 = [np.asarray(b.filter(ImageFilter.GaussianBlur(r)).resize((W, H), Image.BILINEAR), np.float32) for r in (5, 18)]; x = np.asarray(im, np.float32); im = Image.fromarray(np.clip(255 - (255 - x) * (1 - np.clip(h1 * np.array([.35, .60, .55]) + h2 * np.array([.5, 1.3, 1.2]), 0, 255) / 255), 0, 255).astype(np.uint8))
+    im = Image.open(idx[k]).convert('RGB')          # frames already carry our colours, sea floor and sharpness (reframe.py, then regrade.py)
+    if im.size != (W, H): im = im.resize((W, H), Image.LANCZOS)
     return (overlay(im.convert('RGBA'), i0 / FPS).convert('RGB').tobytes())
 step = int(os.environ.get('PV', 0)); from multiprocessing import get_context
 if step:          # PV=30: a contact sheet of the finished picture (one tile a second) instead of the video
     q = list(range(0, NF, step)); q += [NF - 1] * (-len(q) % 11)
     with get_context('fork').Pool(3) as pool: t = [np.asarray(Image.frombytes('RGB', (W, H), x).resize((180, 320))) for x in pool.imap(one, q)]
     Image.fromarray(np.concatenate([np.concatenate(t[k:k + 11], 1) for k in range(0, len(q), 11)])).save(OUTF + '.jpg'); sys.exit()
-pw = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-i', f'{TMP}/mix.wav', '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-maxrate', '20M', '-bufsize', '40M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{DUR:.3f}', OUTF], stdin=subprocess.PIPE)
+pw = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-i', f'{TMP}/mix.wav', '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-maxrate', '12500k', '-bufsize', '25M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{DUR:.3f}', OUTF], stdin=subprocess.PIPE)
 with get_context('fork').Pool(4) as pool:
     for b in pool.imap(one, range(NF), chunksize=6): pw.stdin.write(b)
 pw.stdin.close(); pw.wait(); print('done', OUTF)
