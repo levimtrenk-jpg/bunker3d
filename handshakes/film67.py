@@ -18,7 +18,7 @@ class s01(St):
         s.L = Letter(); s.lv = leaves(40); s.set(T0); s.m0 = held(a, 'r'); area(tuple(H0 - f * .8 + r * .9 + up * .8), tuple(H0), .5, 7, WARM); area(tuple(H0 + f * .9 - r * .3 + up * 1.5), tuple(H0 + up * .3), .6, 16, (1, .88, .74)); [g.face([(0, CALM), (T0, CALM), (T0 + .3, FACE(hface.SURPRISE)), (2.4, FACE(hface.SURPRISE))]) for g in (a, b)]
     def path(s, u):
         """flight of the letter after the gust, seconds u"""
-        f, r, H0 = s.f, s.r, s.H0; P = [(0, H0), (.16, H0 + V(0, 0, .10) - f * .03), (.42, az(84) * .60 + V(0, 0, 1.44)), (.90, az(98) * .47 + V(0, 0, 1.55)), (1.45, az(112) * .52 + V(0, 0, 1.62)), (1.85, az(119) * 1.7 + V(0, 0, 2.25)), (2.44, az(124) * 5.5 + V(0, 0, 4.3))]; ts = np.array([p[0] for p in P]); Q = np.array([p[1] for p in P]); from scipy.interpolate import PchipInterpolator as C; return C(ts, Q)(min(max(u, 0), 2.44))
+        f, r, H0 = s.f, s.r, s.H0; P = [(0, H0), (.16, H0 + V(0, 0, .10) - f * .03), (.42, az(84) * .60 + V(0, 0, 1.44)), (.90, az(98) * .47 + V(0, 0, 1.55)), (1.40, az(103) * .50 + V(0, 0, 1.66)), (1.62, az(101) * .72 + V(0, 0, 1.92)), (1.92, az(105) * 2.0 + V(0, 0, 2.75)), (2.44, az(112) * 5.0 + V(0, 0, 4.5))]; ts = np.array([p[0] for p in P]); Q = np.array([p[1] for p in P]); from scipy.interpolate import PchipInterpolator as C; return C(ts, Q)(min(max(u, 0), 2.44))
     def look_(s, t): u = t - s.T0; v = ease(u / .5); return (s.H0 + V(0, 0, .045)) * (1 - v) + (s.path(u) - V(0, 0, .02)) * v
     def frame(s, t, d):
         s.set(t); u = t - s.T0; c0 = V(0, 0, 1.50)

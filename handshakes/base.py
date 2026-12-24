@@ -48,13 +48,18 @@ _Guy = Guy
 class Guy(_Guy):
     """people of 1967: woven cloth with creases, real strands of hair; wear = (top, bottom) colours"""
     def __init__(s, name, loc, yaw, wear=None, hair=None, **k):
-        super().__init__(name, loc, yaw, **k); k0 = {'hmil': 'elegantsuit', 'hgent': 'elegantsuit', 'hlady': 'elegantsuit', 'hasw': 'elegantsuit', 'hcas': 'casualsuit', 'dold': 'worksuit', 'man': 'suit', 'dman': 'casualsuit'}.get(name); w = wear or {'hlady': ((.60, .33, .09), (.055, .075, .13)), 'hasw': ((.13, .30, .33), (.26, .060, .050)), 'hgent': (None, None), 'dman': ((.030, .115, .20), None)}.get(name, (None, None))
+        super().__init__(name, loc, yaw, **k); k0 = {'hmil': 'elegantsuit', 'hgent': 'elegantsuit', 'hlady': 'elegantsuit', 'hasw': 'elegantsuit', 'hcas': 'casualsuit', 'dold': 'worksuit', 'man': 'suit', 'dman': 'casualsuit', 'girl': 't-shirt'}.get(name); w = wear or {'hlady': ((.60, .33, .09), (.055, .075, .13)), 'hasw': ((.13, .30, .33), (.26, .060, .050)), 'hgent': (None, None), 'dman': ((.030, .115, .20), None)}.get(name, (None, None))
         if k0 and name != 'dafm':
             try: s.recolor(k0, .56, top=w[0], bottom=w[1], k=.9, cre=.30)
             except Exception as e: print('cloth', name, e)
         bob = next((o for o in s.rig.children_recursive if 'bob' in o.name and not o.name.endswith('strands')), None)
+        if name in ('hlady', 'hasw'):          # nylon stockings of the time: legs less orange, a little even
+            o = next(q for q in s.rig.children_recursive if q.name.endswith('.body')); a = o.data.attributes.new('leg', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.array([float((o.matrix_world @ v.co).z - s.mw.translation.z < .52 * s.h) for v in o.data.vertices], np.float32))
+            for m in {q.material for q in o.material_slots if q.material}:
+                n = NT(m); b = next((q for q in m.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'), None)
+                if b and b.inputs['Base Color'].links: src = b.inputs['Base Color'].links[0].from_socket; n.link(n.mix(n.m('MULTIPLY', n.attr('leg'), .8), src, n.mix(1.0, hsv(n, src, .5, .55, 1.0), (.92, .84, .80), blend='MULTIPLY')), b.inputs['Base Color'])
         if bob and name in ('hlady', 'hasw'):
-            import skin as SK; [setattr(o, 'hide_render', True) for o in s.rig.children_recursive if o.name.endswith('.strands')]; q = hair or {'hlady': (.40, .55, (.10, .050, .018)), 'hasw': (.97, .2, (.012, .009, .007))}[name]; SK.longhair(s.rig, bob, name + '_h', n=30000, zcut=-.115, melanin=q[0], redness=q[1]); SK.hhair.darken_card(bob, q[2])
+            import skin as SK; [setattr(o, 'hide_render', True) for o in s.rig.children_recursive if o.name.endswith('.strands')]; q = hair or {'hlady': (.20, .45, (.23, .125, .045)), 'hasw': (.97, .2, (.012, .009, .007))}[name]; SK.longhair(s.rig, bob, name + '_h', n=30000, zcut=-.115, melanin=q[0], redness=q[1]); SK.hhair.darken_card(bob, q[2])
 # ---------- hands that really hold a letter
 GR = json.load(open(D1 + '/grip.json'))['0']; LL, LW = .215, .123; IN = .045; OY = .030          # letter size; how deep it sits in the fingers
 def _mir(rig):
@@ -125,9 +130,9 @@ class Letter:
         if wave: z = z + wave * np.sin(s.u * 7.5 - ph) * (s.u ** 1.2) + wave * .4 * np.sin(s.v * 5 + ph * 1.3) * s.u
         return np.vstack([np.stack([x, y, z + s.puff], -1), np.stack([x, y, z - s.puff], -1)])
     def shape(s, **k): s.o.data.vertices.foreach_set('co', s.verts(**k).astype(np.float32).ravel()); s.o.data.update()
-    def put(s, M_, turn=0):
-        """turn = 180: the writing is read from the other side"""
-        s.o.matrix_world = M_ @ Matrix.Rotation(math.radians(turn), 4, 'Z')
+    def put(s, M_, turn=0, flip=False):
+        """turn = 180: the writing is read from the other side; flip: the front is on the side of the fingers, not of the thumb"""
+        s.o.matrix_world = M_ @ Matrix.Rotation(math.radians(180 if flip else 0), 4, 'X') @ Matrix.Rotation(math.radians(turn), 4, 'Z')
 def yawto(d): return math.degrees(math.atan2(d[0], -d[1]))
 def az(a): return V(math.cos(math.radians(a)), math.sin(math.radians(a)), 0)
 def street(light=1.0, view=1.0, expo=0, s=4.0, ground=None):
