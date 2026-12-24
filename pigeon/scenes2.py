@@ -144,10 +144,10 @@ class s11(Day):
         for sx in (-.5, .5): B((sx, .25, z - 1.2), (.09, .09, 1.35), None, 95 + sx)
         s.mates = []
         for i, j, yw in ((0, 2, -20), (2, 1, 200), (0, 0, 10), (2, 2, 170)): b = Bird(dens=.6); b.body(.9, (0, -5), 'stand'); b.wings(fold=1, tail=0); s.mates.append((b, V((i - 1) * .37, .12, z + (j - 1) * .37 - .176 + .102), yw))
-        s.b = Bird(); s.end = V(0, -.03, z - .176 + .110); nature(s.F, (-7, 7, .8, 9), [], None, far=False, dens=.6); scatter(s.tr, 700, (-300, 300, 20, 420), 54, (.9, 1.8), [], .1, tilt=.05, clump=50)
+        s.b = Bird(); s.end = V(0, -.185, z - .176 + .110); B((0, -.165, z - .176), (1.10, .34, .018), None, 96); [B((x_, -.155, z - .235), (.022, .30, .10), None, 97) for x_ in (-.5, .5)]; nature(s.F, (-7, 7, .8, 9), [], None, far=False, dens=.6); scatter(s.tr, 700, (-300, 300, 20, 420), 54, (.9, 1.8), [], .1, tilt=.05, clump=50)
     def frame(s, t, d):
         s.set(t); u = min(1, t / .82); e = 1 - (1 - u) ** 2.2; a = s.end + V(.95, -1.75, .62); p = a * (1 - e) + s.end * e + V(0, 0, .16 * math.sin(math.pi * u) * (1 - u)); fl = ease((t - .25) / .3) * (1 - ease((t - .82) / .1))
-        if t < .98: s.b.fly(t, 5.2, neck=.35 + .6 * ease((t - .5) / .4), look_=(0, 0), legs='grab' if t > .3 and t < .8 else 'stand' if t >= .8 else 'tuck', amp=1.15); s.b.wings(**dict(up=(46 * math.cos(2 * math.pi * 5.2 * t) + 16), spread=1, sweep=0, wrist=-14 * math.sin(2 * math.pi * 5.2 * t), tail=.35 + .65 * fl, tz=-.35 * fl))
+        if t < .98: s.b.fly(t, 5.2, neck=.35 + .6 * ease((t - .5) / .4), look_=(0, 0), legs='grab' if t > .3 and t < .8 else 'stand' if t >= .8 else 'tuck', amp=1.15); kf = ease((t - .82) / .15); s.b.wings(**dict(up=(46 * math.cos(2 * math.pi * 5.2 * t) + 16) * (1 - kf) + 62 * kf, spread=1 - .9 * kf, sweep=1.1 * kf, wrist=-14 * math.sin(2 * math.pi * 5.2 * t), tail=.35 + .65 * fl, tz=-.35 * fl))
         else: s.b.body(1.0, (30 * math.sin(6 * (t - .98)), 0), 'stand'); s.b.wings(fold=1, tail=0)
         pit = .85 * fl; s.b.put(p, V(-.30 * (1 - ease((t - .7) / .3)) - .10, .9, pit), 0)
         for i, (b, q, yw) in enumerate(s.mates): b.body(.9, (24 * math.sin(3.1 * t + i * 2), -8 + 8 * math.sin(5 * t + i)), 'stand'); a_ = math.radians(yw - 90); b.put(q, (math.cos(a_), math.sin(a_), 0))
@@ -249,7 +249,9 @@ def cyl(c, r, h, mat, k=36, ax=2, rr=None, bev=.12):
     t = np.array([0, bev * .3, bev, .5, 1 - bev, 1 - bev * .3, 1]); q = np.array([.86, .96, 1, 1, 1, .96, .86]) * r; P = np.zeros((7, 3)); P[:, ax] = t * h; v, f = tube(P + np.asarray(c, float), q, k); return poly('cyl', v, f, mat)
 def turned(c, prof, mat, k=40):
     """lathe: list of (radius, height)"""
-    p = np.array(prof, float); v, f = tube(np.stack([np.full(len(p), c[0]), np.full(len(p), c[1]), c[2] + p[:, 1]], -1), p[:, 0], k); return poly('lathe', v, f, mat)
+    p = np.array(prof, float)
+    for _ in range(3): p = np.concatenate([p[:1], np.stack([p[:-1] * .78 + p[1:] * .22, p[:-1] * .22 + p[1:] * .78], 1).reshape(-1, 2), p[-1:]])     # rounded turned edges, no facets
+    v, f = tube(np.stack([np.full(len(p), c[0]), np.full(len(p), c[1]), c[2] + p[:, 1]], -1), p[:, 0], k); return poly('lathe', v, f, mat)
 class Desk(Room):
     def key(s, o):
         """a real straight key: brass lever on trunnions, knob, spring, contact, two binding posts on a walnut base"""
