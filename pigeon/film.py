@@ -19,10 +19,10 @@ def kcam(keys, t, focus=None, fstop=5.6, shake=.006, blur=False, lift=None):
     o = look.S.camera
     if o: o.animation_data_clear(); o.data.animation_data_clear()
     up = (lambda q: V(0, 0, lift[2] * math.sin(math.pi * ease((q - lift[0]) / (lift[1] - lift[0]))))) if lift else (lambda q: 0)          # a leap over the hills
-    p, g, l = K(keys, t); p = p + up(t); c = cam(p + hand(t, shake), g, float(l), focus, fstop)
+    p, g, l = K(keys, t); p = p + up(t); g = g + up(t) * .93; c = cam(p + hand(t, shake), g, float(l), focus, fstop)
     if blur:
         f0 = look.S.frame_current_final
-        for df in (-1, 1): q, h, _ = K(keys, max(0, t + df / FPS)); q = q + up(max(0, t + df / FPS)); c.location = q + hand(t + df / FPS, shake); c.rotation_mode = 'QUATERNION'; c.rotation_quaternion = (Vector(h) - Vector(q)).to_track_quat('-Z', 'Y'); c.keyframe_insert('location', frame=f0 + df); c.keyframe_insert('rotation_quaternion', frame=f0 + df)
+        for df in (-1, 1): q, h, _ = K(keys, max(0, t + df / FPS)); q = q + up(max(0, t + df / FPS)); h = h + up(max(0, t + df / FPS)) * .93; c.location = q + hand(t + df / FPS, shake); c.rotation_mode = 'QUATERNION'; c.rotation_quaternion = (Vector(h) - Vector(q)).to_track_quat('-Z', 'Y'); c.keyframe_insert('location', frame=f0 + df); c.keyframe_insert('rotation_quaternion', frame=f0 + df)
         look.S.render.use_motion_blur = True
     return p
 class Shot:
@@ -74,7 +74,7 @@ class s02(Hill):
         f.arm('r', [(t_, w((-.115 - .02 * k_, .10, 1.70 + .025 * k_)), up * .35 + lf * .9, fw, w((-.75, .05, 1.62))) for t_, k_ in ((0, 0), (.14, 1), (.28, 0), (.42, 1), (.56, 0), (.8, 0))]); f.grip('r', 38, 16, spread=5); f.arm('l', [(0, w((.29, -.03, .84)), -up, -lf, w((.6, .4, 1.0)))]); f.grip('l', 22, 12); f.face([(0, {**hface.SMILE})])
         area((x - 1.5, y - 3.2, z + 2.1), (x, y, z + 1.45), 1.2, 260, (1.0, .74, .50)); area((x + 2.6, y + 2.2, z + 2.6), (x, y, z + 1.4), 1.2, 110, (.50, .66, 1.0))
     def frame(s, t, d):
-        s.set(t); p = np.array(s.T[0].matrix_world @ Vector((0, 0, .50))); q = s.q; c = kcam([(0, q + V(-.75, -2.7, 1.95), q + V(-.26, 0, 1.30), 32), (.55, q + V(-.60, -2.5, 2.0), q + V(-.24, 0, 1.34), 32), (1.12, V(.35, -4.9, 1.95), V(3.2, 40, -3.5), 34), (d, V(.55, -4.5, 1.9), V(3.4, 40, -3.4), 35)], t, focus=q + V(0, 0, 1.5) if t < .6 else None if t < .95 else (1.2, -1.7, 1.4), fstop=11, blur=.5 < t < 1.16, lift=(.55, 1.12, 95)); s.f.frame(t + 1, c); [q.frame(t + 1, c) for q in s.lk]; s.tf.loc = p; s.tf.o.location = p; s.tf.frame(t, c)
+        s.set(t); p = np.array(s.T[0].matrix_world @ Vector((0, 0, .50))); q = s.q; c = kcam([(0, q + V(-.75, -2.7, 1.95), q + V(-.26, 0, 1.30), 32), (.55, q + V(-.60, -2.5, 2.0), q + V(-.24, 0, 1.34), 32), (1.22, V(.35, -4.9, 1.95), V(3.2, 40, -3.5), 34), (d, V(.55, -4.5, 1.9), V(3.4, 40, -3.4), 35)], t, focus=q + V(0, 0, 1.5) if t < .6 else None if t < 1.1 else (1.2, -1.7, 1.4), fstop=11, blur=.5 < t < 1.26, lift=(.55, 1.22, 95)); s.f.frame(t + 1, c); [q.frame(t + 1, c) for q in s.lk]; s.tf.loc = p; s.tf.o.location = p; s.tf.frame(t, c)
 def pine(s): s.tr = trees('ab'); sea()
 @shot
 class s03(Hill):
@@ -117,7 +117,7 @@ if __name__ == '__main__':
     for nm in names:
         nm, *at = nm.split('@'); q = next(x for x in SHOTS if x[0] == nm); f0, f1 = round(q[1] * FPS), round(min(q[2], LIM) * FPS)
         if still: u = float(at[0]) if at else q[3]; todo.append((nm, f0 + round((f1 - f0 - 1) * u), f'{nm}{"_" + at[0] if at else ""}.png'))
-        else: todo += [(nm, f, f'f{f:04d}.png') for f in range(f0, f1) if f % int(os.environ.get('STEP', 1)) == 0]
+        else: todo += [(nm, f, f'f{f:04d}.png') for f in range(f0, f1) if f % int(os.environ.get('STEP', 1)) == 0 and (lambda r: int(r[0]) <= f <= int(r[1]))(os.environ.get('FRM', '0-99999').split('-'))]          # FRM=86-113 renders only that stretch
     if still: todo = todo[k::n]
     else: q = -(-len(todo) // n); todo = todo[k * q:(k + 1) * q]
     cur = None

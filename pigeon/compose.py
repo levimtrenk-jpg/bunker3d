@@ -28,7 +28,7 @@ for a, b, w in WD:
 pages.append(cur); LINK = set('על עד לא רק של את אם זה אין יש כל אבל אז'.split())
 for i in range(len(pages) - 1):          # a page never ends on a small linking word, and no lonely word after a full page
     a, b = pages[i], pages[i + 1]
-    if len(a) > 1 and not re.search(r'[.,?!:]$', a[-1][2]) and (a[-1][2] in LINK or len(b) == 1) and len(' '.join(clean(x[2]) for x in [a[-1]] + b)) <= 14: b.insert(0, a.pop())
+    if len(a) > 1 and not re.search(r'[.,?!:]$', a[-1][2]) and (a[-1][2] in LINK or (len(b) == 1 and len(a) == 3)) and len(' '.join(clean(x[2]) for x in [a[-1]] + b)) <= 14: b.insert(0, a.pop())
 caps = [[p[0][0], p[-1][1], [clean(x[2]) for x in p]] for p in pages]
 for i, c in enumerate(caps): nx = caps[i + 1][0] if i + 1 < len(caps) else c[1] + .4; c[1] = min(nx, c[1] + .40)
 _c = {}
