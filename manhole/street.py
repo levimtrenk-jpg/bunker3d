@@ -123,15 +123,38 @@ def face(body):
     for sx, z in ((1, .4775), (-1, .6325)):
         c = D.curves.new('pt', 'FONT'); c.body = '12-345-67'; c.size = .105; c.align_x = c.align_y = 'CENTER'; c.extrude = .002; o = D.objects.new('pt', c); L.S.collection.objects.link(o); h = bv.ray_cast(Vector((sx * 5, 0, z)), Vector((-sx, 0, 0)))[0]; o.location = (h.x + sx * .026, 0, z); o.rotation_euler = (math.pi / 2, 0, sx * math.pi / 2); c.materials.append(L.simple('plink', (.01, .01, .012), .5)); bpy.context.view_layer.update(); q = D.objects.new('ptm', D.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))); q.matrix_world = o.matrix_world.copy(); D.objects.remove(o); out.append(q)
     return out
+def belt(ob):
+    """the cabin sat above the doors with a slit you could see through: a painted shoulder closes it all round"""
+    from mathutils.bvhtree import BVHTree
+    def bv(n): o = next(q for q in ob if q.name.startswith(n)); M_ = o.matrix_basis; return BVHTree.FromPolygons([M_ @ v.co for v in o.data.vertices], [tuple(f.vertices) for f in o.data.polygons])
+    B, G = bv('carbody'), bv('greenhouse'); r = []; m = next(q for q in ob if q.name.startswith('carbody')).data.materials[0]          # body paint, so it reads as the shoulder of the door
+    for sy in (-1, 1):
+        P = []; X = np.linspace(-1.55, .86, 70)
+        for x in X:
+            hb = [B.ray_cast(Vector((x, sy * 3, z)), Vector((0, -sy, 0)))[0] for z in (.80, .83, .85)]; hb = [q for q in hb if q]; hg = [G.ray_cast(Vector((x, sy * 3, z)), Vector((0, -sy, 0)))[0] for z in (.97, .955, .94, .925)]; hg = [q for q in hg if q]
+            P.append((hb[-1].y if hb else np.nan, hb[-1].z if hb else np.nan, hg[-1].y if hg else np.nan, hg[-1].z if hg else np.nan))
+        P = np.array(P); ok = ~np.isnan(P).any(1)
+        if ok.sum() < 8: continue
+        X, P = X[ok], P[ok]; k = np.hanning(9)[1:-1]; k /= k.sum(); P = np.stack([np.convolve(np.pad(P[:, c], 3, 'edge'), k, 'valid') for c in range(4)], -1); V = []
+        for u, off in ((0, .012), (0, -.0015), (.25, -.003), (.6, -.003), (.95, -.001), (1, .012)): V += [(x, (a + (c - a) * u) - sy * off, b + (d - b) * u + .012 * (u > .9)) for x, (a, b, c, d) in zip(X, P)]
+        o = L.mesh('waist', V, L.grid_faces(6, len(X)), m); L.S.collection.objects.unlink(o); r.append(o)
+    return r
 def car(x, y, rz=0.0, col=(.02, .09, .26), z=0.0):
     """the sedan of the umbrella video, with a real two-layer paint: metal flakes under a clear coat, road dust low on the doors"""
     global _CAR
     if _CAR is None or _CAR[0] is not L.S or not _CAR[1]:
         with D.libraries.load(os.path.join(A, 'blend', 'realcar.blend'), link=False) as (a, b): b.objects = list(a.objects)
         ob = [o for o in b.objects if o is not None and o.type in ('MESH', 'CURVE') and not o.name.startswith(('plate', 'txt', 'caliper', 'intake', 'grille', 'grbar', 'drl', 'underbody')) and not (o.data.materials and o.data.materials[0].name.startswith(('headlens', 'taillens')) ) and o.name not in ('Sphere.045', 'Sphere.038')]; ob += face(next(o for o in ob if o.name.startswith('carbody'))); zs = [(o.matrix_basis @ Vector(c)).z for o in ob if o.name.startswith('tyre') for c in o.bound_box] or [0.0]; _CAR = (L.S, ob, min(zs))
-        for nm, k in (('carglass', dict(col=(.012, .016, .018), rough=.03, spec=.8, coat=1.0, coatr=.02)), ('cartint', dict(col=(.006, .008, .009), rough=.04, spec=.8, coat=1.0, coatr=.02))):
+        for nm, tint in (('carglass', (.42, .47, .45)), ('cartint', (.17, .20, .20))):          # real see-through glass: the seats and the street behind show, the sky reflects
             m = D.materials.get(nm)
-            if m: m.node_tree.nodes.clear(); L.bsdf(L.NT(m), **k)
+            if not m: continue
+            m.node_tree.nodes.clear(); n = L.NT(m); o = n.obj(); du = n.m('MULTIPLY', n.ramp(n.noise(o, 3.5, 6, .68), .45, .80), .10)
+            t = n('ShaderNodeBsdfTransparent', i={'Color': tint}); g = n('ShaderNodeBsdfGlossy', i={'Color': (.95, .98, 1), 'Roughness': .025}); d = n('ShaderNodeBsdfDiffuse', i={'Color': (.40, .35, .28)})
+            mx = n('ShaderNodeMixShader', i={0: n.m('ADD', n('ShaderNodeFresnel', i={'IOR': 1.52}).outputs[0], .035)}); n.l.new(t.outputs[0], mx.inputs[1]); n.l.new(g.outputs[0], mx.inputs[2]); y_ = n('ShaderNodeMixShader', i={0: du}); n.l.new(mx.outputs[0], y_.inputs[1]); n.l.new(d.outputs[0], y_.inputs[2]); n.l.new(y_.outputs[0], n('ShaderNodeOutputMaterial').inputs[0])
+        _CAR[1].extend(belt(ob)); rb = L.simple('tyreP', (.0105, .0102, .0098), .86, 0, .7, 90, .5)
+        for q in ob:
+            for i, mt in enumerate(getattr(q.data, 'materials', []) or []):
+                if mt and mt.name.split('.')[0] == 'tyrerub': q.data.materials[i] = rb
     p, n = L.new('paint'); o = n.obj(); fl = n('ShaderNodeTexVoronoi', i={'Vector': o, 'Scale': 900}).outputs['Color']; z_ = n('ShaderNodeSeparateXYZ', i={'Vector': n('ShaderNodeNewGeometry').outputs['Position']}).outputs[2]
     c = n.mix(n.ramp(n('ShaderNodeSeparateXYZ', i={'Vector': fl}).outputs[0], .2, .9), tuple(q * .75 for q in col), tuple(min(1, q * 1.35 + .01) for q in col)); du = n.m('MULTIPLY', n.ramp(n.m('ADD', z_, n.m('MULTIPLY', n.m('SUBTRACT', n.noise(o, 9, 5, .7), .5), .5)), .50, .14), .45); c = n.mix(du, c, (.23, .19, .145))
     L.bsdf(n, col=c, rough=n.mix(du, (.34,) * 3, (.85,) * 3), metal=n.m('MULTIPLY', n.m('SUBTRACT', 1.0, du), .55), coat=n.m('SUBTRACT', 1.0, du), coatr=.05, n=n.bump(n.noise(o, 1.6, 2), .03, .01))
