@@ -12,20 +12,20 @@ def band(name):
     """the red stripe moulded round the middle of our tag"""
     m = M[name]; n = look.NT(m); b = next(q for q in m.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'); x = n('ShaderNodeSeparateXYZ'); n.link(n.attr('rest', True), x.inputs[0]); src = b.inputs['Base Color'].links[0].from_socket; g = n.ramp(n.m('ABSOLUTE', x.outputs[0]), .47, .44); n.link(n.mix(g, src, n.mix(1.0, n.mix(.55, src, (.24, .24, .24)), (2.3, .19, .11), blend='MULTIPLY')), b.inputs['Base Color'])
 def paints():
-    P = look.plastic; P('tagw', (.215, .222, .236), (.165, .169, .178), (.58, .57, .55), .48, 42, 1.7, False, .55, .36, 1.3, var=.55); band('tagw'); P('tagin', (.34, .335, .32), (.22, .215, .205), (.60, .58, .54), .62, 60, 1.0, False, .7, .26, .5, var=.35); P('pcb', (.012, .085, .040), (.006, .045, .022), (.05, .20, .10), .55, 60, .8, False, .8, .3, .5); P('ic', (.014, .014, .016), (.006, .006, .007), (.12, .12, .12), .60, 90, 1.0, False, .6, .3, .5)
+    P = look.plastic; P('tagw', (.32, .302, .265), (.24, .224, .195), (.52, .50, .455), .50, 42, 1.4, False, .55, .34, 1.2, var=.45); P('tagin', (.34, .335, .32), (.22, .215, .205), (.60, .58, .54), .62, 60, 1.0, False, .7, .26, .5, var=.35); P('pcb', (.012, .085, .040), (.006, .045, .022), (.05, .20, .10), .55, 60, .8, False, .8, .3, .5); P('ic', (.014, .014, .016), (.006, .006, .007), (.12, .12, .12), .60, 90, 1.0, False, .6, .3, .5)
     ribbon('strip', (.78, .77, .75), .24); ribbon('strip2', (.50, .47, .43), .33); ribbon('cell', (.66, .655, .64), .30, 1.0)
 def kit_tube(P, r, k=12, ref=(0, 0, 1)):
     P = np.asarray(P, float); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; u = np.cross(T, ref); u /= np.linalg.norm(u, axis=1)[:, None] + 1e-9; w = np.cross(T, u); a = np.linspace(0, 2 * np.pi, k, endpoint=False); r = np.broadcast_to(np.asarray(r, float), (len(P),)); v = P[:, None] + r[:, None, None] * (np.cos(a)[None, :, None] * u[:, None] + np.sin(a)[None, :, None] * w[:, None]); n = len(P); i = np.arange(n * k).reshape(n, k); f = np.stack([i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]], -1).reshape(-1, 4).tolist(); return v.reshape(-1, 3), f + [tuple(i[0][::-1]), tuple(i[-1])]
 class Tag:
     """the case in two halves with a tray and the two ribbons. root = the lying tag"""
     def __init__(s, ribbons=True):
-        v, f = TM.shell(True); s.top = mesh('top', v, f.tolist(), 'tagw'); RB = []; [RB.extend([kit_tube(P, r)]) for P, r in TM.ribs()]; s.top = empty('topg', [s.top] + [mesh('rb', v_, f_, 'tagw') for v_, f_ in RB]); v, f = TM.shell(False); s.bot = mesh('bot', v, f.tolist(), 'tagw'); T = []
-        for c, z in (((0, .46, -.42), (4.4, .09, .62)), ((0, -.46, -.42), (4.4, .09, .62)), ((-2.2, 0, -.42), (.09, 1.0, .62)), ((2.2, 0, -.42), (.09, 1.0, .62)), ((0, 0, -.70), (4.4, .95, .07))): T.append(world.box('tr', c, z, 'tagin', .025))
-        for x in (-2.72, 2.72): T += [world.box('rib', (x, y, -.45), (.62, .07, .5), 'tagin', .02) for y in (-.35, 0, .35)]
+        v, f = TM.shell(True); s.top = empty('topg', [mesh('top', v, f.tolist(), 'tagw')]); v, f = TM.shell(False); s.bot = mesh('bot', v, f.tolist(), 'tagw'); T = [mesh('std', *(lambda v, f: (v, f.tolist()))(*TM.stud()), 'tagw')]; X = -.98
+        for c, z in (((X, .46, -.33), (4.4, .09, .56)), ((X, -.46, -.33), (4.4, .09, .56)), ((X - 2.2, 0, -.33), (.09, 1.0, .56)), ((X + 2.2, 0, -.33), (.09, 1.0, .56)), ((X, 0, -.57), (4.4, .95, .07))): T.append(world.box('tr', c, z, 'tagin', .025))
+        T += [world.box('rib', (x, y, -.38), (.07, .62, .44), 'tagin', .02) for x in (-2.6, -1.0, .6) for y in (-1.0, 1.0)] + [world.box('rib', (2.4, y, -.38), (1.5, .07, .44), 'tagin', .02) for y in (-.7, 0, .7)]
         s.tray = empty('tray', T); s.r1 = mesh('rib1', *TM.strip(3.9, .60, .022, .07), 'strip'); s.r2 = mesh('rib2', *TM.strip(3.75, .60, .030, .015), 'strip2'); s.base = empty('base', [s.bot, s.tray]); s.all = empty('tag', [s.top, s.base, s.r1, s.r2]); s.state()
     def state(s, lift=0, tilt=0, a=(0, 0), b=(0, 0), ra=0, rb=0):
         """lift = the lid above the case; a, b = (height, forward) of the two ribbons"""
-        s.top.location = (0, .9 * lift, 2.6 * lift + .002); s.top.rotation_euler = (math.radians(tilt), 0, 0); s.r1.location = (0, a[1], -.42 + a[0]); s.r2.location = (0, b[1], -.58 + b[0]); s.r1.rotation_euler = (math.radians(ra), 0, 0); s.r2.rotation_euler = (math.radians(rb), 0, 0)
+        s.top.location = (0, .9 * lift, 2.6 * lift + .002); s.top.rotation_euler = (math.radians(tilt), 0, 0); s.r1.location = (-.98 * (1 - ease(a[0] / 2)), a[1], -.36 + a[0]); s.r2.location = (-.98 * (1 - ease(b[0] / 1.4)), b[1], -.47 + b[0]); s.r1.rotation_euler = (math.radians(ra), 0, 0); s.r2.rotation_euler = (math.radians(rb), 0, 0)
     def place(s, p, rx=0, rz=0): s.all.matrix_world = Matrix.Translation(Vector(p)) @ Euler((math.radians(rx), 0, math.radians(rz))).to_matrix().to_4x4()
 def coin():
     """button cell, no maker's mark: can, seal ring, a plain plus"""
@@ -59,13 +59,13 @@ class s06(Desk):
         o = ease((t + .25) / .5); s.t.state(o * 1.0 + .012 * math.sin(3 * t), 16 * o)
         for H_, O, x0, sg, t0 in ((s.a, s.c, -1.55, -1, rel('s06', 'סוללה') + .10), (s.b, s.k, 1.65, 1, rel('s06', 'מחשב') + .06)):
             u = t - t0; e = max(0, u); sl = (17 * e - 9 * e * e) if e < .9 else 8.0; r = 1.0 if sg < 0 else 1.15; edge = x0 - sg * r; app = 1 - ease((u + .34) / .32); back = ease((u - .20) / .40); fx = edge + sg * (min(sl, 1.6) if u > 0 else 0) - sg * (4.2 * app); O.location = (x0 + sg * sl, -1.7 + .10 * sl, .012 + (.9 * math.sin(min(1, e / .5) * math.pi) if sg < 0 and 0 < e < .5 else 0)); O.rotation_euler = (0, sg * (9 * e if e < .5 and sg < 0 else 0), -sg * 1.5 * sl); H_.put((fx - sg * 7 * back, -1.7 - 1.8 * app - 2.5 * back, .26 + 1.8 * app + 3.6 * back))
-        cam([(0, V(-1.2, -16.5, 11.5), V(0, .2, 1.3), 50), (d, V(.8, -14.8, 10.4), V(0, .35, 1.4), 52)], t, focus=V(0, -.6, .8), fstop=8)
+        cam([(0, V(-1.2, -17.5, 12.2), V(0, .2, 1.5), 45), (d, V(.8, -15.8, 11.1), V(0, .35, 1.6), 47)], t, focus=V(0, -.6, .8), fstop=8)
 @shot
 class s07(Desk):
     """two thin ribbons rise out of the case and catch the light"""
     def build(s): s.set(key=.75, rim=1.25); s.t = Tag(); s.t.place((0, 1.0, 1.05), 0, 6); look.area((-6, 7, 11), (0, 0, 3), 2.0, 700, COLD); look.area((0, -13, 16), (0, -.5, 3.4), 9, 620, (1.0, .84, .64), y=2.6); look.area((-7, -10, 10), (0, 0, 1), 2.4, 420, WARM)
     def frame(s, t, d):
-        f = lambda t0: (lambda u: ease(u) + .05 * math.sin(min(1, max(0, u - .8)) * 9) * math.exp(-4 * max(0, u - .8)))((t - t0) / .55); a, b = f(.10), f(.34); q = .5 + .5 * math.sin(2.2 * t); s.t.state(1.0 + .012 * math.sin(3 * t) + .9 * a, 16, (3.1 * a + .05 * math.sin(2.6 * t), -1.6 * a), (1.75 * b + .05 * math.sin(2.4 * t + 1), -1.75 * b), 58 * a + 5 * math.sin(2.1 * t), 52 * b + 5 * math.sin(1.9 * t + 1.4)); cam([(0, V(1.4, -17.0, 10.6), V(0, .3, 1.9), 48), (d, V(-.7, -15.0, 8.4), V(0, .0, 2.8), 48)], t, focus=V(0, -.5, 1.05 + 2.4 * a), fstop=7)
+        f = lambda t0: (lambda u: ease(u) + .05 * math.sin(min(1, max(0, u - .8)) * 9) * math.exp(-4 * max(0, u - .8)))((t - t0) / .55); a, b = f(.10), f(.34); q = .5 + .5 * math.sin(2.2 * t); s.t.state(1.0 + .012 * math.sin(3 * t) + .9 * a, 16, (3.1 * a + .05 * math.sin(2.6 * t), -1.6 * a), (1.75 * b + .05 * math.sin(2.4 * t + 1), -1.75 * b), 58 * a + 5 * math.sin(2.1 * t), 52 * b + 5 * math.sin(1.9 * t + 1.4)); cam([(0, V(1.4, -18.0, 11.2), V(0, .3, 2.0), 42), (d, V(-.7, -16.4, 9.2), V(0, .0, 3.0), 42)], t, focus=V(0, -.5, 1.05 + 2.4 * a), fstop=7)
 def bell():
     """a small brass hand bell on its bracket: hammered mouth ring, wooden handle, clapper"""
     ribbon('bras', (.80, .50, .17), .27, 1.0); P = look.plastic; P('hw', (.20, .075, .028), (.10, .034, .012), (.42, .22, .10), .55, 24, 1.4, False, 1.5, .3, .5)
@@ -103,13 +103,13 @@ class s10(Desk):
     """close on the shivering ribbon, the counter runs up"""
     def build(s): s.set(key=.7, rim=1.2); ghostmat(); s.r = Ringer(4.7, .74); s.t = Tag(); s.t.place((0, 2.6, 1.05), 0, 4); s.t.r1.hide_render = True; look.area((0, -13, 15), (0, -.5, 4), 8, 620, (1.0, .84, .64), y=2.4)
     def frame(s, t, d):
-        e = ease((t - rel('s10', 'לרעוד') + .1) / .6); s.r.set(.04 + .60 * e, t); s.t.state(1.9, 16, (0, 0), (0, 0)); s.r.root.location = (0, .2, 4.3); s.r.root.rotation_euler = (math.radians(50), 0, math.radians(3)); cam([(0, V(1.6, -15.5, 8.2), V(0, .3, 3.6), 50), (d, V(-1.0, -11.6, 6.8), V(0, .1, 3.9), 52)], t, focus=V(0, 0, 4.3), fstop=7)
+        e = ease((t - rel('s10', 'לרעוד') + .1) / .6); s.r.set(.04 + .60 * e, t); s.t.state(1.9, 16, (0, 0), (0, 0)); s.r.root.location = (0, .2, 4.3); s.r.root.rotation_euler = (math.radians(50), 0, math.radians(3)); cam([(0, V(1.6, -15.5, 8.2), V(0, .3, 3.6), 43), (d, V(-1.0, -11.6, 6.8), V(0, .1, 3.9), 44)], t, focus=V(0, 0, 4.3), fstop=7)
 @shot
 class s12(Desk):
     """everything is quiet, only the ribbon still rings and sends rings of its own"""
     def build(s): s.set(key=.42, rim=.9); ghostmat(); s.r = Ringer(4.7, .74); s.w = Waves(5, (1.0, .60, .20), 4.0, .075); s.w2 = Waves(5, (1.0, .60, .20), 4.0, .075); s.t = Tag(); s.t.place((0, 2.6, 1.05), 0, 4); s.t.r1.hide_render = True; look.area((0, -13, 15), (0, -.5, 4), 8, 420, (1.0, .84, .64), y=2.4)
     def frame(s, t, d):
-        e = .62 * math.exp(-.28 * t); s.r.set(e, t); s.t.state(1.9, 16, (0, 0), (0, 0)); s.r.root.location = (0, .2, 4.3); s.r.root.rotation_euler = (math.radians(50), 0, math.radians(3)); look.val('strip', .05); L = [(((t * 1.25 + i / 5) % 1.0), ) for i in range(5)]; [w.set((0, .2, 4.3), (sg, -.10, .06), [(2.5 + 4.0 * u, (1 - u) ** .8 * min(1, u * 6)) for u, in L]) for w, sg in ((s.w, 1), (s.w2, -1))]; cam([(0, V(-1.0, -13.6, 7.4), V(0, .1, 3.7), 50), (d, V(.8, -17.5, 8.6), V(.0, .1, 3.7), 50)], t, focus=V(0, 0, 4.3), fstop=7)
+        e = .62 * math.exp(-.28 * t); s.r.set(e, t); s.t.state(1.9, 16, (0, 0), (0, 0)); s.r.root.location = (0, .2, 4.3); s.r.root.rotation_euler = (math.radians(50), 0, math.radians(3)); look.val('strip', .05); L = [(((t * 1.25 + i / 5) % 1.0), ) for i in range(5)]; [w.set((0, .2, 4.3), (sg, -.10, .06), [(2.5 + 4.0 * u, (1 - u) ** .8 * min(1, u * 6)) for u, in L]) for w, sg in ((s.w, 1), (s.w2, -1))]; cam([(0, V(-1.0, -13.6, 7.4), V(0, .1, 3.7), 42), (d, V(.8, -17.5, 8.6), V(.0, .1, 3.7), 46)], t, focus=V(0, 0, 4.3), fstop=7)
 @shot
 class s15(Desk):
     """a price ticket with the hidden ribbon under its sticker slides over the pad on the counter; the ringing dies"""
@@ -132,5 +132,6 @@ def main():
     for nm, f, fn in todo:
         t0 = time.time()
         if nm != cur: SH = begin(REG[nm], WD, SMP); cur = nm; print(nm, 'built', f'{time.time() - t0:.1f}s', flush=True); t0 = time.time()
+        if os.environ.get('CROP'): b_ = [float(q_) for q_ in os.environ['CROP'].split(',')]; rr = look.S.render; rr.use_border = True; rr.use_crop_to_border = True; rr.border_min_x, rr.border_max_x, rr.border_min_y, rr.border_max_y = b_
         q = next(x for x in TIMES if x[0] == nm); look.S.render.use_motion_blur = False; SH.frame(f / FPS - q[1], q[2] - q[1]); look.render(f'{O}/{fn}'); print(nm, f, f'{time.time() - t0:.1f}s', 'mem', round(__import__('resource').getrusage(0).ru_maxrss / 1e6, 1), flush=True)
 if __name__ == '__main__': main()

@@ -3,7 +3,7 @@ import os, sys, json, importlib.util, numpy as np
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path.insert(0, D)
 _s = importlib.util.spec_from_file_location('ssound', R + '/shalom/sound.py'); B = importlib.util.module_from_spec(_s); _s.loader.exec_module(B)
 from times import S as SH_, T, at, SPL, HEAD, INS, W as W_, END, rel
-S = {q[0]: q[1] for q in SH_}; B.D = D; B.W_ = W_; B.HEAD, B.INS, B.SPL = HEAD, INS, SPL; B.T = T; B.at = at; CIN = B.CIN = SPL + HEAD + .05; CTAP = B.CTAP = CIN + 2.36
+S = {q[0]: q[1] for q in SH_}; B.D = D; B.W_ = W_; B.HEAD, B.INS, B.SPL = HEAD, INS, SPL; B.T = T; B.at = at; sys.path[:0] = [R + '/common']; import follow_card12 as FC; B.FOL = FC.VOICE; CIN = B.CIN = SPL + HEAD + .05; CTAP = B.CTAP = CIN + FC.TAP
 fx, tone, noise, swoosh, env, filt, SR = B.fx, B.tone, B.noise, B.swoosh, B.env, B.filt, B.SR
 BEEP = S['s02'] + rel('s02', 'מצפצף') - .06; STEPS = (.42, 1.02, 1.58, 2.17, S['s02'] + .30)          # heel strikes measured on the walking feet
 def beep(f=1): a = tone(.17, 1480 * f, h=((2, .35), (3, .22), (5, .08))); return env(filt(a, 5200, 500), .004, .02)

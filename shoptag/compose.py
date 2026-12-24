@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path[:0] = [D, R + '/common']
 import sound; from sound import CIN, CTAP; from times import T, SPL, at, S as SHT, W as WORDS, END as END_
 FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; END = END_; DUR = float(sys.argv[3]) if len(sys.argv) > 3 else END; FULL = DUR > T(22); TMP = '/tmp/stc'; os.makedirs(TMP, exist_ok=True)
-import follow_card11 as FC
+import follow_card12 as FC
 if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TMP + '/mix.wav', FULL)
 if os.environ.get('AUDIO'): sys.exit()
 B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = {n: 1430 for n in ('s06', 's07', 's08', 's10', 's12', 's15')}; SH = [(q[0], q[1], q[2]) for q in SHT]; FORCE = {'והשער', 'כולם', 'איך', 'הסוד', 'רק', 'ואחד'}          # caption height per shot: never on the action
@@ -68,7 +68,7 @@ idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(
 def one(i):
     k = i if i in idx else max((q for q in idx if q <= i), default=min(idx)); im = Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS)
     if os.environ.get('SHARP', '1') == '1': im = im.filter(ImageFilter.UnsharpMask(2.0, 50, 2))
-    if FULL and CIN <= i / FPS < CTAP + FC.HOLD: a = ease((i / FPS - CIN) / .3) * (1 - ease((i / FPS - CTAP - FC.HOLD + .28) / .28)); im = im.filter(ImageFilter.GaussianBlur(7 * a)) if a > .02 else im
+    if FULL and CIN <= i / FPS < CTAP + FC.HOLD: a = ease((i / FPS - CIN) / FC.IN) * (1 - ease((i / FPS - CTAP - FC.HOLD + FC.OUT) / FC.OUT)); im = im.filter(ImageFilter.GaussianBlur(7 * a)) if a > .02 else im
     return overlay(im.convert('RGBA'), i / FPS).convert('RGB').tobytes()
 from multiprocessing import get_context
 step = int(os.environ.get('PV', 0))
@@ -76,7 +76,7 @@ if step:
     n = int(os.environ.get('COLS', 11)); q = list(range(0, NF, step)); q += [NF - 1] * (-len(q) % n)
     with get_context('fork').Pool(3) as p: t = [np.asarray(Image.frombytes('RGB', (W, H), x).resize((180, 320))) for x in p.imap(one, q)]
     Image.fromarray(np.concatenate([np.concatenate(t[k:k + n], 1) for k in range(0, len(q), n)])).save(OUTF + '.jpg', quality=88); sys.exit()
-pw = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-i', TMP + '/mix.wav', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{DUR:.3f}', OUTF], stdin=subprocess.PIPE)
+pw = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-i', TMP + '/mix.wav', '-c:v', 'libx264', '-preset', 'medium', '-crf', '15', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{DUR:.3f}', OUTF], stdin=subprocess.PIPE)
 with get_context('fork').Pool(4) as p:
     for b in p.imap(one, range(NF), chunksize=6): pw.stdin.write(b)
 pw.stdin.close(); pw.wait(); print('done', OUTF)

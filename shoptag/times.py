@@ -1,6 +1,6 @@
 # shot times: every cut sits on its word, every action asks for its word here
 import json, os
-W = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/words.json')); _w = [x[2].strip('.,?!:') for x in W]; HEAD, INS = .10, 3.95
+W = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/words.json')); _w = [x[2].strip('.,?!:') for x in W]; HEAD, INS = .10, 2.24
 def raw(w, k=0): return W[[i for i, x in enumerate(_w) if x == w][k]][0]
 SPL = raw('אז') - .05                       # the follow card goes in here
 T = lambda v: v + HEAD + (INS if v > SPL else 0)

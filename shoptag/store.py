@@ -20,12 +20,13 @@ def tiles(name='tiles', s=.60, a=(.42, .38, .33), b=(.52, .48, .42)):
 def acrylic(name='acryl'):
     m, n = look.new(name); g = n('ShaderNodeBsdfGlossy', i={'Roughness': .12, 'Color': (.7, .8, .85, 1)}); t = n('ShaderNodeBsdfTransparent', i={'Color': (.90, .95, .96, 1)}); lw = n('ShaderNodeLayerWeight', i={'Blend': .25}); x = n('ShaderNodeMixShader'); n.link(n.m('ADD', n.m('MULTIPLY', lw.outputs['Fresnel'], .5), n.m('MULTIPLY', n.ramp(n.noise(coord(n, 'world'), 14, 5, .7), .55, .8), .06)), x.inputs[0]); n.link(t.outputs[0], x.inputs[1]); n.link(g.outputs[0], x.inputs[2]); out(n, x.outputs[0], False); return m
 def mats():
-    look.S.render.use_simplify = True; look.S.cycles.texture_limit_render = '2048'; cloth_mat(); cloth_mat('clothf', size=.07, fold=.6, flat=True); tiles(); acrylic(); scan('floor', 'WoodFloor051', 1.9, 'world', tint=(1.0, .80, .60), val=.9, sat=.9, bump=.5, dist=.003, rough=(.42, .75), spec=.32, dirt=(.10, .06, .035), dk=.35, dsc=1.2, haze=False); scan('wallp', 'Plaster001', 1.5, 'world', tint=(.72, .60, .47), val=.85, bump=.6, dist=.008, dirt=(.20, .15, .10), dk=.4, dsc=1.1, haze=False); scan('oakw', 'wood_table_worn', 1.2, 'rest', tint=(1.0, .82, .62), bump=.7, dist=.003, rough=(.45, .85), haze=False); scan('slat', 'weathered_brown_planks', 1.3, 'rest', tint=(.62, .47, .36), bump=.8, dist=.006, haze=False)
-    plain('blk', (.022, .022, .024), .55, (.045, .043, .040), 40, .25, .0008, spec=.35, haze=False, kind='world', dirt=(.12, .10, .08), dk=.3); plain('chrome', (.55, .54, .53), .30, (.38, .37, .36), 70, .25, .0003, metal=1.0, haze=False, dirt=(.22, .17, .12), dk=.35, dsc=9); plain('gplas', (.66, .64, .59), .52, (.55, .53, .48), 26, .35, .0009, spec=.40, haze=False, dirt=(.24, .20, .15), dk=.55, dsc=5); plain('foot', (.14, .14, .145), .5, (.08, .08, .085), 50, .4, .0008, haze=False, dirt=(.28, .23, .17), dk=.6, dsc=8)
-    plain('ceil', (.030, .028, .027), .9, haze=False, kind='world'); plain('hangw', (.36, .19, .085), .6, (.24, .11, .045), 30, .5, .0008, haze=False); plain('scrn', (.01, .011, .013), .25, spec=.5, haze=False); plain('kraft', (.50, .33, .185), .88, (.42, .265, .14), 60, .6, .0008, spec=.15, haze=False, dirt=(.30, .18, .09), dk=.35, dsc=9); printed('kraftp', 'kraft', 'the.dan.studio', .215); plain('rope', (.62, .50, .34), .95, (.40, .30, .18), 220, 1, .0008, haze=False); plain('ink', (.035, .030, .028), .8, haze=False); plain('white', (.72, .69, .62), .8, (.62, .58, .50), 30, .3, .0006, haze=False)
+    look.S.render.use_simplify = True; look.S.cycles.texture_limit_render = '2048'; cloth_mat(); cloth_mat('clothf', size=.07, fold=.6, flat=True); tiles(); acrylic(); scan('floor', 'WoodFloor051', 1.9, 'world', tint=(.92, .74, .56), val=1.30, sat=.9, bump=.5, dist=.003, rough=(.42, .75), spec=.32, dirt=(.10, .06, .035), dk=.35, dsc=1.2, haze=False); scan('wallp', 'Plaster001', 1.5, 'world', tint=(.74, .70, .64), sat=.6, val=1.0, bump=.6, dist=.008, dirt=(.20, .15, .10), dk=.4, dsc=1.1, haze=False); scan('oakw', 'wood_table_worn', 1.2, 'rest', tint=(1.0, .82, .62), bump=.7, dist=.003, rough=(.45, .85), haze=False); scan('slat', 'weathered_brown_planks', 1.3, 'rest', tint=(.62, .47, .36), bump=.8, dist=.006, haze=False)
+    plain('blk', (.022, .022, .024), .55, (.045, .043, .040), 40, .25, .0008, spec=.35, haze=False, kind='world', dirt=(.12, .10, .08), dk=.3); plain('chrome', (.56, .56, .56), .26, None, 200, .02, .0001, metal=1.0, haze=False); plain('gplas', (.66, .64, .59), .52, (.55, .53, .48), 26, .35, .0009, spec=.40, haze=False, dirt=(.24, .20, .15), dk=.55, dsc=5); plain('foot', (.14, .14, .145), .5, (.08, .08, .085), 50, .4, .0008, haze=False, dirt=(.28, .23, .17), dk=.6, dsc=8)
+    plain('ceil', (.62, .61, .59), .9, (.56, .55, .53), 5, .2, .002, haze=False, kind='world'); plain('gblk', (.020, .020, .022), .44, (.032, .031, .031), 260, .35, .0003, spec=.45, haze=False); plain('alu', (.42, .42, .42), .36, None, 300, .02, .0002, metal=1.0, haze=False); emit('panel', (1.0, .90, .76), 5.5); plain('whtw', (.66, .62, .55), .55, (.58, .54, .47), 9, .25, .0008, haze=False); plain('hangw', (.36, .19, .085), .6, (.24, .11, .045), 30, .5, .0008, haze=False); plain('scrn', (.01, .011, .013), .25, spec=.5, haze=False); plain('kraft', (.50, .33, .185), .88, (.42, .265, .14), 60, .6, .0008, spec=.15, haze=False, dirt=(.30, .18, .09), dk=.35, dsc=9); printed('kraftp', 'kraft', 'the.dan.studio', .215); plain('rope', (.62, .50, .34), .95, (.40, .30, .18), 220, 1, .0008, haze=False); plain('ink', (.035, .030, .028), .8, haze=False); plain('white', (.72, .69, .62), .8, (.62, .58, .50), 30, .3, .0006, haze=False)
     emit('spot', (1.0, .78, .52), 9); emit('strip', (1.0, .70, .40), 3.2); emit('lampr', (1.0, .035, .012), .06); emit('lampg', (.10, 1.0, .32), 1.4); emit('sgn', (1.0, .82, .60), 1.7); emit('poss', (.30, .60, 1.0), .9)
 def setem(name, s, col=None): e = M[name].node_tree.nodes['e']; e.inputs[1].default_value = s; col and setattr(e.inputs[0], 'default_value', (*col, 1))
 # ---------- parts
+def wide(p, x, y, power, col, rx=0): o = look.area(p, (p[0], p[1], 0), x, power, col); o.data.shape = 'RECTANGLE'; o.data.size = x; o.data.size_y = y; o.rotation_euler = (math.radians(rx), 0, 0); return o
 def bx(c, s, mat, bev=.004, R=None, rest=None): v, f = box(c, s, R, bev); return poly('bx', v, f, mat, rest=v if rest is None else v + V(*rest))
 def heb(s, size, mat, loc, rx=90, rz=0, depth=.004, la=False, align='CENTER'):
     """solid letters; Hebrew is stored right to left, digits stay in order"""
@@ -38,25 +39,25 @@ def loop(P, prof, mat, name='loop'):
 class Gate:
     """one pedestal: moulded loop with a seam, clear panel, cross bars, cable foot screwed to the floor, alarm lamp on top"""
     def __init__(s, x, y=GY, tag=''):
-        W, H, r = .46, 1.56, .15; P = rrect(W, H, r, 14) + V(0, H / 2 + .06); a = np.linspace(0, 2 * np.pi, 20, endpoint=False); pr = np.stack([.034 * np.sign(np.cos(a)) * np.abs(np.cos(a)) ** .6, .030 * np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .6], -1); L = [loop(P, pr, 'gplas')]
-        c2 = rrect(W - .05, H - .05, r - .025, 12); v = np.concatenate([np.stack([np.full(len(c2), sx), c2[:, 0], c2[:, 1] + H / 2 + .06], -1) for sx in (-.004, .004)]); k = len(c2); L.append(poly('pan', v, [tuple(range(k))[::-1], tuple(range(k, 2 * k))], 'acryl', False)); L += [bx((0, 0, z), (.040, W - .03, h), 'gplas', .010) for z, h in ((.52, .045), (1.10, .045))]; L += [bx((0, 0, .81), (.022, .016, .56), 'gplas', .005), bx((0, 0, .045), (.115, W + .06, .09), 'foot', .014), bx((0, 0, .006), (.16, W + .12, .012), 'chrome', .003)]
-        for sy in (-1, 1): L += [cyl((sx * .062, sy * (W / 2 + .035), .010), .009, .008, 'chrome', 14) for sx in (-1, 1)]
-        for sx in (-1, 1): q = tube(np.stack([np.full(40, sx * .031), *(rrect(W, H, r, 10) * V(1.0, 1.0) + V(0, H / 2 + .06)).T], -1), .0011, 5, False); L.append(poly('seam', *q, 'foot'))
-        z1 = H + .06; m = D.materials[M['lampr'].name].copy(); s.m = m; b = np.linspace(-1, 1, 24); lam = tube(np.stack([0 * b, .105 * b, z1 + .040 - .020 * np.abs(b) ** 3], -1), .020 * (1 - np.abs(b) ** 6) ** .5 + .004, 18); L += [poly('lamp', *lam, m), bx((0, 0, z1 + .024), (.052, .25, .020), 'foot', .008)]; s.L = L
+        W, H, r = .46, 1.56, .035; P = rrect(W, H, r, 8) + V(0, H / 2 + .02); a = np.linspace(0, 2 * np.pi, 20, endpoint=False); pr = np.stack([.020 * np.sign(np.cos(a)) * np.abs(np.cos(a)) ** .5, .034 * np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .5], -1); m0 = 'gblk' if tag != 'light' else 'gplas'; L = [loop(P, pr, m0)]
+        def slab(z, h, th=.026, bow=.018): t = np.linspace(-1, 1, 25); b = bow * (1 - t * t); q = np.stack([t * (W / 2 - .012), b], -1); v = np.concatenate([np.c_[np.full(25, sx * th / 2), q[:, 0], q[:, 1] * (1 if zz > 0 else 0) + z + zz * h / 2] for zz in (-1, 1) for sx in (-1, 1)]); f = [(i, i + 1, i + 51, i + 50) for i in range(24)] + [(i + 26, i + 25, i + 75, i + 76) for i in range(24)] + [(i + 50, i + 51, i + 76, i + 75) for i in range(24)] + [(i + 1, i, i + 25, i + 26) for i in range(24)]; o = poly('slab', v, f, m0); z_ = o.modifiers.new('b', 'BEVEL'); z_.width = .004; z_.segments = 2; z_.limit_method = 'ANGLE'; return o
+        L += [slab(.19, .32, .044), slab(.86, .19), slab(.55, .012, .016, .008), slab(1.20, .022, .034, .006)]; L.append(bx((0, 0, .008), (.13, W + .10, .016), 'foot', .004))
+        for sy in (-1, 1): L += [bx((sx * .0345, sy * (W / 2 - .001), H / 2 + .02), (.003, .026, H - .03), 'alu', .001) for sx in (-1, 1)] + [cyl((sx * .048, sy * (W / 2 + .028), .016), .008, .006, 'chrome', 14) for sx in (-1, 1)]
+        z1 = H + .02; m = D.materials[M['lampr'].name].copy(); s.m = m; L += [bx((0, 0, z1 + .046), (.060, W - .03, .052), m, .018), bx((0, 0, z1 + .018), (.050, W + .01, .016), 'foot', .005)]; s.L = L
         for o in L: o.location = V(*o.location) + V(x, y, 0)
-        s.p = V(x, y, z1 + .04); s.li = look.point(tuple(s.p + V(0, 0, .16)), .05, 0, (1.0, .06, .02)); s.on(0)
-    def on(s, k): e = s.m.node_tree.nodes['e']; e.inputs[1].default_value = .06 + 2.4 * k; e.inputs[0].default_value = (1.0, .012, .004, 1); s.li.data.energy = 120 * k
+        s.p = V(x, y, z1 + .05); s.li = look.point(tuple(s.p + V(0, 0, .16)), .05, 0, (1.0, .06, .02)); s.on(0)
+    def on(s, k): e = s.m.node_tree.nodes['e']; e.inputs[1].default_value = .10 + 2.1 * k; e.inputs[0].default_value = (1.0, .016, .006, 1); s.li.data.energy = 42 * k
 def garment(kind, col, stripe=False):
     k = kind + '_'; 
     if kind not in GM:
         v, r, f = GAR[k + 'v'], GAR[k + 'r'], GAR[k + 'f']; F_ = [tuple(int(a) for a in p if a >= 0) for p in f]; from collections import Counter; c = Counter(tuple(sorted((p[i], p[(i + 1) % len(p)]))) for p in F_ for i in range(len(p))); E1 = np.array([e for e, n in c.items() if n == 1]); b = np.unique(E1); from scipy.spatial import cKDTree; from scipy.sparse import coo_matrix; E2 = np.array([e for e in c]); N_ = len(v)
         def lap(E): A = coo_matrix((np.ones(len(E) * 2), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), (N_, N_)).tocsr(); d = np.maximum(1, np.asarray(A.sum(1)).ravel()); return lambda x: (A @ x) / d[:, None]
-        L1, L2 = lap(E1), lap(E2); v, r = v.astype(float).copy(), r.astype(float).copy()          # cut and sewn edges run smooth, small lumps of the cloth solver melt away
+        L1, L2 = lap(E1), lap(E2); v, r = v.astype(float).copy(), r.astype(float).copy(); v = .48 * v + .52 * r          # cut and sewn edges run smooth, small lumps of the cloth solver melt away
         for _ in range(26):
             for x in (v, r): x[b] = .4 * x[b] + .6 * L1(x)[b]
         for _ in range(3): q = L2(v); m_ = np.ones(N_, bool); m_[b] = False; v[m_] = .5 * v[m_] + .5 * q[m_]
-        o = poly('gar', v, F_, 'cloth', rest=r, tags=dict(hem=cKDTree(r[b]).query(r)[0])); z = o.modifiers.new('s', 'SUBSURF'); z.levels = 0; z.render_levels = 1; GM[kind] = o; o.hide_render = True
-    o = D.objects.new('gar', GM[kind].data); link(o); o.scale = (GSC,) * 3; z = o.modifiers.new('s', 'SUBSURF'); z.levels = 0; z.render_levels = 1; o.color = (*col, 0.0 if stripe else 1.0); return o
+        o = poly('gar', v, F_, 'cloth', rest=r, tags=dict(hem=cKDTree(r[b]).query(r)[0])); z = o.modifiers.new('s', 'SUBSURF'); z.levels = 1; z.render_levels = 1; bpy.context.view_layer.update(); me = D.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()), preserve_all_data_layers=True, depsgraph=bpy.context.evaluated_depsgraph_get()); o.modifiers.clear(); o.data = me; GM[kind] = o; o.hide_render = True          # smoothed once, shared by every copy: a real instance costs no memory
+    o = D.objects.new('gar', GM[kind].data); link(o); o.scale = (GSC,) * 3; o.color = (*col, 0.0 if stripe else 1.0); return o
 GSC = 1.0; GM = {}; HG = []
 def hanger():
     if not HG: t = np.linspace(-1, 1, 30); a = np.linspace(-.5 * np.pi, .95 * np.pi, 16); v, f = merge([tube(np.stack([.200 * t, 0 * t, .006 - .052 * np.abs(t) ** 1.4], -1), .0075, 10)]); o = poly('hg', v, f, 'hangw'); w = tube(np.concatenate([[(0, 0, .006), (0, 0, .055)], np.stack([.022 * np.cos(a), 0 * a, .080 + .022 * np.sin(a)], -1)]), .0021, 8); q = poly('hk', *w, 'chrome'); HG.extend([o, q]); [setattr(x, 'hide_render', True) for x in HG]
@@ -115,13 +116,15 @@ def spotl(p, tgt, power, ang=46, col=WARM, size=.05, vis=True):
     return o
 def shop(full=True, seed=3):
     """the whole room"""
-    GM.clear(); HG.clear(); FD.clear(); mats(); w = D.worlds.new('w'); look.S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.55, .62, .75, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .045; X, Y, H = 4.3, 9.5, 3.15
+    GM.clear(); HG.clear(); FD.clear(); mats(); w = D.worlds.new('w'); look.S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.55, .62, .75, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .16; X, Y, H = 4.3, 9.5, 3.15
     q = lambda a, b, m: poly('pl', a, b, m, False); q([(-9, -9, 0), (9, -9, 0), (9, 0, 0), (-9, 0, 0)], np.array([[0, 1, 2, 3]]), 'tiles'); q([(-X, 0, .001), (X, 0, .001), (X, Y, .001), (-X, Y, .001)], np.array([[0, 1, 2, 3]]), 'floor'); bx((0, 0, .004), (4.6, .05, .012), 'chrome', .003)
     q([(-X, Y, 0), (X, Y, 0), (X, Y, H), (-X, Y, H)], np.array([[0, 1, 2, 3]]), 'wallp'); q([(-X, 0, 0), (-X, Y, 0), (-X, Y, H), (-X, 0, H)], np.array([[0, 1, 2, 3]]), 'wallp'); q([(X, 0, 0), (X, Y, 0), (X, Y, H), (X, 0, H)], np.array([[3, 2, 1, 0]]), 'wallp'); q([(-X, 0, H), (X, 0, H), (X, Y, H), (-X, Y, H)], np.array([[0, 1, 2, 3]]), 'ceil')
     for sx in (-1, 1): bx((sx * 2.42, .10, 1.45), (.24, .30, 2.9), 'blk', .01); bx((sx * 5.6, .12, 1.55), (6.1, .14, 3.1), 'slat', .004)
     bx((0, .10, 2.86), (5.1, .30, .34), 'blk', .01); heb('the.dan.studio', .23, 'sgn', (0, -.075, 2.86), 90, 0, .03, True); bx((0, .1, 3.6), (18, .14, 1.2), 'slat', .004)
     for x in (-2.0, 0, 2.0): bx((x, Y / 2, 3.02), (.035, Y - .6, .03), 'blk', .003)
-    for i in range(15): bx((0, .75 + i * .60, 2.985), (2 * X, .055, .15), 'slat', .004, None, (i * .7, i * 1.3, 0))
+    for x in (-3.15, -1.0, 1.0, 3.15):          # long light panels let into the plaster ceiling, each with its frame
+        for y in (1.55, 4.35, 7.15): bx((x, y, H - .012), (.34, 1.9, .03), 'blk', .003); bx((x, y, H - .032), (.29, 1.84, .012), 'panel', .002)
+    for y in (2.95, 5.75, 8.55): bx((0, y, H - .008), (2 * X, .012, .02), 'whtw', .002)
     # goods
     rack(-1.72, 2.55, 1.35, 90, seed=seed); rack(1.72, 2.35, 1.25, 90, seed=seed + 1); rack(-1.95, 4.75, 1.4, 74, seed=seed + 2, dress=True); rack(2.35, 4.3, 1.2, 96, seed=seed + 5); shelf(-3.0, Y - .22, 2.2, 0, seed=4); shelf(-.4, Y - .22, 2.2, 0, seed=5)
     for y, s_ in ((2.0, 11), (4.4, 12), (6.8, 13)): shelf(-X + .20, y, 2.0, 90, seed=s_); shelf(X - .20, y, 2.0, -90, seed=s_ + 5)
@@ -132,11 +135,13 @@ def shop(full=True, seed=3):
     [stack((-.05 + (i - 1.5) * .29, 5.2 + (j - .5) * .37, .765), 3 + (i * 3 + j) % 4, 0, 60 + i * 2 + j) for i in range(4) for j in range(2)]
     # till: oak front, stone top, screen, sign
     cx, cy = 2.05, 6.6; bx((cx, cy, .49), (1.9, .62, .98), 'slat', .008, None, (5, 2, 0)); bx((cx, cy, 1.0), (2.0, .72, .045), 'tiles', .008); bx((cx + .45, cy + .05, 1.05), (.16, .16, .02), 'blk', .004); bx((cx + .45, cy + .08, 1.14), (.03, .03, .2), 'blk', .004); bx((cx + .45, cy + .05, 1.33), (.40, .035, .27), 'blk', .008, rot(12, 0, 0)); bx((cx, cy + .02, 2.42), (.90, .05, .30), 'blk', .01); heb('קופה', .20, 'sgn', (cx, cy - .012, 2.42), 90, 0, .015); [poly('wire', *tube([(cx + a, cy + .02, 2.55), (cx + a, cy + .02, 3.1)], .003, 6), 'chrome') for a in (-.35, .35)]
-    for x, y, p in ((-2.0, 1.4, (-2.2, 2.6, .9)), (2.0, 1.3, (2.3, 2.3, .9)), (-2.0, 3.6, (-2.0, 4.7, .9)), (0, 4.0, (-.05, 5.2, .8)), (2.0, 5.4, (2.0, 6.6, 1.2))): spotl((x, y, 2.88), p, 190)
+    for x, y, p in ((-2.0, 1.4, (-2.2, 2.6, .9)), (2.0, 1.3, (2.3, 2.3, .9)), (-2.0, 3.6, (-2.0, 4.7, .9)), (0, 4.0, (-.05, 5.2, .8)), (2.0, 5.4, (2.0, 6.6, 1.2))): spotl((x, y, 2.88), p, 260)
     for sx in (-1, 1):
-        for y in (2.0, 4.4, 6.8): spotl((sx * 2.0, y, 2.88), (sx * 4.1, y, 1.4), 85, 80, vis=False)
-    for x in (-3.0, -.4): spotl((x, 7.4, 2.88), (x, 9.2, 1.4), 120, 80, vis=False)
-    for x, y in ((-3.2, 1.6), (3.2, 1.4), (0, 6.6)): look.area((x, y, 2.9), (x, y, 0), .8, 22, WARM)
+        for y in (2.0, 4.4, 6.8): spotl((sx * 2.0, y, 2.88), (sx * 4.1, y, 1.4), 120, 80, vis=False)
+    for x in (-3.0, -.4): spotl((x, 7.4, 2.88), (x, 9.2, 1.4), 190, 80, vis=False)
+    for y in (1.6, 4.4, 7.2): wide((0, y, 3.05), 6.5, 2.2, 75, (1.0, .90, .78))
+    wide((0, 4.6, 2.55), 7.0, 8.0, 95, (1.0, .95, .88), 180)          # bounce that keeps the plaster ceiling white
+    wide((0, -2.4, 3.6), 6.0, 2.4, 95, (1.0, .92, .82), 14)
     s = [Gate(-GX), Gate(GX)]; return s
 def mall():
     """the hall outside, for shots that look back out: lit shop windows, columns, ceiling lamps, a bench and a plant"""
@@ -152,7 +157,7 @@ def mall():
     for i in range(46): a = i * 2.4; l = g.uniform(.7, 1.35); t = np.linspace(0, 1, 9); out_ = g.uniform(.25, .75); P_ = np.stack([p[0] + math.cos(a) * out_ * t ** 1.6, p[1] + math.sin(a) * out_ * t ** 1.6, .5 + l * (t - .32 * t ** 3)], -1); w = .042 * np.sin(np.pi * np.clip(t * .92 + .08, 0, 1)) ** .8; n_ = V(-math.sin(a), math.cos(a), 0); v = np.concatenate([P_ - n_ * w[:, None], P_ + V(0, 0, -.006), P_ + n_ * w[:, None]]); k = np.arange(9); L.append((v, np.concatenate([np.stack([k[:-1] + o, k[1:] + o, k[1:] + o + 9, k[:-1] + o + 9], -1) for o in (0, 9)])))
     poly('leaf', *merge(L), 'leafm')
 class Shop(PF.Shot):
-    haze = {}; expo = .40
+    haze = {}; expo = .10
     def shop(s, **k): s.G = shop(**k)
     def alarm(s, t, t0, k=1.0):
         """both lamps flash together, 3.4 times a second"""

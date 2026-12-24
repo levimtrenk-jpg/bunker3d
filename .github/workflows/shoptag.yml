@@ -8,6 +8,7 @@ on:
       still: { default: '' }
       limit: { default: '999' }
       tag: { default: 'a' }
+      thr: { default: '.04' }
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -30,7 +31,7 @@ jobs:
           mkdir -p dandruff/people && git fetch -q --depth 1 origin dandruff-people && git archive FETCH_HEAD | tar -x -C dandruff/people
           git fetch -q --depth 1 origin pigeon-assets && git archive FETCH_HEAD | tar -x -C pigeon
           cd shoptag; mkdir -p out          # the shop in metres and the table in centimetres are two worlds, two scripts
-          for f in film macro; do LIMIT=${{ inputs.limit }} python3 $f.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/20 "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true; done
+          for f in film macro; do THR=${{ inputs.thr }} LIMIT=${{ inputs.limit }} python3 $f.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/20 "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true; done
           ls out | wc -l
       - uses: actions/upload-artifact@v4
         with: { name: 'fr-${{ matrix.g }}', path: 'shoptag/out/*.png', retention-days: 2, if-no-files-found: warn }
