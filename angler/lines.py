@@ -36,7 +36,7 @@ def plan(D, en, trial, T, DUR, FOL, SPL):
     fast, clips, words = f'{D}/voice_fast.wav', [], []; O = T(0) - .10; LS = dict(hook=T(1.45), title=1.55, t1=.10, t2=.48)
     if trial:
         f, tr = (f'{D}/en/trial.mp3', TR_EN) if en else (f'{D}/trial_he.mp3', TR_HE); a0 = tr[0][0]; sp = (tr[-1][1] - a0) / 4.88; clips.append((f, max(0, a0 - .02), tr[-1][1] + .12, .06, sp)); w = [[.08 + (a - a0) / sp, .08 + (b - a0) / sp, x] for a, b, x in tr]
-        k = next(i for i, x in enumerate(w) if x[2] in ('כי', 'Because')); words += w[k:]; LS.update(hook=w[k][0], title=w[k][0] - .06, t1=w[0][0], t2=w[2][0] if not en else w[5][0])
+        k = next(i for i, x in enumerate(w) if x[2] in ('כי', 'Because')); words += w[k - 1:]; LS.update(hook=w[k - 1][0], title=w[k][0] - .06, t1=w[0][0], t2=w[2][0] if not en else w[5][0])
     if not en:
         W = json.load(open(f'{D}/words.json')); c0 = 1.45 if trial else 0; clips += [(fast, c0, SPL, T(c0), 1), (FOL, 0, 3.85, T(SPL) + .10, 1), (fast, SPL, 99, T(SPL) + 3.95, 1)]; words += [[T(a), T(b), w] for a, b, w in W if a >= c0]; return clips, words, LS
     w = en_words(D); f = f'{D}/en/takeA.mp3'; end = 0

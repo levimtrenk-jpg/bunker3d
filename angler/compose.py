@@ -10,7 +10,7 @@ T = lambda v: v + HEAD + (INS if v > SPL else 0) + OFF; DUR = float(sys.argv[3])
 import lines
 FHE = os.path.join(R, 'popcorn', 'rubik-la.ttf' if EN else 'rubik-he.ttf'); CAPY = 1430          # below the hanging male, still above the platform buttons
 # ---------------- voice ----------------
-FULL = DUR > T(29); FOL = os.path.join(R, 'common', 'follow3s_v4.mp3'); CIN = SPL + HEAD + .10; CTAP = CIN + 2.36
+FULL = DUR > T(29); FOL = os.path.join(R, 'common', 'follow3s_v4.mp3'); CIN = T(SPL) + .10; CTAP = CIN + 2.36
 clips, WA, LS = lines.plan(D, EN, TRIAL, T, DUR, FOL, SPL)          # (file, from, to, at, speed), words in film time, start of every line
 if EN: CTAP = LS['tap']
 lines.build(clips, DUR, f'{TMP}/voice.wav')
@@ -110,7 +110,7 @@ def overlay(fr, t):
         o = 1 - ease((t - HOOK + .16) / .16)
         for l, y, t0 in ((T1, 290, A1), (T2, 435, A2)):
             if t >= t0: k = ease((t - t0) / .16); paste(fr, l, 540, y, .82 + .18 * k, min(1, k * 1.3) * o)
-        return fr
+        if not TRIAL: return fr
     for l, a, b in LABELS:
         if a <= t < b: k = ease((t - a) / .18); paste(fr, l, 540, 380 - 24 * (1 - k), .85 + .15 * k, k * (1 - ease((t - b + .12) / .12)))
     if FULL: FC.draw(fr, t, CIN, CTAP)
