@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path[:0] = [D, R + '/common']
 import sound; from sound import T, CIN, CTAP, SPL
 FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; END = T(33.67) + .75; DUR = float(sys.argv[3]) if len(sys.argv) > 3 else END; FULL = DUR > T(16); TMP = '/tmp/shc'; os.makedirs(TMP, exist_ok=True)
-import follow_card11 as FC
+import follow_card12 as FC
 if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TMP + '/mix.wav', FULL)
 if os.environ.get('AUDIO'): sys.exit()
 B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = dict(s01=1430, s02=1430, s03=1410, s04=1205, s05=1500, s06=1335, s07=1430, s08=1480, s09=1330, s10=1400, s11=1140, s12=1150, s13=1395); SH = sound.SHOTS; FORCE = {'חמישים', 'מה', 'לא', 'פשוט', 'השלום', 'בעברית', 'את', 'לו', 'בכרטיס', 'הקלדתם'}          # caption height per shot: never on the action
@@ -49,9 +49,10 @@ def overlay(fr, t):
     return fr
 idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(f'{FR}/f[0-9]*.*')}; NF = round(DUR * FPS); miss = [i for i in range(NF) if i not in idx]; print('missing frames', len(miss), miss[:10])
 def one(i):
-    k = i if i in idx else max((q for q in idx if q <= i), default=min(idx)); im = Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS)
-    if os.environ.get('SHARP', '1') == '1': im = im.filter(ImageFilter.UnsharpMask(2.0, 50, 2))
-    if FULL and CIN <= i / FPS < CTAP + FC.HOLD: a = ease((i / FPS - CIN) / .3) * (1 - ease((i / FPS - CTAP - FC.HOLD + .28) / .28)); im = im.filter(ImageFilter.GaussianBlur(7 * a)) if a > .02 else im
+    k = i if i in idx else max((q for q in idx if q <= i), default=min(idx)); im = Image.open(idx[k]).convert('RGB'); up = im.size != (W, H)
+    if up: im = im.resize((W, H), Image.LANCZOS)
+    im = im.filter(ImageFilter.UnsharpMask(2.0, 50, 2) if up else ImageFilter.UnsharpMask(1.0, 25, 2))
+    if FULL and CIN <= i / FPS < CTAP + FC.HOLD: a = ease((i / FPS - CIN) / .12) * (1 - ease((i / FPS - CTAP - FC.HOLD + .12) / .12)); im = im.filter(ImageFilter.GaussianBlur(6 * a)) if a > .02 else im
     return overlay(im.convert('RGBA'), i / FPS).convert('RGB').tobytes()
 from multiprocessing import get_context
 step = int(os.environ.get('PV', 0))
@@ -59,7 +60,7 @@ if step:
     n = int(os.environ.get('COLS', 11)); q = list(range(0, NF, step)); q += [NF - 1] * (-len(q) % n)
     with get_context('fork').Pool(3) as p: t = [np.asarray(Image.frombytes('RGB', (W, H), x).resize((180, 320))) for x in p.imap(one, q)]
     Image.fromarray(np.concatenate([np.concatenate(t[k:k + n], 1) for k in range(0, len(q), n)])).save(OUTF + '.jpg', quality=88); sys.exit()
-pw = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-i', TMP + '/mix.wav', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{DUR:.3f}', OUTF], stdin=subprocess.PIPE)
+pw = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-i', TMP + '/mix.wav', '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{DUR:.3f}', OUTF], stdin=subprocess.PIPE)
 with get_context('fork').Pool(4) as p:
     for b in p.imap(one, range(NF), chunksize=6): pw.stdin.write(b)
 pw.stdin.close(); pw.wait(); print('done', OUTF)

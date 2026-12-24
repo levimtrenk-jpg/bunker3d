@@ -2,7 +2,7 @@
 import os, subprocess, json, numpy as np, wave, sys
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); SR = 44100; SX = R + '/sfxlib/'; OG = SX + 'cc0/oga/'
 sys.path.insert(0, D)
-W_ = json.load(open(D + '/words.json')); HEAD, INS, SPL = .10, 3.95, 15.75
+W_ = json.load(open(D + '/words.json')); HEAD, INS, SPL = .10, 2.30, 15.75
 T = lambda v: v + HEAD + (INS if v > SPL else 0); at = lambda w, k=0: T([x for x in W_ if x[2].strip('.,?!') == w][k][0])
 SHOTS = [('s01', 0, 1.62), ('s02', 1.62, 5.08), ('s03', 5.08, T(7.50)), ('s04', T(7.50), T(9.56)), ('s05', T(9.56), T(11.72)), ('s06', T(11.72), T(15.95)), ('s07', T(15.95), T(20.38)), ('s08', T(20.38), T(22.43)), ('s09', T(22.43), T(24.52)), ('s10', T(24.52), T(27.18)), ('s11', T(27.18), T(29.40)), ('s12', T(29.40), T(31.28)), ('s13', T(31.28), T(33.67) + .75)]
 _c = {}; rg = np.random.default_rng(2)
@@ -62,7 +62,7 @@ def build(DUR, FULL):
         C = [at('לחצתם') + .16, at('ולחצתם') + .16, at('ולחצתם', 1) + .16]; add(s + .38, pop, .10)
         for i, c in enumerate(C): add(c - .02, click, .55); add(c + .10, fx('click', 1.3), .20); add(c + .03, fx('pop', 1.0 + .14 * i), .26); add(c, tone(.16, 330 * 1.19 ** i, k=16), .05)
         add(C[2] + .10, swoosh(.8, 1300), .16); [add(C[2] + .12 + j * .055, fx('pop', 1.1 + .055 * j), .11) for j in range(12)]
-        import follow_card11 as FC
+        import follow_card12 as FC
         [add(a, load(p), v * .16) for a, p, v in FC.sfx(CIN, CTAP)]
         # ---- 7: the modem sings, the page arrives in pieces, the letters turn over
         s = T(15.95); add(s - .10, swoosh(.4, 800), .16); m = np.concatenate([tone(.10, a) * .5 + tone(.10, b) * .5 for a, b in ((697, 1209), (852, 1336), (770, 1477), (941, 1336))] + [tone(.28, 2100) * .5] + [env(tone(.55, 1200, 1650) * .25 + tone(.55, 2250, 2400) * .25 + noise(.55, 3400, 900) * .8, .02, .1)]); add(s + .10, filt(m, 3300, 320), .085); [add(s + .6 + k * .13 + .05 * rg.random(), fx('sfx100v2_switch_02', .55, lp=900), .10) for k in range(9)]; [add(s + .13 + i * .07, fx('sfx100v2_wood_04', 1.1 + .08 * i), .09) for i in range(4)]
@@ -90,11 +90,11 @@ def build(DUR, FULL):
         [add(h, tone(.8, f, k=3.2), .055) for h, f in zip(H, (261.6, 329.6, 392, 523.2, 659.2))]; add(w, tone(.5, 65, 50, 6), .30); add(H[0], env(hum(.9), .1, .3), .05)
         o = T(33.67) + .75 - .72; [add(o + i * .035, fx('sfx100v2_switch_02', .8 + .1 * i), .16) for i in range(5)]; add(o, tone(.45, 220, 48, 6), .14); [add(T(33.67) + .75 - x, fx('sfx100v2_switch_02', 1.35), .18) for x in (.40, .16)]; [add(T(33.67) + .75 - .34 + i * .03, fx('pop', 1.1 + .08 * i), .08) for i in range(5)]
     return mix[:int(DUR * SR)]
-CIN = T(SPL) + .10; CTAP = CIN + 2.36; FOL = R + '/common/follow3s_v4.mp3'
+CIN = T(SPL) + .06; CTAP = CIN + 1.75; FOL = R + '/common/follow3s_v12.mp3'
 def voice(DUR, trial=None):
     mix = np.zeros(int((DUR + 5) * SR), np.float32); v = load(D + '/voice_fast.wav'); k = int(SPL * SR)
     def put(t, a): i = int(t * SR); a = a[:max(0, len(mix) - i)]; mix[i:i + len(a)] += a
-    put(HEAD, env(v[:k], .002, .01)); f = load(FOL)[:int(3.85 * SR)]; r = lambda a: np.sqrt(np.mean(a[np.abs(a) > .02] ** 2)); put(CIN, f * r(v) / r(f)); put(T(SPL + .001) - .001, env(v[k:], .002, .01)); return mix[:int(DUR * SR)]
+    put(HEAD, env(v[:k], .002, .01)); f = load(FOL)[:int(2.25 * SR)]; r = lambda a: np.sqrt(np.mean(a[np.abs(a) > .02] ** 2)); put(CIN, f * r(v) / r(f)); put(T(SPL + .001) - .001, env(v[k:], .002, .01)); return mix[:int(DUR * SR)]
 def master(DUR, out, FULL, sv=.85):
     vo = voice(DUR); vo = vo / np.percentile(np.abs(vo[np.abs(vo) > .02]), 95) * .42; s = build(DUR, FULL)[:len(vo)] * sv
     e = np.sqrt(np.convolve(vo ** 2, np.ones(2205) / 2205, 'same')); dk = 1 - .45 * np.clip(e / .12, 0, 1); a = vo + s * dk; t = out + '.raw.wav'; w = wave.open(t, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(a * .6, -1, 1) * 32767).astype(np.int16).tobytes()); w.close()

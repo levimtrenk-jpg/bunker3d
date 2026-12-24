@@ -40,7 +40,7 @@ def plastic(name, col, rough=.52, old=.35, grain=170, dirt=.55, spec=.42, dust=.
         for sc_, ro, lo, am, tn in (((.35, 46, 46), (.5, .9, .62), .700, .50, 1.35), ((.5, 38, 38), (-.6, .5, 1.25), .705, .55, .45), ((.3, 60, 60), (.3, -.7, -.5), .710, .45, .5)):
             mq = n('ShaderNodeMapping', i={'Scale': sc_, 'Rotation': ro}); n.link(v, mq.inputs[0]); c = n.mix(n.m('MULTIPLY', n.m('MULTIPLY', n.ramp(n.noise(mq.outputs[0], 1.0, 0, .5), lo, lo + .05), spot), am * age), c, tuple(min(1, x * tn) for x in col))
     mp = n('ShaderNodeMapping', i={'Scale': (1, 26, 9), 'Rotation': (.3, .5, .7)}); n.link(v, mp.inputs[0]); scr = n.ramp(n.noise(mp.outputs[0], 3.0, 3, .7), .685, .73)
-    gr = n('ShaderNodeTexVoronoi', feature='SMOOTH_F1', i={'Scale': grain}); n.link(v, gr.inputs['Vector']); h = n.m('ADD', n.m('MULTIPLY', gr.outputs['Distance'], .8), n.m('ADD', n.m('MULTIPLY', n.noise(v, 14, 3), .35), n.m('MULTIPLY', scr, -.5)))
+    gr = n('ShaderNodeTexVoronoi', feature='SMOOTH_F1', i={'Scale': grain}); n.link(v, gr.inputs['Vector']); h = n.m('ADD', n.m('MULTIPLY', gr.outputs['Distance'], .35), n.m('ADD', n.m('MULTIPLY', n.noise(v, 14, 3), .35), n.m('MULTIPLY', scr, -.5)))
     b = bsdf(n, c, n.m('ADD', n.ramp(sp, .3, .7, rough - .09, rough + .12), n.m('MULTIPLY', scr, .1)), h, .30, .0035, Specular_IOR_Level=spec, Subsurface_Weight=.04, Subsurface_Scale=.02); out(n, b.outputs[0]); return m
 def metal(name, col=(.56, .56, .58), rough=.34, brush=(1, 60, 60), wear=.5, dark=(.10, .085, .07), sc=7):
     """machined steel: directional tool marks, stains, dirt in the corners"""

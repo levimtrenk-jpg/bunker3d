@@ -1,7 +1,7 @@
 # "איך אומרים שלום למחשב?": all shots.   python3 film.py OUTDIR WIDTH SAMPLES JOB/NJOBS "shots" [still]
 import sys, os, time, json
 from machines import *
-W_ = json.load(open(D0 + '/words.json')); FPS = 30; HEAD, INS, SPL = .10, 3.95, 15.75          # the follow card goes in after the third "ולחצתם"
+W_ = json.load(open(D0 + '/words.json')); FPS = 30; HEAD, INS, SPL = .10, 2.30, 15.75          # the follow card goes in after the third "ולחצתם"
 T = lambda v: v + HEAD + (INS if v > SPL else 0); at = lambda w, k=0: T([x for x in W_ if x[2].strip('.,?!') == w][k][0])
 #        name  start  end  still (share of the shot)
 SHOTS = [('s01', 0, 1.62, .30), ('s02', 1.62, 5.08, .62), ('s03', 5.08, T(7.50), .80), ('s04', T(7.50), T(9.56), .86), ('s05', T(9.56), T(11.72), .62), ('s06', T(11.72), T(15.95), .47),
@@ -278,7 +278,7 @@ class s13(Shot):
         s.st['wall'].data.energy = 1500 - 550 * dk; s.st['wall'].data.color = tuple(np.array((.10, .75, .42)) * (1 - dk) + np.array((1.0, .50, .16)) * dk); s.st['key'].data.energy = 210 + 210 * dk; s.st['fill'].data.energy = 90 - 20 * dk; s.st['rim'].data.energy = 900 - 440 * dk; s.st['key'].data.color = tuple(np.array((1.0, .72, .42)) * (1 - dk) + np.array((1.0, .80, .58)) * dk); s.st['rim'].data.color = tuple(np.array((.55, .78, 1.0)) * (1 - dk) + np.array((1.0, .66, .36)) * dk); look.S.world.node_tree.nodes['Background'].inputs[1].default_value = .05 + .05 * dk
         on = 0 if d - .40 < t < d - .16 else 1; b = .20 * pulse(t, w, .08, .25); s.c.frame(CURHOME + V(0, 0, .10 * b * 5), on, 1 + b, 1); a, g, l = HOMECAM; cam([(0, V(-1.3, -10.2, 3.3), V(-.2, 0, 2.9), 40), (w, V(.35, -14.2, 4.5), V(0, .4, 4.05), 40), (d - .75, V(.25, -13.8, 4.3), V(0, .4, 3.95), 40), (d, a, g, l)], t, None if t < d - .5 else tuple(CURHOME * .4 + V(0, 1.0, 1.4) * .6), 6.3)
 # ---------- render ----------
-def begin(sh, w, smp): look.reset(); look.settings(w, w * 16 // 9, smp, float(os.environ.get('THR', .05))); look.S.render.threads_mode = 'AUTO'; look.S.cycles.use_light_tree = True; look.S.frame_set(1); return globals()[sh]()
+def begin(sh, w, smp): look.reset(); look.settings(w, w * 16 // 9, smp, float(os.environ.get('THR', .05))); look.S.render.threads_mode = 'AUTO'; look.S.cycles.use_light_tree = True; c = look.S.cycles; c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; c.denoising_prefilter = 'ACCURATE'; c.denoising_quality = 'HIGH'; c.seed = 7; c.use_animated_seed = False; look.S.frame_set(1); return globals()[sh]()
 def shot(n): return next(s for s in SHOTS if s[0] == n)
 def state(): bpy.context.view_layer.update(); return {o: (o.location.copy(), o.rotation_euler.copy(), o.scale.copy()) for o in look.S.objects if o.type != 'CAMERA' or o == look.S.camera}
 def blurframe(SH, t, d, dt=1 / 60):
@@ -303,7 +303,10 @@ if __name__ == '__main__':
         nm, *a = nm.split('@'); s = shot(nm); f0, f1 = round(s[1] * FPS), round(min(s[2], LIM) * FPS)
         if still: u = float(a[0]) if a else s[3]; todo.append((nm, f0 + round((f1 - f0 - 1) * u), f'{nm}{"_" + a[0] if a else ""}.png'))
         else: todo += [(nm, f, f'f{f:04d}.png') for f in range(f0, f1) if f % int(os.environ.get('STEP', 1)) == 0]
-    todo = todo[k::n] if still else [x for i, x in enumerate(todo) if i * n // len(todo) == k]; cur = None
+    if still: todo = todo[k::n]
+    else:          # equal work for every machine: seconds per frame differ from shot to shot
+        CO = dict(s01=42, s02=45, s03=44, s04=52, s05=40, s06=48, s07=45, s08=40, s09=50, s10=42, s11=26, s12=30, s13=60); w = np.cumsum([CO.get(x[0], 45) for x in todo]) if todo else np.zeros(0); todo = [x for x, q in zip(todo, w) if min(n - 1, int((q - 1e-6) / w[-1] * n)) == k]
+    cur = None
     for nm, f, fn in todo:
         if nm != cur: SH = begin(nm, WD, SMP); cur = nm
         s = shot(nm); t0 = time.time(); mv = []
