@@ -13,6 +13,7 @@ SHOTS = [('s01', 0, T(5.12), .33), ('s03', T(5.12), T(8.45), .55), ('s04', T(8.4
          ('s07', T(15.38), T(17.45), .5), ('s08', T(17.45), T(19.0), .5), ('s09', T(19.0), T(24.15), .75), ('s10', T(24.15), T(26.55), .8), ('s11', T(26.55), T(28.6), .075),
          ('s12', T(28.6), T(33.3), .37), ('s13', T(33.3), T(37.28), .22), ('s14', T(37.28), T(40.45), .6), ('s15', T(40.45), T(42.70), .6), ('s16', T(42.70), T(45.32), .6), ('s17', T(45.32), T(49.65), .3), ('s18', T(49.65), T(51.6), .9)]
 END = SHOTS[-1][2]
+COST = dict(s01=85, s03=13, s04=14, s05=18)          # measured seconds per frame on a runner (720 wide, 20 samples)
 def ease(u): u = min(1, max(0, u)); return u * u * u * (u * (u * 6 - 15) + 10)
 def keys(K, t):
     """K = [(time, loc, target, lens)]: smooth travel between the keys"""
@@ -224,7 +225,8 @@ if __name__ == '__main__':
         if still: u = float(at[0]) if at else s[3]; todo.append((nm, f0 + round((f1 - f0 - 1) * u), f'{nm}{"_" + at[0] if at else ""}.png'))
         else: todo += [(nm, f, f'f{f:04d}.png') for f in range(f0, f1) if f % int(os.environ.get('STEP', 1)) == 0]
     if still: todo = todo[k::n]
-    else: q = -(-len(todo) // n); todo = todo[k * q:(k + 1) * q]
+    else:          # equal work per machine, not equal frame counts: a skin close-up costs up to 7 times a wide water shot
+        cw = np.cumsum([COST.get(x[0], 60) for x in todo]); todo = [x for x, w in zip(todo, cw) if min(n - 1, int((w - .5) / cw[-1] * n)) == k]
     cur = None
     for nm, f, fn in todo:
         if nm != cur: SH = begin(nm, WD, SMP); cur = nm
