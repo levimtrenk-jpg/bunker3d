@@ -1,15 +1,15 @@
 #!/bin/bash
 # everything after the render in one go:  finish.sh WORK   (frames branches -> calm -> 4 videos -> checks -> contact sheet -> viewing copies)
 set -e; W=$1; cd "$(dirname "$0")"; mkdir -p $W/fr $W/calm $W/out
-for t in ${TAGS:-full hand hand2}; do [ -e $W/$t.ok ] || { git fetch -q --depth 1 origin pen-frames-$t; git archive FETCH_HEAD > $W/$t.tar; mkdir -p $W/$t; tar -xf $W/$t.tar -C $W/$t; touch $W/$t.ok; }; done
+for t in ${TAGS:-full}; do [ -e $W/$t.ok ] || { git fetch -q --depth 1 origin pen-frames-$t; git archive FETCH_HEAD > $W/$t.tar; mkdir -p $W/$t; tar -xf $W/$t.tar -C $W/$t; touch $W/$t.ok; }; done
 rm -f $W/fr/f*.jpg; cp $W/full/f*.jpg $W/fr/; rm -f $W/fr/f07[0-9][0-9].jpg $W/fr/f080[0-9].jpg $W/fr/f081[01].jpg          # the old writing hand is replaced as a whole
 python3 - $W <<'P'
 import sys,glob,os,cv2; W=sys.argv[1]
 K='/mnt/project-files/click-pen/.work'
-for d in (K+'/s11lo',K+'/s11hi',W+'/hand',W+'/hand2'):
+for d in (K+'/s11lo',K+'/s11hi',K+'/s10x',W+'/hand',W+'/hand2'):
     for f in sorted(glob.glob(d+'/f*.*')):
         j=int(os.path.basename(f)[1:5])
-        if not 701<=j<=811: continue
+        if not (680<=j<=811): continue
         a=cv2.imread(f)
         if a is None: print('BAD',f); continue
         if a.shape[1]!=1080: a=cv2.resize(a,(1080,1920),interpolation=cv2.INTER_CUBIC)
