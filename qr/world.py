@@ -83,6 +83,8 @@ def logo(z=9.6, r=.549, size=.50):
     for v in b.verts: x, y = v.co.x, v.co.y; a = math.radians(270) + y / r; rr = float(np.interp(z - x, [q[1] for q in parts.OUT], [q[0] for q in parts.OUT])) + .0035; v.co = (rr * math.cos(a), rr * math.sin(a), z - x)
     b.to_mesh(me); b.free(); v = [tuple(q.co) for q in me.vertices]; fc = [tuple(p.vertices) for p in me.polygons]; return mesh('logo', v, fc, 'print', smooth=True)
 # ---------- hand
+NS, NT_, DBG = float(os.environ.get('NS', -1)), float(os.environ.get('NM', .9)), os.environ.get('NDBG')
+V3 = lambda a: Vector((a, a, a))
 LIB = os.environ.get('HLIB', '/tmp/hlib')
 class Hand:
     """right hand of the library man, scaled to cm. aim(d, n): d = where the index finger points, n = where the back of the hand faces. put(p) brings the finger pad to p"""
@@ -98,11 +100,11 @@ class Hand:
             m = o.modifiers.new('armonly', 'MASK'); m.vertex_group = 'armonly'; o.modifiers.move(len(o.modifiers) - 1, 1)
             for q in o.modifiers:
                 if q.type == 'SUBSURF': q.levels = q.render_levels = 2
-        s.skin()
         for fn, a in {**s.CURL, **(curl or {})}.items():
             for k in range(3):
                 b = rig.pose.bones[f'{fn}_0{k + 1}_{side}']; b.rotation_mode = 'XYZ'; b.rotation_euler = (math.radians(a[k]), 0, 0)
         b = rig.pose.bones['hand_' + side]; b.rotation_mode = 'XYZ'; b.rotation_euler = tuple(math.radians(x) for x in wrist); bpy.context.view_layer.update()
+        s.skin()          # after the pose: the pattern sits on the bent fingers
     def skin(s):
         """the library skin was made for metres: bring its scattering depth to cm, add skin lines, pores, a warmer fingertip"""
         for o in s.kids:
@@ -115,11 +117,20 @@ class Hand:
                         if i.name == 'Roughness': i.default_value = .52
                     t = g.node_tree; n = look.NT(ms.material); n.t, n.n, n.l = t, t.nodes, t.links; tc = n('ShaderNodeTexCoord').outputs['Object']; v = n.sc(tc, (100, 100, 100))
                     for b in [q for q in t.nodes if q.type == 'BSDF_PRINCIPLED']:
-                        wb = n('ShaderNodeVectorMath', operation='ADD', i={0: v, 1: n.sc(n('ShaderNodeTexNoise', i={'Scale': 1.3, 'Detail': 2, 'Vector': v}).outputs['Color'], (.8, .8, .8))}).outputs[0]; tp = s.rig.data.bones['index_03_' + s.sd].tail_local * 100; rel = n('ShaderNodeVectorMath', operation='SUBTRACT', i={0: v, 1: tuple(tp)}).outputs[0]; dq = n('ShaderNodeVectorMath', operation='LENGTH', i={0: rel}).outputs['Value']; wa = n('ShaderNodeTexWave', wave_type='RINGS', rings_direction='SPHERICAL', i={'Scale': 7.6, 'Distortion': 3.0, 'Detail': 1.0, 'Detail Scale': .35}); n.link(rel, wa.inputs['Vector']); ri = n.m('MULTIPLY', wa.outputs['Fac'], n.ramp(dq, 1.3, 2.4, 1, .12)); fi = n('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE', i={'Scale': 24.0}); n.link(wb, fi.inputs['Vector']); L = n.ramp(fi.outputs['Distance'], 0, .16); nz = n.noise(v, 34, 2, .6)
-                        h = n.m('ADD', n.m('ADD', n.m('MULTIPLY', L, .20), n.m('MULTIPLY', ri, .95)), n.m('MULTIPLY', nz, .45)); bp = n('ShaderNodeBump', i={'Strength': .55, 'Distance': .0085}); n.link(h, bp.inputs['Height'])
+                        wb = n('ShaderNodeVectorMath', operation='ADD', i={0: v, 1: n.sc(n('ShaderNodeTexNoise', i={'Scale': 1.3, 'Detail': 2, 'Vector': v}).outputs['Color'], (.8, .8, .8))}).outputs[0]; tp = s.rig.pose.bones['index_03_' + s.sd].tail * 100; rel = n('ShaderNodeVectorMath', operation='SUBTRACT', i={0: v, 1: tuple(tp)}).outputs[0]; dq = n('ShaderNodeVectorMath', operation='LENGTH', i={0: rel}).outputs['Value']; wa = n('ShaderNodeTexWave', wave_type='RINGS', rings_direction='SPHERICAL', i={'Scale': 7.6, 'Distortion': 3.0, 'Detail': 1.0, 'Detail Scale': .35}); n.link(rel, wa.inputs['Vector']); ri = n.m('MULTIPLY', wa.outputs['Fac'], n.ramp(dq, 1.3, 2.4, 1, .12)); fi = n('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE', i={'Scale': 24.0}); n.link(wb, fi.inputs['Vector']); L = n.ramp(fi.outputs['Distance'], 0, .16); nz = n.noise(v, 34, 2, .6)
+                        cr, tipd = 0.0, None          # deep folds across every finger joint, red fingertips
+                        for fn in ('index', 'middle', 'ring', 'pinky', 'thumb'):
+                            for k in ('02', '03'):
+                                bo = s.rig.pose.bones[f'{fn}_{k}_{s.sd}']; hd = bo.head * 100; dr = (bo.tail - bo.head).normalized(); re = n('ShaderNodeVectorMath', operation='SUBTRACT', i={0: wb, 1: tuple(hd + V3(.4))}).outputs[0]; al = n('ShaderNodeVectorMath', operation='DOT_PRODUCT', i={0: re, 1: tuple(dr)}).outputs['Value']; ds = n('ShaderNodeVectorMath', operation='LENGTH', i={0: re}).outputs['Value']; sn = n.m('POWER', n.m('ADD', .5, n.m('MULTIPLY', .5, n.m('SINE', n.m('MULTIPLY', al, 21.0)))), 7.0); cr = n.m('ADD', cr, n.m('MULTIPLY', n.m('MULTIPLY', sn, n.ramp(n.m('ABSOLUTE', al), .10, .52, 1, 0)), n.ramp(ds, 1.15, 1.5, 1, 0)))
+                            td = n('ShaderNodeVectorMath', operation='LENGTH', i={0: n('ShaderNodeVectorMath', operation='SUBTRACT', i={0: v, 1: tuple(s.rig.pose.bones[f'{fn}_03_{s.sd}'].tail * 100)}).outputs[0]}).outputs['Value']; tipd = td if tipd is None else n.m('MINIMUM', tipd, td)
+                            if fn != 'index': rl = n('ShaderNodeVectorMath', operation='SUBTRACT', i={0: v, 1: tuple(s.rig.pose.bones[f'{fn}_03_{s.sd}'].tail * 100)}).outputs[0]; w2 = n('ShaderNodeTexWave', wave_type='RINGS', rings_direction='SPHERICAL', i={'Scale': 7.6, 'Distortion': 3.0, 'Detail': 1.0, 'Detail Scale': .35}); n.link(rl, w2.inputs['Vector']); ri = n.m('ADD', ri, n.m('MULTIPLY', w2.outputs['Fac'], n.ramp(td, *((2.0, 3.0) if fn == 'thumb' else (1.3, 2.1)), 1, 0)))
+                        B_ = s.rig.pose.bones; u_ = (B_['index_03_' + s.sd].tail - B_['index_01_' + s.sd].head).normalized(); w_ = B_['pinky_01_' + s.sd].head - B_['index_01_' + s.sd].head; up_ = u_.cross((w_ - u_ * w_.dot(u_)).normalized()) * (1 if s.sd == 'r' else -1); nail = 0.0
+                        for fn in ('index', 'middle', 'ring', 'pinky'): bo = B_[f'{fn}_03_{s.sd}']; ce = bo.tail * 100 - (bo.tail - bo.head).normalized() * .62 + up_ * .62 * NS; nail = n.m('MAXIMUM', nail, n.ramp(n('ShaderNodeVectorMath', operation='LENGTH', i={0: n('ShaderNodeVectorMath', operation='SUBTRACT', i={0: v, 1: tuple(ce)}).outputs[0]}).outputs['Value'], .74, .84, 1, 0))
+                        cr = n.m('MINIMUM', cr, 1.0); red = n.ramp(tipd, .7, 2.6, 1, 0)
+                        h = n.m('SUBTRACT', n.m('ADD', n.m('ADD', n.m('MULTIPLY', L, .34), n.m('MULTIPLY', ri, .95)), n.m('MULTIPLY', nz, .6)), n.m('MULTIPLY', cr, 2.4)); bp = n('ShaderNodeBump', i={'Strength': .8, 'Distance': .018}); n.link(h, bp.inputs['Height'])
                         if b.inputs['Normal'].links: n.link(b.inputs['Normal'].links[0].from_socket, bp.inputs['Normal'])
                         n.link(bp.outputs[0], b.inputs['Normal']); bc = b.inputs['Base Color']
-                        if bc.links: src = bc.links[0].from_socket; mo = n.ramp(n.noise(v, 1.6, 4, .65), .34, .68); c = n.mix(1.0, src, n.mix(mo, (1.0, .80, .74), (1.0, .97, .93)), blend='MULTIPLY'); c = n.mix(n.m('MULTIPLY', n.m('SUBTRACT', 1.0, L), .07), c, (.34, .12, .07)); n.link(c, bc)
+                        if bc.links: src = bc.links[0].from_socket; mo = n.ramp(n.noise(v, 1.6, 4, .65), .34, .68); c = n.mix(1.0, src, n.mix(mo, (1.0, .74, .66), (1.0, .98, .93)), blend='MULTIPLY'); c = n.mix(n.m('MULTIPLY', red, .55), c, n.mix(1.0, c, (1.0, .66, .58), blend='MULTIPLY')); c = n.mix(n.m('MULTIPLY', n.m('SUBTRACT', 1.0, L), .16), c, (.34, .12, .07)); c = n.mix(n.m('MULTIPLY', cr, .50), c, (.30, .09, .05)); c = n.mix(n.m('MULTIPLY', nail, NT_), c, (.0, .0, 1.0) if DBG else (1.0, .69, .58)); n.link(c, bc)
     def bone(s, n, tail=False): b = s.rig.pose.bones[f'{n}_{s.sd}']; return s.rig.matrix_world @ (b.tail if tail else b.head)
     def aim(s, d, n):
         s.root.matrix_world = Matrix(); bpy.context.view_layer.update(); a, b, c = s.bone('index_01'), s.bone('index_03', True), s.bone('pinky_01'); u = (b - a).normalized(); w = (c - a); w = (w - u * w.dot(u)).normalized(); k = u.cross(w) * (1 if s.sd == 'r' else -1)
