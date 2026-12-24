@@ -119,7 +119,7 @@ def rest_points(rig):
 def robe(g, mat, seed=1, hood=True, belt='rope'):
     """the watchman's wool tunic, rope and hooded cape: cloth that was really dropped and gathered (robesim.py), skinned to the same bones, with worn, thready edges"""
     from scipy.sparse import coo_matrix, diags; from scipy.spatial import cKDTree
-    rig = g.rig; q = np.load(D0 + '/assets/robe.npz'); k = g.h / float(q['h']); P, B = rest_points(rig); B = np.array([('lowerarm_' + b[-1]) if b.startswith(('hand', 'thumb', 'index', 'middle', 'ring', 'pinky')) else b for b in B]); names = sorted(set(B)); ix = {b: i for i, b in enumerate(names)}; bi = np.array([ix[b] for b in B]); rg = np.random.default_rng(seed); R_ = []
+    rig = g.rig; q = np.load(D0 + '/robe.npz'); k = g.h / float(q['h']); P, B = rest_points(rig); B = np.array([('lowerarm_' + b[-1]) if b.startswith(('hand', 'thumb', 'index', 'middle', 'ring', 'pinky')) else b for b in B]); names = sorted(set(B)); ix = {b: i for i, b in enumerate(names)}; bi = np.array([ix[b] for b in B]); rg = np.random.default_rng(seed); R_ = []
     def adj(n, F): e = np.array([(p[i], p[(i + 1) % len(p)]) for p in F for i in range(len(p))]); A = coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (n, n)).tocsr(); A.data[:] = 1; return diags(1 / np.maximum(1, A.sum(1).A1)) @ A
     def rim(F): from collections import Counter; c = Counter(tuple(sorted((p[i], p[(i + 1) % len(p)]))) for p in F for i in range(len(p))); return [e for e, n in c.items() if n == 1]
     def skin(name, v, F, W, m_, th=0):
