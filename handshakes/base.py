@@ -42,3 +42,74 @@ def cyl(c, r, h, mat, k=24, axis=2, r2=None):
     P = np.zeros((2, 3)); P[0, axis] = -h / 2; P[1, axis] = h / 2; r2 = r if r2 is None else r2; e = min(.12 * r, .3 * h); q = np.zeros((4, 3)); q[:, axis] = [-h / 2, -h / 2 + e, h / 2 - e, h / 2]; return poly('cyl', *[x if i else x + V(*c) for i, x in enumerate(tube(q, [r - e, r, r2, r2 - e], k))], mat)
 FACE = lambda *k: {**{q: 0 for d_ in (hface.SCARED, hface.SURPRISE, hface.FOCUS, hface.SMILE, hface.BLINK) for q in d_}, **{a: b for d_ in k for a, b in d_.items()}}
 CALM = FACE(dict(eyeBlinkLeft=0, eyeBlinkRight=0, mouthSmileLeft=.25, mouthSmileRight=.25)); WARMF = FACE(dict(eyeBlinkLeft=.05, eyeBlinkRight=.05, mouthSmileLeft=.62, mouthSmileRight=.62, cheekSquintLeft=.3, cheekSquintRight=.3)); BLINK = lambda f: {**f, 'eyeBlinkLeft': 1, 'eyeBlinkRight': 1}
+
+# ---------- hands that really hold a letter
+GR = json.load(open(D1 + '/grip.json'))['0']; LL, LW = .215, .123; IN = .045          # letter size; how deep it sits in the fingers
+def _mir(rig):
+    """the solved grip belongs to the right hand; the left one is its mirror image in the rest pose"""
+    S_ = Matrix.Diagonal((-1, 1, 1)); B = rig.data.bones; r = lambda n: B[n].matrix_local.to_3x3(); o = {}
+    for f in ('thumb', 'index', 'middle', 'ring', 'pinky'):
+        for i in range(3):
+            a = GR['fl'][f][i] if f != 'thumb' else 0; e = Euler((math.radians(GR['th'][i]), math.radians(GR['th'][3]) if i == 0 else 0, math.radians(GR['th'][4]) if i == 0 else 0)) if f == 'thumb' else Euler((math.radians(a), 0, 0)); n = f'{f}_0{i + 1}_'; M_ = r(n + 'r') @ e.to_matrix() @ r(n + 'r').inverted(); o[n + 'l'] = (r(n + 'l').inverted() @ (S_ @ M_ @ S_) @ r(n + 'l')).to_euler()
+    h = r('hand_l').inverted() @ S_ @ r('hand_r'); return o, [h @ Vector(GR[k]) for k in ('c', 'n', 'd')]
+def grip_local(g, sd):
+    if sd == 'r': return [Vector(GR[k]) for k in ('c', 'n', 'd')]
+    if not hasattr(g, '_ml'): g._ml = _mir(g.rig)
+    return g._ml[1]
+def handmat(g, sd, C, d, n, inn=IN, L=LL):
+    """hand that holds a letter: C = middle of the letter, d = from the hand to the free end, n = the side of the thumb"""
+    c, nl, dl = grip_local(g, sd); d, n = Vector(d).normalized(), Vector(n); n = (n - d * n.dot(d)).normalized(); A = Matrix((dl, nl, dl.cross(nl))).transposed(); W = Matrix((d, n, d.cross(n))).transposed(); R = W @ A.inverted(); con = Vector(C) - d * (L / 2 - inn); return R, con - R @ c
+def arm_letter(g, sd, keys):
+    """keys: (t, C, d, n, elbow[, influence]): the arm brings the letter there"""
+    a = g.arms.get(sd) or Arm(g.rig, sd); g.arms[sd] = a
+    for t, C, d, n, e, *i in keys:
+        R, p = handmat(g, sd, C, d, n); q = R.to_quaternion(); fr = 1 + (t + g.t0) * 30; q.negate() if hasattr(a, 'lq') and a.lq.dot(q) < 0 else None; a.lq = q; a.t.location = p; a.t.rotation_quaternion = q; a.p.location = Vector(e)
+        for o, pth in ((a.t, 'location'), (a.t, 'rotation_quaternion'), (a.p, 'location')): o.keyframe_insert(pth, frame=fr)
+        for c, b in ((a.ik, 0), (a.cr, 1)): c.influence = i[0] if i else 1.0; c.keyframe_insert('influence', frame=fr)
+        if not a.cal: a.calibrate(fr, Vector(e))
+    return a
+OPEN = dict(thumb=(2, 0, 0), index=(-6, 6, 4), middle=(-4, 7, 4), ring=(-6, 9, 5), pinky=(-14, 9, 5)); SOFT = dict(thumb=(12, 8, 8), index=(14, 18, 12), middle=(18, 22, 14), ring=(20, 24, 16), pinky=(20, 24, 16))
+def fingers_letter(g, sd, t, k=1.0, other=OPEN):
+    """k = 1: closed on the paper, 0: the hand `other`"""
+    if sd == 'l' and not hasattr(g, '_ml'): g._ml = _mir(g.rig)
+    for f in ('thumb', 'index', 'middle', 'ring', 'pinky'):
+        for i in range(3):
+            b = g.pb[f'{f}_0{i + 1}_{sd}']; b.rotation_mode = 'XYZ'
+            if sd == 'l': e = g._ml[0][f'{f}_0{i + 1}_l']
+            else: e = Euler((math.radians(GR['th'][i]), math.radians(GR['th'][3]) if i == 0 else 0, math.radians(GR['th'][4]) if i == 0 else 0)) if f == 'thumb' else Euler((math.radians(GR['fl'][f][i]), 0, 0))
+            q = Euler((math.radians(other[f][i]), 0, 0)); b.rotation_euler = [x * k + y * (1 - k) for x, y in zip(e, q)]; b.keyframe_insert('rotation_euler', frame=1 + (t + g.t0) * 30)
+def held(g, sd, L=LL, inn=IN):
+    """where the letter is now: 4x4 with x = from the hand to the free end, z = thumb side"""
+    q = g.rig.evaluated_get(bpy.context.evaluated_depsgraph_get()); H = (g.rig.matrix_world @ q.pose.bones['hand_' + sd].matrix).normalized(); c, n, d = grip_local(g, sd); y = n.cross(d); M_ = Matrix((d, y, n)).transposed().to_4x4(); M_.translation = c + d * (L / 2 - inn); return H @ M_
+def frame_of(C, d, n): d, n = Vector(d).normalized(), Vector(n); n = (n - d * n.dot(d)).normalized(); M_ = Matrix((d, n.cross(d), n)).transposed().to_4x4(); M_.translation = Vector(C); return M_
+def lerpm(A, B, u): q = A.to_quaternion().slerp(B.to_quaternion(), u); M_ = q.to_matrix().to_4x4(); M_.translation = A.translation.lerp(B.translation, u); return M_
+class Letter:
+    """the airmail envelope: two printed sides, a little thickness, soft creases; bends and flutters.  local x = its length, z = the front"""
+    n, m = 40, 24
+    def __init__(s, front='env_front', back='env_back', seed=1, rotate=0):
+        s.g = np.random.default_rng(seed); u, v = np.meshgrid(np.linspace(0, 1, s.n), np.linspace(0, 1, s.m)); s.u, s.v = u.ravel(), v.ravel(); s.x, s.y = (s.u - .5) * LL, (s.v - .5) * LW; ed = np.minimum(np.minimum(s.u, 1 - s.u) * LL, np.minimum(s.v, 1 - s.v) * LW); s.puff = .0016 * np.clip(ed / .02, 0, 1) ** .6 * (1 + .5 * pn(s.x * 26 + seed, s.y * 26)); s.cre = .0008 * fb(s.x * 30 + seed, s.y * 30, 3); k = s.n * s.m; F = grid(s.n, s.m); f = np.vstack([F, F[:, ::-1] + k]); i = np.arange(k).reshape(s.m, s.n); rim = np.concatenate([i[0, :-1], i[:-1, -1], i[-1, :0:-1], i[:0:-1, 0]]); r2 = np.roll(rim, -1); f = np.vstack([f, np.stack([rim, rim + k, r2 + k, r2], -1)]); uv = np.vstack([np.stack([s.u, s.v], -1), np.stack([1 - s.u, s.v], -1)]); mi = np.r_[np.zeros(len(F), int), np.ones(len(F), int), np.ones(len(rim), int)]
+        for nm in (front, back): nm in M or s.mat(nm)
+        s.o = poly('letter', s.verts(), f, None, uv=uv, mats=[front, back], mi=mi); s.o.data.shade_smooth(); s.flip = rotate
+    def mat(s, nm):
+        m, n = look.new(nm); uv = n('ShaderNodeTexCoord').outputs['UV']; t = n('ShaderNodeTexImage', image=_img(nm)); n.link(uv, t.inputs[0]); mp = n('ShaderNodeMapping', i={'Scale': (1.75, 1, 1)}); n.link(uv, mp.inputs[0]); w = mp.outputs[0]; b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .84, 'Specular IOR Level': .22, 'Subsurface Weight': .10, 'Subsurface Scale': .002}); c = n.mix(.9, t.outputs[0], (.97, .92, .84), blend='MULTIPLY'); n.link(c, b.inputs['Base Color']); q = n('ShaderNodeBump', i={'Strength': .35, 'Distance': .0005}); n.link(n.m('ADD', n.noise(w, 160, 4, .7), n.m('MULTIPLY', n.noise(w, 9, 4, .6), 1.6)), q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal'])
+        tr = n('ShaderNodeBsdfTranslucent'); n.link(c, tr.inputs[0]); x = n('ShaderNodeMixShader', i={0: .14}); n.link(b.outputs[0], x.inputs[1]); n.link(tr.outputs[0], x.inputs[2]); out(n, x.outputs[0], False)
+    def verts(s, bend=0.0, wave=0.0, ph=0.0, roll=0.0):
+        """bend = curl along the length (radians end to end), roll = across, wave = flutter height"""
+        x, y = s.x.copy(), s.y.copy(); z = s.cre + 0
+        if abs(bend) > 1e-4: r = LL / bend; a = x / r; z = z + r * (1 - np.cos(a)); x = r * np.sin(a)
+        if abs(roll) > 1e-4: r = LW / roll; a = y / r; z = z + r * (1 - np.cos(a)); y = r * np.sin(a)
+        if wave: z = z + wave * np.sin(s.u * 7.5 - ph) * (s.u ** 1.2) + wave * .4 * np.sin(s.v * 5 + ph * 1.3) * s.u
+        return np.vstack([np.stack([x, y, z + s.puff], -1), np.stack([x, y, z - s.puff], -1)])
+    def shape(s, **k): s.o.data.vertices.foreach_set('co', s.verts(**k).astype(np.float32).ravel()); s.o.data.update()
+    def put(s, M_, turn=0):
+        """turn = 180: the writing is read from the other side"""
+        s.o.matrix_world = M_ @ Matrix.Rotation(math.radians(turn), 4, 'Z')
+def yawto(d): return math.degrees(math.atan2(d[0], -d[1]))
+def az(a): return V(math.cos(math.radians(a)), math.sin(math.radians(a)), 0)
+def street(light=1.0, view=1.0, expo=0, s=4.0, ground=None):
+    """a small town, 1960s cars, low warm sun (photographed place; everything near the lens is modelled)"""
+    pano('pretville_street', 0, light, view, sat=1.12); w = look.S.world.node_tree; v = [q for q in w.nodes if q.type == 'BACKGROUND'][1]; t = w.nodes.new('ShaderNodeTexEnvironment'); t.image = D.images.load(A1 + '/hdr/pretville_street.exr', check_existing=True); src = next(q for q in w.nodes if q.type == 'TEX_ENVIRONMENT' and q != t); w.links.new(src.inputs[0].links[0].from_socket, t.inputs[0]); n = NT(look.S.world); c = hsv(n, t.outputs[0], .5, 1.15, 1.0); w.links.new(c, v.inputs[0]); a = [q for q in w.nodes if q.type == 'BACKGROUND'][0]; cl = n('ShaderNodeMix', data_type='RGBA', blend_type='DARKEN'); cl.inputs[0].default_value = 1; n.link(a.inputs[0].links[0].from_socket, cl.inputs[6]); cl.inputs[7].default_value = (6, 6, 6, 1); n.link(cl.outputs[2], a.inputs[0]); return sun(-36, 24, s, (1.0, .80, .58), 1.2)
+def leaves(n, seed=3):
+    g = np.random.default_rng(seed); 'leafd' in M or plain('leafd', (.42, .20, .05), .85, (.25, .13, .04), 60, .6, .0008); R = []
+    for i in range(n): a = np.linspace(-1, 1, 9); w = .011 * (1 - np.abs(a) ** 2.2); v = np.vstack([np.stack([a * .026, w * k, .006 * a * a + .004 * abs(k) + g.normal() * .001 * a], -1) for k in (-1, 0, 1)]); R.append((poly('leaf', v, grid(9, 3), 'leafd'), g.normal(size=3), g.uniform(3, 9), g.uniform(.6, 1.3)))
+    return R
