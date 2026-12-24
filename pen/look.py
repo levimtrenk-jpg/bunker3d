@@ -62,7 +62,7 @@ def metal(name, col=(.50, .49, .47), rough=.33, k=1.0, brush=None, dark=.45, war
 def tube(name='tube'):
     """the refill: milky polypropylene, ink shows through"""
     m, n = new(name); v = n.attr('rest', True); s1 = scratches(n, v, .9, .6); c = n.mix(n.ramp(n.noise(v, 5, 4), .35, .7), (.60, .66, .72), (.78, .82, .86)); g = n('ShaderNodeBsdfPrincipled', i={'Specular IOR Level': .4, 'Subsurface Weight': 0.0}); n.link(c, g.inputs['Base Color']); n.link(n.m('ADD', .34, n.m('MULTIPLY', s1, .3)), g.inputs['Roughness']); bp = n('ShaderNodeBump', i={'Strength': .5, 'Distance': .004}); n.link(n.m('SUBTRACT', n.noise(v, 40, 3), s1), bp.inputs['Height']); n.link(bp.outputs[0], g.inputs['Normal'])
-    t = n('ShaderNodeBsdfTransparent', i={'Color': (.88, .93, .98)}); lw = n('ShaderNodeLayerWeight', i={'Blend': .45}); x = n('ShaderNodeMixShader'); n.link(n.m('ADD', n.ramp(lw.outputs['Facing'], .1, .95, .20, .90), n.m('MULTIPLY', s1, .3), clamp=True), x.inputs[0]); n.link(t.outputs[0], x.inputs[1]); n.link(g.outputs[0], x.inputs[2]); out(n, x.outputs[0]); return m
+    t = n('ShaderNodeBsdfTransparent', i={'Color': (.88, .93, .98)}); lw = n('ShaderNodeLayerWeight', i={'Blend': .45}); x = n('ShaderNodeMixShader'); n.link(n.m('ADD', n.ramp(lw.outputs['Facing'], .35, .98, .05, .85), n.m('MULTIPLY', s1, .3), clamp=True), x.inputs[0]); n.link(t.outputs[0], x.inputs[1]); n.link(g.outputs[0], x.inputs[2]); out(n, x.outputs[0]); return m
 def rubber(name, col, light): return plastic(name, col, tuple(x * .55 for x in col), light, .74, 95, 1.6, True, 1.0, .26, .35)
 def paper(name='paper'):
     """squared school notebook page: 5 mm grid printed in pale blue, fibres, a few dents"""
@@ -70,7 +70,7 @@ def paper(name='paper'):
     for i in (0, 1): f = n.m('ABSOLUTE', n.m('SUBTRACT', n.m('FRACT', n.m('MULTIPLY', n.m('ADD', x.outputs[i], wob), 2.0)), .5)); q = n.ramp(f, .478, .492); L = q if i == 0 else n.m('MAXIMUM', L, q)
     fb = n.noise(v, 70, 5, .7); c = n.mix(n.ramp(n.noise(v, .8, 4), .3, .7), (.72, .67, .56), (.80, .76, .66)); c = n.mix(n.m('MULTIPLY', n.ramp(fb, .42, .70), .25), c, (.60, .54, .43)); c = n.mix(n.m('MULTIPLY', L, n.ramp(fb, .30, .66, .75, .40)), c, (.27, .46, .62))
     b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .88, 'Specular IOR Level': .2}); n.link(c, b.inputs['Base Color']); bp = n('ShaderNodeBump', i={'Strength': .6, 'Distance': .006}); n.link(n.m('ADD', fb, n.m('MULTIPLY', n.noise(n.sc(v, (1, .25, 1)), 190, 3, .7), .7)), bp.inputs['Height']); n.link(bp.outputs[0], b.inputs['Normal']); out(n, b.outputs[0]); return m
-def ink(name='ink', col=(.012, .030, .30)): m, n = new(name); v = n.attr('rest', True); b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .22, 'Specular IOR Level': .5}); n.link(n.mix(n.ramp(n.noise(v, 20, 4), .3, .7), tuple(x * .6 for x in col), col), b.inputs['Base Color']); out(n, b.outputs[0]); return m
+def ink(name='ink', col=(.006, .026, .36)): m, n = new(name); v = n.attr('rest', True); b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .22, 'Specular IOR Level': .5}); n.link(n.mix(n.ramp(n.noise(v, 20, 4), .3, .7), tuple(x * .6 for x in col), col), b.inputs['Base Color']); out(n, b.outputs[0]); return m
 def glowmat(name, col, e): m, n = new(name); q = n('ShaderNodeEmission', i={'Color': col, 'Strength': e}); q.name = 'e'; out(n, q.outputs[0]); return m
 def materials():
     plastic('barrel', (.010, .100, .43), (.006, .062, .29), (.09, .27, .66), .42, 60); plastic('cut', (.040, .20, .66), (.030, .15, .54), (.12, .36, .82), .60, 85, 1.9, False, scr=.9)

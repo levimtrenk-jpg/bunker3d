@@ -111,7 +111,7 @@ def button():
     return O
 def refill(ink=.955):
     """plastic tube with ink, crimp ears the spring pushes on, brass tip, steel ball. z = 0 at the ball's lowest point"""
-    zt = RL + mech.REST - .60 + 0; O = []; T = 8.98; O.append(lathe('tube', bezel([(.112, 1.62), (.160, 1.62), (.160, T), (.112, T)], 3, .01), 'tube', 48)); O.append(lathe('ink', [(0, 1.50), (.108, 1.50), (.108, T * ink), (.07, T * ink - .05), (0, T * ink - .08)], 'ink', 40, closed=False)); O.append(lathe('ears', bezel([(.150, 3.02), (.262, 3.05), (.270, 3.12), (.262, 3.20), (.150, 3.26)], 4, .02), 'tube', 48))
+    zt = RL + mech.REST - .60 + 0; O = []; T = 8.98; O.append(lathe('tube', bezel([(.112, 1.62), (.160, 1.62), (.160, T), (.112, T)], 3, .01), 'tube', 48)); O.append(lathe('ink', [(0, 1.50), (.108, 1.50), (.108, T * ink), (.07, T * ink - .05), (0, T * ink - .08)], 'ink', 40, closed=False)); O.append(lathe('ears', bezel([(.150, 3.02), (.262, 3.05), (.270, 3.12), (.262, 3.20), (.150, 3.26)], 4, .02), 'sleeve', 48))
     O.append(lathe('tip', bezel([(0, 1.80), (.108, 1.80), (.108, 1.62), (.162, 1.60), (.162, 1.42), (.115, 1.30), (.112, .52), (.088, .44), (.078, .20), (.045, .040), (.036, .034), (0, .06)], 4, .012), 'brass', 72)); b = lathe('ball', [(.0375 * math.sin(x), .0375 - .0375 * math.cos(x)) for x in np.linspace(0, math.pi, 25)], 'ball', 48, closed=False); O.append(b); return O
 class Spring:
     """steel wire, ground closed ends; set(z0, z1) rebuilds it between two heights"""

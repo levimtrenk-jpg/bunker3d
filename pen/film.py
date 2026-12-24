@@ -122,7 +122,7 @@ class mechshot(Shot):
 class s07(mechshot):
     """the button's crown comes down on the wheel and pushes it along the rails"""
     z = .7
-    def frame(s, t, d): s.r.p.state(*slow(13.45 + t)); cam([(0, V(2.0, -5.6, C + 1.9), V(0, 0, C + .95), 52), (d, V(1.3, -4.9, C + .95), V(0, 0, C + .42), 56)], t, focus=V(0, -.38, C + .5), fstop=7, sh=.005)
+    def frame(s, t, d): s.r.p.state(*slow(13.45 + t)); cam([(0, V(-3.0, -5.2, C + 2.5), V(0, 0, C + 1.05), 52), (d, V(-1.9, -4.6, C + 1.2), V(0, 0, C + .45), 56)], t, focus=V(0, -.38, C + .5), fstop=7, sh=.005)
 class s08(mechshot):
     """close: the wing slides out of its rail"""
     def frame(s, t, d): s.r.p.state(*slow(15.90 + t)); look.val('wheel', .22 * ease((t - .5) / .25) * (1 - ease((t - 1.3) / .5))); cam([(0, V(-.9, -4.0, C + .75), V(0, 0, C + .25), 66), (d, V(-.35, -3.7, C + .15), V(.03, 0, C + .02), 66)], t, focus=V(0, -.42, C + .1), fstop=8, sh=.004)
@@ -131,7 +131,7 @@ class s09(mechshot):
     def frame(s, t, d): s.r.p.state(*slow(18.0 + t)); look.val('sleeve', .22 * ease((t - .62) / .3) * (.75 + .25 * math.cos(5 * t)) * (1 - ease((t - 2.4) / .3))); cam([(0, V(1.9, -3.1, C - 2.0), V(0, 0, C + .05), 60), (d, V(-1.0, -3.2, C - 1.7), V(.02, -.05, C + .08), 66)], t, focus=V(0, -.42, C + .12), fstop=9, sh=.004)
 class s10(mechshot):
     """the wheel slides down the slope, turns, locks"""
-    def frame(s, t, d): s.r.p.state(*slow(20.75 + t)); look.val('wheel', .20 * ease((t - 1.95) / .08) * (1 - ease((t - 2.1) / .4))); cam([(0, V(-.4, -3.75, C - .45), V(.02, 0, C + .05), 62), (d, V(1.7, -4.3, C + .55), V(.02, 0, C + .10), 60)], t, focus=V(0, -.42, C + .1), fstop=9, sh=.004)
+    def frame(s, t, d): s.r.p.state(*slow(20.75 + t)); look.val('wheel', .20 * ease((t - 1.95) / .08) * (1 - ease((t - 2.1) / .4))); cam([(0, V(-.9, -3.6, C - .75), V(.02, 0, C + .05), 62), (d, V(2.3, -3.7, C + .25), V(.02, 0, C + .10), 60)], t, focus=V(0, -.42, C + .1), fstop=9, sh=.004)
 class s11(Shot):
     """the open pen writes on squared paper"""
     def build(s):

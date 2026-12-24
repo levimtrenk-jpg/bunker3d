@@ -7,7 +7,7 @@ FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; END = T(44.41) 
 import follow_card11 as FC
 if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TMP + '/mix.wav', FULL)
 if os.environ.get('AUDIO'): sys.exit()
-B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = {**{n: 1330 for n, _, _ in sound.SHOTS}, 's01': 1400, 's03': 1410, 's04': 1410, 's05': 1420, 's06': 1420}; SH = sound.SHOTS; FORCE = {'קליק', 'והעט', 'זאת', 'אז', 'יודע', 'בואו', 'ומעליו', 'וננעל', 'העט', 'פתוח', 'שמונה', 'סיבוב', 'שיניים', 'הכול'}          # caption height per shot: never on the action
+B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = {**{n: 1330 for n, _, _ in sound.SHOTS}, 's01': 1400, 's03': 1410, 's04': 1410, 's05': 1470, 's06': 1420}; SH = sound.SHOTS; FORCE = {'קליק', 'והעט', 'זאת', 'אז', 'יודע', 'בואו', 'ומעליו', 'וננעל', 'העט', 'פתוח', 'שמונה', 'סיבוב', 'שיניים', 'הכול'}          # caption height per shot: never on the action
 HOOK = 1.60; KEY = set('קליק נפתח נסגר לחיצה יודע פנימה קפיץ גלגל כנפיים מהמסילות אלכסוניות מגלשה מסתובב וננעל פתוח סוגרת המסילות למעלה זוכר שמינית שלם בכיתה שמונה'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
 WA = [[T(a), T(b), w] for a, b, w in sound.W_]; pages, cur = [], []
 for a, b, w in WA:
@@ -40,8 +40,8 @@ def pill(word):
     """part label: black pill, yellow border, yellow letters"""
     k = ('pill', word)
     if k not in _c:
-        f = ImageFont.truetype(FHE, 58, layout_engine=B); w = int(sum(f.getlength(c) for c in word)); im = Image.new('RGBA', (w + 76, 100), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rounded_rectangle((3, 3, w + 72, 96), 46, fill=(14, 14, 16, 236), outline=YEL, width=5); x = w + 38; bb = f.getbbox('םק')
-        for c in word: x -= f.getlength(c); d.text((x, 50 - (bb[1] + bb[3]) / 2), c, font=f, fill=YEL)
+        f = ImageFont.truetype(FHE, 66, layout_engine=B); g = ImageFont.truetype(FLA, 66, layout_engine=B); q = lambda c: f if '\u0590' <= c <= '\u05ff' or c == ' ' else g; w = int(sum(q(c).getlength(c) for c in word)); im = Image.new('RGBA', (w + 84, 112), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rounded_rectangle((3, 3, w + 80, 108), 52, fill=(14, 14, 16, 240), outline=YEL, width=6); x = w + 42; bb = f.getbbox('םק')
+        for c in word: x -= q(c).getlength(c); d.text((x, 56 - (bb[1] + bb[3]) / 2), c, font=q(c), fill=YEL)
         _c[k] = im
     return _c[k]
 #         from   to    word    centre of the pill   the point it names
