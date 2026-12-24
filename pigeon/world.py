@@ -120,7 +120,7 @@ def haifa(n=230, seed=8, sc=2.0, spread=(95, 60), glow=False):
     emit('window2', (1.0, .50, .16), 6.0); g = np.random.default_rng(seed); B = Blocks()
     for i in range(n): x, y = HAIFA[0] + g.normal() * spread[0], HAIFA[1] + g.normal() * spread[1]; house(B, x, y, g, sc, .85) if not COAST[0] or h1(x, y) > SEA + 6 else None
     if glow:          # lanterns in the lanes, so the walls are not black against the sunset
-        for i in range(26): a, r = i * 2.4, math.sqrt((i + .5) / 26) * 1.7; x, y = HAIFA[0] - 20 + spread[0] * r * math.cos(a), HAIFA[1] - 25 + spread[1] * r * math.sin(a); point((x, y, h1(x, y) + 15), 3, 5000, (1.0, .50, .20))
+        for i in range(26): a, r = i * 2.4, math.sqrt((i + .5) / 26) * 1.7; x, y = HAIFA[0] - 20 + spread[0] * r * math.cos(a), HAIFA[1] - 25 + spread[1] * r * math.sin(a); point((x, y, h1(x, y) + 15), 3, 5000, (1.0, .50, .20)).visible_glossy = False
     B.done('ashlar2' if glow else 'ashlar', 'window2')
 def babel(at=(112, 1935), seed=5, s=1.0):
     """Babylon far away: a stepped temple tower, a blue gate and lit mud-brick houses"""
