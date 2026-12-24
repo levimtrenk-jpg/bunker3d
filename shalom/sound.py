@@ -51,8 +51,8 @@ def build(DUR, FULL):
     for i in range(6): k = at('הקלדתם') - .04 + i * .112; add(k - .015, key, .30); add(k + .055, fx('sfx100v2_switch_02', 1.25), .12); add(k, tone(.05, 980, k=30), .03)
     # ---- 5: it did not get it
     s = T(9.56); e = at('לא') - .02; add(s + .20, key, .34); add(s + .20, tick, .14); bz = np.sign(tone(.34, 196)) * .5 + np.sign(tone(.34, 147)) * .5; add(e, env(filt(bz, 1800), .004, .05), .16); add(e, tone(.2, 58, k=12), .25); add(e + .30, tone(.07, 720, k=18), .05)
-    f0 = e + .52; g = np.random.default_rng(3); add(f0 - .02, env(tone(.45, 700, 180), .02, .1), .05)
-    for i in range(6): h = f0 + i * .055 + .50; add(h, fx('sfx100v2_wood_04', 1.0 + .14 * (i % 3)), .20); add(h + .11, fx('sfx100v2_wood_04', 1.5), .07); add(h + .01, key, .10)
+    f0 = e + .40; g = np.random.default_rng(3); add(f0 - .02, env(tone(.45, 700, 180), .02, .1), .05)
+    for i in range(6): h = f0 + i * .045 + .50; add(h, fx('sfx100v2_wood_04', 1.0 + .14 * (i % 3)), .20); add(h + .11, fx('sfx100v2_wood_04', 1.5), .07); add(h + .01, key, .10)
     if FULL or DUR > T(11.8):
         # ---- 6: click
         s = T(11.72); add(s - .10, swoosh(.4, 900), .16); add(s + .02, env(noise(4.0, 260) * .8, .2, .5), .06)

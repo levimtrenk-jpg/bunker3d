@@ -83,16 +83,16 @@ class Cur:
     """the cursor with its own light"""
     def __init__(s, sc=1.0, power=40, loc=(0, 0, 0)): s.r = null(loc, sc=sc); s.o = bar(par=s.r); s.l = point(loc, .22 * sc, power, AMB); s.p = power; s.sc = sc
     def frame(s, loc, on=1.0, stretch=1.0, squash=1.0, rot=0, sc=1.0): s.r.location = loc; s.r.scale = (s.sc * squash * sc, s.sc * squash * sc, s.sc * stretch * sc); s.r.rotation_euler = (0, 0, rot); s.o.hide_render = on < .03 or sc < .01; s.l.location = (loc[0], loc[1] - .25 * s.sc, loc[2]); s.l.data.energy = s.p * on * sc; setem('cur', 1.0 * on) if 0 < on else None
-CURHOME = V(0, -3.55, .36)
-HOMECAM = (V(.0, -8.4, 1.30), V(.0, -2.2, 1.42), 38)
+CURHOME = V(0, -3.55, .60)
+HOMECAM = (V(.0, -12.6, 2.45), V(.0, -.6, 3.05), 38)
 class Shot:
     def __init__(s): s.build()
 class s01(Shot):
     """dark room, only the cursor is on; the machines wait behind it as shapes. It blinks, gathers itself and shoots up"""
-    def build(s): s.st = studio((.05, .19, .12), (.10, .75, .42), 520, 0, 620, 0, .018, wz=1.8); s.f = Family(); s.f.show([0] * 5); s.c = Cur(1, 120)
+    def build(s): s.st = studio((.05, .19, .12), (.10, .75, .42), 900, 150, 900, 55, .035, keycol=(1.0, .72, .42), wz=2.2); s.f = Family(); s.f.show([0] * 5); s.c = Cur(1.7, 150)
     def frame(s, t, d):
         on = 0 if .50 < t < .72 else 1; pre = ease((t - 1.02) / .16) * (1 - ease((t - 1.18) / .07)); go = max(0, t - 1.20); z = CURHOME[2] - .10 * pre + 60 * go * go; s.c.frame(CURHOME + V(0, 0, z - CURHOME[2]), on, (1 - .34 * pre) * (1 + min(2.4, 14 * go)), (1 + .22 * pre) * (1 - min(.5, 3 * go)))
-        a, b, l = HOMECAM; cam([(0, a, b, l), (1.0, a + V(0, .75, -.10), b + V(0, 0, -.06), l), (1.20, a + V(0, .80, -.10), b + V(0, 0, -.06), l), (d + .05, a + V(0, .5, .15), b + V(0, 0, 3.2), l)], t, CURHOME, 3.2)
+        a, b, l = HOMECAM; cam([(0, a, b, l), (1.0, a + V(0, .75, -.10), b + V(0, 0, -.06), l), (1.20, a + V(0, .80, -.10), b + V(0, 0, -.06), l), (d + .05, a + V(0, .5, .15), b + V(0, 0, 3.2), l)], t, CURHOME * (1 - .6) + V(0, 1.0, 1.4) * .6, 6.3)
 def cardworld():
     st = studio((.80, .50, .10), (1.0, .60, .11), 3000, 2700, 1700, 300, .10, wz=4, table=False, keyloc=(-9, -9, 14), rimloc=(10, 9, 10)); tabletop(0, 64, -16, 20, 8); w = D.objects['wall']; w.location.y = 11; w.scale.z = 2.4; st['wall'].location.y = 12; return st
 class s02(Shot):
@@ -106,7 +106,7 @@ class s02(Shot):
         for i, h in enumerate(H[:2]): x += (xs[i + 1] - xs[i]) * ease((t - h - .16) / .20)
         dn = max([pulse(t, h - .05, .05, .20) for h in H]); j = min(2, sum(t >= h + .17 for h in H)); rows = [ROW[q] for q in CODE[WORD[j]]]; fall = min(1, max(0, (t - .10) / .34)); lit = t > .44; s.p.frame(x, rows, dn, 1.0 if lit else 0)
         s.p.root.location.z = -.05 * max(0, 1 - abs(t - .47) / .08); popup(s.y, t, .62, .10, .46); z = 14 - 9.0 * fall ** 2; s.c.frame((x, -1.2 + 0 * z, z), 0 if lit else 1, 1.35, .9); fly_chads(s.ch, t, [(h, *HOLES[i][1]) for i, h in enumerate(H)])
-        cam([(0, V(11.0, -11.5, 7.6), V(.2, -.2, 5.8), 40), (.30, V(11.0, -11.5, 7.4), V(.2, -.2, 5.6), 40), (1.15, V(8.8, -11.0, 5.2), V(-.5, -.4, 4.1), 40), (H[0] - .10, V(6.4, -9.4, 3.2), V(-.6, .3, 1.75), 44), (H[2] + .15, V(5.0, -8.6, 3.2), V(-.2, .6, 1.4), 47), (d, V(3.6, -6.0, 8.4), V(0, .1, .6), 42)], t, None, 7.0, shake=.010 + .05 * dn)
+        cam([(0, V(11.0, -11.5, 7.6), V(.2, -.2, 5.8), 40), (.30, V(11.0, -11.5, 7.4), V(.2, -.2, 5.6), 40), (1.15, V(8.8, -11.0, 5.2), V(-.5, -.4, 4.1), 40), (H[0] - .10, V(6.6, -10.6, 3.9), V(-.7, .3, 3.0), 40), (H[2] + .15, V(5.4, -9.9, 3.8), V(-.5, .5, 2.8), 41), (d, V(3.6, -6.0, 8.4), V(0, .1, .6), 42)], t, None, 7.0, shake=.010 + .05 * dn)
 class s03(Shot):
     """from above: the rest of the word drops hole after hole; light shines through; dive into the last hole"""
     def build(s):
@@ -125,7 +125,7 @@ class s04(Shot):
     def frame(s, t, d):
         t0 = SHOTS[3][1]; K = [at('הקלדתם') - .04 - t0 + i * .112 for i in range(6)]; n = sum(t >= k for k in K); down = {c: pulse(t, k - .04, .04, .13) for c, k in zip(WORD, K)}; bl = (t * 2.2) % 1 < .6; s.m.frame(pic77(['*** BASIC ***', '7167 BYTES FREE', '', 'READY.', WORD[:n]], (4, n) if bl or n else None), down, 10)
         popup(s.y, t, .10, .07, .42); s.r_(t, K, n)
-        cam([(0, V(.6, -10.5, 6.9), V(0, 0, 3.0), 44), (.80, V(2.4, -8.6, 4.6), V(.10, -.1, 2.35), 46), (1.18, V(1.9, -6.7, 4.0), V(.22, -.75, 1.85), 47), (d, V(1.35, -6.0, 3.75), V(.22, -.75, 1.85), 47)], t, None, 6.3)
+        cam([(0, V(.6, -10.5, 6.9), V(0, 0, 3.0), 44), (.80, V(2.4, -8.6, 4.6), V(.10, -.1, 2.35), 46), (1.18, V(1.9, -8.1, 4.5), V(.12, -.45, 2.35), 46), (d, V(1.35, -7.6, 4.3), V(.12, -.45, 2.35), 46)], t, None, 6.3)
     def r_(s, t, K, n):
         """the cursor jumps from key to key as a small lit bar"""
         P = [s.m.keys[c].matrix_world.translation.copy() for c in WORD]; bpy.context.view_layer.update(); P = [s.m.keys[c].matrix_world.translation.copy() for c in WORD]
@@ -143,18 +143,18 @@ class s05(Shot):
     def build(s):
         s.st = studio((.045, .27, .15), (.22, 1.0, .48), 620, 230, 430, 30); s.m = PC77(); m = flat('glow77', (.05, .5, .2), .4, .1, 10, .1, Emission_Color=(.10, 1.0, .32), Emission_Strength=1.35); s.L = [text(c, .20, 'glow77', (0, 0, 0), (0, 0, 0), .035, .005) for c in WORD]; s.c = Cur(.5, 0); s.c.frame((0, 0, -9), 0, sc=0); tapes(s); [o.data.materials.__setitem__(0, M['glow77']) for o in s.L]; s.g = area((0, -2.4, 2.6), (0, -1.2, .8), .8, 0, (.25, 1.0, .5), 'er', 160)
     def frame(s, t, d):
-        t0 = SHOTS[4][1]; e = at('לא') - .02 - t0; fall = e + .52; L = ['READY.', '' if t > fall - .02 else WORD]; ret = .22
+        t0 = SHOTS[4][1]; e = at('לא') - .02 - t0; fall = e + .40; L = ['READY.', '' if t > fall - .02 else WORD]; ret = .22
         if t > ret: L += ['']
         if t > e: L += ['?SYNTAX ERROR']
         if t > e + .30: L += ['READY.']
         bl = (t * 2.2) % 1 < .6; s.m.frame(pic77(L, (len(L), 0) if (bl and t > ret) else ((1, 6) if t <= ret else None)), {}, 12 + 26 * max(0, 1 - (t - e) / .35) * (t > e)); val('scr77', 2.6 * (1 + 1.1 * max(0, 1 - (t - e) / .25) * (t > e)))
         bpy.context.view_layer.update(); mw = s.m.face.matrix_world; g = np.random.default_rng(3)
         for i, o in enumerate(s.L):
-            u0 = fall + i * .055; hold(o, t >= fall - .02); a = mw @ Vector((-.841 + i * .1147, .283, .075)); vx, sp, tw = g.uniform(-.35, .35), g.uniform(-5, 5), g.uniform(-3, 3); u = max(0, t - u0); fz = .95 + .10 * (i % 2); p0 = Vector((a.x, a.y - .06, a.z)); vy, vz = -1.65 + .12 * i, 1.1; z = p0.z + vz * u - 7.5 * u * u; hit = (vz + math.sqrt(vz * vz + 30 * (p0.z - fz))) / 15; w = 1.35 + 1.5 * ease(u / .25)
+            u0 = fall + i * .045; hold(o, t >= fall - .02); a = mw @ Vector((-.841 + i * .1147, .283, .075)); vx, sp, tw = g.uniform(-.35, .35), g.uniform(-5, 5), g.uniform(-3, 3); u = max(0, t - u0); fz = .95 + .10 * (i % 2); p0 = Vector((a.x, a.y - .06, a.z)); vy, vz = -1.65 + .12 * i, 1.1; z = p0.z + vz * u - 7.5 * u * u; hit = (vz + math.sqrt(vz * vz + 30 * (p0.z - fz))) / 15; w = 1.35 + 1.9 * ease(u / .30)
             if u > hit: v = u - hit; b = max(0, .9 * v - 7.5 * v * v) if v < .12 else 0; z = fz + b; uu = hit + min(v, .12) * .5
             else: uu = u
-            o.location = (p0.x * (1 + .35 * min(1, uu * 2)) + vx * uu, p0.y + vy * uu, z); r = min(uu, hit); o.scale = (w * .72,) * 3; q = 1 if u > hit else u / hit; o.rotation_euler = (rad(90 - 10) * (1 - q) + rad(12) * q, sp * .10 * q, tw * .35 * q)
-        k = max(0, 1 - (t - e) / .30) * (t > e); cam([(0, V(.45, -6.9, 3.7), V(.0, -.4, 2.62), 56), (e - .05, V(.22, -6.5, 3.35), V(.0, -.4, 2.66), 57), (e + .10, V(.10, -6.05, 3.2), V(.0, -.4, 2.68), 57), (fall + .02, V(.20, -6.3, 3.3), V(.0, -.5, 2.45), 55), (d, V(.9, -6.2, 3.7), V(.05, -.9, 1.85), 50)], t, None, 6.3, shake=.004 + .05 * k)
+            tx = -.80 + .385 * i + .05 * vx; o.location = (p0.x + (tx - p0.x) * ease(min(1, uu / hit)), p0.y + vy * uu, z); r = min(uu, hit); o.scale = (w * .72,) * 3; q = 1 if u > hit else u / hit; o.rotation_euler = (rad(80) * (1 - q) + rad(56) * q - 2 * math.pi * ease(q), .05 * sp * q, .08 * tw * q)
+        k = max(0, 1 - (t - e) / .30) * (t > e); cam([(0, V(.45, -6.9, 3.7), V(.0, -.4, 2.62), 56), (e - .05, V(.22, -6.5, 3.35), V(.0, -.4, 2.66), 57), (e + .10, V(.10, -6.05, 3.2), V(.0, -.4, 2.68), 57), (fall + .02, V(.20, -6.3, 3.3), V(.0, -.5, 2.45), 55), (d, V(.7, -6.9, 3.9), V(.0, -.8, 1.95), 49)], t, None, 6.3, shake=.004 + .05 * k)
 class s06(Shot):
     """1984: click. And click. And click: every yes brings one more window, until they pour out of the glass"""
     Q = ['להגיד שלום?', 'בטוח?', 'בטוח בטוח?', 'בטוח בטוח בטוח?']
@@ -226,18 +226,18 @@ class s10(Shot):
     def build(s):
         s.st = studio((.05, .19, .12), (.20, .80, .45), 700, 500, 430, 80); s.B = []; W = .98; X = [1.56, .52, -.52, -1.56]; plastic('blk77', (.020, .020, .022), .46, .1, 160, .3); plastic('beige', (.56, .485, .365), .52, .45, 150, .75); metal('chrome', (.72, .72, .74), .14, wear=.25)
         for i, (c, x) in enumerate(zip('שלום', X)):
-            r = null((x, -1.2, 1.36)); rb((0, 0, 0), (W, W, 2.0), ('gray2', 'blk77', 'beige', 'chrome')[i] if i else 'oak2', .05, 5, par=r) if (scan('oak2', 'wood_table_001', 2.2, (1.25, 1.35, 1.3), 1.9, .72, .5, .006, (.45, .7), .3, dirt=.6) or 1) else 0
-            for k in range(4): im = glyph(c, k); o = tex_slab(f'g{i}{k}', im, W * .86, 1.82, .03, .03, (0.0, .9, .35, .55)[k], (.75, .3, .35, .15)[k]); o.parent = r; a = rad(90 * k); o.rotation_euler = (rad(90), 0, a); o.location = (math.sin(a) * W / 2, -math.cos(a) * W / 2, 0)
+            r = null((x, -1.2, 1.72)); rb((0, 0, 0), (W, W, 2.72), ('gray2', 'blk77', 'beige', 'chrome')[i] if i else 'oak2', .05, 5, par=r) if (scan('oak2', 'wood_table_001', 2.2, (1.25, 1.35, 1.3), 1.9, .72, .5, .006, (.45, .7), .3, dirt=.6) or 1) else 0
+            for k in range(4): im = glyph(c, k); o = tex_slab(f'g{i}{k}', im, W * .86, 2.52, .03, .03, (0.0, .9, .35, .55)[k], (.75, .3, .35, .15)[k]); o.parent = r; a = rad(90 * k); o.rotation_euler = (rad(90), 0, a); o.location = (math.sin(a) * W / 2, -math.cos(a) * W / 2, 0)
             cyl((x, -1.2, .16), .34, .32, 'dsteel', w=.03); s.B.append(r)
-        s.c = Cur(.8, 22)
+        s.c = Cur(.9, 30); k = null((-1.25, -4.0, .02), (0, 0, 14), .11); c = card(6, 77, .06, par=k); c.location.z = .30; floppy((1.55, -3.75, .01), (0, 0, -24), 'blue'); floppy((1.80, -3.35, .05), (2, 0, 14), 'grey'); disc((.55, -4.35, .01), (0, 0, 0)); pencil((2.9, -4.5, .04), (0, 0, 35))
     def frame(s, t, d):
         t0 = SHOTS[9][1]; H = [at(w) - t0 for w in ('ובכל', 'אנחנו', 'השפה')]; H[0] = max(.12, H[0])
         for i, r in enumerate(s.B):          # all turn together, the last turn stops each on its own language
             n = [i, 1, 1, 0][:1]; a = sum(back((t - h - i * .06) / .46, 1.3) if t > h + i * .06 else 0 for h in H[:2]); u = (t - H[2] - i * .07) / .5; a += (i - 2) % 4 * (back(u, 1.0) if u > 0 else 0) if (i - 2) % 4 else 0; r.rotation_euler = (0, 0, -rad(90) * a)
-        x = 2.55 - 5.1 * ease((t - .1) / (d - .35)); s.c.frame((x, -2.45, .42 + .10 * abs(math.sin(7 * t))), 1); cam([(0, V(2.6, -11.6, 3.2), V(.1, -1, 1.45), 42), (d, V(-1.4, -11.0, 2.6), V(0, -1, 1.45), 42)], t, (0, -1.7, 1.1), 6.3)
+        x = 2.55 - 5.1 * ease((t - .1) / (d - .35)); s.c.frame((x, -2.45, .42 + .10 * abs(math.sin(7 * t))), 1); cam([(0, V(2.6, -11.6, 3.2), V(.1, -1, 1.60), 42), (d, V(-1.4, -11.0, 2.9), V(0, -1, 1.60), 42)], t, (0, -1.7, 1.4), 6.3)
 def glyph(c, k):
     """one letter in the four languages: punched holes, phosphor, black and white dialog, touch key"""
-    W, H = 336, 730; m = Image.new('L', (W, H), 0); he(ImageDraw.Draw(m), (W / 2, H / 2), c, 380, 255); bb = m.getbbox(); q = m.crop(bb); k_ = 262 / 230; w_ = int(min(270, (bb[2] - bb[0]) * 1.25)); q = q.resize((w_, 500 if c != 'ל' else 560), Image.LANCZOS); m = Image.new('L', (W, H), 0); m.paste(q, ((W - w_) // 2, (H - q.height) // 2 + (0 if c != 'ל' else -30)))
+    W, H = 336, 1006; m = Image.new('L', (W, H), 0); he(ImageDraw.Draw(m), (W / 2, H / 2), c, 380, 255); bb = m.getbbox(); q = m.crop(bb); k_ = 262 / 230; w_ = int(min(270, (bb[2] - bb[0]) * 1.25)); q = q.resize((w_, 690 if c != 'ל' else 770), Image.LANCZOS); m = Image.new('L', (W, H), 0); m.paste(q, ((W - w_) // 2, (H - q.height) // 2 + (0 if c != 'ל' else -30)))
     if k == 0:
         im = Image.new('RGB', (W, H), (214, 188, 134)); d = ImageDraw.Draw(im); a = np.asarray(m); f = F(22, True)
         for j, y in enumerate(range(16, H, 26)):
@@ -253,9 +253,9 @@ class s11(Shot):
     """dark again. Then it learned ours: the sun comes up behind the phone of today"""
     def build(s): s.st = studio((.70, .36, .16), (1.0, .47, .12), 0, 0, 0, 0, .012, wz=1.2); s.m = Phone('26', (0, -.2, 2.25), (-9, 0, 0), 1.35); stand((0, -.12, 0)); s.c = Cur(1, 50); emit('sun', (1.0, .24, .018), 0); bm = bmesh.new(); bmesh.ops.create_circle(bm, cap_ends=True, segments=96, radius=2.6); s.sun = fin(bm, 'sun', 'sun', (0, 7.9, -3), (90, 0, 0), False); s.sun.visible_diffuse = False
     def frame(s, t, d):
-        t0 = SHOTS[10][1]; h = at('הוא') - .12 - t0; e = ease((t - h) / .95); bl = 0 if .55 < t < .78 else 1; s.st['wall'].data.energy = 1500 * e; s.st['key'].data.energy = 380 * e; s.st['rim'].data.energy = 500 * e; s.st['rim'].data.color = (1.0, .62, .30); s.st['fill'].data.energy = 80 * e; setem('sun', .95 * e); s.sun.location.z = -3.0 + 6.1 * ease((t - h) / 1.25); look.S.world.node_tree.nodes['Background'].inputs[1].default_value = .012 + .09 * e
+        t0 = SHOTS[10][1]; h = at('הוא') - .12 - t0; e = ease((t - h) / .95); bl = 0 if .55 < t < .78 else 1; s.st['wall'].data.energy = 60 + 1440 * e; s.st['key'].data.energy = 380 * e; s.st['rim'].data.energy = 170 + 330 * e; s.st['rim'].data.color = (.55 + .45 * e, .78 - .16 * e, 1.0 - .7 * e); s.st['fill'].data.energy = 80 * e; setem('sun', .95 * e); s.sun.location.z = -3.0 + 6.1 * ease((t - h) / 1.25); look.S.world.node_tree.nodes['Background'].inputs[1].default_value = .012 + .09 * e
         s.m.frame(pic26(dim=e), 6 * e); val('scr26', 1.5 * e); bpy.context.view_layer.update(); g = ease((t - h - .25) / .6); p = s.m.face.matrix_world @ Vector((.0, -1.13, .16)); q = CURHOME * V(1, 1, 1); q = q * (1 - g) + np.array(p) * g + V(0, 0, .9 * math.sin(math.pi * g)); s.c.frame(tuple(q), bl, 1 - .30 * g, 1 - .30 * g)
-        a, b, l = HOMECAM; cam([(0, a + V(0, .9, -.1), b, l), (h, a + V(0, 1.2, -.1), b, l), (d, V(.0, -9.4, 2.7), V(0, -.2, 2.15), 45)], t, tuple(q), 4.5)
+        a, b, l = V(0, -8.4, 1.5), V(0, -2.0, 1.75), 38; cam([(0, a, b, l), (h, a + V(0, .3, 0), b, l), (d, V(.0, -9.4, 2.7), V(0, -.2, 2.15), 45)], t, tuple(q), 4.5)
 class s12(Shot):
     """now you just say it: the cursor becomes a voice"""
     def build(s): s.st = studio((.70, .36, .16), (1.0, .47, .12), 1500, 380, 500, 80, .10, rimcol=(1.0, .62, .30), wz=1.2); s.m = Phone('26', (0, -.2, 2.25), (-9, 0, 0), 1.35); stand((0, -.12, 0)); emit('sun', (1.0, .24, .018), .95); bm = bmesh.new(); bmesh.ops.create_circle(bm, cap_ends=True, segments=96, radius=2.6); s.sun = fin(bm, 'sun', 'sun', (0, 7.9, 3.1), (90, 0, 0), False); s.sun.visible_diffuse = False; s.B = [bar(.085, .42, .07) for _ in range(11)]; s.l = point((0, -1.4, 1.0), .3, 20, AMB); s.V = np.load(D0 + '/env.npy') if os.path.exists(D0 + '/env.npy') else None
@@ -265,14 +265,14 @@ class s12(Shot):
     def frame(s, t, d):
         t0 = SHOTS[11][1]; tv = t + t0 - HEAD - INS; w = at('שלום', 2) - t0; g = back((t - .10) / .40, 1.2) if t > .10 else 0; n = 0 if t < w - .05 else min(4, 1 + int((t - w + .05) / .08)); s.m.frame(pic26('שלום'[:n]), 7); val('scr26', 1.5); bpy.context.view_layer.update(); mw = s.m.face.matrix_world; R = mw.to_3x3().normalized()
         for i, o in enumerate(s.B): k = i - 5; a = s.lvl(tv - abs(k) * .028) * (1 - abs(k) / 7.5) * (.75 + .25 * math.sin(i * 2.1 + 17 * t)); h = .20 + 2.3 * a ** 1.4 if g > 0 else .60; p = mw @ Vector((k * .098 * g, -1.13, .14)); o.matrix_world = Matrix.Translation(p) @ R.to_4x4() @ Matrix.Rotation(rad(-90), 4, 'X') @ Matrix.Diagonal((1, 1, h * 1.5, 1))
-        s.l.data.energy = 14 + 40 * s.lvl(tv); cam([(0, V(0, -9.4, 2.7), V(0, -.2, 2.15), 45), (.5, V(-.9, -8.0, 2.5), V(0, -.2, 2.0), 46), (d, V(-1.5, -7.2, 2.7), V(0, -.2, 2.30), 46)], t, None, 6.3)
+        s.l.data.energy = 14 + 40 * s.lvl(tv); K = [(0, V(0, -9.4, 2.7), V(0, -.2, 2.15), 45), (.5, V(-.9, -8.0, 2.5), V(0, -.2, 2.0), 46), (d, V(-1.5, -7.2, 2.7), V(0, -.2, 2.30), 46)]; p = keys(K, t)[0]; s.sun.location.x = p[0] + (0 - p[0]) * (7.9 - p[1]) / (-.2 - p[1]); cam(K, t, None, 6.3)
 class s13(Shot):
     """and this time it answers: every machine lights up with the word, then the room goes dark and the first picture is back"""
-    def build(s): s.st = studio((.42, .26, .15), (1.0, .50, .16), 950, 420, 460, 70, .10, rimcol=(1.0, .66, .36), wz=1.8); s.f = Family(); s.c = Cur(1, 120)
+    def build(s): s.st = studio((.42, .26, .15), (1.0, .50, .16), 950, 420, 460, 70, .10, rimcol=(1.0, .66, .36), wz=1.8); s.f = Family(); s.c = Cur(1.7, 150)
     def frame(s, t, d):
         t0 = SHOTS[12][1]; w = at('שלום', 3) - t0; H = [w - .42, w - .32, w - .22, w - .10, w]; o0 = d - .72; O = lambda i: 1 - ease((t - o0 - i * .035) / .10); fl = lambda u: 0 if u < 0 else (1.0 if u > .16 else (.9 if int(u * 60) % 3 else .15)); L = [fl(t - h) * O(i) * (1 + .7 * max(0, 1 - (t - w) / .35) * (t > w)) for i, h in enumerate(H)]; s.f.show(L); e = 1 - ease((t - o0) / .34); dk = e
-        s.st['wall'].data.energy = 520 + 430 * dk; s.st['wall'].data.color = tuple(np.array((.10, .75, .42)) * (1 - dk) + np.array((1.0, .50, .16)) * dk); s.st['key'].data.energy = 420 * dk; s.st['fill'].data.energy = 70 * dk; s.st['rim'].data.energy = 620 - 160 * dk; s.st['rim'].data.color = tuple(np.array((.55, .78, 1.0)) * (1 - dk) + np.array((1.0, .66, .36)) * dk); look.S.world.node_tree.nodes['Background'].inputs[1].default_value = .018 + .082 * dk
-        on = 0 if d - .40 < t < d - .16 else 1; b = .20 * pulse(t, w, .08, .25); s.c.frame(CURHOME + V(0, 0, .10 * b * 5), on, 1 + b, 1); a, g, l = HOMECAM; cam([(0, V(-1.3, -10.2, 3.3), V(-.2, 0, 2.9), 40), (w, V(.35, -14.2, 4.5), V(0, .4, 4.05), 40), (d - .75, V(.25, -13.8, 4.3), V(0, .4, 3.95), 40), (d, a, g, l)], t, None if t < d - .5 else tuple(CURHOME), 6.3 if t < d - .5 else 3.2 + 6 * (d - t))
+        s.st['wall'].data.energy = 900 + 50 * dk; s.st['wall'].data.color = tuple(np.array((.10, .75, .42)) * (1 - dk) + np.array((1.0, .50, .16)) * dk); s.st['key'].data.energy = 150 + 270 * dk; s.st['fill'].data.energy = 55 + 15 * dk; s.st['rim'].data.energy = 900 - 440 * dk; s.st['key'].data.color = tuple(np.array((1.0, .72, .42)) * (1 - dk) + np.array((1.0, .80, .58)) * dk); s.st['rim'].data.color = tuple(np.array((.55, .78, 1.0)) * (1 - dk) + np.array((1.0, .66, .36)) * dk); look.S.world.node_tree.nodes['Background'].inputs[1].default_value = .035 + .065 * dk
+        on = 0 if d - .40 < t < d - .16 else 1; b = .20 * pulse(t, w, .08, .25); s.c.frame(CURHOME + V(0, 0, .10 * b * 5), on, 1 + b, 1); a, g, l = HOMECAM; cam([(0, V(-1.3, -10.2, 3.3), V(-.2, 0, 2.9), 40), (w, V(.35, -14.2, 4.5), V(0, .4, 4.05), 40), (d - .75, V(.25, -13.8, 4.3), V(0, .4, 3.95), 40), (d, a, g, l)], t, None if t < d - .5 else tuple(CURHOME * .4 + V(0, 1.0, 1.4) * .6), 6.3)
 # ---------- render ----------
 def begin(sh, w, smp): look.reset(); look.settings(w, w * 16 // 9, smp, float(os.environ.get('THR', .05))); look.S.render.threads_mode = 'AUTO'; look.S.cycles.use_light_tree = True; look.S.frame_set(1); return globals()[sh]()
 def shot(n): return next(s for s in SHOTS if s[0] == n)
