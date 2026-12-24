@@ -46,7 +46,7 @@ EN = bool(os.environ.get('EN')); LAT = D0 + '/../popcorn/rubik-la.ttf'
 def inkeng(w, h, lines=('DANGER!', 'RUN!')):
     """the same note in English, written from left to right"""
     from PIL import Image, ImageDraw, ImageFont; im = Image.new('L', (w, h), 0); d = ImageDraw.Draw(im); f = ImageFont.truetype(LAT, 160); G = np.zeros((h, w), np.float32); path = []; n = len(lines); lh = h / n; xx = np.arange(w)
-    for i, t in enumerate(lines): bb = d.textbbox((0, 0), t, font=f); tw = bb[2] - bb[0]; x = 60; y = int(lh * i + (lh - (bb[3] - bb[1])) / 2); d.text((x - bb[0], y - bb[1]), t, font=f, fill=255); G[int(lh * i):int(lh * (i + 1))] = (i + np.clip((xx - x) / tw, 0, 1)) / n; path.append((x + tw, x, y + (bb[3] - bb[1]) / 2))
+    for i, t in enumerate(lines): bb = d.textbbox((0, 0), t, font=f); tw = bb[2] - bb[0]; x = 60 + 130 * i; y = int(lh * i + (lh - (bb[3] - bb[1])) / 2); d.text((x - bb[0], y - bb[1]), t, font=f, fill=255); G[int(lh * i):int(lh * (i + 1))] = (i + np.clip((xx - x) / tw, 0, 1)) / n; path.append((x + tw, x, y + (bb[3] - bb[1]) / 2))
     a = np.zeros((h, w, 4), np.float32); a[..., 0] = np.asarray(im, np.float32) / 255; a[..., 1] = G; a[..., 3] = 1; q = D.images.new('ink', w, h, float_buffer=True); q.colorspace_settings.name = 'Non-Color'; q.pixels.foreach_set(a[::-1].ravel()); q.update(); return q, path, (w, h)
 def inktext(lines=('סכנה', 'תברח'), w=900, h=620):
     """red = ink, green = the moment each spot is written (0..1, right to left, line after line)"""

@@ -49,7 +49,10 @@ class Guy:
                         if q.type == 'TEX_VORONOI' and not q.get('sf'): q.inputs['Scale'].default_value *= 2.4; q['sf'] = 1
     def realskin(s, sides='lr', tone=(1.14, 1.20, 1.24)):
         """hands that fill the frame: folds, knuckles, pad ridges and nails (material of pen/world.py), one copy per hand"""
-        import importlib.util, types; sp = importlib.util.spec_from_file_location('pen_world', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'pen', 'world.py')); src = open(sp.origin).read(); i0 = src.index('class Hand:'); i1 = src.index('    def marks(s, o):'); i2 = src.index('    def bone(s, n, tail=False):'); pl = open(os.path.join(os.path.dirname(sp.origin), 'look.py')).read(); q = dict(bpy=bpy, Sock=bpy.types.NodeSocket); exec(pl[pl.index('class NT:'):pl.index('def new(name)')], q); ns = dict(bpy=bpy, np=np, math=math, D=D, M=M, look=types.SimpleNamespace(NT=q['NT'], out=lambda n, sh: out(n, sh, False))); exec('class H:\n' + src[i1:i2], ns)
+        import importlib.util, types; sp = importlib.util.spec_from_file_location('pen_world', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'pen', 'world.py')); src = open(sp.origin).read(); i0 = src.index('class Hand:'); i1 = src.index('    def marks(s, o):'); i2 = src.index('    def bone(s, n, tail=False):'); pl = open(os.path.join(os.path.dirname(sp.origin), 'look.py')).read(); q = dict(bpy=bpy, Sock=bpy.types.NodeSocket); exec(pl[pl.index('class NT:'):pl.index('def new(name)')], q); ns = dict(bpy=bpy, np=np, math=math, D=D, M=M, look=types.SimpleNamespace(NT=q['NT'], out=lambda n, sh: out(n, sh, False))); src = src[i1:i2]
+        if s.nm == 'dafm':          # nails that belong to darker skin
+            for u, v in (('(.62, .30, .25)', '(.30, .145, .10)'), ('(.74, .42, .35)', '(.37, .20, .14)'), ('(.80, .58, .50)', '(.42, .27, .20)'), ('(.76, .68, .55)', '(.46, .36, .27)')): assert u in src; src = src.replace(u, v)
+        exec('class H:\n' + src, ns)
         o = next(q for q in s.rig.children_recursive if q.type == 'MESH' and q.name.endswith('.body')); keep = [q.material for q in o.material_slots]
         for sd in sides:
             h = ns['H'](); h.sd = sd; h.rig = s.rig; h.kids = [o]; o.material_slots[0].material = keep[0]; h.skin(); m = o.material_slots[0].material; o.material_slots[0].material = keep[0]; m.name = 'hand_' + sd
@@ -58,7 +61,7 @@ class Guy:
                 if q.type == 'BUMP': q.inputs['Distance'].default_value /= 100          # that scene is in centimetres
                 if q.type == 'BSDF_PRINCIPLED': q.inputs['Subsurface Scale'].default_value /= 100
                 if q.type == 'ATTRIBUTE' and q.attribute_name.startswith('h_'): q.attribute_name += '_' + sd
-            o.data.materials.append(m); k = len(o.data.materials) - 1; gi = {g.index for g in o.vertex_groups if g.name.endswith('_' + sd) and any(x in g.name for x in ('hand', 'index', 'middle', 'ring', 'pinky', 'thumb'))}; w = np.array([sum(e.weight for e in v.groups if e.group in gi) for v in o.data.vertices])
+            o.data.materials.append(m); k = len(o.data.materials) - 1; gi = {g.index for g in o.vertex_groups if g.name.endswith('_' + sd) and any(x in g.name for x in ('lowerarm', 'upperarm', 'hand', 'index', 'middle', 'ring', 'pinky', 'thumb'))}; w = np.array([sum(e.weight for e in v.groups if e.group in gi) for v in o.data.vertices])
             for f in o.data.polygons:
                 if f.material_index == 0 and min(w[i] for i in f.vertices) > .5: f.material_index = k
     def cap(s, part, hi):
