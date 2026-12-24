@@ -13,7 +13,7 @@ class Warm(Shot):
     def extra(s, d): A.setpts(s.fl, s.P + np.sin(s.fr * d + s.ph) * [.24, .24, .20])
 def frosty(name, col, rough=.32, z0=0.0, z1=8.0, metal=1.0):
     """metal that disappears under frost toward the cold end"""
-    m, n = L.new(name); g = n('ShaderNodeNewGeometry'); p = g.outputs['Position']; z = n('ShaderNodeSeparateXYZ', i={0: p}).outputs[2]; f1 = n.noise(p, 1.3, 8, .68); f2 = n.noise(p, 11, 5, .7); vo = n('ShaderNodeTexVoronoi', i={'Vector': p, 'Scale': 7.0}).outputs[0]; k = n.ramp(n.m('ADD', n.m('SUBTRACT', 1.0, n.ramp(z, z0, z1)), n.m('MULTIPLY', n.m('SUBTRACT', f1, .5), 1.7)), .42, .72); br = n.noise(n('ShaderNodeMapping', i={'Vector': p, 'Scale': (2, 2, 60)}).outputs[0], 1.0, 4, .7)
+    m, n = L.new(name); g = n('ShaderNodeNewGeometry'); p = g.outputs['Position']; z = n('ShaderNodeSeparateXYZ', i={0: p}).outputs[2]; f1 = n.noise(p, 1.3, 8, .68); f2 = n.noise(p, 11, 5, .7); vo = n('ShaderNodeTexVoronoi', i={'Vector': p, 'Scale': 7.0}).outputs[0]; k = n.ramp(n.m('ADD', n.m('SUBTRACT', 1.0, n.ramp(n.m('ADD', z, n.val('warm', 0.0)), z0, z1)), n.m('MULTIPLY', n.m('SUBTRACT', f1, .5), 1.7)), .42, .72); br = n.noise(n('ShaderNodeMapping', i={'Vector': p, 'Scale': (2, 2, 60)}).outputs[0], 1.0, 4, .7)
     L.bsdf(n, col=n.mix(k, n.mix(n.ramp(br, .3, .7), tuple(q * .7 for q in col), col), n.mix(n.ramp(f2, .35, .65), (.34, .50, .62), (.80, .88, .95))), metal=n.m('MULTIPLY', n.m('SUBTRACT', 1.0, k), metal), rough=n.m('ADD', n.m('MULTIPLY', k, .35), n.ramp(br, .3, .7, rough - .08, rough + .08)), n=n.bump(n.m('ADD', n.m('MULTIPLY', n.m('MULTIPLY', k, n.m('ADD', f2, vo)), 1.0), n.m('MULTIPLY', br, .05)), .75, .10), spec=.5); return m
 class Cryo(Shot):
     """a copper cold head wrapped in tube, frost climbing over it, helium fog rolling off, the gauge at 269 below zero. 1 unit = 1 cm"""
@@ -32,11 +32,13 @@ class Cryo(Shot):
             elif k < .8: q = r.uniform(3.6, 9.0) if r.random() < .8 else 9.2; p = V((q * math.cos(a), q * math.sin(a), -1.0)); nn = V((0, 0, 1))
             else: t = r.uniform(0, 5) * 6.283; p = V((3.34 * math.cos(t), 3.34 * math.sin(t), 2.35 + .95 * t / 6.283)); nn = V((math.cos(t), math.sin(t), .2))
             z = r.uniform(.04, .12) * (1.9 if r.random() < .12 else 1); nn = (nn + V((r.gauss(0, .5), r.gauss(0, .5), r.gauss(0, .5)))).normalized(); MM.append(M.Translation(p) @ nn.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ M.Diagonal((z * .6, z * .6, z, 1)))
-        L.scatter('frost', (V0, F0), MM, L.simple('ice', (.78, .88, .94), .35, 0, .2, 40, .1, .6))
+        s.ice, n = L.new('ice'); L.bsdf(n, col=(.78, .88, .94), rough=.35, alpha=n.val('al', 1.0)); s.cold = [s.cu, st]; s.fr = L.scatter('frost', (V0, F0), MM, s.ice)
         B = L.empty('gauge', (2.2, -10.6, 1.0)); g = []; bk = L.simple('case', (.030, .032, .034), .55, 0, .5, 40); g.append(L.box('case', (0, .9, 0), (8.6, 1.8, 4.6), bk, .28, seg=4)); g.append(L.box('bez', (0, -.03, 0), (7.6, .12, 3.6), L.simple('bez', (.008, .010, .010), .25), .05)); on = L.simple('ledB', (.20, .75, 1.0), .4, es=2.2); of = L.simple('ledO', (.018, .026, .032), .5); x = -2.75; S = {'2': 'abged', '6': 'afgedc', '9': 'abcdfg', '-': 'g', '7': 'abc', '1': 'bc', '0': 'abcdef', '8': 'abcdefg', '5': 'afgcd', '3': 'abgcd', '4': 'fgbc'}
-        for ch in s.T:
-            for q, (dx, dz, h) in dict(a=(0, 1, 1), g=(0, 0, 1), d=(0, -1, 1), f=(-1, .5, 0), b=(1, .5, 0), e=(-1, -.5, 0), c=(1, -.5, 0)).items(): g.append(L.box('sg', (x + dx * .58 + dz * .12, -.12, dz * 1.12), (.92 if h else .19, .05, .19 if h else .92), on if q in S[ch] else of, .04, (0, .10, 0)))
-            x += 1.72
+        s.dg = []; s.S = S; s.on, s.of = on, of
+        for c_ in range(4):
+            sg = {}
+            for q, (dx, dz, h) in dict(a=(0, 1, 1), g=(0, 0, 1), d=(0, -1, 1), f=(-1, .5, 0), b=(1, .5, 0), e=(-1, -.5, 0), c=(1, -.5, 0)).items(): o = L.box('sg', (x + dx * .58 + dz * .12, -.12, dz * 1.12), (.92 if h else .19, .05, .19 if h else .92), of, .04, (0, .10, 0)); o.material_slots[0].link = 'OBJECT'; sg[q] = o; g.append(o)
+            s.dg.append(sg); x += 1.72
         cu_ = bpy.data.curves.new('c', 'FONT'); cu_.body = '°C'; cu_.size = .8; o = bpy.data.objects.new('c', cu_); L.S.collection.objects.link(o); o.location = (3.02, -.12, .72); o.rotation_euler = (math.pi / 2, 0, 0); cu_.materials.append(on); g.append(o)
         for sx in (-1, 1): g += [L.cyl((sx * 3.98, -.04, sz * 1.98), .16, .1, L.simple('scr', (.4, .4, .4), .3, 1.0), (math.pi / 2, 0, 0), 20, .02) for sz in (-1, 1)]
         for k in g: k.parent = B
@@ -49,7 +51,10 @@ class Cryo(Shot):
     def pose(s, d):
         s.cam([(0, (-10, -36, 13, 1.3, 0, 5.8, 33)), (4, (-3.5, -33, 8.5, 1.4, 0, 5.0, 34))], d, .14, (3.0, -10.6, 1.2), .05); c = L.S.camera
         for o, a, q, z, f in s.fog: aa = a + .10 * d; o.location = ((q + .5 * d) * math.cos(aa), (q + .5 * d) * math.sin(aa) - 2, z + .25 * math.sin(d + f)); o.rotation_euler = c.rotation_euler
-        s.fm.node_tree.nodes['flow'].outputs[0].default_value = .22 * d
+        s.fm.node_tree.nodes['flow'].outputs[0].default_value = .22 * d; u = ss(.3, 3.0, d); v = round(22 - 291 * (1 - (1 - u) ** 1.6)); tx = str(v).rjust(4)
+        for ch, sg in zip(tx, s.dg): [setattr(o.material_slots[0], 'material', s.on if ch != ' ' and q in s.S[ch] else s.of) for q, o in sg.items()]
+        for m in s.cold: m.node_tree.nodes['warm'].outputs[0].default_value = 15 * (1 - ss(.3, 2.9, d))
+        s.ice.node_tree.nodes['al'].outputs[0].default_value = ss(1.4, 3.0, d); s.fr.hide_render = d < 1.4
 class Chamber(Shot):
     """the steel vacuum chamber: flanges, bolts, a glowing window, a pump. 1 unit = 1 cm"""
     dust = Real.dust; render = Real.render
