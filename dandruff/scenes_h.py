@@ -97,7 +97,7 @@ def tee_detail(rig, key="casualsuit06", s=1.0, mul=(0.55, 0.55, 0.60)):
 
 if SHOT == "shirt":                       # line 2: flakes fall on the dark T-shirt, he looks and brushes them off
     sc = reset((0.020, 0.040, 0.045)); room()
-    rig, sk, W = C.load("dman"); tee_detail(rig); hface.ensure_targets(rig)
+    rig, sk, W = C.load("dman", count=110000, rad=(0.000080, 0.000028)); tee_detail(rig); hface.ensure_targets(rig)
     hp = headpos(rig); sh = bpos(rig, "upperarm_l"); neck = bpos(rig, "neck_01")
     top = raise_on(rig, ("casualsuit06",), Vector((sh.x - 0.035, sh.y, sh.z + 0.3)), Vector((0, 0, -1))); S = top[1]; print("shoulder", S, "head", hp, flush=True)
     A.bone_rot(rig, "head", [(1, (0, 0, 0)), (F(0.35), (4, -10, 6)), (F(0.7), (3, 8, -4)), (F(1.05), (5, 24, 5)), (F(2.4), (6, 27, 6))]) if E("HEADTEST") is None else None
@@ -141,7 +141,7 @@ if SHOT == "shirt":                       # line 2: flakes fall on the dark T-sh
         if p.z < hp.z + 0.04: continue
         o = bpy.data.objects.new("hf", fv[g.randrange(14)]); s = 0.0005 + 0.0011 * g.random() ** 2; M.link(o); o.parent = rig; o.parent_type = 'BONE'; o.parent_bone = sk.hn; bpy.context.view_layer.update() if j == idx[0] else None
         o.matrix_parent_inverse = Matrix(); o.matrix_basis = Matrix.Translation((0, -rig.pose.bones[sk.hn].length, 0)) @ hbi @ Matrix.LocRotScale(p, Euler((g.uniform(0, 6), g.uniform(0, 6), 0)), Vector((s, s, s)))
-    area("key", (1.7, -1.0, 2.25), (0.08, 0, 1.45), 88, 0.45, (1.0, 0.86, 0.70)); area("fill", (-1.8, -1.6, 1.5), (0, 0, 1.4), 20, 1.6, COOL); area("rim", (-0.7, 1.35, 2.3), (0, 0, 1.55), 80, 0.5, (0.50, 0.82, 1.0)); area("wallw", (0.6, 0.6, 2.6), (0, 1.9, 1.3), 9, 0.8, WARM)
+    area("key", (1.7, -1.0, 2.25), (0.08, 0, 1.45), 88, 0.45, (1.0, 0.86, 0.70)); area("fill", (-1.8, -1.6, 1.5), (0, 0, 1.4), 20, 1.6, COOL); area("rim", (-0.95, 1.15, 1.95), (0, 0, 1.45), 48, 0.5, (0.62, 0.86, 1.0)); area("wallw", (0.6, 0.6, 2.6), (0, 1.9, 1.3), 9, 0.8, WARM)
     c = S + Vector((-0.05, 0, 0.06)); cam = Cam([(0.0, S + Vector((0.36, -0.92, 0.21)), S + Vector((-0.080, 0.0, 0.075)), 50, 3.2, S), (1.1, S + Vector((0.35, -0.80, 0.25)), S + Vector((-0.060, 0.0, 0.045)), 50, 3.2, S), (2.4, S + Vector((0.32, -0.68, 0.26)), S + Vector((-0.045, 0.0, 0.025)), 50, 3.2, S)])
 def steel(name="steel", col=(0.52, 0.47, 0.41), rough=0.38):
     m = pm(name, col, rough, 6, 0.12, 0.12, 0.0006, 0.3); b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Metallic"].default_value = 0.85; N = m.node_tree.nodes; L = m.node_tree.links; n = [x for x in N if x.type == 'TEX_NOISE'][0]; tc = [x for x in N if x.type == 'TEX_COORD'][0]
