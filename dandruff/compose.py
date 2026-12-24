@@ -35,7 +35,7 @@ a, b = ST["shirt"]; add(norm(grains(b - a, 60, 4000, 11000, 260)), a, 0.03)     
 sc = (plan.SHOTS[2][4] - plan.SHOTS[2][3]) / (b - a); tt = lambda src: a + (src - plan.SHOTS[2][3]) / sc
 add(norm(stroke(0.34, 260, 2400)), tt(0.42), 0.05)                                                                  # sleeve moves
 for t0 in (1.12, 1.68): add(norm(stroke(0.26, 700, 5200, 2)), tt(t0), 0.20); add(norm(bp(noise(.05), 120, 500) * envl(.05, .004, .04)), tt(t0) + 0.01, 0.10); add(norm(grains(0.35, 40, 3500, 9000, 200)), tt(t0) + 0.10, 0.05)
-a, b = ST["fabric"]; add(norm(bp(noise(0.42), 500, 2600) * envl(0.42, 0.30, 0.1)), a, 0.05); land = a + 0.42 / 1.01; add(norm(load("cc0/oga/paper_02.mp3", 0, 0.35)), land - 0.02, 0.10); add(norm(bp(noise(.09), 90, 420) * envl(.09, .003, .08)), land, 0.14); add(norm(pop(380, 760)), at("התחילה") - 0.03, 0.12)
+a, b = ST["fabric"]; add(norm(bp(noise(0.42), 500, 2600) * envl(0.42, 0.30, 0.1)), a, 0.05); land = a + 0.42 / 1.01; add(norm(load("cc0/oga/paper_02.mp3", 0, 0.35)), land - 0.02, 0.10); add(norm(bp(noise(.09), 90, 420) * envl(.09, .003, .08)), land, 0.14); add(norm(pop(380, 760)), max(at("התחילה") - 0.03, ST["fabric"][0] + 0.50), 0.12)
 a, b = ST["lift"]; hum = np.sin(2 * np.pi * 58 * np.arange(int((b - a) * SR)) / SR) * 0.5 + np.sin(2 * np.pi * 116.5 * np.arange(int((b - a) * SR)) / SR) * 0.25 + 0.5 * bp(noise(b - a), 90, 340); add(norm(hum * envl(b - a, 0.15, 0.2)), a, 0.040)
 t = np.arange(int(1.3 * SR)) / SR; ding = sum(np.sin(2 * np.pi * f * t) * np.exp(-t * q) * g for f, q, g in ((1318, 3.4, 1), (2637, 5, .35), (3951, 7, .15), (1046, 3.0, .5))); add(ding, a + 0.02, 0.055)
 for k in range(6): add(norm(stroke(0.11, 1500, 6500, k)), a + 0.05 + 0.15 * k, 0.07)
@@ -78,7 +78,7 @@ def lens(k, r):
     key = (k % len(LN), r)
     if key not in lc:
         s = 2 * r; im = LN[key[0]]; q = im.width; z = int(q * 0.86); im = im.crop(((q - z) // 2, (q - z) // 2, (q + z) // 2, (q + z) // 2)).resize((s, s), Image.LANCZOS)
-        A = np.asarray(im, float); yy, xx = np.mgrid[0:s, 0:s] - r + .5; rr = np.hypot(xx, yy) / r; A = A * np.clip(1.12 - 0.42 * rr ** 5, 0, 1.2)[..., None]; m = np.clip((1 - rr) * r, 0, 1) * 255
+        A = np.asarray(im, float); yy, xx = np.mgrid[0:s, 0:s] - r + .5; rr = np.hypot(xx, yy) / r; A = 255 * (A / 255) ** 0.80 * np.clip(1.14 - 0.42 * rr ** 5, 0, 1.2)[..., None]; m = np.clip((1 - rr) * r, 0, 1) * 255
         o = Image.new("RGBA", (s + 44, s + 44), (0, 0, 0, 0)); d = ImageDraw.Draw(o); sh = Image.new("RGBA", o.size, (0, 0, 0, 0)); ImageDraw.Draw(sh).ellipse((14, 20, s + 32, s + 38), fill=(0, 0, 0, 150)); o.alpha_composite(sh.filter(ImageFilter.GaussianBlur(9)))
         o.paste(Image.fromarray(np.clip(A, 0, 255).astype(np.uint8)), (22, 22), Image.fromarray(m.astype(np.uint8))); d = ImageDraw.Draw(o); d.ellipse((13, 13, s + 30, s + 30), outline=(12, 12, 12, 255), width=16); d.ellipse((17, 17, s + 26, s + 26), outline=YEL, width=7); lc[key] = o
     return lc[key]
@@ -95,10 +95,10 @@ def frame(i):
         A = np.asarray(im, float); amt = 0.10 * (1 - abs(t - ST["hook"][0]) / 0.12); acc = A.copy()
         for q in range(1, 8): z = 1 + amt * q / 7; w_, h_ = int(W / z), int(H / z); x_, y_ = (W - w_) // 2, int((H - h_) * 0.55); acc += np.asarray(im.crop((x_, y_, x_ + w_, y_ + h_)).resize((W, H), Image.BILINEAR), float)
         im = Image.fromarray((acc / 8).astype(np.uint8))
-    A = np.asarray(im, float) / 255; A = np.clip(A, 0, 1); A = A + 0.10 * (A * A * (3 - 2 * A) - A) * 2; l_ = A @ [0.3, 0.59, 0.11]; A = np.clip(l_[..., None] + (A - l_[..., None]) * 1.08, 0, 1); fr = Image.fromarray((A * 255).astype(np.uint8)).convert("RGBA")
+    A = np.asarray(im, float) / 255; A = np.clip(A, 0, 1); A = A + 0.10 * (A * A * (3 - 2 * A) - A) * 2; l_ = A @ [0.3, 0.59, 0.11]; A = np.clip(l_[..., None] + (A - l_[..., None]) * (0.92 if s[0] in ("head", "shirt", "lift") else 1.08), 0, 1); fr = Image.fromarray((A * 255).astype(np.uint8)).convert("RGBA")
     if s[0] == "hook" and t > at("פטרייה") - 0.02: a = t - at("פטרייה") + 0.02; paste(fr, PILL["פטרייה"], 560, 700 - 26 * (1 - ease(a / .2)), 0.8 + 0.2 * back(a / .22), ease(a / .12))
-    if s[0] == "fabric" and t > at("התחילה") - 0.03:
-        a = (t - at("התחילה") + 0.03) / 0.24; link_(fr, 560, 600, 560 + 0, 600 + (930 - 600) * ease(a)); paste(fr, lens(i // 2, 205), 560, 470, max(0.05, back(a)))
+    if s[0] == "fabric" and t > (tl := max(at("התחילה") - 0.03, ST["fabric"][0] + 0.50)):
+        a = (t - tl) / 0.24; link_(fr, 560, 600, 560 + 0, 600 + (930 - 600) * ease(a)); paste(fr, lens(i // 2, 205), 560, 470, max(0.05, back(a)))
     if s[0] == "lift":
         for q, (nm, t0, dx, dy, r) in enumerate(ORD):
             if t < t0: continue
@@ -106,13 +106,14 @@ def frame(i):
     if s[0] == "eat" and at("עושה") <= t: a = t - at("עושה"); paste(fr, PILL["שומן מהעור"], 585, 745 - 26 * (1 - ease(a / .2)), 0.8 + 0.2 * back(a / .22), ease(a / .12))
     for j, w in enumerate(WD):
         e = min(WD[j + 1]["s"] if j + 1 < len(WD) else w["e"] + .4, w["e"] + 0.45)
+        if w["s"] >= N(11.70) - 0.05: break
         if w["s"] <= t < e: a = (t - w["s"]) / 0.10; paste(fr, word(w["w"]), 540, 1440, 0.90 + 0.10 * ease(a), min(1, 0.4 + 0.6 * ease(a))); break
     return fr.convert("RGB")
 PILL = {k: pill(k) for k in ("פטרייה", "שומן מהעור")}
 if __name__ == "__main__":
     if os.environ.get("ONE"): [frame(int(float(x) * FPS)).save(f"{TMP}/one_{x}.png") for x in os.environ["ONE"].split(",")]; sys.exit()
     from multiprocessing import Pool
-    n = int(round(DUR * FPS)); pw = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "30", "-i", "-", "-i", f"{TMP}/mix.wav", "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-t", f"{DUR:.3f}", OUT], stdin=subprocess.PIPE)
+    n = int(round(DUR * FPS)); pw = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "30", "-i", "-", "-i", f"{TMP}/mix.wav", "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-t", f"{DUR:.3f}", OUT], stdin=subprocess.PIPE)
     with Pool(4) as p:
         for f in p.imap(frame, range(n)): pw.stdin.write(f.tobytes())
     pw.stdin.close(); pw.wait(); print("frames", n)
