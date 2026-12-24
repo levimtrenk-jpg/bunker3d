@@ -150,6 +150,6 @@ if SHOT == "home":                        # lines 15-16: a few cells survived, t
     for o in [o for o in bpy.data.objects if o.name.startswith("slime")]: o.hide_render = True
     ANIM.append(Grow()); area("key", (-17, -4, 26), (0, 4, 0), 14500, 5, WARM); area("fill", (22, -16, 10), (0, 4, 1), 900, 16, COOL); area("rim", (10, 44, 20), (0, 6, 2), 12000, 12, (1.0, 0.62, 0.35)); z = float(M.ground_h(np.array([-1.0]), np.array([2.1]))[0])
     cam = Cam([(0.0, (0.9, -5.2, z + 3.1), (-0.8, 2.6, z + 1.1), 32, 4.0, (-1, 1.2, z + 1.0)), (2.2, (1.1, -6.4, 6.0), (-1.2, 4, 1.8), 29, 4.6, (-1, 1.8, z + 1)), (3.6, (2.5, -9, 21), (-1.5, 9, 6), 24, 5.6, (-3.6, 5, 8))])
-[M.fleshy(m_, *q_) for m_, q_ in ((bpy.data.materials.get(n_), q_) for n_, q_ in (("vessel", (2.2, .6, .12, .5)), ("vein", (2.2, .6, .12, .5)), ("bulb", (1.5, .6, .15, .5)))) if m_]
+[M.fleshy(m_, *q_) for m_, q_ in ((bpy.data.materials.get(n_), q_) for n_, q_ in (("vessel", (5.0, 1.0, .35, 1.1)), ("vein", (5.0, 1.0, .35, 1.1)), ("bulb", (1.5, .6, .15, .5)))) if m_]
 BG = {"flake": "room", "gland": "skin", "layers": "skin", "clump": "skin"}.get(SHOT); BG and M.softbg(BG, min(k[3] for k in cam.k))
 run(SHOT, ANIM, cam, t0)
