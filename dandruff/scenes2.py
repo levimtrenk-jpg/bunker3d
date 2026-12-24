@@ -18,6 +18,7 @@ def blobmesh(seed, m, sub=4, lump=0.22, f=1.1):
     for v, k in zip(bm.verts, d): v.co *= k
     me = bpy.data.meshes.new("blob"); bm.to_mesh(me); bm.free(); me.materials.append(m); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); return me
 def put(me, loc, s, rot=None, name="o"): o = M.link(bpy.data.objects.new(name, me)); o.matrix_world = Matrix.LocRotScale(Vector(loc), Euler(rot or (0, 0, 0)), Vector(s if hasattr(s, "__len__") else (s, s, s))); return o
+if SHOT in ("gland", "layers", "clump", "flake"): M.HAZE.update(d0=48.0, d1=140.0)      # the subject itself stands far from the camera here
 if SHOT == "gland":                       # line 5: the skin cut open: hair, its follicle, the lobed yellow gland that pumps oil up to the colony
     sc = reset((0.025, 0.055, 0.065)); FX = lambda z: 0.0 + 0.085 * z; WF = lambda z: 2.55 + 0.55 * np.exp(-((z + 24) / 2.6) ** 2) - 0.35 * np.exp(-((z + 5) / 3) ** 2)
     M.HAIRS[:] = [(0, 0.35, 1.75, 0, -0.085, 0.3, 0)]; xs = np.linspace(-15, 15, 560); zs = np.linspace(-31, 1.2, 620); X, Z = np.meshgrid(xs, zs); top = M.ground_h(xs, np.zeros_like(xs)) * 0.55; top = np.where(np.abs(xs) < 3.0, np.minimum(top, 0.9), top); Z = -31 + (Z + 31) / 32.2 * (31 + top[None])

@@ -187,7 +187,7 @@ if SHOT == "head":                        # frame 1: his hair with flakes, he sc
         o.matrix_basis = Matrix.Translation((0, -rig.pose.bones[sk.hn].length, 0)) @ sk.hb.inverted() @ Matrix.LocRotScale(w, Euler((g.uniform(-.8, .8), g.uniform(-.8, .8), g.uniform(0, 6))), Vector((s, s * .8, s * .7)))
     r = A.Arm(rig, "r"); eh = hp + Vector((-0.42, -0.15, 0.0)); PH = P1 + Vector((-0.050, 0.020, -0.012)); A1 = PH + Vector((-0.120, -0.075, 0.050)); A2 = PH + Vector((-0.103, -0.052, 0.053)); P1 = P1 + Vector((0.022, 0.0, -0.002))
     for i in range(7): t = i * 0.15; r.key(F(t), A2 if i % 2 else A1, (0.72, 0.52, 0.10 - 0.25), (0.25, 0.1, -1), eh, 1.0); A.curl(rig, "r", 38 if i % 2 else 24, F(t), thumb=10, spread=6)
-    area("key", (1.5, -1.1, 2.5), P1, 60, 0.35, (1.0, 0.86, 0.70)); area("fill", (-1.8, -1.6, 1.9), P1, 14, 1.4, COOL); area("rim", (-0.5, 1.1, 2.6), P1, 60, 0.4, (0.50, 0.82, 1.0)); area("wallw", (0.6, 0.6, 2.6), (0, 1.9, 1.3), 9, 0.8, WARM)
+    area("key", (1.5, -1.1, 2.5), P1, 60, 0.35, (1.0, 0.86, 0.70)); area("fill", (-1.8, -1.6, 1.9), P1, 14, 1.4, COOL); area("rim", (-0.5, 1.1, 2.6), P1, 26, 0.4, (0.74, 0.90, 1.0)); area("wallw", (0.6, 0.6, 2.6), (0, 1.9, 1.3), 9, 0.8, WARM)
     q = lambda k, t: (t, P1 + Vector((0.30, -0.56, 0.52)).normalized() * k + Vector((0, 0, 0)), P1, 45, 4.0, P1); kk = list(q(0.52, 0.0)); kk[2] = P1 + Vector((-0.02, 0, -0.06)); cam = Cam([tuple(kk), q(0.40, 0.25), q(0.20, 0.5), q(0.045, 0.75), q(0.012, 0.9)], clip=(0.002, 50))
 if SHOT == "lift":                        # line 3: five different people in a lift, the same dweller on every head
     sc = reset((0.014, 0.022, 0.025)); cabin(); LOOK = {}
