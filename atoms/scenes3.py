@@ -146,5 +146,28 @@ class Cold2(Cold1):
     OFF, SP = 2.05, .62
     def view(s, d): s.cam([(0, (-9, -36, 9, 1.4, 0, 4.4, 33)), (2.5, (3.5, -30, 3.6, 1.9, -4, 2.4, 36))], d, .14, (2.4, -10.6, 1.2), .05)
 class Sneeze2(Z.Sneeze): HIT = 1.52
-class Ibm1(Z.Ibm): LATE = 1.62; pose = lambda s, d: Z.Ibm.pose(s, d - s.LATE); extra = lambda s, d: Z.Ibm.extra(s, d - s.LATE)
-F.CLS.update(flee=Flee, cold1=Cold1, cold2=Cold2, calm=Calm, air=Air, seal=Seal, pump=Pump, window=Window, light=Light, current=Current, stick=Stick, drag2=Drag2, next=Next, ibm1=Ibm1, ibm2=Ibm2, cube=Cube, ready=Ready, sneeze2=Sneeze2)
+class Ibm1(Next):
+    """1989: a time lapse of the real thing, atom after atom until three letters stand"""
+    near, far = 115, 230; key = Z.Ibm.key; rim = Z.Ibm.rim; W = 'IBM'; N0, DT = 12, 2.82
+    def build(s):
+        f = A.word; A.word = lambda w: f(w, rtl=False); super().build(); A.word = f; s.pool.data.size = 40; o = np.lexsort((-s.od[:, 1], s.od[:, 0])); s.od = s.od[o]; at = [s.at[k][0] for k in range(len(o))]; s.at = [(q, V(p)) for q, p in zip(at, s.od)]; assert len(s.at) == 35
+    def pose(s, d): super().pose(d); s.cam([(0, (-34, -74, 38, -13, 0, 2, 33)), (1.5, (-10, -88, 48, -4, 1, 1, 33)), (2.82, (2, -93, 57, 0, 3, 0, 32)), (3.8, (5, -93, 59, 0, 3, 0, 32))], d, .25, (0, 0, 2))
+    def extra(s, d):
+        q = d - s.DT; f = ss(0, .10, q) * (1 + 1.2 * math.exp(-3.5 * max(0, q))); [A.setpts(o, [(0, 0, 0)], glow=[.35 + .75 * f + .5 * math.exp(-6 * max(0, d - s.DT * (k - s.N0) / (35 - s.N0))) * (k >= s.N0)]) for k, (o, _) in enumerate(s.at)]; n = max(1, sum(o.location.z > 0 for o, _ in s.at)); r = np.hypot(s.P[:, 0], s.P[:, 1]); s.pool.data.energy = 500 + 5200 * f * math.exp(-1.6 * max(0, q)); A.setpts(s.fl, s.P, wv=(A.waves(s.P, s.od[:n], amp=.28) + (.9 * np.exp(-((r - 58 * q) / 3.6) ** 2) * math.exp(-1.3 * q) if q > 0 else 0)) * s.top)
+class Hours(Z.Chamber):
+    """22 hours in under two seconds: a running clock, and the light of a whole day sweeping over the steel"""
+    def build(s):
+        super().build(); s.ar = [(o, o.location.copy()) for o in L.S.collection.objects if o.type == 'LIGHT' and o.data.type == 'AREA'][:2]; s.mv += [o for o, _ in s.ar]; B = L.empty('clock', (3.6, -20.5, -13.2)); g = [L.box('case', (0, .9, 0), (12.4, 1.8, 5.2), L.simple('case', (.030, .032, .034), .55, 0, .5, 40), .28, seg=4), L.box('bez', (0, -.03, 0), (11.4, .12, 4.2), L.simple('bez', (.008, .010, .010), .25), .05)]; on = s.on = L.simple('ledA', (1.0, .34, .05), .4, es=2.4); of = s.of = L.simple('ledO', (.030, .022, .016), .5); s.dg = []; s.S = {'0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg'}
+        for x in (-4.0, -1.75, 1.75, 4.0):
+            sg = {}
+            for q, (dx, dz, h) in dict(a=(0, 1, 1), g=(0, 0, 1), d=(0, -1, 1), f=(-1, .5, 0), b=(1, .5, 0), e=(-1, -.5, 0), c=(1, -.5, 0)).items(): o = L.box('sg', (x + dx * .72 + dz * .14, -.12, dz * 1.36), (1.14 if h else .24, .05, .24 if h else 1.12), of, .05, (0, .10, 0)); o.material_slots[0].link = 'OBJECT'; sg[q] = o; g.append(o)
+            s.dg.append(sg)
+        g += [L.box('cl', (.02 * sz, -.12, sz * .62), (.30, .05, .30), on, .05) for sz in (-1, 1)]; g += [L.cyl((sx * 5.9, -.04, sz * 2.28), .18, .1, L.simple('scr', (.4, .4, .4), .3, 1.0), (math.pi / 2, 0, 0), 20, .02) for sx in (-1, 1) for sz in (-1, 1)]
+        for k in g: k.parent = B
+        B.rotation_euler = (-.16, 0, .10); L.area((3, -46, 6), (3.6, -20, -13), 8, 1500, (.8, .9, 1))
+    def pose(s, d):
+        u = ss(0, 1.42, d); mn = int(round(22 * 60 * u)); tx = '%02d%02d' % (mn // 60, mn % 60)
+        for ch, sg in zip(tx, s.dg): [setattr(o.material_slots[0], 'material', s.on if q in s.S[ch] else s.of) for q, o in sg.items()]
+        for o, p in s.ar: o.location = M.Rotation(-2 * math.pi * .92 * u, 4, 'Z') @ p; L.aim(o, (0, 0, 0))
+        s.lt.energy = 1500; s.cam([(0, (-9, -74, 4, 1.0, -8, -8.6, 34)), (1.8, (7, -62, 0.5, 2.2, -10, -9.4, 34))], d, .12, (3.6, -20, -12), .05)
+F.CLS.update(flee=Flee, cold1=Cold1, cold2=Cold2, calm=Calm, air=Air, seal=Seal, pump=Pump, window=Window, light=Light, current=Current, stick=Stick, drag2=Drag2, next=Next, ibm1=Ibm1, ibm2=Ibm2, hours=Hours, cube=Cube, ready=Ready, sneeze2=Sneeze2)

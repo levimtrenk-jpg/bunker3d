@@ -108,7 +108,7 @@ class EndCoin(Roll):
     def pose(s, t): d = t - 42.80; a = -W_ * d; s.put(s.c, X4(0, -.009, .001) @ RZ(a) @ RX(-math.pi / 2)); c = V((0, -.009, 0)); L.look(c + V((0, -.004, DIST(.0184) * (1.10 - .10 * ease(d / .5)))), c, F_, c, 9)
 class Race(Shot):
     """only a circle rolls smoothly: the square lid thumps over its corners and gives up, the round one just rolls past it"""
-    sun_ = (26, 236, 15.0); T0 = 40.86; SL = (.62, 1.34); X0 = -.62; YS = -.60
+    sun_ = (26, 236, 15.0); shut = .24; T0 = 40.86; SL = (.62, 1.34); X0 = -.62; YS = -.60
     def build(s):
         s.cov = cast.lid(); s.put(s.cov, RZ(rad(20))); s.rd = cast.lid(); s.sq = cast.lid('square'); s.mv += [s.rd, s.sq]; s.pf = [street.Puff(14, 5 + k) for k in (0, 1)]
     def pose(s, t):
@@ -123,7 +123,7 @@ class EndLid(Shot):
     """closing match cut 3: the cover from above; it stops turning and the picture is the first word of the film again"""
     bl = False; sun_ = (30, 215, 14.0); gob = dict(n=360, gap=.6)
     def build(s): s.lid = cast.lid(); s.mv.append(s.lid); s.puff = street.Puff(14, 3)
-    def pose(s, t): d = t - 44.12; a = -W_ * 1.32 - W_ * .42 * (1 - math.exp(-d / .42)); s.put(s.lid, X4(0, 0, .030 * (1 - ss(.0, .40, d))) @ RZ(a)); k = DIST(2 * R) * (1.0 + .16 * ease((d - .1) / .9)); L.look(V((0, -.10, k)) + hand(t, .002), V((0, 0, 0)), F_, V((0, 0, 0)), 9)
+    def pose(s, t): d = t - 44.12; a = W_ * .42 * math.exp(-d / .42); s.put(s.lid, X4(0, 0, .030 * (1 - ss(.0, .40, d))) @ RZ(a)); k = DIST(2 * R) * (1.0 + .16 * ease((d - .1) / .9)); L.look(V((0, -.10, k)) + hand(t, .002), V((0, 0, 0)), F_, V((0, 0, 0)), 9)
     def extra(s, t): s.puff.pose(t - 44.50, k=.5)
 import shots2
 class EndWheel(shots2.Wheel):
