@@ -8,7 +8,7 @@ for i, p in enumerate(fs):
     c = C - 1 - i % C; r = i // C; x = P + c * (W + P); y = P + r * (H + TX + P); S.paste(Image.open(p).convert("RGB").resize((W, H), Image.LANCZOS), (x, y)); n = os.path.basename(p)[3:-4]
     d.rounded_rectangle((x + W - 62, y + 12, x + W - 12, y + 62), 12, fill=(255, 217, 61)); d.text((x + W - 37, y + 37), str(i + 1), font=FL(32), fill=(12, 12, 12), anchor="mm")
     ln, cur = [], ""
-    for w in T[n].split():
+    for w in "".join(ch for ch in T[n] if ch not in ",.?:").split():
         if d.textlength(cur + " " + w, font=f) > W - 20: ln.append(cur); cur = w
         else: cur = (cur + " " + w).strip()
     ln.append(cur)

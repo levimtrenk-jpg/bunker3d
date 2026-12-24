@@ -63,7 +63,7 @@ if SHOT in ("acid", "split"):              # line 6: after the meal, drops of ac
                 k = o.data.name
                 if k not in vr: vr[k] = o.data.copy(); vr[k].materials.clear(); vr[k].materials.append(rm)
                 o.data = vr[k]; o["st"] = 1
-    am, ab = M.base("acid", (0.93, 1.0, 0.27), 0.04, spec=0.6); ab.inputs["Transmission Weight"].default_value = 0.93; ab.inputs["IOR"].default_value = 1.38; ab.inputs["Emission Color"].default_value = (0.75, 0.9, 0.10, 1); ab.inputs["Emission Strength"].default_value = 0.03
+    am, ab = M.base("acid", (0.90, 1.0, 0.15), 0.04, spec=0.6); ab.inputs["Transmission Weight"].default_value = 0.93; ab.inputs["IOR"].default_value = 1.38; ab.inputs["Emission Color"].default_value = (0.72, 1.0, 0.06, 1); ab.inputs["Emission Strength"].default_value = 0.07
     rs = np.random.default_rng(12); drops = []; dm = [blobmesh(40 + i, am, 3, .10) for i in range(4)]
     def gz(x, y): return float(M.ground_h(np.array([x]), np.array([y]))[0])
     if SHOT == "acid":
