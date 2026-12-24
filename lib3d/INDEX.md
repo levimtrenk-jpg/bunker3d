@@ -91,3 +91,17 @@
 | עין שמתעכרת, מתמלאת כלי דם, והעור נסגר עליה | angler/look.py: eyemat (cloud, film); creature.male (eye) | v2 | 8 | אין עפעף אמיתי | anglerfish/סטילס |
 | מצלמה: מסלול רציף בלי עצירות, רעד יד, טשטוש תנועה במעבר מהיר | angler/film.py: fly, keys, hand, cam | v1 | 9 | - | - |
 | קריינות לכמה גרסאות (עברית, אנגלית, טרייל) מאותו סרטון | angler/lines.py + compose.py עם EN=1 / TRIAL=1 | v1 | 9 | זמני המילים באנגלית דורשים ריצת stt.yml | - |
+| אש אמיתית (סימולציה תלת ממדית, קלף שפונה למצלמה, אורות מהבהבים, ניצוצות) | pigeon/fire3d.py (אפייה), pigeon/kit.py: class Fire; film.py: licks (להבות בין הבולים) | v2 | 9 | הלהבה הגדולה מאחורי הערמה, לא נפחית | pigeon/ |
+| עולם הרים בשקיעה: אדמה סרוקה, עשב, סלעים, עצים, אובך לפי מרחק, שמיים | pigeon/world.py: terrain, landmat, flora, scatter, nature; kit.sky, sun | v1 | 9 | עצים רחוקים פשוטים | pigeon/ |
+| עיר עתיקה בחומה, עיירה על גבעה עם חלונות מוארים, מגדל מדרגות בבלי | pigeon/world.py: city, haifa, babel, ashlar, Blocks | v2 | 8 | בתים מאותה תבנית | pigeon/ |
+| ערמת בולים, לפיד ביד, טבעת אבנים | pigeon/world.py: pyre, ring, log; people.py: torch | v1 | 8 | - | pigeon/ |
+| יונה ונץ עם נוצות אמיתיות: עמידה, כיפוף ראש, מעוף, נחיתה | pigeon/bird.py: Bird (body, wings, fly, put) | v1 | 8 | החזה נראה קצת מקופל מקרוב | pigeon/ |
+| דמות: תנוחה לפי צירי עולם, רגליים נעולות לרצפה, יד שבאמת מחזיקה מקל/כלוב/נייד/עט | pigeon/people.py: Guy (pose, step, arm, stick, hold, grip, fingers, tips, fix, face) | v3 | 9 | - | pigeon/ |
+| חולצה צבועה עם קפלים, נקבוביות לתקריב יד, נעליים בלי מותג, קו שיער מתוקן | pigeon/people.py: recolor, pores, shoes, _face_forward | v2 | 8 | הקפלים בחומר, לא בגיאומטריה | pigeon/ |
+| גלימת צמר עם ברדס וחבל | pigeon/people.py: robe | v1 | 8 | הבד זז עם העצמות, בלי סימולציה | pigeon/ |
+| כלוב קלוע, שובך, פתק שנקשר לרגל, חוט אדום | pigeon/scenes2.py: cage, s09, s11, s12 | v1 | 8 | - | pigeon/ |
+| עמודי טלגרף, חוט שנמתח, מפתח מורס עם ניצוץ, סרט נייר, טלפון עתיק וטלפון חוגה | pigeon/scenes2.py: s15 עד s19 | v1 | 8 | - | pigeon/ |
+| נייד עם מסך צ'אט חי בלי לוגו | pigeon/scenes2.py: chat, Phone | v2 | 9 | - | pigeon/ |
+| סיב אור: הודעה שהופכת להבזקים, כבל תת ימי חתוך | pigeon/scenes2.py: s21, s22 | v1 | 8 | - | pigeon/ |
+| צלילים מאפס בלי הקלטות: אש, התלקחות, רוח, צרצרים, חליפה באוויר | pigeon/sound.py | v1 | 8 | - | - |
+| דף אחד עם כל הסצנות והקריינות | pigeon/board.py | v1 | 9 | - | - |
