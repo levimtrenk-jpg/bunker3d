@@ -2,18 +2,19 @@ name: pen
 on:
   workflow_dispatch:
     inputs:
-      res: { default: '720' }
-      smp: { default: '16' }
+      res: { default: '1080' }
+      smp: { default: '6' }
       only: { default: '' }
       still: { default: '' }
       limit: { default: '999' }
       tag: { default: 'a' }
 jobs:
   render:
+    if: ${{ inputs.only != 's17' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { g: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] }
+      matrix: { g: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,12 +29,37 @@ jobs:
           mkdir -p /tmp/hlib && git fetch -q --depth 1 origin humans-lib && git archive FETCH_HEAD | tar -x -C /tmp/hlib; f=$(find /tmp/hlib -name man.blend | head -1); echo "HLIB=$(dirname $f)" >> $GITHUB_ENV
       - run: |
           cd pen
-          LIMIT=${{ inputs.limit }} python3 film.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/20 "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true          # a missing frame shows in the count below
+          THR=.1 LIMIT=${{ inputs.limit }} python3 film.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/16 "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true          # a missing frame shows in the count below
           ls out | wc -l
       - uses: actions/upload-artifact@v4
         with: { name: 'fr-${{ matrix.g }}', path: 'pen/out/*.png', retention-days: 2, if-no-files-found: warn }
+  kid:
+    if: ${{ inputs.only == '' || contains(inputs.only, 's17') }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { g: [0,1,2,3] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/pip, key: pip-bpy-5.3.0-py313-numba }
+      - run: |
+          for i in 1 2 3 4 5; do sudo apt-get update -qq && break || sleep 20; done
+          sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0 fonts-dejavu-core
+          for i in 1 2 3; do pip install -q bpy==5.3.0 pillow numpy scipy scikit-image numba && break || sleep 15; done
+      - run: |
+          mkdir -p dandruff/people && git fetch -q --depth 1 origin dandruff-people && git archive FETCH_HEAD | tar -x -C dandruff/people
+          git fetch -q --depth 1 origin pigeon-assets && git archive FETCH_HEAD | tar -x -C pigeon
+          cd pen; export HLIB=$(dirname $(find $PWD/../dandruff/people -name boy.blend | head -1)) THR=.08
+          python3 kid.py $PWD/out ${{ inputs.res }} 8 ${{ matrix.g }}/4 ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true
+          TRIAL=1 python3 kid.py $PWD/out ${{ inputs.res }} 8 ${{ matrix.g }}/4 ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true          # the other opening, f90000+
+          ls out | wc -l
+      - uses: actions/upload-artifact@v4
+        with: { name: 'fr-kid${{ matrix.g }}', path: 'pen/out/*.png', retention-days: 2, if-no-files-found: warn }
   collect:
-    needs: render
+    needs: [render, kid]
     if: always()
     runs-on: ubuntu-latest
     permissions: { contents: write }
@@ -44,7 +70,7 @@ jobs:
           pip install -q pillow; python3 -c "
           from PIL import Image; import glob, os; from multiprocessing.pool import ThreadPool as Pool
           def c(f): Image.open(f).convert('RGB').save(f[:-3] + 'jpg', quality=97, subsampling=0); os.remove(f)
-          Pool(4).map(c, glob.glob('fr/f*.png'))"
+          Pool(4).map(c, glob.glob('fr/*.png'))"
           cd fr && ls | wc -l
           git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
           git init -q -b pen-frames-${{ inputs.tag }} && git add . && git commit -qm frames

@@ -13,7 +13,8 @@ PZ = 1.60                                             # the pen's tip above the 
 #        name    start      end     still at (share)
 SHOTS = [('s01', 0, 3.25, .02), ('s03', 3.25, 5.66, .42), ('s04', 5.66, 6.62, .22), ('s05', 6.62, 10.55, .45), ('s06', 10.55, 13.45, .72), ('s07', 13.45, 15.90, .55), ('s08', 15.90, 18.0, .52), ('s09', 18.0, 20.75, .62), ('s10', 20.75, 23.38, .55),
          ('s11', 23.38, T(24.60), .30), ('s12', T(24.60), T(26.80), .52), ('s13', T(26.80), T(29.35), .60), ('s14', T(29.35), T(32.45), .80), ('s15', T(32.45), T(34.95), .30), ('s16', T(34.95), T(39.08), .5), ('s17', T(39.08), T(41.1), .5), ('s18', T(41.1), T(44.41) + .5, .5)]
-END = SHOTS[-1][2]; COST = {}
+END = SHOTS[-1][2]; COST = {'s01': 40, 's03': 34, 's11': 26, 's12': 34, 's16': 40, 's18': 32}
+CARD = (T(24.55) + .45, T(24.56) - .45)          # the picture is blurred under the follow card: half size is enough there
 def ease(u): u = min(1, max(0, u)); return u * u * u * (u * (u * 6 - 15) + 10)
 def eout(u): return 1 - (1 - min(1, max(0, u))) ** 3
 def keys(K, t):
@@ -108,7 +109,7 @@ class s06(Shot):
 class Slow:
     t0 = 13.45
     def __init__(s, dt=1 / 240):
-        K = [(0, REST + .42), (.45, REST + .10), (.60, REST), (.95, REST - .02), (2.40, .40), (3.15, .06), (3.60, -.12), (3.85, DOWN), (7.42, DOWN), (7.62, -.05), (8.6, .30), (9.3, .62), (9.93, REST)]; X = np.arange(0, 10, dt); s.dt = dt; F = np.array([next((a[1] + (b[1] - a[1]) * ease((x - a[0]) / (b[0] - a[0])) for a, b in zip(K, K[1:]) if x <= b[0]), K[-1][1]) for x in X]); i = int(7.42 / dt)
+        K = [(0, REST + .42), (.45, REST + .10), (.60, REST), (.95, REST - .02), (2.40, .40), (3.15, .06), (3.60, -.12), (3.85, DOWN), (7.62, DOWN), (7.82, -.05), (8.8, .30), (9.45, .62), (9.93, REST)]; X = np.arange(0, 10, dt); s.dt = dt; F = np.array([next((a[1] + (b[1] - a[1]) * ease((x - a[0]) / (b[0] - a[0])) for a, b in zip(K, K[1:]) if x <= b[0]), K[-1][1]) for x in X]); i = int(7.62 / dt)
         A = mech.solve(F[:i], dt, 75, 4.0, 0.0); B = mech.solve(F[i:], dt, 19.5, 1.6, A[-1][0], A[-1][1]); s.r = np.concatenate([A, B]); s.F = F
     def at(s, film): i = min(len(s.r) - 1, max(0, int(round((film - s.t0) / s.dt)))); return tuple(s.r[i])
 SL = None
@@ -198,7 +199,7 @@ class s18(Shot):
 def begin(sh, w, smp): look.reset(); look.materials(); world.extra(); look.settings(w, w * 16 // 9, smp, float(os.environ.get('THR', .05))); return globals()[sh]()
 def shot(n): return next(s for s in SHOTS if s[0] == n)
 if __name__ == '__main__':
-    O, WD, SMP, job, names = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5].split() or [s[0] for s in SHOTS]; still = len(sys.argv) > 6; os.makedirs(O, exist_ok=True); k, n = map(int, job.split('/')); LIM = float(os.environ.get('LIMIT', 999)); STEP = int(os.environ.get('STEP', 1)); todo = []
+    O, WD, SMP, job, names = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5].split() or [s[0] for s in SHOTS if s[0] != 's17']; still = len(sys.argv) > 6; os.makedirs(O, exist_ok=True); k, n = map(int, job.split('/')); LIM = float(os.environ.get('LIMIT', 999)); STEP = int(os.environ.get('STEP', 1)); todo = []
     for nm in names:
         nm, *rg = nm.split(':'); nm, *at = nm.split('@'); s = shot(nm); f0, f1 = round(s[1] * FPS), round(min(s[2], LIM) * FPS)
         if rg: a, b = map(int, rg[0].split('-')); f0, f1 = max(f0, a), min(f1, b + 1)
@@ -209,4 +210,4 @@ if __name__ == '__main__':
     cur = None
     for nm, f, fn in todo:
         if nm != cur: SH = begin(nm, WD, SMP); cur = nm
-        s = shot(nm); t0 = time.time(); look.S.render.use_motion_blur = False; SH.frame(f / FPS - s[1], s[2] - s[1]); look.render(f'{O}/{fn}'); print(nm, f, f'{time.time() - t0:.1f}s', flush=True)
+        s = shot(nm); t0 = time.time(); look.S.render.use_motion_blur = False; q = .5 if not still and CARD[0] < f / FPS < CARD[1] else 1; look.S.render.resolution_x, look.S.render.resolution_y = int(WD * q), int(WD * 16 // 9 * q); SH.frame(f / FPS - s[1], s[2] - s[1]); look.render(f'{O}/{fn}'); print(nm, f, f'{time.time() - t0:.1f}s', flush=True)

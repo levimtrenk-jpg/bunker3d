@@ -12,7 +12,7 @@ except ImportError:          # only speeds up terrain noise, not used here
 import kit; kit.AS = os.environ.get('PAS', R0 + '/pigeon/assets')
 from kit import *; import cast; cast.LIB = os.environ.get('HLIB', '/tmp/people'); from people import *
 cast.HAIR['boy'] = dict(top=.046, side=.018, melanin=.86, mess=.5)
-SC = .86; DS = .935; FPS = 30; DUR = 2.02; CL = [.04, .34, .62, .94, 1.20, 1.50, 1.78]
+SC = .86; DS = .935; FPS = 30; TRIAL = bool(os.environ.get('TRIAL')); DUR = 4.5 if TRIAL else 2.02; CL = [.04, .34, .62, .94, 1.20, 1.50, 1.78] + ([2.10, 2.38, 2.74, 3.02, 3.30, 3.62, 3.90, 4.24] if TRIAL else [])          # TRIAL=1: the other opening for the Instagram trial, two shots
 def desk(x, y, r=0, sc=SC):
     """school desk: worn laminate on a plywood board with an edge band, steel tube frame, a groove for pencils"""
     L = [poly('dt', *box((0, 0, .735), (.70, .50, .024), bev=.004), 'desk'), poly('de', *box((0, 0, .7205), (.694, .494, .006), bev=.001), 'edge'), poly('tr', *box((0, .02, .63), (.56, .36, .012), bev=.002), 'tubem'), poly('tb', *box((0, .20, .675), (.56, .010, .09), bev=.002), 'tubem')]
@@ -68,27 +68,29 @@ def build(w, smp):
     for k in range(17): y = .112 - .0135 * k; poly('ln', *tube([tuple(pg(-.096, y)), tuple(pg(.096, y))], .00035, 6), 'inkl')
     th = np.linspace(0, 1, 260); [poly('sc', *tube([tuple(pg(x0 + w * a + .006 * math.cos(n * 6.283 * a), y0 + h * math.sin(n * 6.283 * a), .6576)) for a in th], .0006, 6), 'inkd') for x0, y0, w, h, n in ((-.07, .062, .075, .010, 9), (-.02, .012, .060, .016, 12))]
     bx = lambda x, y: Matrix.Translation((-.17, -.55, .6845 + up)) @ Matrix.Rotation(math.radians(16), 4, 'Z') @ Vector((x, y, 0)); poly('zp', *tube([tuple(bx(-.09, 0)), tuple(bx(.09, 0))], .0022, 10), 'tubem'); [poly('zt', *tube([tuple(bx(-.088 + .0044 * k, -.004)), tuple(bx(-.088 + .0044 * k, .004))], .0009, 6), 'tubem') for k in range(41)]; poly('zq', *tube([tuple(bx(.055, 0)), tuple(bx(.066, -.016))], .0024, 8), 'pp3')
-    TT = [i / 6 for i in range(14)]; b = Guy('boy', (0, .08, 0), 0); print('boy', b.h); [setattr(o, 'hide_render', True) for o in b.rig.children_recursive if 'hair_strands' in o.name]; b.recolor('casualsuit', .56, top=(.52, .21, .018)); dress(b, 'casualsuit', .0085); dz = .455 * SC - (b.mw @ b.pb['pelvis'].head).z + .05; sit(b, dz, TT, 15, (8, 13, 6), (6, 5, 0), .5)
+    TT = [i / 6 for i in range(int(DUR * 6) + 2)]; b = Guy('boy', (0, .08, 0), 0); print('boy', b.h); [setattr(o, 'hide_render', True) for o in b.rig.children_recursive if 'hair_strands' in o.name]; b.recolor('casualsuit', .56, top=(.52, .21, .018)); dress(b, 'casualsuit', .0085); dz = .455 * SC - (b.mw @ b.pb['pelvis'].head).z + .05; sit(b, dz, TT, 15, (8, 13, 6), (6, 5, 0), .5)
     look.S.frame_set(1); sh = {q: Vector([float(x) for x in b.pt('upperarm_' + q)]) for q in 'lr'}; hd = Vector([float(x) for x in b.pt('head')]); print('head', hd, 'shoulder', sh, 'dz', dz)
     # right hand: a loose fist around the pen, forearm on the desk. left arm: elbow on the desk, cheek on the knuckles
-    dk = .747 * DS; wr = (sh['r'].x + .055, -.40, dk + .135); dr = lambda t: .003 * max(0, 1 - min(abs(t - c) for c in CL) / .07); b.stick('r', [(t, (wr[0], wr[1], wr[2] - dr(t)), (wr[0] + .05, wr[1] - .16, wr[2] + 1), (wr[0] - .15, -.20, dk + .02)) for t in [i / 15 for i in range(32)]])
-    for i in range(32): t = i / 15; p = max(0, 1 - min(abs(t - c) for c in CL) / .07); b.fingers('r', dict(index=(52, 62, 40), middle=(60, 72, 45), ring=(66, 76, 46), pinky=(70, 78, 46), thumb=(6 + 10 * p, 14 + 22 * p, 10 + 22 * p)), t)
+    dk = .747 * DS; wr = (sh['r'].x + .055, -.40, dk + .135); dr = lambda t: .003 * max(0, 1 - min(abs(t - c) for c in CL) / .07); b.stick('r', [(t, (wr[0], wr[1], wr[2] - dr(t)), (wr[0] + .05, wr[1] - .16, wr[2] + 1), (wr[0] - .15, -.20, dk + .02)) for t in [i / 15 for i in range(int(DUR * 15) + 2)]])
+    for i in range(int(DUR * 15) + 2): t = i / 15; p = max(0, 1 - min(abs(t - c) for c in CL) / .07); b.fingers('r', dict(index=(52, 62, 40), middle=(60, 72, 45), ring=(66, 76, 46), pinky=(70, 78, 46), thumb=(6 + 10 * p, 14 + 22 * p, 10 + 22 * p)), t)
     look.S.frame_set(1); hd = Vector([float(x) for x in b.pt('head')]); FX = [float(x) for x in os.environ.get('FX', '.078,-.030,-.105').split(',')]
     b.arm('l', [(0, (hd.x + FX[0], hd.y + FX[1], hd.z + FX[2]), (-.10, .05, 1), (-.35, 1, 0), (sh['l'].x + .055, -.30, dk + .02))]); b.fingers('l', dict(index=(72, 84, 50), middle=(76, 86, 50), ring=(80, 86, 50), pinky=(82, 86, 50), thumb=(20, 30, 30)), 0)
     b.face([(0, dict(eyeBlinkLeft=.32, eyeBlinkRight=.32, browOuterUpLeft=.2, mouthPucker=.12, eyeLookUpLeft=.35, eyeLookUpRight=.35, eyeLookOutLeft=.5, eyeLookInRight=.5, mouthLeft=.25)), (1.1, dict(eyeBlinkLeft=.32, eyeBlinkRight=.32, browOuterUpLeft=.35, mouthPucker=.25, eyeLookUpLeft=.45, eyeLookUpRight=.45, eyeLookOutLeft=.2, eyeLookInRight=.2, mouthLeft=.4))])
     with D.libraries.load(PB) as (a, c): c.objects = [n for n in a.objects]
     pen = [link(o) for o in c.objects if o]; pr = next(o for o in pen if o.name.startswith('PEN')); s = .0106; pr.matrix_basis = Matrix.Scale(s, 4) @ Matrix.Translation((0, 0, -9.6)); bpy.context.view_layer.update(); b.hold('r', [pr], 0, off=(.080, .024)); bt = next(o for o in pen if o.name.startswith('BTN'))
-    for i in range(62): t = i / 30; p = max(0, 1 - min(abs(t - c) for c in CL) / .06); k = sum(t > c for c in CL) % 2; bt.location.z = 9.20 + (.84 - .5 * k) * (1 - p) - .2 * p; bt.keyframe_insert('location', frame=1 + i)
+    for i in range(int(DUR * 30) + 2): t = i / 30; p = max(0, 1 - min(abs(t - c) for c in CL) / .06); k = sum(t > c for c in CL) % 2; bt.location.z = 9.20 + (.84 - .5 * k) * (1 - p) - .2 * p; bt.keyframe_insert('location', frame=1 + i)
     g = Guy('girl', (.62, 1.34, 0), 3, seed=2); print('girl', g.h); dress(g, 't-shirt', .006, 1, 'tee'); dg = .455 * SC - (g.mw @ g.pb['pelvis'].head).z + .05; sit(g, dg, TT, 9, (9, 5, 0), (5, 0, 0), .7); look.S.frame_set(1); hg = Vector([float(x) for x in g.pt('head')])
     for sd, q in (('l', 1), ('r', -1)): g.arm(sd, [(0, tuple(hg + g.d((q * .118, -.02, -.045))), g.d((-q * .22, .35, 1)), g.d((-q, 0, 0)), tuple(hg + g.d((q * .36, -.22, -.30)))), (1, tuple(hg + g.d((q * .112, -.02, -.040))), g.d((-q * .22, .35, 1)), g.d((-q, 0, 0)), tuple(hg + g.d((q * .40, -.22, -.24))))]); g.fingers(sd, dict(index=(10, 14, 8), middle=(10, 14, 8), ring=(14, 16, 10), pinky=(18, 18, 12), thumb=(0, 6, 6)), 0)
     g.face([(0, dict(eyeBlinkLeft=.95, eyeBlinkRight=.95, browDownLeft=.6, browDownRight=.6, eyeSquintLeft=.4, eyeSquintRight=.4, mouthFrownLeft=.45, mouthFrownRight=.45, mouthPressLeft=.4, mouthPressRight=.4)), (1.4, dict(eyeBlinkLeft=.95, eyeBlinkRight=.95, browDownLeft=.75, browDownRight=.75, eyeSquintLeft=.5, eyeSquintRight=.5, mouthFrownLeft=.5, mouthFrownRight=.5, mouthPressLeft=.5, mouthPressRight=.5))])
-    return b, g, hd
+    global PEN; PEN = V(*wr); return b, g, hd
 def frame(t, hd):
     look.S.frame_set(int(1 + t * 30)); u = ease(t / DUR)
     if os.environ.get('ZOOM') == 'girl': return cam(V(.30, -.75, 1.22), V(.62, 1.26, 1.02), 80, focus=(.62, 1.26, 1.02), fstop=22)
     if os.environ.get('ZOOM') == 'boy': return cam(V(-.05, -1.7, hd.z + .1), V(.06, 0, hd.z - .10), 62, focus=(hd.x, hd.y - .10, hd.z), fstop=16)
+    if TRIAL and t < 2.3: u = ease(t / 2.3); return cam(PEN + V(-.17, -.56, .07) * (1 - .22 * u), PEN + V(.05, 0, .012), 50, focus=PEN + V(.02, -.10, .02), fstop=4.0)
+    if TRIAL: u = ease((t - 2.3) / 2.2); return cam(V(-.12, -1.30, hd.z + .13) * (1 - u) + V(.02, -1.08, hd.z + .10) * u, V(.21, .20, hd.z - .055), 44, focus=(hd.x, hd.y - .10, hd.z), fstop=6.5)
     a = V(-.34, -1.42, hd.z + .12) * (1 - u) + V(-.20, -1.18, hd.z + .09) * u; cam(a, V(.10, 0, hd.z - .055) * (1 - u) + V(.09, 0, hd.z - .045) * u, 44, focus=(hd.x, hd.y - .10, hd.z), fstop=4.5)
 if __name__ == '__main__':
     O, W_, SMP, job = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]; md = sys.argv[5] if len(sys.argv) > 5 else ''; os.makedirs(O, exist_ok=True); k, n = map(int, job.split('/')); t0 = time.time(); b, g, hd = build(W_, SMP); print('built', round(time.time() - t0)); F0 = round((39.08 + .10 + 3.95) * FPS)
-    todo = [(1.22, 's17.png')] if md == 'still' else [(i / FPS, f'f{F0 + i:04d}.png') for i in range(round(DUR * FPS)) if (F0 + i) % int(md or 1) == 0][k::n]
+    todo = ([(.95, 'tr0.png'), (3.3, 'tr1.png')] if TRIAL else [(1.22, 's17.png')]) if md == 'still' else [(i / FPS, f'f{90000 + i if TRIAL else F0 + i:04d}.png') for i in range(round(DUR * FPS)) if (F0 + i) % int(md or 1) == 0][k::n]
     for t, fn in todo: t0 = time.time(); frame(t, hd); render(f'{O}/{fn}'); print('s17', fn, f'{time.time() - t0:.1f}s', flush=True)
