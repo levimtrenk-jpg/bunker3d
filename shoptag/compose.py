@@ -8,7 +8,7 @@ import follow_card11 as FC
 if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TMP + '/mix.wav', FULL)
 if os.environ.get('AUDIO'): sys.exit()
 B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = {n: 1430 for n in ('s06', 's07', 's08', 's10', 's12', 's15')}; SH = [(q[0], q[1], q[2]) for q in SHT]; FORCE = {'והשער', 'כולם', 'איך', 'הסוד', 'רק', 'ואחד'}          # caption height per shot: never on the action
-HOOK = 1.60; KEY = set('מצפצף מסתכלים גנבים התג סוללה מחשב פסי מתכת לצלצל פעמון לרעוד אלף ומקשיב מצלצל משתיק פספסו להשתיק הקופה'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
+HOOK = 1.30; KEY = set('מצפצף מסתכלים גנבים התג סוללה מחשב פסי מתכת לצלצל פעמון לרעוד אלף ומקשיב מצלצל משתיק פספסו להשתיק הקופה'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
 WA = [[T(a), T(b), w] for a, b, w in WORDS]; pages, cur = [], []
 for a, b, w in WA:
     if cur and ((clean(w) in FORCE) or len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > 13 or len(cur) == 3 or re.search(r'[.,?!]$', cur[-1][2]) or (a - cur[-1][1] > .30)): pages.append(cur); cur = []
