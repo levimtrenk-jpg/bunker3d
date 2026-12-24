@@ -68,11 +68,12 @@ def overlay(fr, t):
         if a <= t < b: k = ease((t - a) / .09); paste(fr, text(w), 540, CAPY, .90 + .10 * k, min(1, .4 + .6 * k)); break
     return fr
 fs = sorted(glob.glob(FR + '/f[0-9]*.png')); idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in fs}; NF = round(DUR * FPS); print('missing frames', [i for i in range(NF) if i not in idx][:20])
-def glow(im):
+def glow(im, gk=1.0):
     """halo of the fires in the evening air: only bright warm light spreads"""
-    a = np.asarray(im.resize((W // 4, H // 4), Image.BILINEAR), np.float32) / 255; m = np.clip((a[..., 0] - .80) / .2, 0, 1) * np.clip((a[..., 0] - a[..., 2] - .22) / .3, 0, 1); b = Image.fromarray((np.clip(a * m[..., None], 0, 1) * 255).astype(np.uint8)); h1, h2, h3 = [np.asarray(b.filter(ImageFilter.GaussianBlur(r)).resize((W, H), Image.BILINEAR), np.float32) for r in (3, 10, 34)]; x = np.asarray(im, np.float32); add = h1 * np.array([.18, .10, .03]) + h2 * np.array([.42, .20, .05]) + h3 * np.array([.55, .22, .05]); x = 255 - (255 - x) * (1 - np.clip(add, 0, 235) / 255); l = x.mean(-1, keepdims=True); x = l + (x - l) * 1.06; return Image.fromarray(np.clip(x, 0, 255).astype(np.uint8))
+    a = np.asarray(im.resize((W // 4, H // 4), Image.BILINEAR), np.float32) / 255; m = np.clip((a[..., 0] - .80) / .2, 0, 1) * np.clip((a[..., 0] - a[..., 2] - .22) / .3, 0, 1); b = Image.fromarray((np.clip(a * m[..., None], 0, 1) * 255).astype(np.uint8)); h1, h2, h3 = [np.asarray(b.filter(ImageFilter.GaussianBlur(r)).resize((W, H), Image.BILINEAR), np.float32) for r in (3, 10, 34)]; x = np.asarray(im, np.float32); add = h1 * np.array([.18, .10, .03]) + h2 * np.array([.42, .20, .05]) + h3 * np.array([.55, .22, .05]); x = 255 - (255 - x) * (1 - np.clip(add * gk, 0, 235) / 255); l = x.mean(-1, keepdims=True); x = l + (x - l) * 1.06; return Image.fromarray(np.clip(x, 0, 255).astype(np.uint8))
 def one(i):
-    k = i if i in idx else max((q for q in idx if q <= i), default=min(idx)); im = Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.6, 45, 2)); return overlay(glow(im).convert('RGBA'), i / FPS).convert('RGB').tobytes()
+    k = i if i in idx else max((q for q in idx if q <= i), default=min(idx)); im = Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.6, 45, 2)); return overlay(glow(im, .30 if 70 <= i < 92 else 1.0).convert('RGBA')          # no fire in that shot: the sunset alone must not veil the city
+                   , i / FPS).convert('RGB').tobytes()
 from multiprocessing import get_context
 if os.environ.get('PV'):
     q = list(range(0, NF, int(os.environ['PV']))); c = 10; q += [NF - 1] * (-len(q) % c)
