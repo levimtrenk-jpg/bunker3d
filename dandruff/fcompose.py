@@ -181,11 +181,14 @@ def zoomblur(im, amt, cy=.55):
 def rd(tag, k):
     if os.environ.get("DRAFT"): k = next(q for q in range(k, -1, -1) if glob.glob(f"{FR}/{tag}_{q:04d}.*g"))
     p = f"{FR}/{tag}_{k:04d}."; return Image.open(p + ("png" if os.path.exists(p + "png") else "jpg")).convert("RGB").resize((W, H), Image.LANCZOS)
+LZ = 1018 / 1080; LY = int((H - H * LZ) * .45)          # lift: crop the right edge, where the man's own hand came back into the picture without its arm
 def tagp(fr, nm, x, y, t, t0, t1=1e9):
     a = t - t0 + .02
     if a > 0 and t < t1: paste(fr, PILL[nm], min(max(x, PILL[nm].width / 2 + 40), W - 40 - PILL[nm].width / 2), y - 26 * (1 - ease(a / .2)), .8 + .2 * back(a / .22), ease(a / .12) * (1 - ease((t - t1 + .12) / .12)))
 def frame(i):
-    t = i / FPS - OFF; s, u_ = shot(t); k = min(plan.nf(s) - 1, int(round(u_ * FPS))); im = rd(s[0], k).filter(ImageFilter.UnsharpMask(2.0, 60, 2)); tg = s[0]
+    t = i / FPS - OFF; s, u_ = shot(t); k = min(plan.nf(s) - 1, int(round(u_ * FPS))); im = rd(s[0], k); tg = s[0]
+    if tg == "lift": im = im.crop((0, LY, 1018, LY + int(H * LZ))).resize((W, H), Image.LANCZOS)
+    im = im.filter(ImageFilter.UnsharpMask(2.0, 60, 2))
     d_ = ST["hook"][0] - t
     if tg == "head" and d_ < 5.5 / FPS: im = Image.blend(im, rd("hook", 0), 0.10 + 0.80 * (1 - d_ * FPS / 5.5))          # the last hairs melt into the trunks
     c_ = ST["headout"][0]
@@ -201,7 +204,7 @@ def frame(i):
     if tg == "lift":
         for z_, (nm, t0, dx, dy, r) in enumerate(ORD):
             if t < t0: continue
-            x, y = TR[nm][k]; a = back((t - t0) / 0.24); X, Y = x + dx, max(300, y + dy); X = max(r + 24, min(W - r - 24, X)); link_(fr, X, Y + r * 0.9 * a, x, y + 14); paste(fr, lens(i // 2 + 11 * z_, r), X, Y, max(0.05, a))
+            x, y = TR[nm][k]; x, y = x / LZ, (y - LY) / LZ; a = back((t - t0) / 0.24); X, Y = x + dx, max(300, y + dy); X = max(r + 24, min(W - r - 24, X)); link_(fr, X, Y + r * 0.9 * a, x, y + 14); paste(fr, lens(i // 2 + 11 * z_, r), X, Y, max(0.05, a))
     FC.draw(fr, t, CIN, CTAP)
     if FC.visible(t, CIN, CTAP): return fr.convert("RGB")
     for j, (s0, e0, w) in enumerate(WA):
