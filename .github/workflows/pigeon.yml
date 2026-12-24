@@ -8,6 +8,7 @@ on:
       still: { default: '' }
       limit: { default: '999' }
       tag: { default: 'a' }
+      en: { default: '' }
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -28,7 +29,7 @@ jobs:
           mkdir -p dandruff/people && git fetch -q --depth 1 origin dandruff-people && git archive FETCH_HEAD | tar -x -C dandruff/people && ls dandruff/people
           git fetch -q --depth 1 origin pigeon-assets && git archive FETCH_HEAD | tar -x -C pigeon
           cd pigeon && ls assets cache
-          LIMIT=${{ inputs.limit }} python3 film.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/20 "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true
+          LIMIT=${{ inputs.limit }} EN=${{ inputs.en }} python3 film.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/20 "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true
           ls out | wc -l; test -n "$(ls out)"
       - uses: actions/upload-artifact@v4
         if: always()
