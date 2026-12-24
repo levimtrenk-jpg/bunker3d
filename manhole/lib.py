@@ -92,7 +92,7 @@ def torus(loc, R, r, mat, rot=(0, 0, 0), seg=64, rs=12, arc=1.0, sy=1.0, name='t
 def tube(name, P, r, mat, seg=10):
     P = [Vector(p) for p in P]; V = []; up = Vector((0, 0, 1)); r = r if hasattr(r, '__len__') else [r] * len(P)
     for i, p in enumerate(P):
-        d = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized(); u = d.cross(up if abs(d.z) < .9 else Vector((1, 0, 0))).normalized(); w = d.cross(u)
+        d = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized(); u = (d.cross(up if abs(d.z) < .9 else Vector((1, 0, 0))) if i == 0 else u - d * u.dot(d)).normalized(); w = d.cross(u)      # the frame is carried along, so a bend never pinches
         V += [tuple(p + (u * math.cos(2 * math.pi * k / seg) + w * math.sin(2 * math.pi * k / seg)) * r[i]) for k in range(seg)]
     return mesh(name, V, grid_faces(len(P), seg, True), mat)
 def empty(name='e', loc=(0, 0, 0), kids=()):

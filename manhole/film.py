@@ -44,7 +44,7 @@ class Shot:
                 s.common(tt); s.pose(tt); 
                 for o in s.mv:
                     o.keyframe_insert('location', frame=f); o.keyframe_insert('rotation_euler', frame=f)
-            sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = .42; sc.frame_set(1)
+            sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = getattr(s, "shut", .42); sc.frame_set(1)
         else: s.common(t); s.pose(t); sc.render.use_motion_blur = False
         s.extra(t); L.render(path)
         if blur: [o.animation_data_clear() for o in s.mv]

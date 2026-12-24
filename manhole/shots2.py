@@ -63,8 +63,8 @@ class Coin(Shot):
     def common(s, t): pass
 class Wheel(Shot):
     """low beside the road: a car rolls past, the wheel turns smoothly over the asphalt and past the round cover"""
-    sun_ = (22, 232, 15.0)
-    def build(s): s.lid = cast.lid(); s.put(s.lid, RZ(rad(20))); s.car, o = street.car(0, 1.55, 0, (.020, .085, .24)); s.mv.append(s.car); s.ax = street.axles(s.car, o); rb = L.simple('tyreB', (.0095, .0093, .009), .86, 0, .7, 90, .5); [setattr(sl, 'link', 'OBJECT') or setattr(sl, 'material', rb) for q in o if q.name.startswith('tyre') for sl in q.material_slots]; s.mv += s.ax
+    sun_ = (22, 232, 15.0); shut = .16
+    def build(s): s.lid = cast.lid(); s.put(s.lid, RZ(rad(20))); s.car, o = street.car(0, 1.55, 0, (.020, .085, .24)); s.mv.append(s.car); s.ax = street.axles(s.car, o); rb = L.simple('tyreB', (.0095, .0093, .009), .86, 0, .7, 90, .5); [setattr(sl, 'link', 'OBJECT') or setattr(sl, 'material', rb) for q in o if q.name.startswith('tyre') for sl in q.material_slots]; s.mv += s.ax; import wheel; wheel.dress(s.car, o, s.ax)
     def pose(s, t):
         d = t - 39.6; x = -3.2 + 1.55 * d; s.car.location.x = x; w = x + 1.328
         for a in s.ax: a.rotation_euler.y = x / .327
