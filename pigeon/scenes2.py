@@ -426,6 +426,15 @@ class s20(Hill):
     def frame(s, t, d):
         s.set(t); s.p.show(chat(min(1, t / 1.35), ease((t - s.snd) / .22), 0 if t < s.snd + .45 else 1)); s.p.mat.node_tree.nodes['e'].inputs[1].default_value = .95; c, m = s.c, s.p.m; e = ease((t - s.snd - .15) / .5); kcam([(0, c + m @ V(.05, .015, .275), c + V(0, .0, -.004), 36), (1.5, c + m @ V(.04, .010, .255), c + V(0, 0, .0), 37), (d, c + m @ V(.03, -.01, .235), c + m @ V(.0, .012, 0), 40)], t, focus=s.p.at(.5, .5), fstop=7, shake=.0025)
 def glassfib(name, col=(.75, .90, 1.0), ior=1.2): m, n = look.new(name); b = n('ShaderNodeBsdfGlass', i={'Roughness': .03, 'IOR': ior, 'Color': (*col, 1)}); t = n('ShaderNodeBsdfTransparent'); x = n('ShaderNodeMixShader', i={0: .55}); n.link(t.outputs[0], x.inputs[1]); n.link(b.outputs[0], x.inputs[2]); out(n, x.outputs[0], False)
+def clearglass(name, tint, fr=.3):
+    """a clear glass thread seen close: what is inside stays whole, only the rim and the reflections show the glass"""
+    m, n = look.new(name); lw = n('ShaderNodeLayerWeight', i={'Blend': fr}); t = n('ShaderNodeBsdfTransparent', i={'Color': (*tint, 1)}); g = n('ShaderNodeBsdfGlossy', i={'Roughness': .07, 'Color': (.85, .93, 1.0, 1)}); x = n('ShaderNodeMixShader'); n.link(n.ramp(lw.outputs['Facing'], .25, 1.0, .07, .80), x.inputs[0]); n.link(t.outputs[0], x.inputs[1]); n.link(g.outputs[0], x.inputs[2]); e = n('ShaderNodeEmission', i={'Color': (.16, .42, 1.0, 1)}); n.link(n.m('MULTIPLY', n.ramp(lw.outputs['Facing'], .45, 1.0), fr * 1.5), e.inputs[1]); ad = n('ShaderNodeAddShader'); n.link(x.outputs[0], ad.inputs[0]); n.link(e.outputs[0], ad.inputs[1]); out(n, ad.outputs[0], False)
+def cubemat(name):
+    """little lamps: each cube has its own brightness, its faces catch the light of the room"""
+    m, n = look.new(name); r = n('ShaderNodeNewGeometry').outputs['Random Per Island']; f = n('ShaderNodeLayerWeight', i={'Blend': .5}).outputs['Facing']; b = n('ShaderNodeBsdfPrincipled', i={'Base Color': (1.0, .30, .05, 1), 'Roughness': .38, 'Specular IOR Level': .5}); n.link(n.mix(r, (1.0, .22, .016), (1.0, .42, .07)), b.inputs['Emission Color']); n.link(n.m('MULTIPLY', n.ramp(f, .15, .9, 1.25, .28), n.ramp(r, 0, 1, .55, 1.35)), b.inputs['Emission Strength']); out(n, b.outputs[0], False)
+def pulsemat(name):
+    """a flash of light: white-hot heart, orange towards the edge, fading out"""
+    m, n = look.new(name); f = n('ShaderNodeLayerWeight', i={'Blend': .5}).outputs['Facing']; c = n.mix(n.ramp(f, .05, .75), (1.0, .50, .13), (1.0, .20, .014)); e = n('ShaderNodeEmission'); n.link(c, e.inputs[0]); n.link(n.ramp(f, .0, .95, 4.6, .9), e.inputs[1]); t = n('ShaderNodeBsdfTransparent'); x = n('ShaderNodeMixShader'); n.link(n.ramp(f, .72, 1.0), x.inputs[0]); n.link(e.outputs[0], x.inputs[1]); n.link(t.outputs[0], x.inputs[2]); out(n, x.outputs[0], False)
 class Dark(Shot):
     haze = {}
     def dark(s, c0=(.004, .010, .022), c1=(.0008, .0015, .004)):
@@ -434,12 +443,12 @@ class Dark(Shot):
 class s21(Dark):
     """the letters break into on and off, and the flashes shoot into a thread of glass"""
     def build(s):
-        s.dark((.010, .022, .050), (.0010, .0022, .0060)); glassfib('clad', (.62, .82, 1.0), 1.16); glassfib('core', (.85, .95, 1.0), 1.08); emit('fl', (1.0, .30, .028), 3.4); emit('fl2', (1.0, .46, .10), 30); plain('coatg', (.02, .20, .26), .5, (.012, .12, .17), 50, .5, .004, spec=.4, haze=False, sss=.2, ssc=.01); t = np.linspace(0, 1, 400); s.P = sdf_cat([(0, 0, 0), (0, 2.2, .02), (.10, 5, .20), (.6, 9, .8), (2.2, 15, 1.6), (6, 24, 1.8)], 900); s.ln = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(s.P, axis=0), axis=1))]); at = lambda a: np.stack([np.interp(a, s.ln, s.P[:, k]) for k in range(3)], -1); s.at = at; u = np.linspace(0, s.ln[-1], 500); poly('clad', *tube(at(u), .115, 48), 'clad'); poly('core', *tube(at(u + .0), .042, 24), 'core'); cu = np.linspace(15.5, s.ln[-1], 420); r = .21 + .004 * np.sin(cu * 9); r[:7] = np.interp(np.arange(7), [0, 6], [.125, .21]); poly('coat', *tube(at(cu), r, 48), 'coatg')
+        s.dark((.010, .022, .050), (.0010, .0022, .0060)); clearglass('clad', (.80, .90, 1.0), .34); clearglass('core', (.93, .97, 1.0), .12); pulsemat('flp'); cubemat('fl'); emit('fl2', (1.0, .46, .10), 30); plain('coatg', (.02, .20, .26), .5, (.012, .12, .17), 50, .5, .004, spec=.4, haze=False, sss=.2, ssc=.01); t = np.linspace(0, 1, 400); s.P = sdf_cat([(0, 0, 0), (0, 2.2, .02), (.10, 5, .20), (.6, 9, .8), (2.2, 15, 1.6), (6, 24, 1.8)], 900); s.ln = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(s.P, axis=0), axis=1))]); at = lambda a: np.stack([np.interp(a, s.ln, s.P[:, k]) for k in range(3)], -1); s.at = at; u = np.linspace(0, s.ln[-1], 500); poly('clad', *tube(at(u), .115, 48), 'clad'); poly('core', *tube(at(u + .0), .042, 24), 'core'); cu = np.linspace(15.5, s.ln[-1], 420); r = .21 + .004 * np.sin(cu * 9); r[:7] = np.interp(np.arange(7), [0, 6], [.125, .21]); poly('coat', *tube(at(cu), r, 48), 'coatg')
         area((-1.6, -.8, 1.8), (0, 1.5, 0), 1.0, 70, (.42, .70, 1.0)); area((1.9, .8, 1.0), (0, 1.5, 0), .8, 46, (1.0, .62, .34)); area((0, 4, -2.0), (0, 2, 0), 1.6, 30, (.3, .5, 1.0)); s.gl = [point((0, 0, 0), .05, 0, (1.0, .46, .12)) for _ in range(3)]; g = np.random.default_rng(3); bits = '1011001011010011010110010110101001101011'; s.b = [i for i, c in enumerate(bits) if c == '1']; s.bits = bits
         # the message as cubes of light: every filled pixel is a flash waiting for its turn
         from PIL import Image, ImageDraw, ImageFont; im = Image.new('L', (220, 60), 0); dd = ImageDraw.Draw(im); dd.text((110, 30), 'RUN!' if EN else 'סכנה', font=ImageFont.truetype(LAT if EN else D0 + '/../popcorn/rubik-he.ttf', 58), fill=255, anchor='mm'); a = np.asarray(im.resize((74, 20), Image.BOX)) > 110; yy, xx = np.nonzero(a); o_ = np.argsort((xx if EN else -xx) + yy * .2); s.px = np.stack([(xx[o_] - 37) * .0165, np.full(len(xx), -.55), .36 - (yy[o_] - 10) * .0165], -1); s.o = None; s.bx = box((0, 0, 0), (.0135,) * 3, None, .002)
     def frame(s, t, d):
-        s.set(t); s.o and D.objects.remove(s.o); s.o = None; L = []; N = len(s.px); T0 = .35 + 1.15 * np.arange(N) / N; v0, f0 = s.bx
+        s.set(t); [D.objects.remove(q) for q in (s.o or [])]; s.o = []; L = []; Lp = []; N = len(s.px); T0 = .35 + 1.15 * np.arange(N) / N; v0, f0 = s.bx
         for p, t0 in zip(s.px, T0):
             u = (t - t0) / .42
             if u >= 1: continue
@@ -449,8 +458,9 @@ class s21(Dark):
             if s.bits[i % len(s.bits)] == '0': continue
             a = head - i * sp
             if a < .0 or a > 22 or i * sp / v_ > 2.7 and 0: continue
-            uu = np.linspace(max(0, a - .115), a, 7); L.append(tube(s.at(uu), .036 * np.sqrt(np.clip(1 - np.linspace(-1, 1, 7) ** 6, .05, 1)) * (1 + a * .05), 12)); G.append(a)
-        if L: s.o = poly('flash', *merge([(v, f) for v, f in L]), 'fl')
+            uu = np.linspace(max(0, a - .125), a, 13); Lp.append(tube(s.at(uu), .038 * np.sqrt(np.clip(1 - np.linspace(-1, 1, 13) ** 4, .02, 1)) * (1 + a * .05), 20)); G.append(a)
+        for Q, m_ in ((L, 'fl'), (Lp, 'flp')):
+            if Q: s.o.append(poly('flash', *merge([(v, f) for v, f in Q]), m_))
         for l, a in zip(s.gl, [x for x in G if x < 3][:3] + [0] * 3): l.location = s.at(np.array([a]))[0] + V(0, 0, .0); l.data.energy = 2.4 if G else 0
         k = [(0, V(.0, -2.35, .42), V(0, 0, .20), 36), (.75, V(.05, -2.15, .40), V(0, 0, .16), 36), (1.9, V(.62, -.75, .34), V(.02, .55, .0), 34), (2.9, V(.50, 1.2, .30), V(.02, 3.2, .06), 32), (d, V(.42, 3.9, .52), V(.30, 7.6, .55), 32)]; kcam(k, t, focus=(0, -.2, .1) if t < 1.2 else K(k, t)[1], fstop=8, shake=.004)
 

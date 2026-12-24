@@ -107,7 +107,7 @@ def calm(k):
 def one(i):
     j = FI(i); k = j if j in idx else max((q for q in idx if q <= j), default=min(idx)); im = Image.fromarray(calm(k)).filter(ImageFilter.UnsharpMask(1.1, 30, 2)); t = j / FPS
     if DUR > CTAP and CIN <= t < CTAP + FC.HOLD: a = ease((t - CIN) / FC.IN) * (1 - ease((t - CTAP - FC.HOLD + FC.OUT) / FC.OUT)); im = im.filter(ImageFilter.GaussianBlur(4 * a)) if a > .02 else im
-    t0 = t + 1e-4; gk = .30 if 70 <= j < 92 or j > 89000 else 1.0 if t0 < 14.83 or T(40.44) <= t0 < T(42.76) or T(52.12) <= t0 < T(53.45) or t0 >= T(56.82) else .22 if t0 < T(37.74) else .55          # only the evening shots with fires get the full halo
+    t0 = t + 1e-4; gk = .30 if 70 <= j < 92 or j > 89000 else 1.0 if t0 < 14.83 or T(40.44) <= t0 < T(42.76) or T(52.12) <= t0 < T(53.45) or T(42.76) <= t0 < T(46.80) or t0 >= T(56.82) else .22 if t0 < T(37.74) else .55          # only the evening shots with fires get the full halo
     return overlay(glow(im, gk).convert('RGBA')          # no fire in that shot: the sunset alone must not veil the city
                    , i / FPS).convert('RGB').tobytes()
 from multiprocessing import get_context
