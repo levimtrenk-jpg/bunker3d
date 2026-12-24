@@ -5,7 +5,7 @@ _s = importlib.util.spec_from_file_location('ssound', R + '/shalom/sound.py'); B
 from times import S as SH_, T, at, SPL, HEAD, INS, W as W_, END, rel
 S = {q[0]: q[1] for q in SH_}; B.D = D; B.W_ = W_; B.HEAD, B.INS, B.SPL = HEAD, INS, SPL; B.T = T; B.at = at; CIN = B.CIN = SPL + HEAD + .05; CTAP = B.CTAP = CIN + 2.36
 fx, tone, noise, swoosh, env, filt, SR = B.fx, B.tone, B.noise, B.swoosh, B.env, B.filt, B.SR
-BEEP = S['s02'] + rel('s02', 'מצפצף') - .06; STEPS = (.12, .66, 1.20, 1.74, 2.16)
+BEEP = S['s02'] + rel('s02', 'מצפצף') - .06; STEPS = (.42, 1.02, 1.58, 2.17, S['s02'] + .30)          # heel strikes measured on the walking feet
 def beep(f=1): a = tone(.17, 1480 * f, h=((2, .35), (3, .22), (5, .08))); return env(filt(a, 5200, 500), .004, .02)
 def chirp(d, f0, f1): return env(tone(d, f0, f1), .02, .05)
 def build(DUR, FULL):
@@ -15,7 +15,7 @@ def build(DUR, FULL):
     # the shop: air, a far murmur, hangers now and then
     e5 = S['s05'] + .5; add(0, env(noise(e5 + .8, 420, 60) * .9, .02, .6), .050); mur = noise(e5 + .8, 900, 220) * (.6 + .4 * np.sin(np.arange(int((e5 + .8) * SR)) / SR * 5.3) * np.sin(np.arange(int((e5 + .8) * SR)) / SR * 2.1)); add(0, env(mur, .02, .6), .030)
     # 1: steps toward us, the paper bag rubs his leg
-    for i, t in enumerate(STEPS): add(t, fx(wood[i % 4], .92 + .05 * (i % 3), dur=.25), .15 + .055 * i); add(t + .10, pap(1.25 + .1 * (i % 2), .26), .05 + .018 * i)
+    for i, t in enumerate(STEPS): add(t, fx(wood[i % 4], .92 + .05 * (i % 3), dur=.25), .17 + .05 * i); add(t + .10, pap(1.25 + .1 * (i % 2), .26), .05 + .018 * i)
     # 2: the alarm: two tones, in step with the lamps; he jumps, the bag swings; it goes on through the next shots and sinks behind the wall of the bag
     k, n = BEEP, 0
     while k < S['s06'] - .1:
@@ -40,4 +40,4 @@ _v = B.voice
 def voice(DUR, trial=None): return _v(max(DUR, 56))[:int(DUR * SR)]
 B.voice = voice; B.build = build
 def master(DUR, out, FULL, sv=1.0):
-    import subprocess; B.master(DUR, out + '.m.wav', FULL, sv); subprocess.check_call(['ffmpeg', '-y', '-v', 'error', '-i', out + '.m.wav', '-af', 'aresample=192000,alimiter=limit=0.80:attack=2:release=40:level=false,aresample=48000', out])
+    import subprocess; B.master(DUR, out + '.m.wav', FULL, sv); subprocess.check_call(['ffmpeg', '-y', '-v', 'error', '-i', out + '.m.wav', '-af', 'aresample=192000,alimiter=limit=0.76:attack=2:release=40:level=false,aresample=48000', out])

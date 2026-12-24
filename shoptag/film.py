@@ -23,7 +23,12 @@ def tuck(g, over):
             for kb in (me.shape_keys.key_blocks if me.shape_keys else ()): kb.data[int(i)].co = kb.data[int(i)].co + d
     T, B_ = pts(top), pts(bot); h = g.h; z0 = T[:, 2].min(); w = T[T[:, 2] < z0 + .03 * h]; c = (w[:, :2].min(0) + w[:, :2].max(0)) / 2
     if over: ix = B_[:, 2] > z0 - .012 * h; k = np.clip((B_[:, 2] - z0 + .012 * h) / (.03 * h), 0, 1); B_[:, :2] = c + (B_[:, :2] - c) * (1 - .20 * k)[:, None]; put_(bot, B_, ix); dz, gr = .024, .05
-    else: dz, gr = .060, -.05
+    else:          # worn loose over the waistband: longer, and always a finger outside the trousers
+        z1 = .665 * h; r_ = np.hypot(*(T[:, :2] - c).T); ix = (T[:, 2] < z1) & (r_ < .24); T[ix, 2] = z1 - (z1 - T[ix, 2]) * (z1 - z0 + .050 * h) / (z1 - z0); bp, bz = B_[:, :2] - c, B_[:, 2]; ba, br = np.arctan2(bp[:, 1], bp[:, 0]), np.hypot(*bp.T)
+        for i in np.nonzero(ix)[0]:
+            p = T[i, :2] - c; an = math.atan2(p[1], p[0]); near = (np.abs(bz - T[i, 2]) < .022 * h) & (np.abs((ba - an + np.pi) % (2 * np.pi) - np.pi) < .22); R_ = br[near].max() + .011 if near.any() else 0; r0 = np.hypot(*p)
+            if R_ > r0: T[i, :2] = c + p / r0 * R_
+        put_(top, T, ix); k = np.clip((bz - (z0 - .035 * h)) / (.03 * h), 0, 1); B_[:, :2] = c + (B_[:, :2] - c) * (1 - .10 * k)[:, None]; put_(bot, B_, k > 0); return
     ix = (T[:, 2] < z0 + .06 * h) & (np.hypot(*(T[:, :2] - c).T) < .26); q = np.clip((z0 + .06 * h - T[:, 2]) / (.06 * h), 0, 1); T[:, 2] -= dz * h * q * ix; T[:, :2] = c + (T[:, :2] - c) * (1 + gr * q * ix)[:, None]; put_(top, T, ix)
 def you(s, loc, yaw=0, **k): g = Guy('dman', loc, yaw, **k); g.recolor('casualsuit', .56, top=(.030, .115, .20), k=.92, cre=.26); return g
 def blink(g, f, ts):
