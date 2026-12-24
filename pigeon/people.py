@@ -13,6 +13,20 @@ class Guy:
             ik = s.pb['calf_' + sd].constraints.new('IK'); ik.target = t; ik.pole_target = p; ik.chain_count = 2; ik.use_stretch = False; c = s.pb['foot_' + sd].constraints.new('COPY_ROTATION'); c.target = t; s.legs[sd] = (t, p, ik, f.translation.copy()); best = None
             for a in range(-180, 180, 15): ik.pole_angle = math.radians(a); bpy.context.view_layer.update(); e = ((s.mw @ s.pb['calf_' + sd].matrix).translation - k).length; best = min(best or (9, 0), (e, a))
             ik.pole_angle = math.radians(best[1])
+        s.shoes()
+        if name == 'dafm': s.cap('casualsuit', .26)
+    def shoes(s):
+        """plain canvas shoes: no stripes, no maker's marks; light rubber sole"""
+        for o in s.rig.children_recursive:
+            if o.type != 'MESH' or 'shoes' not in o.name: continue
+            z = np.array([(o.matrix_world @ v.co).z for v in o.data.vertices]); a = o.data.attributes.new('sole', 'FLOAT', 'POINT'); a.data.foreach_set('value', (z - z.min()).astype(np.float32))
+            if 'shoe' not in M: m, n = look.new('shoe'); uv = n('ShaderNodeTexCoord').outputs['Object']; wv = n.noise(uv, 400, 3, .6); c = n.mix(n.ramp(n.attr('sole'), .024, .027), (.52, .50, .45), n.mix(n.ramp(n.noise(uv, 30, 4), .35, .65), (.055, .060, .070), (.095, .100, .110))); c = n.mix(n.m('MULTIPLY', n.ramp(n.noise(uv, 14, 5, .7), .5, .7), .35), c, (.26, .19, .11)); b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .85, 'Specular IOR Level': .2}); n.link(c, b.inputs['Base Color']); q = n('ShaderNodeBump', i={'Strength': .5, 'Distance': .001}); n.link(wv, q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal']); out(n, b.outputs[0], False)
+            o.data.materials.clear(); o.data.materials.append(M['shoe'])
+    def cap(s, part, hi):
+        """no glaring white patches in a clothes photo"""
+        for o in s.rig.children_recursive:
+            if part in o.name:
+                for m in {q.material for q in o.material_slots if q.material}: n = NT(m); b = next(q for q in m.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'); src = b.inputs['Base Color'].links[0].from_socket; n.link(n.mix(1.0, src, (hi, hi * 1.05, hi * 1.15), blend='DARKEN'), b.inputs['Base Color'])
     def w(s, p): return s.mw @ Vector(p)                                         # character space (x left, -y forward, z up) -> world
     def d(s, p): return s.mw.to_3x3() @ Vector(p)
     def pose(s, keys):

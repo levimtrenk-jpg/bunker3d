@@ -47,7 +47,7 @@ def out(n, sh, haze=True, disp=None):
     if not haze or not HAZE: n.link(sh, o.inputs[0]); return o
     lp = n('ShaderNodeLightPath'); cd = n('ShaderNodeCameraData'); ge = n('ShaderNodeNewGeometry'); dt = n('ShaderNodeVectorMath', operation='DOT_PRODUCT', i={1: tuple(-x for x in HAZE['sun'])}); n.link(ge.outputs['Incoming'], dt.inputs[0])
     f = n.m('MULTIPLY', n.m('SUBTRACT', 1.0, n.m('EXPONENT', n.m('MULTIPLY', n.m('MAXIMUM', n.m('SUBTRACT', cd.outputs['View Distance'], HAZE.get('near', 0)), 0), -1 / HAZE['far']))), n.m('MULTIPLY', lp.outputs['Is Camera Ray'], HAZE.get('max', .96)))
-    e = n('ShaderNodeEmission', i={'Strength': 1.0}); n.link(n.mix(n.ramp(dt.outputs['Value'], -.2, 1.0), HAZE['cool'], HAZE['warm']), e.inputs[0]); q = n('ShaderNodeMixShader'); n.link(f, q.inputs[0]); n.link(sh, q.inputs[1]); n.link(e.outputs[0], q.inputs[2]); n.link(q.outputs[0], o.inputs[0]); return o
+    e = n('ShaderNodeEmission', i={'Strength': 1.0}); e.name = 'hz'; n.link(n.mix(n.ramp(dt.outputs['Value'], -.2, 1.0), HAZE['cool'], HAZE['warm']), e.inputs[0]); q = n('ShaderNodeMixShader'); n.link(f, q.inputs[0]); n.link(sh, q.inputs[1]); n.link(e.outputs[0], q.inputs[2]); n.link(q.outputs[0], o.inputs[0]); return o
 def img(name, nc=False):
     p = f'{AS}/tex/{name}.jpg'; k = name + ('_nc' if nc else ''); im = D.images.get(k)
     if not im: im = D.images.load(p); im.name = k; im.colorspace_settings.name = 'Non-Color' if nc else 'sRGB'
