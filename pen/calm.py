@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 IN, OUT = sys.argv[1:3]; cv2.setNumThreads(1)
 idx = {int(os.path.basename(f)[1:].split('.')[0]): f for e in ('png', 'jpg') for f in glob.glob(f'{IN}/f*.{e}')}
 def cuts():
-    import film; return sorted({round(s[1] * 30) for s in film.SHOTS} | {90000, 90069, film.DROP[1]})
+    import film; return sorted({round(s[1] * 30) for s in film.SHOTS} | {90000, 90069, *(b for a, b in film.DROPS)})
 CUT = cuts(); seg = lambda j: sum(c <= j for c in CUT)
 def rd(j): return cv2.imread(idx[j])
 def warp(a, b):

@@ -14,7 +14,7 @@ PZ = 1.60                                             # the pen's tip above the 
 SHOTS = [('s01', 0, 3.25, .02), ('s03', 3.25, 5.66, .42), ('s04', 5.66, 6.62, .22), ('s05', 6.62, 10.55, .45), ('s06', 10.55, 13.45, .72), ('s07', 13.45, 15.90, .55), ('s08', 15.90, 18.0, .52), ('s09', 18.0, 20.75, .62), ('s10', 20.75, 23.38, .55),
          ('s11', 23.38, T(24.60), .30), ('s12', T(24.60), T(26.80), .52), ('s13', T(26.80), T(29.35), .60), ('s14', T(29.35), T(32.45), .80), ('s15', T(32.45), T(34.95), .30), ('s16', T(34.95), T(39.08), .5), ('s17', T(39.08), T(41.1), .5), ('s18', T(41.1), T(44.41) + .5, .5)]
 END = SHOTS[-1][2]; COST = {'s01': 40, 's03': 34, 's11': 26, 's12': 34, 's16': 40, 's18': 32}
-DROP = (812, 860)          # the follow card is 1.6 s shorter (v12): these film frames are not in the video (see sound.py)
+from sound import DROPS          # film frames that are not in the video
 def ease(u): u = min(1, max(0, u)); return u * u * u * (u * (u * 6 - 15) + 10)
 def eout(u): return 1 - (1 - min(1, max(0, u))) ** 3
 def keys(K, t):
@@ -204,7 +204,7 @@ if __name__ == '__main__':
         nm, *rg = nm.split(':'); nm, *at = nm.split('@'); s = shot(nm); f0, f1 = round(s[1] * FPS), round(min(s[2], LIM) * FPS)
         if rg: a, b = map(int, rg[0].split('-')); f0, f1 = max(f0, a), min(f1, b + 1)
         if still: u = float(at[0]) if at else s[3]; todo.append((nm, f0 + round((f1 - f0 - 1) * u), f'{nm}{"_" + at[0] if at else ""}.png'))
-        else: todo += [(nm, f, f'f{f:04d}.png') for f in range(f0, f1) if f % STEP == 0 and not DROP[0] <= f < DROP[1]]
+        else: todo += [(nm, f, f'f{f:04d}.png') for f in range(f0, f1) if f % STEP == 0 and not any(a <= f < b for a, b in DROPS)]
     if still: todo = todo[k::n]
     else: cw = np.cumsum([COST.get(x[0], 30) for x in todo]); todo = [x for x, w in zip(todo, cw) if min(n - 1, int((w - .5) / cw[-1] * n)) == k]
     cur = None

@@ -3,7 +3,7 @@ import os, sys, json, importlib.util, numpy as np
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D)
 _s = importlib.util.spec_from_file_location('ssound', R + '/shalom/sound.py'); B = importlib.util.module_from_spec(_s); _s.loader.exec_module(B)
 B.D = D; B.W_ = W_ = json.load(open(D + '/words.json')); B.HEAD, B.INS, B.SPL = HEAD, INS, SPL = .10, 3.95, 24.55
-T = lambda v: v + HEAD + (INS if v > SPL else 0); B.T = T; B.at = at = lambda w, k=0: T([x for x in W_ if x[2].strip('.,?!') == w][k][0]); CIN = B.CIN = T(SPL) + .10; sys.path.insert(0, D); import follow12; CTAP = B.CTAP = CIN + follow12.TAP + .04; B.FOL = D + '/follow12.wav'; DROP = (812 / 30, 860 / 30); EN, TRIAL = bool(os.environ.get('EN')), bool(os.environ.get('TRIAL')); OPEN, CUT0 = 4.5, 170 / 30
+T = lambda v: v + HEAD + (INS if v > SPL else 0); B.T = T; B.at = at = lambda w, k=0: T([x for x in W_ if x[2].strip('.,?!') == w][k][0]); CIN = B.CIN = T(SPL) + .10; sys.path.insert(0, D); import follow12; CTAP = B.CTAP = CIN + follow12.TAP + .04; B.FOL = D + '/follow12.wav'; DROPS = ((540, 622), (812, 926)); gone = lambda t: any(a / 30 - .03 <= t < b / 30 + .02 - (.03 if a == 812 else 0) for a, b in DROPS); EN, TRIAL = bool(os.environ.get('EN')), bool(os.environ.get('TRIAL')); OPEN, CUT0 = 4.5, 170 / 30
 if EN: CTAP = B.CTAP = next(a for a, b, w, f in json.load(open(D + '/words_en.json'))['words'] if w == 'Follow!') + .12
 fx, tone, noise, swoosh, env, filt, SR = B.fx, B.tone, B.noise, B.swoosh, B.env, B.filt, B.SR
 SHOTS = [('s01', 0, 3.25), ('s03', 3.25, 5.66), ('s04', 5.66, 6.62), ('s05', 6.62, 10.55), ('s06', 10.55, 13.45), ('s07', 13.45, 15.90), ('s08', 15.90, 18.0), ('s09', 18.0, 20.75), ('s10', 20.75, 23.38), ('s11', 23.38, T(24.60)), ('s12', T(24.60), T(26.80)), ('s13', T(26.80), T(29.35)), ('s14', T(29.35), T(32.45)), ('s15', T(32.45), T(34.95)), ('s16', T(34.95), T(39.08)), ('s17', T(39.08), T(41.1)), ('s18', T(41.1), T(44.41) + .5)]
@@ -81,13 +81,17 @@ def build(DUR, FULL):
     if TRIAL: return np.concatenate([opening(OPEN), cardfx(_b0(DUR - OPEN + CUT0, FULL))[int(CUT0 * SR):]])
     m = _b0(DUR, FULL); return cardfx(m) if FULL else m
 _b1 = build
-def snip(a, off, DUR, pre):          # the film clock keeps the old long card; the video skips DROP
-    p, q = (int((x + off) * SR) for x in DROP); a = a.copy()
-    if len(a) <= q: return a[:int(DUR * SR)]
-    f = int(.03 * SR); m = np.concatenate([a[:p], a[q:]])
-    if pre: r = np.linspace(0, 1, f); m[p - f:p] = a[p - f:p] * (1 - r) + a[q - f:q] * r
-    return m[:int(DUR * SR)]
-OFF = OPEN - CUT0 if TRIAL else 0.0; X = DROP[1] - DROP[0]
+def snip(a, off, DUR, pre):          # the film clock keeps every shot; the video skips DROPS: the slide, the end of the writing and the repeated question
+    a = a.copy()
+    if len(a) <= (DROPS[-1][1] / 30 + off) * SR: return a[:int(DUR * SR)]
+    if pre:
+        for x, y in reversed(DROPS): p, q = int((x / 30 + off) * SR), int((y / 30 + off) * SR); f = int(.03 * SR); r = np.linspace(0, 1, f); m = np.concatenate([a[:p], a[q:]]); m[p - f:p] = a[p - f:p] * (1 - r) + a[q - f:q] * r; a = m
+        return a[:int(DUR * SR)]
+    B_ = ((17.90, 20.77), (27.00, 30.85)) if EN else ((17.86, 20.77), (27.00, 30.77)); out = np.zeros(int(DUR * SR), np.float32); t0 = 0.0; sh = 0.0          # the narration is cut between words
+    for (p, q), (x, y) in zip(B_ + ((1e3, 1e3),), DROPS + ((0, 0),)):
+        g = a[int(max(0, (t0 + off) if t0 else 0) * SR):int(min(len(a) / SR, p + off) * SR)].copy(); f = int(.006 * SR); g[:f] *= np.linspace(0, 1, f); g[-f:] *= np.linspace(1, 0, f); o = int(max(0, (t0 + off - sh) if t0 else 0) * SR); g = g[:len(out) - o]; out[o:o + len(g)] += g; t0 = q; sh += (y - x) / 30
+    return out
+OFF = OPEN - CUT0 if TRIAL else 0.0; X = sum(b - a for a, b in DROPS) / 30
 def build(DUR, FULL): return snip(_b1(DUR + X if FULL else DUR, FULL), OFF, DUR, True)
 def trial_words(): return [[a, b, w] for a, b, w in json.load(open(D + '/words_en.json'))['trial']] if EN else [[.02 + (a - .08) / 1.12, .02 + (b - .08) / 1.12, w] for a, b, w in json.load(open(D + '/words_trial.json'))]
 _v = B.voice

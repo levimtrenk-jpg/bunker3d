@@ -15,7 +15,7 @@ for d in (K+'/s11lo',K+'/s11hi',W+'/hand',W+'/hand2'):
         if a.shape[1]!=1080: a=cv2.resize(a,(1080,1920),interpolation=cv2.INTER_CUBIC)
         cv2.imwrite(f'{W}/fr/f{j:04d}.jpg',a,[cv2.IMWRITE_JPEG_QUALITY,98])
 if not os.path.exists(W+'/fr/f0700.jpg'): cv2.imwrite(W+'/fr/f0700.jpg',cv2.imread(W+'/full/f0700.jpg'))
-want=[j for j in range(1469) if not 812<=j<860]+list(range(90000,90135)); miss=[j for j in want if not os.path.exists(f'{W}/fr/f{j:04d}.jpg')]; print('MISSING',len(miss),miss[:60])
+want=[j for j in range(1469) if not (540<=j<622 or 812<=j<926)]+list(range(90000,90135)); miss=[j for j in want if not os.path.exists(f'{W}/fr/f{j:04d}.jpg')]; print('MISSING',len(miss),miss[:60])
 bad=[j for j in want if j not in miss and os.path.getsize(f'{W}/fr/f{j:04d}.jpg')<60000]; print('SMALL',bad[:40]); sys.exit(1 if miss else 0)
 P
 python3 calm.py $W/fr $W/calm

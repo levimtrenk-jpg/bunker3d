@@ -29,7 +29,7 @@ def paginate(WA):
         cuts = best[n][1] + [n]; pages += [c[x:y] for x, y in zip(cuts, cuts[1:])]
   return pages
 LINK = set("a an the to of in on and as but if so it with that who their he's like".split()); _en = json.load(open(D + '/words_en.json')) if EN else None
-pages = paginate([[a, b, w] for a, b, w, f in _en['words'] if not f] if EN else [[T(a), T(b), w] for a, b, w in sound.W_]); TPG = paginate(sound.trial_words()) if TRIAL else []
+pages = paginate([[a, b, w] for a, b, w, f in _en['words'] if not f and not (FULL and sound.gone(a))] if EN else [[T(a), T(b), w] for a, b, w in sound.W_ if not (FULL and sound.gone(T(a)))]); TPG = paginate(sound.trial_words()) if TRIAL else []
 def timed(pages, t0): return [[p[0][0], p[-1][1], [clean(x[2]) for x in p]] for p in pages if p[0][0] > t0]
 caps = [[p[0][0], p[-1][1], [clean(x[2]) for x in p]] for p in pages if p[0][0] > HOOK - .1]
 tcaps = timed(TPG, HOOK - .1)
@@ -108,7 +108,11 @@ def overlay(fr, t):
     for a, b, w in caps:
         if a <= t < b: k = ease((t - a) / .09); paste(fr, text(w), 540, next(CAPS[n] for n, s0, s1 in SH if (a + b) / 2 < s1 or n == 's18'), .90 + .10 * k, min(1, .4 + .6 * k)); break
     return fr
-idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(f'{FR}/f[0-9]*.*')}; NF = round(DUR * FPS); FI = lambda i: 90000 + i if TRIAL and i < round(OPEN * FPS) else (lambda j: j + 48 if FULL and j >= 812 else j)(i - round(SHF * FPS)); miss = [i for i in range(NF) if FI(i) not in idx]; print('missing frames', len(miss), miss[:10])
+idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(f'{FR}/f[0-9]*.*')}; NF = round(DUR * FPS)
+def filmf(j):
+    for a, b in sound.DROPS if FULL else (): j += (b - a) * (j >= a)
+    return j
+FI = lambda i: 90000 + i if TRIAL and i < round(OPEN * FPS) else filmf(i - round(SHF * FPS)); miss = [i for i in range(NF) if FI(i) not in idx]; print('missing frames', len(miss), miss[:10])
 def one(i):
     j = FI(i); k = j if j in idx else max((q for q in idx if q <= j), default=min(idx)); im = Image.open(idx[k]).convert('RGB'); up = im.width < W; im = im.resize((W, H), Image.LANCZOS) if im.width != W else im; t = j / FPS
     if os.environ.get('SHARP', '1') == '1': im = im.filter(ImageFilter.UnsharpMask(2.0, 50, 2) if up else ImageFilter.UnsharpMask(1.2, 30, 2))
