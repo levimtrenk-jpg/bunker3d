@@ -78,9 +78,13 @@ def overlay(fr, t):
 idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(f'{FR}/f[0-9]*.*')}; NO = round(OFF * FPS); I0 = 0
 if TRIAL: import film_times; I0 = film_times.TR0 * FPS
 NF = round(DUR * FPS) + NO; at_ = lambda i: I0 + i if i < NO else i - NO; miss = [i for i in range(NF) if at_(i) not in idx]; print('missing frames', len(miss), miss[:10])
+import steady as ST, bisect
+step = int(os.environ.get('PV', 0)); CUT = [round(a * FPS) for n, a, b in SH] + [round(END * FPS)]; shot_of = lambda i: bisect.bisect_right(CUT, i)
+def pic(k): return Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS)
 def one(j):
-    i = at_(j); k = i if i in idx else max((q for q in idx if q <= i), default=min(idx)); im = Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS)
-    if os.environ.get('SHARP', '1') == '1': im = im.filter(ImageFilter.UnsharpMask(2.0, 50, 2))
+    i = at_(j); k = i if i in idx else max((q for q in idx if q <= i), default=min(idx)); im = pic(k)
+    if not step and os.environ.get('STEADY', '1') == '1': im = Image.fromarray(ST.steady(np.asarray(im), [np.asarray(pic(q)) for q in (k - 1, k + 1) if q in idx and shot_of(q) == shot_of(k)]))
+    if os.environ.get('SHARP', '1') == '1': im = im.filter(ImageFilter.UnsharpMask(1.2, 35, 2))
     if FULL and CIN <= i / FPS < CTAP + FC.HOLD: a = ease((i / FPS - CIN) / FC.IN) * (1 - ease((i / FPS - CTAP - FC.HOLD + FC.OUT) / FC.OUT)); im = im.filter(ImageFilter.GaussianBlur(7 * a)) if a > .02 else im
     return (opening(im.convert('RGBA'), j / FPS) if j < NO else overlay(im.convert('RGBA'), i / FPS)).convert('RGB').tobytes()
 from multiprocessing import get_context
@@ -89,7 +93,7 @@ if step:
     n = int(os.environ.get('COLS', 11)); q = list(range(0, NF, step)); q += [NF - 1] * (-len(q) % n)
     with get_context('fork').Pool(3) as p: t = [np.asarray(Image.frombytes('RGB', (W, H), x).resize((180, 320))) for x in p.imap(one, q)]
     Image.fromarray(np.concatenate([np.concatenate(t[k:k + n], 1) for k in range(0, len(q), n)])).save(OUTF + '.jpg', quality=88); sys.exit()
-pw = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-i', TMP + ('/both.wav' if TRIAL else '/mix.wav'), '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{NF / FPS:.3f}', OUTF], stdin=subprocess.PIPE)
+pw = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-i', TMP + ('/both.wav' if TRIAL else '/mix.wav'), '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{NF / FPS:.3f}', OUTF], stdin=subprocess.PIPE)
 with get_context('fork').Pool(4) as p:
     for b in p.imap(one, range(NF), chunksize=6): pw.stdin.write(b)
 pw.stdin.close(); pw.wait(); print('done', OUTF)
