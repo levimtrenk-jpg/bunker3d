@@ -42,8 +42,15 @@ def paper(name='paper', txt=None):
     m, n = look.new(name); uv = n('ShaderNodeTexCoord').outputs['UV']; v = n.attr('rest', True); c = n.mix(n.ramp(n.noise(v, 9, 6, .65), .35, .68), (.62, .46, .27), (.80, .66, .45)); c = n.mix(n.m('MULTIPLY', n.ramp(n.noise(v, 260, 3, .6), .45, .7), .35), c, (.42, .28, .15)); s = n('ShaderNodeSeparateXYZ'); n.link(uv, s.inputs[0]); e = n.m('MINIMUM', n.m('MINIMUM', s.outputs[0], n.m('SUBTRACT', 1, s.outputs[0])), n.m('MINIMUM', s.outputs[1], n.m('SUBTRACT', 1, s.outputs[1]))); c = n.mix(n.ramp(n.m('ADD', e, n.m('MULTIPLY', n.m('SUBTRACT', n.noise(v, 30, 4), .5), .05)), .07, .0), c, (.20, .10, .04))
     if txt: t = n('ShaderNodeTexImage', image=txt); n.link(uv, t.inputs[0]); sp = n('ShaderNodeSeparateColor'); n.link(t.outputs[0], sp.inputs[0]); g = n('ShaderNodeValue'); g.name = 'ink'; c = n.mix(n.m('MULTIPLY', n.m('MULTIPLY', sp.outputs[0], n.m('LESS_THAN', sp.outputs[1], g.outputs[0])), n.ramp(n.noise(v, 120, 3), .25, .6, .75, 1)), c, (.012, .008, .008))
     b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .85, 'Specular IOR Level': .2, 'Subsurface Weight': .15, 'Subsurface Scale': .004}); n.link(c, b.inputs['Base Color']); q = n('ShaderNodeBump', i={'Strength': .6, 'Distance': .0006}); n.link(n.noise(v, 150, 5, .7), q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal']); out(n, b.outputs[0], False)
+EN = bool(os.environ.get('EN')); LAT = D0 + '/../popcorn/rubik-la.ttf'
+def inkeng(w, h, lines=('DANGER!', 'RUN!')):
+    """the same note in English, written from left to right"""
+    from PIL import Image, ImageDraw, ImageFont; im = Image.new('L', (w, h), 0); d = ImageDraw.Draw(im); f = ImageFont.truetype(LAT, 160); G = np.zeros((h, w), np.float32); path = []; n = len(lines); lh = h / n; xx = np.arange(w)
+    for i, t in enumerate(lines): bb = d.textbbox((0, 0), t, font=f); tw = bb[2] - bb[0]; x = 60; y = int(lh * i + (lh - (bb[3] - bb[1])) / 2); d.text((x - bb[0], y - bb[1]), t, font=f, fill=255); G[int(lh * i):int(lh * (i + 1))] = (i + np.clip((xx - x) / tw, 0, 1)) / n; path.append((x + tw, x, y + (bb[3] - bb[1]) / 2))
+    a = np.zeros((h, w, 4), np.float32); a[..., 0] = np.asarray(im, np.float32) / 255; a[..., 1] = G; a[..., 3] = 1; q = D.images.new('ink', w, h, float_buffer=True); q.colorspace_settings.name = 'Non-Color'; q.pixels.foreach_set(a[::-1].ravel()); q.update(); return q, path, (w, h)
 def inktext(lines=('סכנה', 'תברח'), w=900, h=620):
     """red = ink, green = the moment each spot is written (0..1, right to left, line after line)"""
+    if EN: return inkeng(w, h)
     from PIL import Image, ImageDraw, ImageFont; im = Image.new('L', (w, h), 0); d = ImageDraw.Draw(im); f = ImageFont.truetype(D0 + '/../popcorn/rubik-he.ttf', 235); G = np.zeros((h, w), np.float32); path = []
     n = len(lines); lh = h / n
     for i, t in enumerate(lines): bb = d.textbbox((0, 0), t, font=f); tw = bb[2] - bb[0]; x = w - 90 - tw; y = int(lh * i + (lh - (bb[3] - bb[1])) / 2); d.text((x - bb[0], y - bb[1]), t, font=f, fill=255); d.polygon([(x - 78, y - 6), (x - 40, y - 2), (x - 50, y + 105), (x - 68, y + 105)], fill=255); d.ellipse((x - 76, y + 122, x - 42, y + 156), fill=255); x -= 80; tw += 80; xx = np.arange(w); G[int(lh * i):int(lh * (i + 1))] = (i + np.clip((w - 90 - xx) / tw, 0, 1)) / n; path.append((x, x + tw, y + (bb[3] - bb[1]) / 2))
@@ -113,6 +120,13 @@ class s10(Day):
         g.pose([(0, {'neck_01': (-8, 0, 0), 'head': (-12, 0, 0)}), (1.05, {'spine_03': (-6, 0, 0), 'neck_01': (-14, 0, 0), 'head': (-20, 0, 0)}), (1.65, {'spine_02': (0, 0, 22), 'spine_03': (0, 0, 26), 'neck_01': (-4, 0, 24), 'head': (-8, 0, 36)}), (2.6, {'spine_02': (0, 0, 26), 'spine_03': (0, 0, 28), 'neck_01': (0, 0, 24), 'head': (-4, 0, 36)})]); g.step('l', [(1.25, 0, 0, 0), (1.45, .03, .02, .05), (1.65, .05, .08, 0)]); g.face([(0, hface.SMILE), (1.3, hface.SMILE), (1.7, {**{k: 0 for k in hface.SMILE}, 'browInnerUp': 1, 'mouthFrownLeft': .7, 'mouthFrownRight': .7})])
     def frame(s, t, d):
         s.set(t); z0 = h1(-.35, 0); u = (t - 1.28); y = 9.5 * u + 1.2 * u * abs(u); dz = s.b.fly(t, 6.5); p = V(.42, y, z0 + 2.12 + .10 * math.sin(2 * t) + dz); s.b.put(p, (.03, 1, .03 * math.cos(2 * t)), 5 * math.sin(2.2 * t)); e = ease((t - 1.05) / .85); c = kcam([(0, V(0, 0, 0), V(0, 0, 0), 35), (d, V(0, 0, 0), V(0, 0, 0), 35)], t, focus=p, fstop=9) if 0 else None; q = p + V(1.55, .55 - 1.5 * e, .02 - .25 * e); a = p * (1 - .55 * e) + V(-.35, .2, z0 + 1.55) * .55 * e; fr = V(-.35, 0, z0 + 1.45); q = (p + V(1.42, .28, .05)) * (1 - e) + (fr + V(2.5, -.9, .05)) * e; a = (p + V(-.1, .14, -.05)) * (1 - e) + fr * e; cam(q + hand(t, .01), a, 32, focus=p * (1 - e) + V(-.3, 0, z0 + 1.6) * e, fstop=8)
+@shot
+class s00(s10):
+    """opening of the trial version: we chase the pigeon low over the bushes toward the waving friend; it flies right past his face"""
+    PASS = 1.62
+    def frame(s, t, d):
+        s.set(min(2.55, max(0, t * 1.28 / s.PASS) if t < s.PASS else 1.28 + (t - s.PASS))); z0 = h1(-.35, 0); u = t - s.PASS; y = 8.6 * u; dz = s.b.fly(t, 6.8); lo = ease((u + 1.5) / 1.2); p = V(.40 + .45 * (1 - lo) * math.sin(2.4 * t), y, max(z0 + 1.72 + .28 * lo, h1(.40, y) + 1.0) + .07 * math.sin(3 * t) + dz); s.b.put(p, (.05 - .5 * (1 - lo) * math.cos(2.4 * t) * .3, 1, .06), 7 * math.sin(2.4 * t)); e = ease((u - .02) / .85); fr = V(-.35, 0, z0 + 1.47)
+        bk = p + V(-.20 + .1 * math.sin(1.3 * t), -1.05, .20); bk[2] = max(bk[2], h1(bk[0], bk[1]) + .55); q = bk * (1 - e) + (fr + V(1.15, -2.25, .02)) * e + V(.95, -.75, 0) * math.sin(math.pi * e); a = (p + V(-.12, 1.2, -.02)) * (1 - e) + (fr + V(.05, 0, -.02)) * e; cam(q + hand(t, .014), a, 27 + 7 * e, focus=p * (1 - e) + fr * e, fstop=9)
 @shot
 class s11(Day):
     """home: it brakes, lands on the ledge of the wooden loft, its mates look out"""
@@ -360,7 +374,7 @@ class s19(Den):
 # ---------- today ----------
 def chat(t_type, sent=0.0, seen=0, typing=True, who='החבר', w=620, h=1340, theme=0, mine=True):
     """a generic chat screen drawn by hand: contact bar, bubbles, input line, keyboard. sent = 0..1 bubble flying up, seen = 0 one tick, 1 two ticks, 2 blue"""
-    from PIL import Image, ImageDraw, ImageFont, ImageFilter; F_ = lambda z: ImageFont.truetype(D0 + '/../popcorn/rubik-he.ttf', z); im = Image.new('RGB', (w, h), (232, 226, 214)); d = ImageDraw.Draw(im); rg = np.random.default_rng(2)
+    from PIL import Image, ImageDraw, ImageFont, ImageFilter; F_ = lambda z: ImageFont.truetype(LAT if EN else D0 + '/../popcorn/rubik-he.ttf', z); who = {'החבר': 'My friend', 'אתם': 'You'}.get(who, who) if EN else who; im = Image.new('RGB', (w, h), (232, 226, 214)); d = ImageDraw.Draw(im); rg = np.random.default_rng(2)
     for _ in range(90): x, y = rg.integers(0, w), rg.integers(120, h); r = rg.integers(5, 16); d.arc((x, y, x + r * 2, y + r * 2), rg.integers(0, 360), rg.integers(0, 360) + 200, fill=(220, 212, 198), width=3)
     d.rectangle((0, 0, w, 132), fill=(22, 92, 92)); d.ellipse((w - 118, 44, w - 44, 118), fill=(230, 190, 140)); d.ellipse((w - 95, 58, w - 67, 86), fill=(120, 80, 50)); d.pieslice((w - 108, 84, w - 54, 138), 180, 360, fill=(120, 80, 50)); d.text((w - 140, 81), who, font=F_(44), fill=(255, 255, 255), anchor='rm'); d.text((92, 44), '18:40', font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 24) if os.path.exists('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf') else ImageFont.load_default(24), fill=(235, 245, 245), anchor='lm'); pass
     def bub(y, tx, me=True, al=1.0, tick=None, x_=0):
@@ -368,13 +382,13 @@ def chat(t_type, sent=0.0, seen=0, typing=True, who='החבר', w=620, h=1340, t
         if tick is not None:
             col = (52, 150, 235) if tick == 2 else (120, 130, 125)
             for k in range(1 if tick == 0 else 2): a = x0 + 24 + 16 * k; d.line([(a, y + 72), (a + 10, y + 84), (a + 32, y + 54)], fill=col, width=6, joint='curve')
-    ky = int(h * .60) if typing else h; msg = 'סכנה תברח'
-    bub(164, 'מה נשמע', not mine, tick=None if mine else 2); bub(296, 'הכול בסדר', mine, tick=2 if mine else None)
+    ky = int(h * .60) if typing else h; msg = 'Danger! Run!' if EN else 'סכנה תברח'
+    bub(164, "What's up" if EN else 'מה נשמע', not mine, tick=None if mine else 2); bub(296, 'All good' if EN else 'הכול בסדר', mine, tick=2 if mine else None)
     if sent > 0: bub(int(ky - 260 + (1 - sent) * 130), msg, mine, tick=seen if mine else None)          # on the friend's phone the warning comes in: white bubble, no ticks
-    d.rounded_rectangle((20, ky - 104, w - 128, ky - 18), 42, fill=(255, 255, 255)); d.ellipse((w - 112, ky - 106, w - 20, ky - 14), fill=(24, 150, 110)); d.polygon([(w - 40, ky - 84), (w - 40, ky - 36), (w - 96, ky - 60)], fill=(255, 255, 255))
-    if sent <= 0 and t_type > 0: n = int(round(t_type * len(msg))); d.text((w - 160, ky - 60), msg[:n], font=F_(48), fill=(30, 30, 30), anchor='rm')
+    d.rounded_rectangle((20, ky - 104, w - 128, ky - 18), 42, fill=(255, 255, 255)); d.ellipse((w - 112, ky - 106, w - 20, ky - 14), fill=(24, 150, 110)); d.polygon([(w - 88, ky - 84), (w - 88, ky - 36), (w - 34, ky - 60)] if EN else [(w - 40, ky - 84), (w - 40, ky - 36), (w - 96, ky - 60)], fill=(255, 255, 255))
+    if sent <= 0 and t_type > 0: n = int(round(t_type * len(msg))); d.text((56 if EN else w - 160, ky - 60), msg[:n], font=F_(48), fill=(30, 30, 30), anchor='lm' if EN else 'rm')
     if typing:
-        d.rectangle((0, ky, w, h), fill=(206, 210, 216)); rows = ("קראטוןםפ", "שדגכעיחלךף", "זסבהנמצתץ"); f = F_(40); 
+        d.rectangle((0, ky, w, h), fill=(206, 210, 216)); rows = ('QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM') if EN else ("קראטוןםפ", "שדגכעיחלךף", "זסבהנמצתץ"); f = F_(40); 
         for r, row in enumerate(rows):
             n = len(row); kw = (w - 20) / 10; x0 = (w - n * kw) / 2
             for i, ch in enumerate(row): x = x0 + i * kw; y = ky + 24 + r * 108; d.rounded_rectangle((x + 4, y, x + kw - 4, y + 92), 10, fill=(250, 250, 252)); d.text((x + kw / 2, y + 46), ch, font=f, fill=(30, 30, 34), anchor='mm')
@@ -422,7 +436,7 @@ class s21(Dark):
         s.dark((.010, .022, .050), (.0010, .0022, .0060)); glassfib('clad', (.62, .82, 1.0), 1.16); glassfib('core', (.85, .95, 1.0), 1.08); emit('fl', (1.0, .30, .028), 3.4); emit('fl2', (1.0, .46, .10), 30); plain('coatg', (.02, .20, .26), .5, (.012, .12, .17), 50, .5, .004, spec=.4, haze=False, sss=.2, ssc=.01); t = np.linspace(0, 1, 400); s.P = sdf_cat([(0, 0, 0), (0, 2.2, .02), (.10, 5, .20), (.6, 9, .8), (2.2, 15, 1.6), (6, 24, 1.8)], 900); s.ln = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(s.P, axis=0), axis=1))]); at = lambda a: np.stack([np.interp(a, s.ln, s.P[:, k]) for k in range(3)], -1); s.at = at; u = np.linspace(0, s.ln[-1], 500); poly('clad', *tube(at(u), .115, 48), 'clad'); poly('core', *tube(at(u + .0), .042, 24), 'core'); cu = np.linspace(15.5, s.ln[-1], 420); r = .21 + .004 * np.sin(cu * 9); r[:7] = np.interp(np.arange(7), [0, 6], [.125, .21]); poly('coat', *tube(at(cu), r, 48), 'coatg')
         area((-1.6, -.8, 1.8), (0, 1.5, 0), 1.0, 70, (.42, .70, 1.0)); area((1.9, .8, 1.0), (0, 1.5, 0), .8, 46, (1.0, .62, .34)); area((0, 4, -2.0), (0, 2, 0), 1.6, 30, (.3, .5, 1.0)); s.gl = [point((0, 0, 0), .05, 0, (1.0, .46, .12)) for _ in range(3)]; g = np.random.default_rng(3); bits = '1011001011010011010110010110101001101011'; s.b = [i for i, c in enumerate(bits) if c == '1']; s.bits = bits
         # the message as cubes of light: every filled pixel is a flash waiting for its turn
-        from PIL import Image, ImageDraw, ImageFont; im = Image.new('L', (220, 60), 0); dd = ImageDraw.Draw(im); dd.text((110, 30), 'סכנה', font=ImageFont.truetype(D0 + '/../popcorn/rubik-he.ttf', 58), fill=255, anchor='mm'); a = np.asarray(im.resize((74, 20), Image.BOX)) > 110; yy, xx = np.nonzero(a); o_ = np.argsort(-xx + yy * .2); s.px = np.stack([(xx[o_] - 37) * .0165, np.full(len(xx), -.55), .36 - (yy[o_] - 10) * .0165], -1); s.o = None; s.bx = box((0, 0, 0), (.0135,) * 3, None, .002)
+        from PIL import Image, ImageDraw, ImageFont; im = Image.new('L', (220, 60), 0); dd = ImageDraw.Draw(im); dd.text((110, 30), 'RUN!' if EN else 'סכנה', font=ImageFont.truetype(LAT if EN else D0 + '/../popcorn/rubik-he.ttf', 58), fill=255, anchor='mm'); a = np.asarray(im.resize((74, 20), Image.BOX)) > 110; yy, xx = np.nonzero(a); o_ = np.argsort((xx if EN else -xx) + yy * .2); s.px = np.stack([(xx[o_] - 37) * .0165, np.full(len(xx), -.55), .36 - (yy[o_] - 10) * .0165], -1); s.o = None; s.bx = box((0, 0, 0), (.0135,) * 3, None, .002)
     def frame(s, t, d):
         s.set(t); s.o and D.objects.remove(s.o); s.o = None; L = []; N = len(s.px); T0 = .35 + 1.15 * np.arange(N) / N; v0, f0 = s.bx
         for p, t0 in zip(s.px, T0):

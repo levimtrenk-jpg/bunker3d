@@ -4,7 +4,7 @@ import sys, os, time, json, math
 from kit import *; import world as W_; from world import *; from people import *; from beacon import Beacon; from town import town
 FPS = 30; INS, SPL = 3.95, 35.95
 T = lambda v: v + (INS if v > SPL else 0)
-SHOTS = [('s01', 0, 2.34, .62), ('s02', 2.34, 4.98, .75), ('s03', 4.98, 6.28, .5), ('s04', 6.28, 7.84, .6), ('s05', 7.84, 9.86, .7), ('s06', 9.86, 12.58, .75), ('s07', 12.58, 14.83, .75), ('s08', 14.83, 16.62, .7), ('s09', 16.62, 17.78, .6), ('s10', 17.78, 20.33, .5), ('s11', 20.33, 21.77, .6),
+SHOTS = [('s00', -3.0, 0, .3), ('s01', 0, 2.34, .62), ('s02', 2.34, 4.98, .75), ('s03', 4.98, 6.28, .5), ('s04', 6.28, 7.84, .6), ('s05', 7.84, 9.86, .7), ('s06', 9.86, 12.58, .75), ('s07', 12.58, 14.83, .75), ('s08', 14.83, 16.62, .7), ('s09', 16.62, 17.78, .6), ('s10', 17.78, 20.33, .5), ('s11', 20.33, 21.77, .6),
          ('s12', 21.77, 24.88, .5), ('s13', 24.88, 26.22, .5), ('s14', 26.22, 28.27, .5), ('s15', 28.27, 31.08, .5), ('s16', 31.08, 33.52, .5), ('s17', 33.52, 35.95 + INS + .06, .3), ('s18', 36.01 + INS, 37.74 + INS, .5), ('s19', 37.74 + INS, 40.44 + INS, .6), ('s20', 40.44 + INS, 42.76 + INS, .6), ('s21', 42.76 + INS, 46.80 + INS, .6), ('s22', 46.80 + INS, 50.27 + INS, .5), ('s23', 50.27 + INS, 52.12 + INS, .5), ('s24', 52.12 + INS, 53.45 + INS, .8), ('s25', 53.45 + INS, 56.82 + INS, .6), ('s26', 56.82 + INS, 58.3 + INS, .5)]
 REG = {}
 def shot(c): REG[c.__name__] = c; return c
@@ -127,9 +127,9 @@ class s06(Chain):
 from bird import Bird
 exec(compile(open(D0 + '/scenes2.py').read(), 'scenes2.py', 'exec'))
 if __name__ == '__main__':
-    O, WD, SMP, job, names = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5].split() or [s[0] for s in SHOTS]; still = len(sys.argv) > 6; os.makedirs(O, exist_ok=True); k, n = map(int, job.split('/')); Shot.WD, Shot.SMP = WD, SMP; LIM = float(os.environ.get('LIMIT', 999)); todo = []
+    O, WD, SMP, job, names = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5].split() or [s[0] for s in SHOTS if s[0] != 's00']; still = len(sys.argv) > 6; os.makedirs(O, exist_ok=True); k, n = map(int, job.split('/')); Shot.WD, Shot.SMP = WD, SMP; LIM = float(os.environ.get('LIMIT', 999)); todo = []
     for nm in names:
-        nm, *at = nm.split('@'); q = next(x for x in SHOTS if x[0] == nm); f0, f1 = round(q[1] * FPS), round(min(q[2], LIM) * FPS)
+        nm, *at = nm.split('@'); q = next(x for x in SHOTS if x[0] == nm); f0, f1 = round(q[1] * FPS) + 90000 * (nm == 's00'), round(min(q[2], LIM) * FPS) + 90000 * (nm == 's00')
         if still: u = float(at[0]) if at else q[3]; todo.append((nm, f0 + round((f1 - f0 - 1) * u), f'{nm}{"_" + at[0] if at else ""}.png'))
         else: todo += [(nm, f, f'f{f:04d}.png') for f in range(f0, f1) if f % int(os.environ.get('STEP', 1)) == 0 and (lambda r: int(r[0]) <= f <= int(r[1]))(os.environ.get('FRM', '0-99999').split('-'))]          # FRM=86-113 renders only that stretch
     if still: todo = todo[k::n]
@@ -138,4 +138,4 @@ if __name__ == '__main__':
     for nm, f, fn in todo:
         t0 = time.time()
         if nm != cur: SH = REG[nm](); cur = nm; print(nm, 'built', f'{time.time() - t0:.1f}s', flush=True); t0 = time.time()
-        q = next(x for x in SHOTS if x[0] == nm); look.S.render.use_motion_blur = False; SH.frame(f / FPS - q[1], q[2] - q[1]); render(f'{O}/{fn}'); print(nm, f, f'{time.time() - t0:.1f}s', flush=True)
+        q = next(x for x in SHOTS if x[0] == nm); look.S.render.use_motion_blur = False; SH.frame((f - 90000 * (nm == 's00')) / FPS - q[1], q[2] - q[1]); render(f'{O}/{fn}'); print(nm, f, f'{time.time() - t0:.1f}s', flush=True)
