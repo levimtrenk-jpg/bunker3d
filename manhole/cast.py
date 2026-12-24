@@ -4,6 +4,7 @@ import os, math, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import lib as L
 FT = os.path.join(L.HERE, '..', 'popcorn', 'rubik-he.ttf'); FTL = os.path.join(L.HERE, '..', 'popcorn', 'rubik-la.ttf'); N = 2048
+EN = bool(os.environ.get('EN'))          # English version: no Hebrew letter anywhere in the picture
 R = .325; TH = .042; RCLEAR = .292; SQ = .325                                   # lid radius, thickness, clear opening, half side of the square lid
 def font(px, la=False): return ImageFont.truetype(FTL if la else FT, px)
 def glyph(d, im, ch, x, y, ang, px, v, la=False):
@@ -37,7 +38,7 @@ def lid_round():
         h[(r > r0) & (r < r0 + .040) & (ph > gap)] = .95
     h[r < .29] = .55; h[(r > .262) & (r < .29)] = .97
     im = Image.fromarray((h * 255).astype(np.uint8)); d = ImageDraw.Draw(im); c = N / 2
-    arc_text(im, 'עיריית תל אביב', .820 * c, 210); arc_text(im, 'ביוב', .820 * c, 210, top=False)
+    arc_text(im, 'CITY WATER' if EN else 'עיריית תל אביב', .820 * c, 210, la=EN); arc_text(im, 'SEWER' if EN else 'ביוב', .820 * c, 210, top=False, la=EN)
     for t in (180 + 38, 360 - 38):                                                  # two small cast plates between the texts
         px, py = c + .82 * c * math.cos(math.radians(t)), c - .82 * c * math.sin(math.radians(t)); g = Image.new('L', (270, 150), 0); q = ImageDraw.Draw(g); q.rounded_rectangle((6, 6, 264, 144), 22, outline=255, width=13); q.text((135, 75), 'D400' if t > 270 else '2019', font=font(78, True), fill=255, anchor='mm'); g = g.rotate(t - 270 if t > 180 else 0, expand=True, resample=Image.BICUBIC); im.paste(240, (int(px - g.width / 2), int(py - g.height / 2)), g)
     for t in (10, 170): px, py = c + .82 * c * math.cos(math.radians(t)), c - .82 * c * math.sin(math.radians(t)); d.ellipse((px - 34, py - 34, px + 34, py + 34), fill=240)
@@ -53,7 +54,7 @@ def lid_square():
     x, y, r, a = polar(); h = np.full((N, N), .95); p = .1905; fx = (x + 10 * p) % p / p; fy = (y + 10 * p) % p / p
     cx, cy = (np.floor(x / p) + .5) * p, (np.floor(y / p) + .5) * p; pock = (abs(fx - .5) < .27) & (abs(fy - .5) < .27) & (abs(x) < .90) & (abs(y) < .90) & ~((abs(cx) < .74) & (abs(cy) < .36)) & ~((abs(cy) < .12) & (abs(cx) < .9)); h[pock] = .28
     h[(abs(x) < .66) & (abs(y) < .285)] = .95; h[(abs(x) < .60) & (abs(y) < .235)] = .45; h[(abs(x) > .955) | (abs(y) > .955)] = .80
-    im = Image.fromarray((h * 255).astype(np.uint8)); d = ImageDraw.Draw(im); c = N / 2; d.text((c, c - 38), 'ביוב', font=font(300), fill=242, anchor='mm'); d.text((c, c + 158), 'תל אביב', font=font(104), fill=242, anchor='mm')
+    im = Image.fromarray((h * 255).astype(np.uint8)); d = ImageDraw.Draw(im); c = N / 2; d.text((c, c - 38), 'SEWER' if EN else 'ביוב', font=font(250 if EN else 300, EN), fill=242, anchor='mm'); d.text((c, c + 158), 'CITY WATER' if EN else 'תל אביב', font=font(104, EN), fill=242, anchor='mm')
     for s in (-1, 1): X = c + s * .78 * c; d.rounded_rectangle((X - 60, c - 30, X + 60, c + 30), 26, fill=0)
     return finish(np.asarray(im, float) / 255)
 def frame_map():

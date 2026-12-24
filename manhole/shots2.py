@@ -5,7 +5,7 @@ AP = .205                                                                       
 def tri(a, p=22): q = np.stack([np.clip(np.cos(a - k), 1e-4, None) for k in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6)]); return 1 / (q ** p).sum(0) ** (1 / p)          # radius (in apothems) of a triangle with small rounded corners
 def lid_tri():
     x, y, r, a = cast.polar(); u = r * 2.05 / tri(a); h = np.full((cast.N, cast.N), .95); p = .16; fx, fy = (x + 10 * p) % p / p, (y + 10 * p) % p / p; h[(abs(fx - .5) < .27) & (abs(fy - .5) < .27) & (u < .84)] = .28; h[u > .955] = .82
-    im = _I.fromarray((h * 255).astype(np.uint8)); d = _D.Draw(im); c = cast.N / 2; d.rounded_rectangle((c - 400, c - 200, c + 400, c + 190), 40, fill=242); d.rounded_rectangle((c - 360, c - 160, c + 360, c + 150), 30, fill=115); d.text((c, c - 5), 'ביוב', font=cast.font(280), fill=242, anchor='mm'); return cast.finish(np.asarray(im, float) / 255)
+    im = _I.fromarray((h * 255).astype(np.uint8)); d = _D.Draw(im); c = cast.N / 2; d.rounded_rectangle((c - 400, c - 200, c + 400, c + 190), 40, fill=242); d.rounded_rectangle((c - 360, c - 160, c + 360, c + 150), 30, fill=115); d.text((c, c - 5), 'SEWER' if cast.EN else 'ביוב', font=cast.font(165 if cast.EN else 280, cast.EN), fill=242, anchor='mm'); return cast.finish(np.asarray(im, float) / 255)
 def frame_map_tri():
     x, y, r, a = cast.polar(); k = 1.30 * cast.R / AP; u = r * k / tri(a); h = np.full((cast.N, cast.N), .50); bar = np.mod((x - y) / .085, 1) < .56; h[bar & (u > 1.13) & (np.maximum(abs(x), abs(y)) < .95)] = .95; h[u < 1.075] = .95; h[np.maximum(abs(x), abs(y)) > .97] = .95; return cast.finish(h, 1.8)
 def lidT():

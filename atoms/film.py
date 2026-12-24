@@ -5,6 +5,7 @@ from mathutils import Vector as V, Matrix as M
 FPS = 30; ss, ease = L.ss, L.ease; XR, XZ = A.XR, A.XZ; TJ = os.path.join(HERE, 'times.json'); TM = json.load(open(TJ)) if os.path.exists(TJ) else {}
 SHOTS = [(n, *ab) for n, ab in TM.items()] + [(n, 0.0, 4.0) for n in ('cryo', 'chamber', 'drag', 'ibm', 'sneeze')]          # the last five are the first versions, kept for stills; SAMPLE = ('lift', 'name', 'real', 'tweez', 'etch')
 def frames(only=None):
+    if only is True: return frames_full()
     o = []; k = 0
     for n, a, b in SHOTS:
         if n not in (only or SAMPLE): continue
@@ -12,8 +13,11 @@ def frames(only=None):
     return o
 def frames_full():
     """the whole film on the tightened narration: (frame, shot, moment of the original choreography)"""
-    import warp; o = []; S = [(n, *TM[n]) for n in TM]
-    for k in range(round(warp.DUR * FPS)): t = warp.orig(k / FPS); o.append((k, next((n for n, a, b in S if a <= t < b), S[-1][0]), t))
+    import warp; o = []; S = [(n, *TM[n]) for n in TM]; E = TM['calm'][1]
+    for k in range(round((warp.DUR + warp.INS) * FPS)):
+        c = k / FPS
+        if warp.SP <= c < warp.SP + warp.INS - 1e-6: o.append((k, 'calm', E + c - warp.SP)); continue          # the follow card: the still crystal keeps living under it
+        t = warp.orig(c if c < warp.SP else c - warp.INS); o.append((k, next((n for n, a, b in S if a <= t < b), S[-1][0]), t))
     return o
 def keys(K, t):
     if t <= K[0][0]: return K[0][1]
@@ -61,7 +65,7 @@ class Lift(Shot):
     def extra(s, d): h = max(0, s.x.location.z - XZ); w = A.waves(s.P, np.vstack([s.src[1:], [s.x0[:]]]), amp=.6 * math.exp(-.25 * h) + .0); w2 = A.waves(s.P, s.src[1:], amp=.6); A.setpts(s.fl, s.P, wv=np.maximum(w, w2) * s.top)
 class Name(Shot):
     """from above: the needle sets the last atom of a name, the whole word lights up and rings run across the crystal"""
-    W = 'דני'; near, far = 78, 170; key = ((-46, 44, 34), 9, 60000, (1, .62, .30)); rim = ((50, 36, 20), 12, 34000, (.25, .62, 1)); fill = ((0, -60, 50), 40, 1500, (.75, .95, 1)); st = .26
+    W = 'DAN' if os.environ.get('EN') else 'דני'; near, far = 78, 170; key = ((-46, 44, 34), 9, 60000, (1, .62, .30)); rim = ((50, 36, 20), 12, 34000, (.25, .62, 1)); fill = ((0, -60, 50), 40, 1500, (.75, .95, 1)); st = .26
     def build(s):
         s.wd = A.word(s.W); i = int(np.argmin(s.wd[:, 0] * 1.0 + s.wd[:, 1] * .5)); s.last = V(s.wd[i]); s.rest = np.delete(s.wd, i, 0); s.floor(s.wd, .55, nx=60 + 20 * (s.W == 'IBM'), ny0=-50 - 40 * (s.W == 'IBM'), ny1=110, holes=14, keep=lambda x, y: abs(x) < 28 and abs(y) < 14); s.xw = s.xe(s.rest, 'xw'); s.x = s.xe([(0, 0, 0)], 'x1'); s.mv.append(s.x); s.needle(h=60); s.pool = L.area((0, 0, 11), (0, 0, 0), 24, 200, (1, .36, .08), 14)
     def pose(s, d):

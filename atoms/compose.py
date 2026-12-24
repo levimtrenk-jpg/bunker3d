@@ -1,10 +1,17 @@
-# atoms sample: frames of film.py -> finished clip. python3 compose.py FRAMES OUT.mp4 [sheet=N]
-import sys, os, json; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '..', 'manhole')]
+# frames of film.py -> finished clip. python3 compose.py FRAMES OUT.mp4 [full=1] [trial=1] [sheet=N] [keep=1]
+import sys, os, json; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'manhole'), os.path.join(HERE, '..', 'common')]
 import numpy as np, post as P
 kw = dict(a.split('=') for a in sys.argv if '=' in a); TM = json.load(open(f'{HERE}/times.json')); FULL = 'full' in kw
-if FULL: import warp; END = warp.DUR; WF, VF, tm = 'words-tight.json', 'full-tight.mp3', warp.tight
-else: END = float(kw.get('end', TM['etch'][1])); WF, VF, tm = 'words.json', 'full-take1.mp3', lambda t: t
-NF = round(END * 30); DUR = NF / 30; voice = P.load(f'{HERE}/{VF}')[:int((END + .02) * P.SR)]
+EN, TRIAL = 'en' in kw, 'trial' in kw; OFF = 0; src = lambda k: k
+if FULL:
+    import warp, follow_card12 as FC; INS, SP = warp.INS, warp.SP; CIN = SP - .06; CTAP = CIN + FC.TAP; tk = lambda c: (c if c < SP - .02 else c + INS) + OFF; tm = lambda o: tk(warp.tight(o))
+    if TRIAL:          # the sneeze first (film frames TA..TB), then the film with its own first line
+        S0 = warp.tight(TM['sneeze2'][0]) + INS; TA = round((S0 - .75) * 30); TB = TA + 80; OFF = 80 / 30; src = lambda k: k + TA if k < 80 else k - 80
+    END = warp.DUR + INS + OFF; f_ = P.load(f'{HERE}/full-tight.mp3'); rms = lambda x: np.sqrt((x[np.abs(x) > .02] ** 2).mean()); voice = np.zeros(int((END + 1) * P.SR)); ref = rms(f_)
+    for x, t in [(f_[:int((SP - .02) * P.SR)], OFF), (P.load(FC.VOICE), CIN + OFF), (f_[int((SP - .02) * P.SR):], SP - .02 + INS + OFF)] + ([(P.load(f'{HERE}/vo/trial.wav'), .05)] if TRIAL else []):
+        x = x * ref / rms(x); n = min(480, len(x) // 4); x[:n] *= np.linspace(0, 1, n); x[-n:] *= np.linspace(1, 0, n); i = int(t * P.SR); voice[i:i + len(x)] += x[:len(voice) - i]
+else: END = float(kw.get('end', TM['etch'][1])); tm = lambda t: t; voice = P.load(f'{HERE}/full-take1.mp3')
+NF = round(END * 30); DUR = NF / 30; voice = voice[:int((END + .02) * P.SR)]
 SR = P.SR; t_ = P.tt; ev = []; add = lambda t, x, g: ev.append((tm(t), x, g)); r = np.random.default_rng(7)
 def drone(d, f=46):
     """the empty hum of a vacuum chamber: low beating tones and a breath of air far away"""
@@ -15,7 +22,8 @@ def bead(seed, f=900):
     q = np.random.default_rng(seed); t = t_(.16); fr = f * q.uniform(.8, 1.35); return P.norm(np.sin(2 * np.pi * fr * t) * np.exp(-t * 60) + .6 * np.sin(2 * np.pi * fr * 2.4 * t) * np.exp(-t * 90) + .5 * P.bp(P.noise(.16), 1500, 7000) * np.exp(-t * 300))
 def rumble(d, lo=30, hi=140): return P.norm(P.bp(P.noise(d), lo, hi) * (.5 + P.smooth(d, 14)))
 def steel(d=1.4, f=1650): t = t_(d); return P.norm(sum(np.sin(2 * np.pi * f * k * t) * np.exp(-t * (3.4 + 2.2 * i)) / (1 + .6 * i) for i, k in enumerate((1, 1.52, 2.71, 4.13, 5.8)))) * np.clip(t / .001, 0, 1)
-add(0, drone(DUR), .10)
+ev.append((0, drone(DUR), .10))
+if FULL: ev += [(t, P.norm(P.load(p)), g * .24) for t, p, g in FC.sfx(CIN + OFF, CTAP + OFF)] + [(CIN + OFF + .1, glass(990, 2.0, 1.8), .03)]
 b = TM['lift'][0]; add(b, P.swish(.62, 120, 900), .26); add(b + .42, P.thud(.7, 44), .30); add(b + .6, rumble(1.8) * P.env(1.8, .3, .4), .10)                      # a mountain of atoms falls into frame, brakes, creeps down
 add(b + 2.33, bead(1, 1100), .34); add(b + 2.36, glass(1240, .9, 6), .16); add(b + 2.36, P.pulse(74, .5), .26); add(b + 2.72, P.hum(1.1, 150, 420) * P.env(1.1, .2, .5), .055); add(b + 2.75, P.swish(.9, 260, 1500), .07)          # contact: it jumps to the tip and rises
 b = TM['name'][0]; add(b - .06, P.swish(.4, 200, 1100), .09); add(b + .1, rumble(1.0) * P.env(1.0, .2, .3), .08); add(b + 1.20, bead(2, 950), .36); add(b + 1.22, P.pulse(58, .9), .46)
@@ -26,7 +34,7 @@ b = TM['etch'][0]; add(b - .05, P.swish(.5, 120, 700), .12); add(b + .05, rumble
 for i in range(120): t = .15 + 3.0 * r.beta(1.6, 1.5); add(b + t, bead(20 + i, r.uniform(650, 1700)), r.uniform(.015, .075))                                                       # hundreds of atoms rattle away
 add(b + 2.9, P.hum(.55, 180, 520), .05); add(b + 3.36, P.pulse(62, .9), .40); add(b + 3.38, glass(1320, 1.5, 3.2), .12); add(b + 3.40, glass(1980, 1.2, 4), .05)                                    # one atom is left
 if FULL: import sounds; sounds.rest(add, TM, dict(P=P, r=r, glass=glass, bead=bead, rumble=rumble, steel=steel, SR=SR, t_=t_))
-wav = '/tmp/at_mix%s.wav' % ('_full' * FULL); os.path.exists(wav) and 'keep' in kw or P.master(voice, ev, DUR, wav, '/tmp/post_at' + '_full' * FULL)
+VAR = '_full' * FULL + '_trial' * TRIAL + '_en' * EN; wav = f'/tmp/at_mix{VAR}.wav'; os.path.exists(wav) and 'keep' in kw or P.master(voice, ev, DUR, wav, '/tmp/post_at' + VAR)
 def spoken(W):
     """numbers and names are written the short way: 269, 1989, 35, 22, IBM"""
     M_ = {('מאתיים', 'שישים', 'ותשע'): '269', ('שלושים', 'וחמישה'): '35', ('עשרים', 'ושתיים'): '22', ('איי', 'בי', 'אם:'): 'IBM:'}; o = []; i = 0
@@ -35,13 +43,16 @@ def spoken(W):
             if tuple(w[2] for w in W[i:i + len(k)]) == k: o.append((W[i][0], W[i + len(k) - 1][1], v)); i += len(k); break
         else: o.append(W[i]); i += 1
     return o
-WD = spoken([(a, b, w) for w, a, b in json.load(open(f'{HERE}/{WF}')) if a < END]); KEY = {'אטום', 'אחד', 'באטומים', 'השם', 'שלך', 'הפינצטה', 'עשרות', 'אלפי', 'מחדדים', 'נשאר', 'רועדים', 'ובורחים', 'הליום', 'בהליום', 'נוזלי', '269', 'האוויר', 'נדבק', 'וקובר', 'פלדה', 'ושואבים', 'אור', 'זרם', 'קופץ', 'מפה', 'גוררים', 'ומשחררים', 'ב-1989', 'IBM', '35', '22', 'מלח', 'אלפים', 'היקום', 'מוכן', 'מתעטש'}; CAP = P.pages(WD, tm(1.84)); T1, T2 = P.text(['המחט', 'הכי', 'חדה'], 128, 14), P.text(['בעולם'], 170, 16, {'בעולם'}); CY = 1450
+WD = spoken([(tk(a), tk(a) + b - a, w) for w, a, b in json.load(open(f'{HERE}/words-tight.json'))] if FULL else [(a, b, w) for w, a, b in json.load(open(f'{HERE}/words.json')) if a < END]); KEY = {'אטום', 'אחד', 'באטומים', 'השם', 'שלך', 'הפינצטה', 'עשרות', 'אלפי', 'מחדדים', 'נשאר', 'רועדים', 'ובורחים', 'הליום', 'בהליום', 'נוזלי', '269', 'האוויר', 'נדבק', 'וקובר', 'פלדה', 'ושואבים', 'אור', 'זרם', 'קופץ', 'מפה', 'גוררים', 'ומשחררים', 'ב-1989', 'IBM', '35', '22', 'מלח', 'אלפים', 'היקום', 'מוכן', 'מתעטש'}; CAP = P.pages(WD, tm(1.84)); T1, T2 = P.text(['המחט', 'הכי', 'חדה'], 128, 14), P.text(['בעולם'], 170, 16, {'בעולם'}); CY = 1450
+TW = [(a + .05, b + .05, w) for w, a, b in json.load(open(f'{HERE}/vo/trial.json'))] if TRIAL else []
+if TRIAL: CAP = P.pages(TW, 0) + CAP
 def overlay(fr, t):
-    if t < tm(1.84):
+    if FULL and FC.visible(t, CIN + OFF, CTAP + OFF): FC.draw(fr, t, CIN + OFF, CTAP + OFF); return
+    if OFF <= t < tm(1.84):
         o = 1 - P.ease((t - tm(1.84) + .16) / .16)
-        for l, y, t0 in ((T1, 1300, -.1), (T2, 1440, tm(.95) - .1)):
+        for l, y, t0 in ((T1, 1300, OFF - .1), (T2, 1440, tm(.95) - .1)):
             if t >= t0: k = P.ease((t - t0) / .15); P.paste(fr, l, 540, y, .84 + .16 * k, min(1, k * 1.3) * o)
         return
     for a, b, w in CAP:
         if a <= t < b: k = P.ease((t - a) / .09); P.paste(fr, P.text(w, 116, 13, KEY), 540, CY, .90 + .10 * k, min(1, .4 + .6 * k)); break
-if __name__ == '__main__': [print('%.2f-%.2f %s' % (a, b, ' '.join(w))) for a, b, w in CAP]; P.encode(sys.argv[1], NF, overlay, wav, sys.argv[2], int(kw.get('sheet', 0)))
+if __name__ == '__main__': [print('%.2f-%.2f %s' % (a, b, ' '.join(w))) for a, b, w in CAP]; P.encode(sys.argv[1], NF, overlay, wav, sys.argv[2], int(kw.get('sheet', 0)), crf=int(kw.get('crf', 16)), src=src)

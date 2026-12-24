@@ -104,10 +104,10 @@ def paste(fr, l, cx, cy, sc=1.0, al=1.0):
 def tag(t, size=74): f = ImageFont.truetype(FHE, size); bb = ImageDraw.Draw(Image.new('RGBA', (8, 8))).textbbox((0, 0), t, font=f); w_, h_ = bb[2] - bb[0] + 72, bb[3] - bb[1] + 48; im = Image.new('RGBA', (w_, h_), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rounded_rectangle((0, 0, w_ - 1, h_ - 1), 26, fill=(12, 12, 12, 215), outline=YEL, width=5); d.text((36 - bb[0], 24 - bb[1]), t, font=f, fill=YEL); return im
 _g = {}
 def _one(i): im = Image.open(_g['near'](i)).convert('RGB').resize((W, H), Image.LANCZOS); im = im.filter(ImageFilter.UnsharpMask(1.8, 50, 2)); fr = im.convert('RGBA'); _g['ov'](fr, i / FPS); return fr.convert('RGB').tobytes()
-def encode(frames, nf, overlay, wav, out, sheet=0, crf=18):
+def encode(frames, nf, overlay, wav, out, sheet=0, crf=18, src=lambda i: i):
     """frames dir -> mp4; sheet=N writes a contact sheet with one tile every N frames instead"""
     from multiprocessing import get_context
-    idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(f'{frames}/f[0-9]*.*')}; ks = np.array(sorted(idx)); miss = [i for i in range(nf) if i not in idx]; print('frames', nf, 'missing', len(miss), miss[:8]); _g.update(near=lambda i: idx[int(ks[np.abs(ks - i).argmin()])], ov=overlay)
+    idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(f'{frames}/f[0-9]*.*')}; ks = np.array(sorted(idx)); miss = [i for i in range(nf) if src(i) not in idx]; print('frames', nf, 'missing', len(miss), miss[:8]); _g.update(near=lambda i: idx[int(ks[np.abs(ks - src(i)).argmin()])], ov=overlay)
     with get_context('fork').Pool(3) as pool:
         if sheet:
             q = list(range(0, nf, sheet)); c = 8; q += [nf - 1] * (-len(q) % c); t = [np.asarray(Image.frombytes('RGB', (W, H), x).resize((216, 384))) for x in pool.imap(_one, q)]; Image.fromarray(np.concatenate([np.concatenate(t[k:k + c], 1) for k in range(0, len(q), c)])).save(out); return

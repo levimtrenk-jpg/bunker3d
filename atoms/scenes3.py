@@ -13,7 +13,7 @@ class Calm(Shot):
     haze = (.008, .026, .044); key = ((-56, 40, 34), 12, 26000, (.62, .82, 1)); rim = ((52, 44, 22), 14, 46000, (.24, .58, 1)); fill = ((0, -50, 60), 40, 4000, (.8, .95, 1)); st = .36; near, far = 38, 135
     def build(s): r = np.random.default_rng(8); s.at = np.array([(-7, 3, XZ), (1, 1, XZ), (9, 7, XZ), (-3, 13, XZ), (13, 19, XZ), (-15, 17, XZ), (5, 25, XZ)]); s.floor(s.at, .85, holes=8); s.ph, s.fr = r.uniform(0, 6.28, (len(s.P), 3)), r.uniform(38, 60, (len(s.P), 3)); s.p2, s.f2 = r.uniform(0, 6.28, (7, 3)), r.uniform(30, 48, (7, 3)); s.xo = s.xe(s.at, 'xc', glow=np.full(7, .9)); s.needle()
     def amp(s, d): return math.exp(-3.4 * max(0, d + .1)) + .012
-    def pose(s, d): s.tp.location = V((1, 1, XZ + XR + 1 + 8.0 - 4.2 * ss(.5, 2.1, d))); s.cam([(0, (-19, -27, 11, 0, 5, 5.4, 32)), (2.2, (-9, -26, 7.5, 0, 4, 5.4, 35))], d, .30, (1, 1, XZ), .035)
+    def pose(s, d): s.tp.location = V((1 + .5 * ss(2.2, 4.4, d), 1, XZ + XR + 1 + 8.0 - 4.2 * ss(.5, 2.1, d) - 1.6 * ss(2.4, 4.3, d))); s.cam([(0, (-19, -27, 11, 0, 5, 5.4, 32)), (2.2, (-9, -26, 7.5, 0, 4, 5.4, 35)), (4.4, (5, -24, 6.0, .5, 3, 5.6, 37))], d, .30, (1, 1, XZ), .035)
     def extra(s, d): k = s.amp(d); A.setpts(s.fl, s.P + np.sin(s.fr * d + s.ph) * .26 * k, wv=A.waves(s.P, s.at, amp=.9 * (1 - k)) * s.top); A.setpts(s.xo, s.at + np.sin(s.f2 * d + s.p2) * [.9 * k, .9 * k, .3 * k])
 class Air(Shot):
     """air molecules rain on the crystal, stick, pile up and bury the loose atoms"""

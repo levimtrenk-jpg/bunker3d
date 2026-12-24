@@ -1,11 +1,23 @@
-# manhole sample: frames of film.py -> finished clip. python3 compose.py FRAMES OUT.mp4 [sheet=N]
-import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import numpy as np, post as P, film
+# frames of film.py -> finished clip. python3 compose.py FRAMES OUT.mp4 [full=1] [trial=1] [en=1] [sheet=N] [keep=1]
+# full: the follow card sits in a gap of INS seconds after the squares and triangles; trial: other opening line over the falling square, the usual first question is left out
+import sys, os, json; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(HERE) + '/common']
+import numpy as np, post as P, film, follow_card12 as FC
 HERE = os.path.dirname(os.path.abspath(__file__)); kw = dict(a.split('=') for a in sys.argv if '=' in a)
-FULL = 'full' in kw; A1, B0, B1 = 11.26, 17.541, 28.26; NA = sum(n in ('hook', 'hero', 'lift', 'jam', 'sit') for _, n, _ in film.frames()); FR = film.frames(FULL); NF = len(FR); OFFB = NA / 30; f = lambda t: t if FULL or t < A1 + .01 else OFFB + t - B0; DUR = NF / 30
-full = P.load(f'{HERE}/full-take1.mp3'); cut = lambda a, b: full[int(a * P.SR):int(b * P.SR)]; voice = np.concatenate([full, np.zeros(P.SR)])[:int(DUR * P.SR)] if FULL else np.concatenate([cut(0, A1), np.zeros(max(0, int(OFFB * P.SR) - int(A1 * P.SR))), cut(B0, B1)])
-ev = []; add = lambda t, x, g: ev.append((f(t), x, g))
-add(0, P.street(DUR), .055); add(0, P.birds(DUR, 16), .008)
+FULL = 'full' in kw; A1, B0, B1 = 11.26, 17.541, 28.26; NA = sum(n in ('hook', 'hero', 'lift', 'jam', 'sit') for _, n, _ in film.frames()); FR = film.frames(FULL); NF = len(FR); OFFB = NA / 30; EN, TRIAL = 'en' in kw, 'trial' in kw; INS = film.INS if FULL else 0
+CIN = 17.50; CTAP = CIN + FC.TAP; TA, TB, T0 = 12.02, 14.10, 1.50          # trial: film seconds TA..TB of the falling square come first, then the film from T0 on
+OFF = TB - TA - T0 if TRIAL else 0; NF += round(OFF * 30); f = lambda t: (t if t < B0 else t + INS) + OFF if FULL else t if t < A1 + .01 else OFFB + t - B0; DUR = NF / 30
+def src(k): return k if not TRIAL else k + round(TA * 30) if k < round((TB - TA) * 30) else k - round(OFF * 30)          # output frame -> film frame
+full = P.load(f'{HERE}/full-take1.mp3'); cut = lambda a, b: full[int(a * P.SR):int(b * P.SR)]; rms = lambda x: np.sqrt((x[np.abs(x) > .02] ** 2).mean())
+def lay(parts):
+    """[(sound, at)] -> one voice track, every piece at the same speech level"""
+    v = np.zeros(int((DUR + 1) * P.SR)); ref = rms(parts[0][0])
+    for x, t in parts: x = x * ref / rms(x); n = min(480, len(x) // 4); x[:n] *= np.linspace(0, 1, n); x[-n:] *= np.linspace(1, 0, n); i = max(0, int(t * P.SR)); v[i:i + len(x)] += x[:len(v) - i]
+    return v[:int(DUR * P.SR)]
+if FULL: V0 = T0 if TRIAL else 0; voice = lay([(cut(V0, B0 + .02), V0 + OFF), (P.load(FC.VOICE), CIN + OFF), (cut(B0 + .02, 99), f(B0 + .02))] + ([(P.load(f'{HERE}/vo/trial.wav'), .05)] if TRIAL else []))
+else: voice = np.concatenate([cut(0, A1), np.zeros(max(0, int(OFFB * P.SR) - int(A1 * P.SR))), cut(B0, B1)])
+ev = []; add = lambda t, x, g: None if TRIAL and t < T0 and len(x) < 3 * P.SR else ev.append((f(t), x, g)); ev += [(0, P.street(DUR), .055), (0, P.birds(DUR, 16), .008)]
+if TRIAL: ev += [(0, P.chain(1.2, 24, 9), .08), (13.52 - TA, P.chain(.12, 60, 5), .20), (13.56 - TA, P.swish(.45, 160, 900), .14), (13.60 - TA, P.grind(.16, 300, 2200, 80), .16), (14.02 - TA, P.thud(1.0, 44), .34)]
+if FULL: ev += [(CIN + OFF + .2, P.chain(1.7, 20, 13), .05)] + [(t, P.norm(P.load(p)), g * .24) for t, p, g in FC.sfx(CIN + OFF, CTAP + OFF)]
 g = P.grind(.95); add(0, g * np.linspace(.55, 1, len(g)) * P.env(.95, .04, .08), .30)                                # the lid rolls in
 add(1.24, P.iron(1.3, 300, 26, 8, 1.0, 1), .62); add(1.24, P.rattle([.10, .19, .27, .335, .39, .435, .47, .50, .525], [.5, .42, .36, .3, .25, .2, .16, .12, .08]), .42)
 add(1.35, P.carby(2.6), .16); add(1.9, P.swish(.5, 1500, 5200), .035)                                               # a car behind, the leaf skids
@@ -31,15 +43,18 @@ if FULL:          # the shots that are not in the sample
     add(40.86, P.grind(1.9, 200, 1500, 70) * P.env(1.9, .1, .3), .13); [(add(40.86 + q, P.iron(1.0, 262 - 14 * i, 20, 11, .85, 80 + i), .52), add(40.86 + q, P.thud(.8, 52), .36)) for i, q in enumerate((.62, 1.34))]; add(42.24, P.rattle([.12, .24, .34, .42], [.4, .25, .15, .08], 400, 83), .22)          # the square thumps, the round one rolls
     add(39.55, P.carby(1.6), .24); add(39.6, P.norm(P.bp(P.noise(1.5), 120, 900) * (.6 + .3 * P.smooth(1.5, 5))) * P.env(1.5, .2, .4), .07)          # tyre on asphalt
     add(42.80, P.iron(.8, 2500, 12, 10, 1.0, 70), .16); add(43.44, P.swish(.3, 200, 1400), .08); add(43.46, P.norm(P.bp(P.noise(.7), 120, 900)) * P.env(.7, .05, .1), .09); add(44.10, P.swish(.3, 200, 1200), .07); add(44.50, P.iron(1.2, 290, 26, 8, .95, 71), .60); add(44.50, P.rattle([.10, .19, .27, .33], [.4, .3, .2, .1], 430, 72), .30)          # coin, wheel, cover
-wav = '/tmp/mh_mix%s.wav' % ('_full' * FULL); os.path.exists(wav) and 'keep' in kw or P.master(voice, ev, DUR, wav, '/tmp/post_mh' + '_full' * FULL)
-WD = [(f(a), f(b), w) for w, a, b in json.load(open(f'{HERE}/words.json')) if FULL or a < A1 or B0 <= a < B1]; KEY = {'עגול', 'סיבות', 'ליפול', 'החור', 'מתיישב', 'מושלם', 'כשלוחצים', 'מרובע', 'מתרכז', 'בפינות', 'כאן', 'וכאן', 'בעיגול', 'שווה', 'ההיקף', 'ככה', 'משולש', 'ליישר', 'בדיוק', 'לחץ', 'וצינורות', 'פינות', 'להיתקע', 'מטבעות', 'בכיס', 'מתגלגלים', 'וגלגלים', 'עיגול', 'חלק', 'עיגולים', 'מקום'}
+VAR = '_full' * FULL + '_trial' * TRIAL + '_en' * EN; wav = f'/tmp/mh_mix{VAR}.wav'; os.path.exists(wav) and 'keep' in kw or P.master(voice, ev, DUR, wav, '/tmp/post_mh' + VAR)
+WD = [(f(a), f(b), w) for w, a, b in json.load(open(f'{HERE}/words.json')) if FULL and a >= (T0 if TRIAL else 0) or not FULL and (a < A1 or B0 <= a < B1)]; KEY = {'עגול', 'סיבות', 'ליפול', 'החור', 'מתיישב', 'מושלם', 'כשלוחצים', 'מרובע', 'מתרכז', 'בפינות', 'כאן', 'וכאן', 'בעיגול', 'שווה', 'ההיקף', 'ככה', 'משולש', 'ליישר', 'בדיוק', 'לחץ', 'וצינורות', 'פינות', 'להיתקע', 'מטבעות', 'בכיס', 'מתגלגלים', 'וגלגלים', 'עיגול', 'חלק', 'עיגולים', 'מקום'}
 CAP = P.pages(WD, 1.5, solo=('כאן', 'וכאן', 'בעיגול')); T1, T2 = P.text(['למה', 'הכול'], 150, 15), P.text(['עגול?'], 190, 17, KEY); CY = 1440
+if TRIAL: WD = [(a + .05, b + .05, w) for w, a, b in json.load(open(f'{HERE}/vo/trial.json'))] + WD; CAP = P.pages(WD, 0, solo=('כאן', 'וכאן', 'בעיגול'))
 def overlay(fr, t):
-    if t < 1.5:
+    if FULL and FC.visible(t, CIN + OFF, CTAP + OFF): FC.draw(fr, t, CIN + OFF, CTAP + OFF); return
+    if t < 1.5 and not TRIAL:
         o = 1 - P.ease((t - 1.36) / .14)
         for l, y, t0 in ((T1, 300, -.1), (T2, 470, .60)):
             if t >= t0: k = P.ease((t - t0) / .15); P.paste(fr, l, 540, y, .84 + .16 * k, min(1, k * 1.3) * o)
         return
     for a, b, w in CAP:
         if a <= t < b: k = P.ease((t - a) / .09); P.paste(fr, P.text(w, 116, 13, KEY), 540, CY, .90 + .10 * k, min(1, .4 + .6 * k)); break
-if __name__ == '__main__': [print('%.2f-%.2f %s' % (a, b, ' '.join(w))) for a, b, w in CAP]; P.encode(sys.argv[1], NF, overlay, wav, sys.argv[2], int(kw.get('sheet', 0)))
+CUTS = [n for _, n, _ in FR]          # a shot name for every film frame: the clean-up never looks across a cut
+if __name__ == '__main__': [print('%.2f-%.2f %s' % (a, b, ' '.join(w))) for a, b, w in CAP]; P.encode(sys.argv[1], NF, overlay, wav, sys.argv[2], int(kw.get('sheet', 0)), crf=int(kw.get('crf', 16)), src=src)

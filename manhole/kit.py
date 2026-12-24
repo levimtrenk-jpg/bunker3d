@@ -19,7 +19,7 @@ def ironW(name="ironW",base=(0.055,0.05,0.047),rust=0.35):
     bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.35; bp.inputs["Distance"].default_value=0.01; nt.links.new(nz2.outputs["Fac"],bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"],b.inputs["Normal"])
     b.inputs["Metallic"].default_value=0.45; b.inputs["Roughness"].default_value=0.7; return m
 def etext(s,loc,size,depth,m,rot=(0,0,0),bold=True):
-    c=bpy.data.curves.new("t","FONT"); c.body=s[::-1]; c.font=bpy.data.fonts.load(FONT); c.size=size; c.extrude=depth; c.align_x='CENTER'; c.align_y='CENTER'
+    c=bpy.data.curves.new("t","FONT"); c.body=s[::-1]; c.font=bpy.data.fonts.load(FONT.replace("-he","-la") if os.environ.get("EN") else FONT); c.size=size; c.extrude=depth; c.align_x='CENTER'; c.align_y='CENTER'
     o=bpy.data.objects.new("t",c); S.collection.objects.link(o); o.location=loc; o.rotation_euler=rot; o.data.materials.append(m); return o
 def studs(r,n_rings,th,M,r0=0.35,r1=0.86,stud=0.012,skip=None):
     for i in range(n_rings):
@@ -120,7 +120,7 @@ def facade(x,y,w,floors,fh=3.0,col=(0.82,0.76,0.64),bay=3.3,seed=1,shops=True):
     box("roofB",(x,y+d/2,H+0.15),(w+0.1,d+0.1,0.3),CONC,0.0); box("cornice",(x,y-0.15,H),(w+0.3,0.4,0.2),CONC,0.0)
     for f_ in range(1,floors): box("band",(x,y-0.04,f_*fh+0.05),(w,0.1,0.12),CONC,0.0)
     box("plinth",(x,y-0.04,0.3),(w,0.1,0.6),pm("plinthM",(0.35,0.33,0.3),0.9,bumps=(('noise',200,0.5,None),)),0.0)
-    AW=[pm("awnR",(0.65,0.08,0.06),0.8),pm("awnG",(0.07,0.35,0.18),0.8),pm("awnB",(0.08,0.2,0.5),0.8)]; names=["פלאפל","מכולת","קפה","פיצוציה","מאפיה","פרחים"]
+    AW=[pm("awnR",(0.65,0.08,0.06),0.8),pm("awnG",(0.07,0.35,0.18),0.8),pm("awnB",(0.08,0.2,0.5),0.8)]; names=[q[::-1] for q in ("FALAFEL","GROCERY","CAFE","KIOSK","BAKERY","FLOWERS")] if os.environ.get("EN") else ["פלאפל","מכולת","קפה","פיצוציה","מאפיה","פרחים"]
     if shops:
         for i in range(0,n,2):
             cx=x-w/2+bay*(i+0.5); box("awn",(cx,y-0.55,2.55),(bay*0.8,1.1,0.05),AW[(i//2+seed)%3],0.0,rot=(math.radians(14),0,0))
