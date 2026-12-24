@@ -57,10 +57,12 @@ def overlay(fr, t):
     if t < HOOK:
         o = 1 - ease((t - HOOK + .14) / .14)
         for l, y, t0 in ((T1, 330, -.2), (T2, 480, -.2)):
-            if t >= t0: k = ease((t - t0) / .16); paste(fr, l, 540, y, .82 + .18 * k, min(1, k * 1.3) * o)
+            if t >= t0: k = ease((t - t0) / .16); u = min(1, max(0, (t - .34) / .34)); u = u * u * (3 - 2 * u); paste(fr, l, 540, y + 960 * (1 - u), .82 + .18 * k, min(1, k * 1.3) * o)
         return fr
     if FULL: FC.draw(fr, t, CIN, CTAP)
     if FULL and FC.visible(t, CIN, CTAP): return fr
+    q = [i for i in range(8) if t >= T(41.1) + .22 + .34 * i + .06]          # last scene: count the eight clicks
+    if q and t < T(44.41) + .05: k = ease((t - T(41.1) - .28 - .34 * q[-1]) / .12); paste(fr, text([str(q[-1] + 1)], 190, 18, {str(q[-1] + 1)}), 540, 330, .80 + .20 * k, min(1, .5 + .5 * k))
     for a, b, w in caps:
         if a <= t < b: k = ease((t - a) / .09); paste(fr, text(w), 540, next(CAPS[n] for n, s0, s1 in SH if (a + b) / 2 < s1 or n == 's18'), .90 + .10 * k, min(1, .4 + .6 * k)); break
     return fr

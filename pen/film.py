@@ -144,13 +144,20 @@ class s10(mechshot):
 class s11(Shot):
     """the open pen writes on squared paper"""
     def build(s):
-        world.table(); s.nb = world.notebook(rot=0, loc=(0, 0, 0)); s.p = parts.Pen(); s.p.state(45, .227, .227 + .1); s.h = world.Hand(curl=dict(index=(30, 34, 20), middle=(46, 48, 30), ring=(56, 60, 40), pinky=(60, 60, 40), thumb=(24, 20, 34))); s.h.aim((-.30, .55, -.72), (-.45, .25, -.70)); lights(.9); look.area((-4, -5, 5), (0, 0, .4), 1.6, 160, WARM); s.ln = None
+        world.table(); s.nb = world.notebook(rot=0, loc=(0, 0, 0)); s.p = parts.Pen(); s.p.state(45, .227, .227 + .1); s.h = world.Hand(curl=dict(index=(30, 34, 20), middle=(46, 48, 30), ring=(56, 60, 40), pinky=(60, 60, 40), thumb=(24, 20, 34))); s.aimed = False; lights(.9); look.area((-4, -5, 5), (0, 0, .4), 1.6, 160, WARM); s.ln = None
         a = np.linspace(0, 1, 900); x = -3.1 + 6.0 * a; s.path = np.stack([x + .34 * np.sin(2 * np.pi * 7.5 * a), .52 * np.sin(2 * np.pi * 7.5 * a + 1.45) * (1 - .2 * np.sin(9 * a)) + .5 + .10 * np.sin(5 * a), 0 * a + .378], 1)
+    AX = Vector((.42, -.50, .78)).normalized()
+    def grip(s, e, ax):
+        """the index finger lies along the pen, its pad on the rubber; up = side of the pen it rests on"""
+        if not s.aimed:
+            F = [float(x) for x in os.environ.get('GR', '8,15,3.5').split(',')]; u = (Vector((0, 0, 1)) - ax * ax.z).normalized(); w = ax.cross(u); a, b = math.radians(F[0]), math.radians(F[1]); s.side = u * math.cos(a) + w * math.sin(a); s.up = F[2]
+            s.h.aim(tuple(-ax * math.cos(b) - s.side * math.sin(b)), tuple(-s.side)); v = s.h.v; tip = np.array(s.h.bone('index_03', True)); m = v[np.linalg.norm(v - tip, axis=1) < 1.5]; s.h.low = m[np.argmin(m @ np.array(s.side))]; s.aimed = True
+        s.h.put(Vector(e) + ax * s.up + s.side * .56)
     def frame(s, t, d):
         u = min(1, max(.012, (t - .25) / 4.2)) ** .9; n = max(4, int(u * 899)); q = s.path[:n]
         if s.ln: bpy.data.objects.remove(s.ln)
-        s.ln = world.tube('ln', q + V(0, 0, .0), .022, 'inkline', 8); s.ln.scale.z = 1; e = s.path[n - 1]; ax = Vector((.42, -.50, .78)).normalized(); R = Vector((0, 0, 1)).rotation_difference(ax).to_matrix().to_4x4(); tip = s.p.LIFT + .227 - REST; s.p.root.matrix_world = Matrix.Translation(Vector(e) + Vector((0, 0, .012))) @ R @ Matrix.Rotation(.6, 4, 'Z') @ Matrix.Translation((0, 0, -tip)); g = Vector(e) + ax * 3.3; s.h.put(g + Vector((-.25, -.05, .55)))
-        cam([(0, V(-2.4, -7.6, 4.6), V(-1.6, .4, .9), 50), (d, V(3.6, -8.2, 5.4), V(1.6, .5, 1.0), 48)], t, focus=V(*e), fstop=5.6, sh=.008)
+        s.ln = world.tube('ln', q + V(0, 0, .0), .022, 'inkline', 8); s.ln.scale.z = 1; e = s.path[n - 1]; ax = s.AX; R = Vector((0, 0, 1)).rotation_difference(ax).to_matrix().to_4x4(); tip = s.p.LIFT + .227 - REST; s.p.root.matrix_world = Matrix.Translation(Vector(e) + Vector((0, 0, .012))) @ R @ Matrix.Rotation(.6, 4, 'Z') @ Matrix.Translation((0, 0, -tip)); s.grip(e, ax)
+        cam([(0, V(-5.6, -7.4, 8.6), V(-.9, -.5, 2.1), 46), (d, V(-3.4, -9.0, 9.8), V(2.0, -.7, 2.3), 44)], t, focus=V(*e), fstop=5.6, sh=.008)
 class s12(Shot):
     """the same finger, the same press, on an open pen: seen from the other side, tip and button in one frame"""
     def build(s): s.r = stage(True); lights(); s.a = Sim([1.02], 2.4, f0=45.0)
