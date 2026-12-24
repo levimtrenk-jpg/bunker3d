@@ -35,7 +35,7 @@ def paste(fr, l, cx, cy, sc=1.0, al=1.0):
     if sc != 1.0: l = l.resize((max(1, int(l.width * sc)), max(1, int(l.height * sc))), Image.LANCZOS)
     if al < 1: l = l.copy(); l.putalpha(l.getchannel('A').point(lambda p: int(p * al)))
     fr.alpha_composite(l, (int(cx - l.width / 2), int(cy - l.height / 2)))
-T1, T2 = text(['שילמתם.'], 150, 16, set()), text(['אז', 'למה', 'הוא', 'מצפצף?'], 118, 14, {'מצפצף?'})
+T1, T2 = text(['שילמתם.'], 150, 16, set()), text(['והשער', 'מצפצף?'], 118, 14, {'מצפצף?'})
 def pill(word):
     """part label: black pill, yellow border, yellow letters"""
     k = ('pill', word)

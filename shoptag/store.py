@@ -45,7 +45,7 @@ class Gate:
         z1 = H + .06; m = D.materials[M['lampr'].name].copy(); s.m = m; b = np.linspace(-1, 1, 24); lam = tube(np.stack([0 * b, .105 * b, z1 + .040 - .020 * np.abs(b) ** 3], -1), .020 * (1 - np.abs(b) ** 6) ** .5 + .004, 18); L += [poly('lamp', *lam, m), bx((0, 0, z1 + .024), (.052, .25, .020), 'foot', .008)]; s.L = L
         for o in L: o.location = V(*o.location) + V(x, y, 0)
         s.p = V(x, y, z1 + .04); s.li = look.point(tuple(s.p + V(0, 0, .16)), .05, 0, (1.0, .06, .02)); s.on(0)
-    def on(s, k): e = s.m.node_tree.nodes['e']; e.inputs[1].default_value = .06 + 1.5 * k; e.inputs[0].default_value = (1.0, .035, .010, 1); s.li.data.energy = 120 * k
+    def on(s, k): e = s.m.node_tree.nodes['e']; e.inputs[1].default_value = .06 + 2.4 * k; e.inputs[0].default_value = (1.0, .012, .004, 1); s.li.data.energy = 120 * k
 def garment(kind, col, stripe=False):
     k = kind + '_'; 
     if kind not in GM:
