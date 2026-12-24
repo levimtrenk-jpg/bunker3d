@@ -21,6 +21,10 @@ if "splitr" in K: K["splitr"] = [[k[0] * .88 + 1.9] + k[1:] for k in K["splitr"]
 K["glandc"] = [[k[0] * .95 + 2.0] + k[1:] for k in K["glandc"]]; K["headout"] = [[k[0] * .8 + .35] + k[1:] for k in K["headout"]]
 nf = lambda s: int(round((s[2] - s[1]) * 30))
 def jobs(ng):
+    if os.environ.get("GROUPS20", ""):          # only the frames of these shards of the 20-way split, split again
+        want = {int(x) for x in os.environ["GROUPS20"].split(",")}; gs = os.environ.pop("GROUPS20"); J = [(s, i, s[5]) for g, s, i in jobs(20) if g in want]; os.environ["GROUPS20"] = gs; tot = sum(j[2] for j in J); out, acc = [], 0
+        for s, i, c in J: out.append((min(ng - 1, int(acc / tot * ng)), s, i)); acc += c
+        return out
     only = [x for x in os.environ.get("ONLY", "").split(",") if x]; J = [(s, i, s[5]) for s in SHOTS + EXTRA if not only or s[0] in only for i in range(0, nf(s), STEP)]; tot = sum(j[2] for j in J); out, acc = [], 0
     for s, i, c in J: out.append((min(ng - 1, int(acc / tot * ng)), s, i)); acc += c
     return out

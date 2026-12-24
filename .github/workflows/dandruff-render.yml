@@ -7,6 +7,7 @@ on:
       branch: { default: 'dandruff-frames' }
       plan: { default: 'plan.py' }
       only: { default: '' }
+      groups: { default: '' }
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -26,7 +27,7 @@ jobs:
           pip install -q bpy==5.3.0 pillow numpy scipy
       - run: |
           cd dandruff && mkdir -p out
-          ONLY='${{ inputs.only }}' RES=${{ inputs.res }} SMP=${{ inputs.smp }} python3 ${{ inputs.plan }} $PWD/out ${{ matrix.g }} 20 2>&1 | grep --line-buffered -E "built|done|Error|Trace|line [0-9]" || true
+          GROUPS20='${{ inputs.groups }}' ONLY='${{ inputs.only }}' RES=${{ inputs.res }} SMP=${{ inputs.smp }} python3 ${{ inputs.plan }} $PWD/out ${{ matrix.g }} 20 2>&1 | grep --line-buffered -E "built|done|Error|Trace|line [0-9]" || true
           ls out | wc -l; test "$(ls out | wc -l)" -gt 0
       - uses: actions/upload-artifact@v4
         with: { name: 'fr-${{ matrix.g }}', path: 'dandruff/out/*.png', retention-days: 2, if-no-files-found: warn }
