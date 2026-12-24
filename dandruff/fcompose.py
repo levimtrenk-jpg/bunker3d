@@ -84,7 +84,7 @@ for k in range(4): V(squish(.16, k + 9), b - .55 + .13 * k, .05)
 a, b = ST["acid"]
 for k in range(12): V(pop(620 + 60 * (k % 4), 300, .07), a + .12 + .13 * k, .06)
 V(sizzle(b - a - .5), a + .45, .085); V(sizzle(.9), LT["acid"], .10)
-a, b = ST["split"]; V(bp(noise(b - a), 300, 1400) * envl(b - a, .4, .4), a, .010)
+a, b = ST["split"]; V(bp(noise(b - a), 260, 1500) * envl(b - a, .3, .3), a, .035); [V(squish(.2, k + 5), a + .15 + .28 * k, .035) for k in range(6)]; V(crackle(b - a, 22), a, .035)
 a, b = ST["splitr"]; V(bp(noise(.42), 180, 2400) * envl(.42, .26, .14), a - .14, .07); hb = np.sin(2 * np.pi * np.cumsum(np.linspace(72, 44, int(.22 * SR))) / SR) * envl(.22, .005, .18)
 for k in range(4): V(hb, LT["stress"] + .04 + .62 * k, .22 if LT["stress"] + .62 * k < SPL else .10); V(hb, LT["stress"] + .22 + .62 * k, .14 if LT["stress"] + .62 * k < SPL else .06)
 V(sizzle(2.4), a + .1, .055); V(crackle(1.6, 46), LT["stress"] - .1, .11); V(creak(.5, 60, 95), LT["stress"] + .1, .05); V(crackle(3.6, 24), SPL + .2, .03)
@@ -92,13 +92,13 @@ for t_, p_, v_ in FC.sfx(CIN, CTAP): add(norm(load(os.path.relpath(p_, f"{R}/sfx
 a, b = ST["layersr"]; V(bp(noise(b - a), 140, 900) * envl(b - a, .5, .3) * np.linspace(.6, 1.3, int((b - a) * SR)), a, .05)
 for k in range(int((b - a) / .16)): V(pop(260 + 16 * k, 420 + 26 * k, .07), a + .05 + .16 * k, .055)                                                         # rows push up, faster and higher
 a, b = ST["layers"]
-for k in range(3): V(load("cc0/oga/paper_01.mp3", 0, .4), a + .4 + .95 * k, .045)
-for k in range(int((b - LT["week"]) / .11)): V(pop(300 + 20 * k, 520 + 28 * k, .06), LT["week"] + .11 * k, .06)
+for k in range(3): V(load("cc0/oga/paper_01.mp3", 0, .4), a + .4 + .95 * k, .075)
+for k in range(int((b - LT["week"]) / .11)): V(pop(300 + 20 * k, 520 + 28 * k, .06), LT["week"] + .11 * k, .085)
 V(pop(420, 260, .12), LT["month"], .09)
 a, b = ST["clump"]
-for k in range(13): V(stroke(.12, 900, 6000, k), a + .15 + .19 * k + rng.uniform(-.03, .03), .055 + .03 * (k % 3 == 0)); V(squish(.12, k + 4), a + .22 + .19 * k, .035)          # dry plates rub, tug, and stick
-V(crackle(b - a, 60), a, .05)
-a, b = ST["flake"]; V(bp(noise(.09), 90, 420) * envl(.09, .003, .08), a + .03, .16); V(load("cc0/oga/paper_02.mp3", 0, .35), a + .02, .10); V(grains(b - a - .4, 90, 3800, 10500, 240), a + .15, .05)
+for k in range(13): V(stroke(.12, 900, 6000, k), a + .15 + .19 * k + rng.uniform(-.03, .03), .085 + .045 * (k % 3 == 0)); V(squish(.12, k + 4), a + .22 + .19 * k, .05)          # dry plates rub, tug, and stick
+V(crackle(b - a, 60), a, .075)
+a, b = ST["flake"]; V(bp(noise(.09), 90, 420) * envl(.09, .003, .08), a + .03, .16); V(load("cc0/oga/paper_02.mp3", 0, .35), a + .02, .10); V(grains(b - a - .4, 90, 3800, 10500, 240), a + .15, .085)
 a, b = ST["wash"][0], ST["washc"][1]; L_ = b - a; wl = np.tile(water, 3)[:int(L_ * SR)]; V(bp(wl, 200, 7000) * envl(L_, .12, .15), a, .075); V(bp(noise(L_), 2500, 9000) * envl(L_, .15, .15), a, .022)
 for k in range(int(L_ / .27)): V(squish(.24, k) + .6 * stroke(.24, 900, 5200, k)[:len(squish(.24, k))], a + .05 + .27 * k, .085 + .03 * (k % 2))                                           # hands knead the foam
 a, b = ST["rinse"]; L_ = b - a; V(bp(noise(.5), 200, 3500) * envl(.5, .22, .25), a - .16, .10); V(bp(wl[:int(L_ * SR)], 120, 5000) * envl(L_, .06, .2), a, .16); V(bubbles(L_, 70), a, .09)
