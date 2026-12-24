@@ -114,6 +114,11 @@ def bake(p, T, free=False):
     T['na'] = N(2.1, 5, 1.0); T['nb'] = N(7.0, 4, 7.7); T['nc'] = N(3.3, 4, 13.1); T['np'] = N(6.0 if free else 9.0, 4, 3.9); T['nr'] = N(11.0, 3, 21.0); T['nv'] = N(4.2, 2, 31.0); T['nw'] = N(8.2, 2, 37.0)
     for i, k in enumerate(('w0', 'w1', 'w2')): T[k] = p[:, i] + (.34 * (.5 * fbm(p, 5.0, 3, 41.0 + 9 * i, .5))).astype(F)
     return T
+def relax(v, f, it=3, k=.5):
+    """evens out the needle triangles of marching cubes: they give black slits that blink when the body is rebuilt every frame"""
+    from scipy.sparse import coo_matrix; e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); n = len(v); A = coo_matrix((np.ones(len(e) * 2, F), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n)).tocsr(); d = np.maximum(np.asarray(A.sum(1)), 1)
+    for _ in range(it): v = v * (1 - k) + (A @ v) / d * k
+    return v.astype(F)
 def build_female(h=.009, males=(MAIN,), box=None, disp=1.0):
     def fn(p):
         d = female(p)
@@ -123,7 +128,7 @@ def build_female(h=.009, males=(MAIN,), box=None, disp=1.0):
             d = smin(d, dm, m.k * m.L / .66)
         return d
     lo, hi = box or ((-1.80, -1.15, -1.75), (1.80, .95, 1.25))
-    v, f = march(fn, lo, hi, h); n = vnormals(v, f); T = tag(v, males); v = v + n * (skin_disp(v, n, T) * disp)[:, None]; return v, f, bake(v, T)
+    v, f = march(fn, lo, hi, h); v = relax(v, f); n = vnormals(v, f); T = tag(v, males); v = v + n * (skin_disp(v, n, T) * disp)[:, None]; return v, f, bake(v, T)
 def build_male(h=.0045, mouth=1.0):
     v, f = march(lambda p: male(p, mouth), (-.60, -.20, -.24), (.62, .20, .24), h); n = vnormals(v, f)
     v = v + n * (.0060 * fbm(v, 9, 3) + .0052 * (ridged(v, 20, 2) - .55) + .0035 * np.maximum(0, noise(v * 34) - .25))[:, None]
