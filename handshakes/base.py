@@ -2,6 +2,7 @@
 import os, sys, math, json, re; D1 = os.path.dirname(os.path.abspath(__file__)); R1 = os.path.dirname(D1); sys.path[:0] = [R1 + '/pigeon']
 from film import *; import film as PF, kit; REG.clear(); PF.SHOTS.clear(); sys.path.insert(0, D1)
 from act import Arm
+import cast; cast.HAIR.update(hmil=dict(top=.044, side=.017, melanin=.90, mess=.35), hgent=dict(top=.030, side=.016, melanin=.05, redness=0.0, grey=.2, recede=1.0, thin=.35, mess=.4), hcas=dict(top=.050, side=.018, melanin=.98, mess=.4))
 A1 = D1 + '/assets'; HEF, LAF = R1 + '/popcorn/rubik-he.ttf', R1 + '/popcorn/rubik-la.ttf'; WARM, COLD = (1.0, .74, .48), (.50, .72, 1.0); UP, DN = Vector((0, 0, 1)), Vector((0, 0, -1))
 def _img(name, nc=False):
     p = next(q for q in (f'{A1}/tex/{name}.jpg', f'{A1}/tex/{name}.png', f'{kit.AS}/tex/{name}.jpg') if os.path.exists(q)); k = name + ('_nc' if nc else ''); im = D.images.get(k)
