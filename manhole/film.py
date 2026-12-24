@@ -5,7 +5,7 @@ from mathutils import Vector as V, Matrix as M
 FPS = 30; ss, ease = L.ss, L.ease; R, TH = cast.R, cast.TH; X4 = lambda *a: M.Translation(V(a)); RX = lambda a: M.Rotation(a, 4, 'X'); RY = lambda a: M.Rotation(a, 4, 'Y'); RZ = lambda a: M.Rotation(a, 4, 'Z'); rad = math.radians
 # (name, from, to) in seconds of full-take1.mp3; part A = lines 1-4, part B = lines 6-7
 SHOTS = [('hook', 0.0, 1.50), ('hero', 1.50, 3.40), ('lift', 3.40, 4.88), ('jam', 4.88, 7.50), ('sit', 7.50, 11.26), ('press', 17.541, 20.90), ('corners', 20.90, 24.841), ('ring', 24.841, 28.26)]
-INS = 2.40          # the follow card sits here: the picture under it keeps living, the narration waits
+INS = 2.10          # the follow card sits here: the picture under it keeps living, the narration waits
 # the whole film: the same shots plus the ones between and after them, on the word times of words.json
 FULL = SHOTS[:5] + [('fallsq', 11.26, 14.10), ('falltri', 14.10, 15.50), ('align', 15.50, 17.541 + INS)] + SHOTS[5:] + [('gas', 28.26, 29.60), ('pipe', 29.60, 31.48), ('pipe2', 31.48, 33.20), ('roll', 33.20, 35.62), ('pocket', 35.62, 37.00), ('coin', 37.00, 39.60), ('wheel', 39.60, 40.86), ('race', 40.86, 42.80), ('endcoin', 42.80, 43.46), ('endwheel', 43.46, 44.12), ('endlid', 44.12, 45.10)]
 def frames(full=False):
