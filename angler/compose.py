@@ -137,7 +137,7 @@ if step:          # PV=30: a contact sheet of the finished picture (one tile a s
     q = list(range(0, NF, step)); q += [NF - 1] * (-len(q) % 11)
     with get_context('fork').Pool(3) as pool: t = [np.asarray(Image.frombytes('RGB', (W, H), x).resize((180, 320))) for x in pool.imap(one, q)]
     Image.fromarray(np.concatenate([np.concatenate(t[k:k + 11], 1) for k in range(0, len(q), 11)])).save(OUTF + '.jpg'); sys.exit()
-pw = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-i', f'{TMP}/mix.wav', '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-maxrate', '14M', '-bufsize', '28M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{DUR:.3f}', OUTF], stdin=subprocess.PIPE)
+pw = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-i', f'{TMP}/mix.wav', '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-maxrate', '20M', '-bufsize', '40M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{DUR:.3f}', OUTF], stdin=subprocess.PIPE)
 with get_context('fork').Pool(4) as pool:
     for b in pool.imap(one, range(NF), chunksize=6): pw.stdin.write(b)
 pw.stdin.close(); pw.wait(); print('done', OUTF)
