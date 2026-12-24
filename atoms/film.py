@@ -54,7 +54,7 @@ class Lift(Shot):
     def build(s):
         s.x0 = V((s.H[0], s.H[1], XZ)); oth = [(15, 13, XZ), (-13, 21, XZ), (-19, 5, XZ), (25, 27, XZ), (9, 35, XZ)]; s.floor([s.x0[:]] + oth, .6, holes=6); s.xo = s.xe(oth, 'xo'); s.x = s.xe([(0, 0, 0)], 'x1'); s.x.location = s.x0; s.mv.append(s.x); s.needle(); s.gl = L.area((0, 0, 0), (0, 0, -1), 1.2, 60, (1, .40, .10)); s.gl.data.shape = 'DISK'
     def apex(s, d):
-        z = keys([(0, (24.0,)), (.55, (5.6,)), (1.3, (3.4,)), (2.15, (1.05,)), (2.55, (.75,)), (2.80, (1.1,)), (3.9, (14.0,))], d)[0]; return V((s.x0.x + .25 * math.sin(3 * d) * min(1, z / 5) + 4.0 * ss(2.7, 4.0, d) ** 2, s.x0.y, s.x0.z + XR + 1 + z - .75))
+        z = keys([(0, (12.5,)), (.55, (5.6,)), (1.3, (3.4,)), (2.15, (1.05,)), (2.55, (.75,)), (2.80, (1.1,)), (3.9, (14.0,))], d)[0]; return V((s.x0.x + .25 * math.sin(3 * d) * min(1, z / 5) + 4.0 * ss(2.7, 4.0, d) ** 2, s.x0.y, s.x0.z + XR + 1 + z - .75))
     def pose(s, d):
         p = s.apex(d); s.tp.location = p; g = 2.36; k = ss(g, g + .10, d); stuck = p - V((0, 0, XR + 1.0)); s.x.location = s.x0.lerp(stuck, k) + V((math.sin(60 * d), math.cos(53 * d), 0)) * .05 * math.exp(-4 * max(0, d - g)) * (d > g); s.gl.location = s.x.location - V((0, 0, XR + .1))
         s.cam([(0, (24, -34, 5.5, 1, 1, 9.0, 33)), (.7, (18, -27, 7.5, 1, 1, 7.2, 34)), (1.5, (14, -23, 7.5, 1, 1, 6.2, 36)), (2.5, (11, -20, 6.0, 1, 1, 5.6, 37)), (4.0, (6, -25, 7.5, 3.5, 1, 11.5, 34))], d, .32, s.x.location); L.S.camera.data.shift_y = -.085 * (1 - ss(1.75, 2.9, d))          # the opening title sits under the atom, so nothing covers the needle

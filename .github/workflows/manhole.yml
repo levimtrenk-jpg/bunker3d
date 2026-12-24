@@ -11,6 +11,7 @@ on:
       g: { default: '[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]' }
       ref: { default: '' }
       rng: { default: '' }
+      full: { default: '' }
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -31,8 +32,8 @@ jobs:
           sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0
           for i in 1 2 3; do pip install -q bpy==5.3.0 pillow numpy scipy scikit-image && break || sleep 15; done
       - run: |
-          cd ${{ inputs.film }}; O="${{ inputs.only }}"; R="${{ inputs.rng }}"
-          python3 film.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/${{ inputs.n }} ${O:+only=$O} ${R:+rng=$R} 2>&1 | grep -E "Error|line |done" || true
+          cd ${{ inputs.film }}; O="${{ inputs.only }}"; R="${{ inputs.rng }}"; U="${{ inputs.full }}"
+          python3 film.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/${{ inputs.n }} ${O:+only=$O} ${R:+rng=$R} ${U:+full=$U} 2>&1 | grep -E "Error|line |done" || true
           ls out | wc -l
       # every part pushes its own branch the moment it is ready: no wait for a separate collect job in a busy queue
       - run: |
