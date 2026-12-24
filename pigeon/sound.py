@@ -43,7 +43,7 @@ def track(dur, T):
     # --- 1: hill at dusk, torch, the burst
     A(0, wind(min(dur, 13), 380), .030, 1e-3, .5); A(0, crickets(min(dur, 13)), .010, .3, .4); A(0, flutter(.8, 11), .16); A(.0, crackle(1.0, 14, 1.2), .10); A(.24, lib('cc0/oga/hit_02.mp3', .25) if os.path.exists(SX + '/cc0/oga/hit_02.mp3') else crackle(.2), .05); A(.30, whoomp(1.5, 52), .42, .01, .4); A(.42, crackle(2.1, 34), .17, .1, .2); A(.40, roar(2.05), .42, .25, .15); A(.78, sweep(.35, 300, 1200), .05); A(.86, lib('cc0/oga/sfx100v2_footstep_01.mp3', .3), .06); A(.96, lib('cc0/oga/sfx100v2_footstep_02.mp3', .3), .05)
     # --- 2: from the town by the sea back to him
-    A(2.32, wind(.7, 900), .07, .04, .3); A(2.36, bp(lib('cc0/oga/sfx100v2_air_01.mp3', .6), 200, 3000), .03, .05, .2); A(2.80, sweep(.80, 160, 2100), .24); A(3.34, roar(1.68), .32, .25, .12); A(3.34, crackle(1.7, 22), .12, .2, .1); A(4.10, flutter(.8, 9), .07)
+    A(2.32, wind(.7, 900), .05, .04, .3); A(2.30, bp(white(.95), 180, 1500) * (.35 + .65 * np.sin(np.pi * np.linspace(.12, 1, int(.95 * SR))) ** 2), .085, .08, .35); A(2.60, lib('cc0/oga/sfx100v2_footstep_02.mp3', .3), .055); A(2.36, bp(lib('cc0/oga/sfx100v2_air_01.mp3', .6), 200, 3000), .03, .05, .2); A(2.80, sweep(.80, 160, 2100), .24); A(3.34, roar(1.68), .32, .25, .12); A(3.34, crackle(1.7, 22), .12, .2, .1); A(4.10, flutter(.8, 9), .07)
     # --- 3: big fire, the torch goes up
     A(4.96, roar(1.36, .7), .42, .04, .10); A(4.96, crackle(1.36, 40), .18, .02, .08); A(5.12, flutter(.5, 12), .16); A(5.40, sweep(.4, 350, 1300), .06); A(5.68, space(whoomp(.9, 70), 1.4, .65, 1500), .13)
     # --- 4: the watchman lights his
