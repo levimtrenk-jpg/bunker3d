@@ -8,7 +8,9 @@ def _face_forward():
     ns = dict(G.__dict__); exec(q.replace(a, 'f = s.hb.to_3x3() @ rig.data.bones[hn].matrix_local.to_3x3().inverted() @ Vector((0, -1, 0))'), ns); i0 = ns['__init__']
     def init(s, *k):
         i0(s, *k); th = np.pi * np.arange(s.NT)[:, None] / (s.NT - 1); ph = 2 * np.pi * np.arange(s.NP)[None] / s.NP; d = np.stack([np.sin(th) * np.sin(ph), np.sin(th) * np.cos(ph), np.cos(th) * np.ones_like(ph)], -1); az = np.degrees(np.arctan2(np.abs(d[..., 0]), d[..., 1])); hl = G.hairline((d * s.R[..., None]).reshape(-1, 3)).reshape(az.shape); s.M = np.maximum(s.M, np.clip(hl / .006, 0, 1) * (az < 84))          # the hair card stops short at the temples
-    G.Skull.__init__ = init; h = inspect.getsource(G.hairline); b = '[0.058, 0.062, 0.068, 0.058, 0.040, 0.012, -0.022, -0.05, -0.06]'; assert b in h; exec(h.replace(b, '[0.048, 0.051, 0.054, 0.043, 0.020, -0.008, -0.034, -0.05, -0.06]'), G.__dict__);    # lower, fuller temples and sideburns
+    G.Skull.__init__ = init
+    def hairline(p, recede=0.0, nz=0.0035): az = np.degrees(np.arctan2(np.abs(p[:, 0]), p[:, 1])); return p[:, 2] - np.interp(az, [0, 25, 42, 55, 66, 76, 84, 92, 180], [0.048, 0.051, 0.054, 0.043, 0.020, -0.008, -0.034, -0.05, -0.06]) - recede * 0.03 * np.clip(1 - az / 75, 0, 1) - nz * G.noise3(p[:, 0] * 170, p[:, 1] * 170, p[:, 2] * 170 + 3)
+    G.hairline = hairline          # lower, fuller temples and sideburns
 _face_forward()
 def islands(me):
     """number of the loose piece each vertex belongs to"""

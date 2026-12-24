@@ -9,7 +9,7 @@ def rd(p): x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '
 if not os.environ.get('NOAUDIO'):
     v = rd(D + '/voice_fast.wav'); n = int(DUR * 48000); vo = np.zeros(n); s = int(SPL * 48000); a = v[:s]; vo[:min(n, len(a))] += a[:n]
     if DUR > T(SPL + .1): b = v[s:]; o = int((SPL + INS) * 48000); vo[o:o + len(b)] += b[:n - o]
-    vo = vo * .9 / np.abs(vo).max(); fx = sound.track(DUR, T); e = np.sqrt(np.convolve(vo ** 2, np.ones(4800) / 4800, 'same')); duck = 1 - .45 * np.clip(e / .08, 0, 1); k = int(.12 * 48000); duck = np.convolve(duck, np.ones(k) / k, 'same'); mix = vo + fx * duck * float(os.environ.get('FX', 1.0)); print('voice rms', np.sqrt((vo ** 2).mean()), 'fx rms', np.sqrt((fx ** 2).mean()))
+    vo = vo * .9 / np.abs(vo).max(); fx = sound.track(DUR, T); e = np.sqrt(np.convolve(vo ** 2, np.ones(4800) / 4800, 'same')); duck = 1 - .45 * np.clip(e / .08, 0, 1); k = int(.12 * 48000); duck = np.convolve(duck, np.ones(k) / k, 'same'); mix = vo + fx * duck * float(os.environ.get('FX', .78)); print('voice rms', np.sqrt((vo ** 2).mean()), 'fx rms', np.sqrt((fx ** 2).mean()))
     def wr(p, x): w = wave.open(p, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(48000); w.writeframes((np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes()); w.close()
     wr(TMP + '/raw.wav', mix * .7); wr(TMP + '/fx.wav', fx)
     def loud(f): o = subprocess.run(['ffmpeg', '-hide_banner', '-i', f, '-af', 'loudnorm=I=-14:TP=-1.5:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr; return json.loads(o[o.rindex('{'):o.rindex('}') + 1])
@@ -23,16 +23,20 @@ KEY = set('בסכנה חיפה ירושלים אש קופצת בבל סתם הא
 HOOK_END = 2.32; pages, cur = [], []
 for a, b, w in WD:
     if a < HOOK_END - .02: continue
-    if cur and (len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > 13 or len(cur) == 3 or re.search(r'[.,?!]$', cur[-1][2]) or a - cur[-1][1] > .30): pages.append(cur); cur = []
+    if cur and (len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > 13 or len(cur) == 3 or re.search(r'[.,?!:]$', cur[-1][2]) or a - cur[-1][1] > .30): pages.append(cur); cur = []
     cur.append((a, b, w))
-pages.append(cur); caps = [[p[0][0], p[-1][1], [clean(x[2]) for x in p]] for p in pages]
+pages.append(cur); LINK = set('על עד לא רק של את אם זה אין יש כל אבל אז'.split())
+for i in range(len(pages) - 1):          # a page never ends on a small linking word, and no lonely word after a full page
+    a, b = pages[i], pages[i + 1]
+    if len(a) > 1 and not re.search(r'[.,?!:]$', a[-1][2]) and (a[-1][2] in LINK or len(b) == 1) and len(' '.join(clean(x[2]) for x in [a[-1]] + b)) <= 14: b.insert(0, a.pop())
+caps = [[p[0][0], p[-1][1], [clean(x[2]) for x in p]] for p in pages]
 for i, c in enumerate(caps): nx = caps[i + 1][0] if i + 1 < len(caps) else c[1] + .4; c[1] = min(nx, c[1] + .40)
 _c = {}
-def text(words, size=112, stroke=12, allk=None):
+def text(words, size=112, stroke=12, allk=None, wide=745):
     k = (tuple(words), size, allk)
     if k in _c: return _c[k]
     f = ImageFont.truetype(FNT, size); d = ImageDraw.Draw(Image.new('RGBA', (8, 8))); bb = [d.textbbox((0, 0), w, font=f) for w in words]; sp = int(size * .27); ws = [b[2] - b[0] for b in bb]; tw = sum(ws) + sp * (len(words) - 1)
-    if tw > 745 and allk is None: return text(words, int(size * 740 / tw), stroke, None) if size > 60 else None
+    if tw > wide: return text(words, int(size * (wide - 5) / tw), stroke, allk, wide)
     top = min(b[1] for b in bb); bot = max(b[3] for b in bb); w_, h_ = tw + 90, bot - top + 90
     def layer(fill, sc):
         im = Image.new('RGBA', (w_, h_), (0, 0, 0, 0)); dd = ImageDraw.Draw(im); x = w_ - 45
@@ -47,12 +51,12 @@ def paste(fr, l, cx, cy, sc=1.0, al=1.0):
 def tag(t, size=64, pin=70):
     f = ImageFont.truetype(FNT, size); bb = ImageDraw.Draw(Image.new('RGBA', (8, 8))).textbbox((0, 0), t, font=f); w_, h_ = bb[2] - bb[0] + 64, bb[3] - bb[1] + 44; im = Image.new('RGBA', (w_, h_ + pin), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.line((w_ / 2, h_ - 4, w_ / 2, h_ + pin - 12), fill=YEL, width=6); d.ellipse((w_ / 2 - 10, h_ + pin - 20, w_ / 2 + 10, h_ + pin), fill=YEL); d.rounded_rectangle((0, 0, w_ - 1, h_ - 1), 24, fill=(12, 12, 12, 225), outline=YEL, width=5); d.text((32 - bb[0], 22 - bb[1]), t, font=f, fill=YEL); return im
 LAB = json.load(open(D + '/labels.json')) if os.path.exists(D + '/labels.json') else []          # [text, from, to, [[t, x, y] ...]]: the pin point follows the place on screen
-T1, T2 = text(['החבר', 'שלכם', 'בסכנה'], 128, 14, False), text(['ואין', 'לכם', 'טלפון'], 128, 14, True)
+T1, T2 = text(['החבר', 'שלכם', 'בסכנה'], 128, 14, False, 850), text(['ואין', 'לכם', 'טלפון'], 128, 14, True, 850)
 def overlay(fr, t):
     if t < HOOK_END:
         o = 1 - ease((t - HOOK_END + .14) / .14)
         for l, y, t0 in ((T1, 330, -.2), (T2, 480, 1.24)):
-            if t >= t0: k = ease((t - t0) / .16); paste(fr, l, 540, y, .84 + .16 * k, min(1, k * 1.3) * o)
+            if t >= t0: k = ease((t - t0) / .16); paste(fr, l, 505, y, .84 + .16 * k, min(1, k * 1.3) * o)
         return fr
     for tx, a, b, P in LAB:
         if a <= t < b: P = np.array(P); x, y = np.interp(t, P[:, 0], P[:, 1]), np.interp(t, P[:, 0], P[:, 2]); k = ease((t - a) / .18); l = tag(tx); paste(fr, l, x, y - l.height / 2 - 14 * (1 - k), 1.0, k * (1 - ease((t - b + .12) / .12)))

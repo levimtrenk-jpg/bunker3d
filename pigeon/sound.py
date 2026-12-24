@@ -41,16 +41,17 @@ class Mix:
 def track(dur, T):
     m = Mix(dur); A = lambda *a, **k: m.add(*a, **k)
     # --- 1: hill at dusk, torch, the burst
-    A(0, wind(min(dur, 13), 380), .030, 1e-3, .5); A(0, crickets(min(dur, 13)), .010, .3, .4); A(0, flutter(.8, 11), .16); A(.0, crackle(1.0, 14, 1.2), .10); A(.24, lib('cc0/oga/hit_02.mp3', .25) if os.path.exists(SX + '/cc0/oga/hit_02.mp3') else crackle(.2), .05); A(.30, whoomp(1.5, 52), .42, .01, .4); A(.42, crackle(2.1, 34), .17, .1, .2); A(.40, roar(2.05), .21, .25, .15); A(.78, sweep(.35, 300, 1200), .05); A(.86, lib('cc0/oga/sfx100v2_footstep_01.mp3', .3), .06); A(.96, lib('cc0/oga/sfx100v2_footstep_02.mp3', .3), .05)
+    A(0, wind(min(dur, 13), 380), .030, 1e-3, .5); A(0, crickets(min(dur, 13)), .010, .3, .4); A(0, flutter(.8, 11), .16); A(.0, crackle(1.0, 14, 1.2), .10); A(.24, lib('cc0/oga/hit_02.mp3', .25) if os.path.exists(SX + '/cc0/oga/hit_02.mp3') else crackle(.2), .05); A(.30, whoomp(1.5, 52), .42, .01, .4); A(.42, crackle(2.1, 34), .17, .1, .2); A(.40, roar(2.05), .42, .25, .15); A(.78, sweep(.35, 300, 1200), .05); A(.86, lib('cc0/oga/sfx100v2_footstep_01.mp3', .3), .06); A(.96, lib('cc0/oga/sfx100v2_footstep_02.mp3', .3), .05)
     # --- 2: from the town by the sea back to him
-    A(2.32, bp(brown(.75), 60, 700) * 1, .10, .05, .3); A(2.62, sweep(.95, 180, 1900), .22); A(3.34, roar(1.68), .15, .25, .12); A(3.34, crackle(1.7, 22), .12, .2, .1); A(4.10, flutter(.8, 9), .07)
+    A(2.32, wind(.7, 900), .07, .04, .3); A(2.36, bp(lib('cc0/oga/sfx100v2_air_01.mp3', .6), 200, 3000), .03, .05, .2); A(2.80, sweep(.80, 160, 2100), .24); A(3.34, roar(1.68), .32, .25, .12); A(3.34, crackle(1.7, 22), .12, .2, .1); A(4.10, flutter(.8, 9), .07)
     # --- 3: big fire, the torch goes up
-    A(4.96, roar(1.36, .7), .26, .04, .10); A(4.96, crackle(1.36, 40), .18, .02, .08); A(5.12, flutter(.5, 12), .16); A(5.40, sweep(.4, 350, 1300), .06); A(5.68, space(whoomp(.9, 70), 1.4, .65, 1500), .13)
+    A(4.96, roar(1.36, .7), .42, .04, .10); A(4.96, crackle(1.36, 40), .18, .02, .08); A(5.12, flutter(.5, 12), .16); A(5.40, sweep(.4, 350, 1300), .06); A(5.68, space(whoomp(.9, 70), 1.4, .65, 1500), .13)
     # --- 4: the watchman lights his
-    A(6.28, crackle(.8, 14), .08, .02, .1); A(6.28, flutter(.62, 10), .11); A(6.50, sweep(.35, 260, 900), .05); A(6.98, whoomp(1.2, 56), .36, .01, .3); A(7.05, roar(.82), .21, .15, .06); A(7.05, crackle(.8, 34), .15, .1, .06)
+    A(6.28, crackle(.8, 14), .08, .02, .1); A(6.28, flutter(.62, 10), .11); A(6.50, sweep(.35, 260, 900), .05); A(6.98, whoomp(1.2, 56), .36, .01, .3); A(7.05, roar(.82), .34, .15, .06); A(7.05, crackle(.8, 34), .15, .1, .06)
     # --- 5: hill after hill
     A(7.84, sweep(2.1, 160, 520, .8, .1), .10); A(7.84, wind(2.0, 700), .05, .1, .1)
     for q, v in ((-.10, .24), (.30, .24), (.68, .21), (1.02, .18), (1.32, .15), (1.56, .12)): A(7.84 + q, space(whoomp(1.0, 58 + 40 * q), 1.8, .35 + .25 * q, 2600 - 900 * q), v, .01, .3)
     # --- 6: over the city
-    A(9.86, wind(2.8, 520), .055, .1, .2); A(9.86, bp(crackle(2.7, 9), None, 2200), .06, .1, .2); A(9.9, bp(lib('cc0/ambience/AMBAmus_large_agitated_crowd_in_tent_before_performance_CS_USC.mp3', 2.8), 200, 1300), .022, .5, .5); A(9.80, sweep(1.2, 220, 700), .06); A(12.02, space(whoomp(.8, 80), 2.0, .8, 1300), .08)
+    A(9.86, wind(2.8, 520), .055, .1, .2); A(9.86, bp(crackle(2.7, 9), None, 2200), .06, .1, .2); A(9.9, bp(lib('cc0/ambience/AMBAmus_large_agitated_crowd_in_tent_before_performance_CS_USC.mp3', 2.8), 200, 1300), .022, .5, .5); A(9.80, sweep(1.2, 220, 700), .05)
+    for q, v in ((.12, .17), (.50, .15), (.88, .13), (1.26, .11), (1.62, .10), (2.10, .13)): A(9.86 + q, space(whoomp(1.0, 60 + 14 * q), 2.0, .5 + .15 * q, 2200 - 500 * q), v, .01, .3)
     return m.y[:m.n]

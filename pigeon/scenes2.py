@@ -191,7 +191,7 @@ class s15(Day):
     """telegraph poles march over the hills; the pulse races along the wire, two pigeons are out of work"""
     saz, sel = 200, 30
     def build(s):
-        s.day(); terrain((0, 40), ((30, .16), (90, .5), (320, 1.7), (900, 6), (5200, 40))); sea(); plain('pole', (.20, .135, .085), .92, (.10, .065, .04), 14, 1, .012, dirt=(.30, .28, .24), dk=.5, dsc=3); plain('porc', (.72, .76, .72), .25, (.60, .66, .62), 30, .1, .001, spec=.6, coat=.6); plain('iron', (.10, .095, .09), .55, (.20, .10, .05), 60, .6, .002, metal=.7); plain('wire', (.24, .18, .13), .4, metal=.8); emit('pulse', (1.0, .50, .08), 7); sc = s.F
+        s.day(); terrain((0, 40), ((30, .16), (90, .5), (320, 1.7), (900, 6), (5200, 40))); sea(); plain('pole', (.20, .135, .085), .92, (.10, .065, .04), 14, 1, .012, dirt=(.30, .28, .24), dk=.5, dsc=3); plain('porc', (.72, .76, .72), .25, (.60, .66, .62), 30, .1, .001, spec=.6, coat=.6); plain('iron', (.10, .095, .09), .55, (.20, .10, .05), 60, .6, .002, metal=.7); plain('wire', (.24, .18, .13), .4, metal=.8); emit('pulse', (1.0, .33, .015), 5); sc = s.F
         X = lambda y: 1.9 + 5.0 * math.sin(y / 95) + .02 * y; s.PO = [(X(y), y) for y in range(-14, 420, 24)]; tops = []; g = np.random.default_rng(2)
         for i, (x, y) in enumerate(s.PO):
             z = h1(x, y); H_ = 6.4; ln = V(g.normal() * .06, g.normal() * .06, 0); n = 40; t = np.linspace(0, 1, n); c = np.stack([x + ln[0] * t + .02 * pn(t * 3 + i, t * 0), y + ln[1] * t, z - .5 + (H_ + .5) * t], -1); poly('pole', *tube(c, (.135 - .045 * t)[:, None] * (1 + .05 * pn(np.linspace(0, 6, 18)[None], t[:, None] * 9 + i)), 18), 'pole', rest=np.vstack([c.repeat(18, 0), c[:1], c[-1:]]))
@@ -203,20 +203,25 @@ class s15(Day):
                     else: tops.append(q + V(0, 0, .13))
         s.top = np.array(tops).reshape(len(s.PO), 4, 3); W_ = []
         for i in range(len(s.PO) - 1):
-            for k in range(4): W_.append(tube(s.span(i, k, np.linspace(0, 1, 26)), .0085 if i < 5 else .014 if i < 9 else .024, 6, False))
+            for k in range(4):
+                if k or i > 1: W_.append(tube(s.span(i, k, np.linspace(0, 1, 26)), .0085 if i < 5 else .014 if i < 9 else .024, 6, False))
         poly('wires', *merge(W_), 'wire'); scatter(s.F[1], 5200, (-18, 26, -8, 34), 71, (.8, 1.9), [], tilt=.15, clump=2.4); scatter(s.F[0], 900, (-30, 40, -6, 90), 72, (.1, .8), [(p[0], p[1], .8) for p in s.PO], .3, tilt=.4, power=3); scatter(s.F[2], 2600, (-90, 110, 0, 260), 73, (.7, 2.4), [(p[0], p[1], 1.2) for p in s.PO], .05, clump=14); scatter(s.tr, 1000, (-420, 420, 60, 900), 63, (.9, 1.8), [], .1, tilt=.05, clump=50)
-        s.b = [Bird(), Bird()]; [b.wings(fold=1, tail=0) for b in s.b]; s.gl = point((0, 0, 0), .05, 0, (1, .75, .35)); s.pu = None
-    def span(s, i, k, u): a, b = s.top[i, k], s.top[i + 1, k]; u = np.asarray(u, float); p = a + (b - a) * u[..., None]; p[..., 2] -= .55 * 4 * u * (1 - u); return p
+        s.b = [Bird(), Bird()]; [b.wings(fold=1, tail=0) for b in s.b]; s.gl = point((0, 0, 0), .05, 0, (1, .60, .22)); s.pu = s.tw = None
+    sag = .55
+    def span(s, i, k, u): a, b = s.top[i, k], s.top[i + 1, k]; u = np.asarray(u, float); p = a + (b - a) * u[..., None]; p[..., 2] -= (s.sag if i < 2 and k == 0 else .55) * 4 * u * (1 - u); return p
     def frame(s, t, d):
         s.set(t)
         if s.pu: D.objects.remove(s.pu); s.pu = None
-        L = []; 
-        for w_, t0 in ((0, .35), (0, 1.15), (0, 1.75), (0, 2.25)):
-            q = (t - t0) * 2.6
-            if 0 <= q < 11: i = int(q); u = q - i; uu = np.clip(np.linspace(u - .10, u, 14), 0, 1); P = s.span(i, w_, uu); L.append(tube(P, .055 * np.linspace(.15, 1, 14) * (1 + .22 * i), 8)); s.gl.location = P[-1] + V(0, -.1, -.1); s.gl.data.energy = 60 if i < 2 else 0
+        if s.tw: D.objects.remove(s.tw)
+        x = max(0, t - .62); s.sag = .55 + 1.15 * math.exp(-7.5 * x) * math.cos(15 * x) if t > .62 else 1.70          # the slack wire is pulled tight and the birds ride it
+        s.tw = poly('taut', *merge([tube(s.span(i, 0, np.linspace(0, 1, 60)), .0105, 8, False) for i in (0, 1)]), 'wire'); L = []
+        for t0 in (1.42, 1.80, 2.12, 2.40):
+            q = (t - t0) * 3.0 + .02
+            if 0 <= q < 11: i = int(q); u = q - i; uu = np.clip(np.linspace(u - .05, u, 14), 0, 1); P = s.span(i, 0, uu); L.append(tube(P, .042 * np.sin(np.pi * np.linspace(.04, .96, 14)) * (1 + .5 * i), 8)); s.gl.location = P[-1] + V(.1, -.1, .1); s.gl.data.energy = 26 if i < 1 else 60
         if L: s.pu = poly('pu', *merge(L), 'pulse')
-        for j, (b, u) in enumerate(zip(s.b, (.115, .135))): p = s.span(0, 0, np.array([u]))[0]; b.body(.88 - .25 * ease((t - .32 - .1 * j) / .15) * (1 - ease((t - .75) / .3)), ((-40 if j else 40) + 70 * math.sin(2.2 * t + j * 2), -10), 'stand'); b.put(p + V(0, 0, .104 + .03 * math.exp(-((t - .42 - .04 * j) / .07) ** 2)), (1 if j else -1, -.25, 0)); 
-        q0 = s.span(0, 0, np.array([.13]))[0]; kcam([(0, q0 + V(.42, -1.05, -.16), q0 + V(.10, 1.2, -.02), 34), (.55, q0 + V(.50, -1.10, -.14), q0 + V(.14, 1.2, .0), 34), (d, q0 + V(.35, -2.6, .75), q0 + V(.65, 30, -1.7), 35)], t, focus=q0 if t < .7 else q0 + V(0, 8, 0), fstop=9)
+        jump = max([0] + [math.exp(-((t - t0 - .05) / .07) ** 2) for t0 in (1.42, 1.80, 2.12, 2.40)])
+        for j, (b, u) in enumerate(zip(s.b, (.112, .131))): p = s.span(0, 0, np.array([u]))[0]; b.body(.90 - .28 * ease((t - .60) / .12) * (1 - ease((t - .95) / .3)) - .2 * jump, ((-38 if j else 34) + 40 * math.sin(2.2 * t + j * 2) - 40 * ease((t - 1.35) / .15), -8), 'stand'); b.put(p + V(0, 0, .104 + .05 * jump), (.80, -.62 + .25 * j, 0))
+        q0 = s.span(0, 0, np.array([.122]))[0] * (1, 1, 0) + V(0, 0, s.top[0, 0][2] - .32); kcam([(0, q0 + V(.86, -.98, -.20), q0 + V(-.14, .20, -.24), 33), (1.40, q0 + V(.80, -1.00, .06), q0 + V(-.13, .24, -.02), 33), (1.95, q0 + V(.72, -1.75, .34), q0 + V(-.12, 2.6, -.22), 33), (d, q0 + V(.66, -1.95, .44), q0 + V(-.12, 3.6, -.42), 34)], t, focus=q0, fstop=10)
 # ---------- telegraph desk ----------
 def brassm(): plain('brass', (.62, .40, .13), .30, (.42, .25, .08), 40, .25, .0004, metal=1.0, haze=False, dirt=(.10, .055, .02), dk=.55, dsc=7); plain('steel', (.46, .46, .47), .32, (.30, .30, .31), 60, .3, .0003, metal=1.0, haze=False); plain('ebony', (.014, .012, .011), .38, (.03, .025, .02), 60, .3, .0003, spec=.5, haze=False); plain('cop', (.62, .24, .10), .35, (.45, .15, .06), 160, .5, .0004, metal=1.0, haze=False); plain('felt', (.05, .10, .07), .95, sc=500, bump=1, dist=.0006, haze=False); emit('sparkm', (.45, .70, 1.0), 40); emit('bulb', (1.0, .62, .20), 0)
 def cyl(c, r, h, mat, k=36, ax=2, rr=None, bev=.12):
