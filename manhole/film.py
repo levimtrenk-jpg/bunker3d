@@ -166,7 +166,7 @@ if __name__ == '__main__':
     out = sys.argv[1]; kw = dict(a.split('=', 1) for a in sys.argv[2:] if '=' in a); pos = [a for a in sys.argv[2:] if '=' not in a]; W = int(pos[0]) if pos else 720; SMP = int(pos[1]) if len(pos) > 1 else 32; os.makedirs(out, exist_ok=True); job = []
     if 't' in kw: job = [(f'{n}_{float(x):.2f}', n, float(x)) for n, x in (q.split(':') for q in kw['t'].split(','))]
     else:
-        fr = frames(); fr = [f for f in fr if 'only' not in kw or f[1] in kw['only'].split(',')][:: int(kw.get('step', 1))]; i, n = map(int, (pos[2] if len(pos) > 2 else '0/1').split('/')); a, b = len(fr) * i // n, len(fr) * (i + 1) // n; job = [(f'f{k:05d}', q, t) for k, q, t in fr[a:b]]
+        fr = frames(); fr = [f for f in fr if 'only' not in kw or f[1] in kw['only'].split(',')]; fr = [f for f in fr if 'rng' not in kw or int(kw['rng'].split('-')[0]) <= f[0] <= int(kw['rng'].split('-')[1])][:: int(kw.get('step', 1))]; i, n = map(int, (pos[2] if len(pos) > 2 else '0/1').split('/')); a, b = len(fr) * i // n, len(fr) * (i + 1) // n; job = [(f'f{k:05d}', q, t) for k, q, t in fr[a:b]]
     cur = None; last = None
     for name, q, t in job:
         p = f'{out}/{name}.png'
