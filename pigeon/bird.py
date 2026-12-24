@@ -63,7 +63,7 @@ class Bird:
         for o in s.obs.pop('body', []): D.objects.remove(o)
         hk = s.kind == 'hawk'; Nk, H0, hd, hl, hu, Rh = s.headframe(neck, look_); hr = (.0215, .0165, .0180) if not hk else (.0215, .0185, .0180); O = []
         eye = [H0 + Rh @ V(.0065, sy * hr[1] * .90, .0035) for sy in (1, -1)]
-        ref = s.plumage(1.0 if s.folded else .35); q, ir = ref['q'], ref['ir']; mv = carry(ref, np.array([*Nk, H0]), Rh); O.append(s.fobj((mv(q[0], ref['root']), *q[1:]), ir, soft=1)); vu = mv(ref['uv'], ref['uv'])
+        ref = s.plumage(1.0 if s.folded else .35); q, ir = ref['q'], ref['ir']; mv = carry(ref, np.array([*Nk, H0]), Rh); O.append(s.fobj((mv(q[0], ref['root']), *q[1:]), ir, soft=.45)); vu = mv(ref['uv'], ref['uv'])
         b = poly('under', vu, ref['uf'], 'feather', tags=dict(irid=np.zeros(len(vu)))); a = b.data.attributes.new('col', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', np.tile(np.float32((.10, .115, .14) if not hk else (.16, .10, .06)), len(vu))); O.append(b)
         # head parts
         pl = lambda p: H0 + np.asarray(p) @ Rh.T

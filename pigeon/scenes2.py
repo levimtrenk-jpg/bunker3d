@@ -90,7 +90,7 @@ class s09(Room):
         s.roll = L; s.you_ = g = Guy('dman', (0, -.62, 0), 180); g.recolor('casualsuit', .56, top=(.36, .020, .016)); g.pose([(0, {'spine_01': (12, 0, 0), 'spine_02': (12, 0, 0), 'spine_03': (6, 0, 0), 'neck_01': (14, 0, 0), 'head': (14, 0, 0)}, (0, 0, -.02))]); s.c = V(0, 0, z + .102); k = s.c + V(0, -.024, -.070); s.kn = k
         g.pores(.38); g.realskin()
         for sd, sx in (('r', 1), ('l', -1)):          # the hands come from our side, one on each side of the leg: nothing passes through the bird
-            g.fingers(sd, PINCH); f = Vector((-sx * .66, .74, -.12)); n = Vector((-sx * .42, -.22, -.88)); wr = Vector(k) + Vector((sx * .125, -.135, .030)); el = (sx * .52, -.62, 1.0); g.arm(sd, [(0, wr, f, n, el)]); a_, b_ = g.tips(sd, 0); corr = Vector(k) + Vector((sx * .034, -.034, .006)) - Vector((a_ + b_) / 2); g.arm(sd, [(tt, wr + corr + Vector((sx * x, 0, x * .25)), f, n, el) for tt, x in ((0, -.006), (.25, -.008), (.55, .010), (.72, .007), (.95, .012), (1.2, .012))])
+            g.fingers(sd, PINCH); f = Vector((-sx * .66, .74, -.12)); n = Vector((-sx * .42, -.22, -.88)); wr = Vector(k) + Vector((sx * .125, -.135, .030)); el = (sx * .52, -.62, 1.0); g.arm(sd, [(0, wr, f, n, el)]); a_, b_ = g.tips(sd, 0); corr = Vector(k) + Vector((sx * .036, -.036, -.003)) - Vector((a_ + b_) / 2); g.arm(sd, [(tt, wr + corr + Vector((sx * x, 0, x * .25)), f, n, el) for tt, x in ((0, -.006), (.25, -.008), (.55, .010), (.72, .007), (.95, .012), (1.2, .012))])
         s.th = []
     def frame(s, t, d):
         s.set(t); s.b.body(1.0, (-60 + 10 * math.sin(4 * t), -48 + 6 * math.sin(7 * t)), 'stand'); s.b.put(s.c, (.92, -.38, 0)); s.b.root.rotation_mode = 'QUATERNION'; R = np.array(s.b.root.rotation_quaternion.to_matrix()); q = s.c + R @ s.lg
