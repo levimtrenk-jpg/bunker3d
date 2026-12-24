@@ -49,7 +49,7 @@ def knit(nx, ny, m, gz, w=0.92, h=0.70, r=0.150, plies=3, seed=1):
         for k in range(plies * 5):
             ph = 2 * np.pi * k / (plies * 5) + g.normal(0, .15); rr = r * g.uniform(0.62, 0.90); a = ph + s_ * 5.2; paths.append((P + N1 * (np.cos(a) * rr)[:, None] + N2 * (np.sin(a) * rr)[:, None], np.full(len(P), r * 0.27)))
         for _ in range(nx * 8):
-            k = int(g.integers(len(P) - 6)); d = N1[k] * g.normal() + N2[k] * g.normal() + T[k] * g.normal() * .8 + np.array([0, 0, 0.7]); d /= np.linalg.norm(d); c = np.cross(d, g.normal(size=3)); u = np.linspace(0, 1, 9)[:, None]; L_ = g.uniform(0.25, 0.9); fuzz.append((P[k] + d * r * 0.8 + d * u * L_ + c * (u ** 2) * L_ * g.uniform(-.6, .6), np.full(9, 0.0105) * (1 - 0.6 * u[:, 0])))
+            k = int(g.integers(len(P) - 6)); d = N1[k] * g.normal() + N2[k] * g.normal() + T[k] * g.normal() * .8 + np.array([0, 0, 0.7]); d /= np.linalg.norm(d); c = np.cross(d, g.normal(size=3)); u = np.linspace(0, 1, 9)[:, None]; L_ = g.uniform(0.25, 0.9); (P[k, 0] - .3) ** 2 + (P[k, 1] - .1) ** 2 > 4.6 and fuzz.append((P[k] + d * r * 0.8 + d * u * L_ + c * (u ** 2) * L_ * g.uniform(-.6, .6), np.full(9, 0.0105) * (1 - 0.6 * u[:, 0])))
     M.tubes("yarn", paths, m, res=1); M.tubes("fuzz", fuzz, m, res=0)
 def yarn_mat(col=(0.030, 0.031, 0.042)):
     m, b = M.base("yarn", col, 0.9, haze=False, spec=0.2); b.inputs["Sheen Weight"].default_value = 0.35; b.inputs["Sheen Roughness"].default_value = 0.4; n = M.ntex(m, 9, 6); q = M.N(m, "ShaderNodeMapRange"); q.inputs[3].default_value = 0.6; q.inputs[4].default_value = 1.6; M.L(m, n, q.inputs[0]); M.L(m, M.mixc(m, 1.0, col, q.outputs[0], 'MULTIPLY'), b.inputs["Base Color"]); return m

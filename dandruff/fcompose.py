@@ -2,16 +2,16 @@
 # env EN=1 English voice, captions, labels and card; TRIAL=1 other 3.5 s opening (Instagram trial); NPROF=65 end line; ONE=t1,t2 stills on the final clock; AUDIO=1 sound only
 import sys, os, json, math, subprocess, re, glob, difflib, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path[:0] = [D, f"{R}/common"]; import plan_full as plan; from plan_full import T, SPL, INS; import follow_card11 as FC
+D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path[:0] = [D, f"{R}/common"]; import plan_full as plan; from plan_full import T, SPL, INS; import follow_card12 as FC
 FR, OUT = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; EN, TRIAL = bool(os.environ.get("EN")), bool(os.environ.get("TRIAL")); NPROF = os.environ.get("NPROF", ""); SR = 48000
 SH = {s[0]: s for s in plan.SHOTS}; ST = {k: (s[1], s[2]) for k, s in SH.items()}; TX = [s for s in plan.EXTRA if s[0].startswith("trial")]; OFF = sum(plan.nf(s) for s in TX) / FPS if TRIAL else 0.0; DUR = plan.END + OFF
 TMP = f"/tmp/dfull_{int(EN)}{int(TRIAL)}"; os.makedirs(TMP, exist_ok=True); FHE = f"{R}/popcorn/rubik-{'la' if EN else 'he'}.ttf"; YEL = (255, 217, 61, 255); WH = (255, 255, 255, 255)
 # ------------------------------------------------ voice: clips (file, from, to, at on the film clock, tempo) and words on the film clock
 WD = json.load(open(f"{D}/words2.json")); HE = [(T(w["s"]), T(w["e"]), w["w"]) for w in WD]
 def at(word, k=0): return [a for a, b, w in HE if re.sub(r"[.,?!:]", "", w) == word][k]
-CIN = SPL + 0.12; CTAP = CIN + 2.36; clips = []; WA = []
+CIN = SPL + 0.05; CTAP = CIN + FC.TAP; clips = []; WA = []
 if not EN:
-    clips = [(f"{D}/vo.wav", 0, SPL, 0.0, 1.0), (f"{R}/common/follow3s_v4.mp3", 0, 3.08, CIN, 1.0), (f"{D}/vo.wav", SPL, 47.95, T(SPL + .001), 1.0)]; WA = list(HE)
+    clips = [(f"{D}/vo.wav", 0, SPL, 0.0, 1.0), (FC.VOICE, 0, 3, CIN, 1.0), (f"{D}/vo.wav", SPL, 47.95, T(SPL + .001), 1.0)]; WA = list(HE)
 else:          # known English text laid over the recogniser's word times; every line sits in its Hebrew slot
     LN_ = [(0.0, "Right now, a fungus is living on your head."), (2.46, "And those flakes falling on your shirt? It started that."), (5.37, "It doesn't mean you're dirty. It lives on almost every adult's head."), (8.75, "So what's it doing up there? Eating."), (10.80, "Next to every hair there's a tiny gland that makes oil, and that's its food."), (15.19, "But after every meal, it leaves acid behind."), (17.66, "For half of us, nothing happens. For the other half, the skin gets stressed."),
            ("F", "We explain something new every day. Follow!"), (22.50, "The skin tries to get rid of it, by renewing itself, fast."), (25.35, "Normally, that takes a month. Now? A week."), (28.80, "So the dead cells don't have time to let go, and they stick together in clumps."), (32.12, "And that's a flake: a clump of thousands of dead cells."), (35.25, "So does washing it every day help, or hurt?"), (37.92, "For oily hair, it actually helps."), (39.95, "Shampoo washes the oil away, and leaves the fungus less to eat."), (43.62, "But getting rid of it for good? You can't."), (45.96, "Because your head is its home."), (47.95, "")]
@@ -24,13 +24,13 @@ else:          # known English text laid over the recogniser's word times; every
     lines = [[(m[i][0], m[i][1], tk[i][1]) for i in range(len(tk)) if tk[i][0] == j] for j in range(len(LN_) - 1)]
     for j, L in enumerate(lines):
         a0 = next((q for p, q in SIL if p - .1 <= L[0][0] - .02 <= q + .12), L[0][0]) - .03; b0 = next((p for p, q in SIL if p > L[-1][0] + .1), L[-1][1]) + .05; a0 = max(0, a0)
-        gaps = [(p + (.05 if j == 0 else .09), q - (.05 if j == 0 else .09)) for p, q in SIL if p > a0 + .15 and q < b0 - .15 and q - p > (.15 if j == 0 else .26)]; segs = []; p_ = a0
+        fz = j == 0 or LN_[j][0] == "F"; gaps = [(p + (.05 if fz else .09), q - (.05 if fz else .09)) for p, q in SIL if p > a0 + .15 and q < b0 - .15 and q - p > (.15 if fz else .26)]; segs = []; p_ = a0
         for p, q in gaps: segs.append((p_, p)); p_ = q
-        segs.append((p_, b0)); tot = sum(q - p for p, q in segs); t0 = CIN if LN_[j][0] == "F" else T(LN_[j][0]); slot = 9 if LN_[j][0] == "F" else (SPL + .1 if LN_[j + 1][0] == "F" else T(LN_[j + 1][0])) - t0 - .03; sp = max(1.03, tot / slot); print(f"line {j:2} {t0:6.2f} len {tot:.2f} slot {slot:.2f} x{sp:.2f}"); u = t0
+        segs.append((p_, b0)); tot = sum(q - p for p, q in segs); t0 = CIN if LN_[j][0] == "F" else T(LN_[j][0]); slot = 1.95 if LN_[j][0] == "F" else (SPL + .1 if LN_[j + 1][0] == "F" else T(LN_[j + 1][0])) - t0 - .03; sp = max(1.03, tot / slot); print(f"line {j:2} {t0:6.2f} len {tot:.2f} slot {slot:.2f} x{sp:.2f}"); u = t0
         def mp(v, segs=segs, t0=t0, sp=sp): r = 0; [r := r + max(0, min(v, q) - p) for p, q in segs]; return t0 + r / sp
         for p, q in segs: clips.append((raw, p, q, u, sp)); u += (q - p) / sp
         L[:] = [(mp(a), mp(b), w) for a, b, w in L]
-        if LN_[j][0] == "F": CTAP = L[-1][1] + .10
+        if LN_[j][0] == "F": CTAP = L[-1][0] + .06
         else: WA += L
     FC.english(); aten = lambda word, k=0: [a for a, b, w in WA if nz(w) == word][k]
 HOOKT = []          # words of the other opening, on the clock before the film (negative)
@@ -87,7 +87,7 @@ V(sizzle(b - a - .5), a + .45, .085); V(sizzle(.9), LT["acid"], .10)
 a, b = ST["split"]; V(bp(noise(b - a), 260, 1500) * envl(b - a, .3, .3), a, .035); [V(squish(.2, k + 5), a + .15 + .28 * k, .035) for k in range(6)]; V(crackle(b - a, 22), a, .035)
 a, b = ST["splitr"]; V(bp(noise(.42), 180, 2400) * envl(.42, .26, .14), a - .14, .07); hb = np.sin(2 * np.pi * np.cumsum(np.linspace(72, 44, int(.22 * SR))) / SR) * envl(.22, .005, .18)
 for k in range(4): V(hb, LT["stress"] + .04 + .62 * k, .22 if LT["stress"] + .62 * k < SPL else .10); V(hb, LT["stress"] + .22 + .62 * k, .14 if LT["stress"] + .62 * k < SPL else .06)
-V(sizzle(2.4), a + .1, .055); V(crackle(1.6, 46), LT["stress"] - .1, .11); V(creak(.5, 60, 95), LT["stress"] + .1, .05); V(crackle(3.6, 24), SPL + .2, .03)
+V(sizzle(2.4), a + .1, .055); V(crackle(1.6, 46), LT["stress"] - .1, .11); V(creak(.5, 60, 95), LT["stress"] + .1, .05); V(crackle(INS, 24), SPL + .1, .03)
 for t_, p_, v_ in FC.sfx(CIN, CTAP): add(norm(load(os.path.relpath(p_, f"{R}/sfxlib"))), t_, v_ * .26)
 a, b = ST["layersr"]; V(bp(noise(b - a), 140, 900) * envl(b - a, .5, .3) * np.linspace(.6, 1.3, int((b - a) * SR)), a, .05)
 for k in range(int((b - a) / .16)): V(pop(260 + 16 * k, 420 + 26 * k, .07), a + .05 + .16 * k, .055)                                                         # rows push up, faster and higher
@@ -178,16 +178,17 @@ def zoomblur(im, amt, cy=.55):
     acc = np.asarray(im, float).copy()
     for q in range(1, 18): z = 1 + amt * q / 17; w_, h_ = int(W / z), int(H / z); x_, y_ = (W - w_) // 2, int((H - h_) * cy); acc += np.asarray(im.crop((x_, y_, x_ + w_, y_ + h_)).resize((W, H), Image.BILINEAR), float)
     return Image.fromarray((acc / 18).astype(np.uint8))
+LZ = 1018 / 1080; LY = int((H - H * LZ) * .45)          # lift: crop the right edge, where the man's own hand came back into the picture without its arm
 def rd(tag, k):
     if os.environ.get("DRAFT"): k = next(q for q in range(k, -1, -1) if glob.glob(f"{FR}/{tag}_{q:04d}.*g"))
-    p = f"{FR}/{tag}_{k:04d}."; return Image.open(p + ("png" if os.path.exists(p + "png") else "jpg")).convert("RGB").resize((W, H), Image.LANCZOS)
-LZ = 1018 / 1080; LY = int((H - H * LZ) * .45)          # lift: crop the right edge, where the man's own hand came back into the picture without its arm
+    p = f"{FR}/{tag}_{k:04d}."; im = Image.open(p + ("png" if os.path.exists(p + "png") else "jpg")).convert("RGB"); z = im.width / W
+    if tag == "lift": im = im.crop((0, round(LY * z), round(1018 * z), round((LY + H * LZ) * z)))
+    return im if im.size == (W, H) else im.resize((W, H), Image.LANCZOS)
 def tagp(fr, nm, x, y, t, t0, t1=1e9):
     a = t - t0 + .02
     if a > 0 and t < t1: paste(fr, PILL[nm], min(max(x, PILL[nm].width / 2 + 40), W - 40 - PILL[nm].width / 2), y - 26 * (1 - ease(a / .2)), .8 + .2 * back(a / .22), ease(a / .12) * (1 - ease((t - t1 + .12) / .12)))
 def frame(i):
     t = i / FPS - OFF; s, u_ = shot(t); k = min(plan.nf(s) - 1, int(round(u_ * FPS))); im = rd(s[0], k); tg = s[0]
-    if tg == "lift": im = im.crop((0, LY, 1018, LY + int(H * LZ))).resize((W, H), Image.LANCZOS)
     im = im.filter(ImageFilter.UnsharpMask(2.0, 60, 2))
     d_ = ST["hook"][0] - t
     if tg == "head" and d_ < 5.5 / FPS: im = Image.blend(im, rd("hook", 0), 0.10 + 0.80 * (1 - d_ * FPS / 5.5))          # the last hairs melt into the trunks
