@@ -134,6 +134,9 @@ if __name__ == '__main__':
         else: todo += [(nm, f, f'f{f:04d}.png') for f in range(f0, f1) if f % int(os.environ.get('STEP', 1)) == 0 and (lambda r: int(r[0]) <= f <= int(r[1]))(os.environ.get('FRM', '0-99999').split('-'))]          # FRM=86-113 renders only that stretch
     if still: todo = todo[k::n]
     else: q = -(-len(todo) // n); todo = todo[k * q:(k + 1) * q]
+    if os.environ.get('GITHUB_ACTIONS') and n == 60 and not os.environ.get('EN'):          # a part that was already rendered elsewhere is not rendered twice
+        import subprocess
+        if subprocess.run(['git', 'ls-remote', '--exit-code', 'origin', f'refs/heads/pigeon-full-{k}'], capture_output=True).returncode == 0: print('part', k, 'exists'); sys.exit()
     cur = None
     for nm, f, fn in todo:
         t0 = time.time()

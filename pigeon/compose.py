@@ -94,12 +94,18 @@ def overlay(fr, t):
     for a, b, w in caps:
         if a <= t < b: k = ease((t - a) / .09); paste(fr, text(w), 540, CAPY, .90 + .10 * k, min(1, .4 + .6 * k)); break
     return fr
-fs = sorted(glob.glob(FR + '/f[0-9]*.png')); idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in fs}; NF = round((DUR + SH) * FPS); FI = lambda i: (89910 + i) if TRIAL and i < round(OPEN * FPS) else i - round(SH * FPS); miss = [i for i in range(NF) if FI(i) not in idx]; print('missing frames', len(miss), miss[:20])
+fs = sorted(glob.glob(FR + '/f[0-9]*.*g')); idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in fs}; NF = round((DUR + SH) * FPS); FI = lambda i: (89910 + i) if TRIAL and i < round(OPEN * FPS) else i - round(SH * FPS); miss = [i for i in range(NF) if FI(i) not in idx]; print('missing frames', len(miss), miss[:20])
 def glow(im, gk=1.0):
     """halo of the fires in the evening air: only bright warm light spreads"""
     a = np.asarray(im.resize((W // 4, H // 4), Image.BILINEAR), np.float32) / 255; m = np.clip((a[..., 0] - .80) / .2, 0, 1) * np.clip((a[..., 0] - a[..., 2] - .22) / .3, 0, 1); b = Image.fromarray((np.clip(a * m[..., None], 0, 1) * 255).astype(np.uint8)); h1, h2, h3 = [np.asarray(b.filter(ImageFilter.GaussianBlur(r)).resize((W, H), Image.BILINEAR), np.float32) for r in (3, 10, 34)]; x = np.asarray(im, np.float32); add = h1 * np.array([.18, .10, .03]) + h2 * np.array([.42, .20, .05]) + h3 * np.array([.55, .22, .05]); x = 255 - (255 - x) * (1 - np.clip(add * gk, 0, 235) / 255); l = x.mean(-1, keepdims=True); x = l + (x - l) * 1.06; return Image.fromarray(np.clip(x, 0, 255).astype(np.uint8))
+sys.path.insert(0, R + '/qr'); from steady import steady
+_f = open(D + '/film.py').read(); CUTS = {round(q[1] * FPS) + 90000 * (q[0] == 's00') for q in eval(re.search(r'SHOTS = (\[.*?\)\])', _f, re.S).group(1))}
+def pic(k): return np.asarray(Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS))
+def calm(k):
+    """the frame averaged with its neighbours of the same shot, moved onto it: no crawling texture"""
+    nb = [q for q, ok in ((k - 1, k not in CUTS), (k + 1, k + 1 not in CUTS)) if ok and q in idx]; return steady(pic(k), [pic(q) for q in nb]) if nb and not os.environ.get('PV') else pic(k)
 def one(i):
-    j = FI(i); k = j if j in idx else max((q for q in idx if q <= j), default=min(idx)); im = Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.1, 30, 2)); t = j / FPS
+    j = FI(i); k = j if j in idx else max((q for q in idx if q <= j), default=min(idx)); im = Image.fromarray(calm(k)).filter(ImageFilter.UnsharpMask(1.1, 30, 2)); t = j / FPS
     if DUR > CTAP and CIN <= t < CTAP + FC.HOLD: a = ease((t - CIN) / FC.IN) * (1 - ease((t - CTAP - FC.HOLD + FC.OUT) / FC.OUT)); im = im.filter(ImageFilter.GaussianBlur(4 * a)) if a > .02 else im
     t0 = t + 1e-4; gk = .30 if 70 <= j < 92 or j > 89000 else 1.0 if t0 < 14.83 or T(40.44) <= t0 < T(42.76) or T(52.12) <= t0 < T(53.45) or t0 >= T(56.82) else .22 if t0 < T(37.74) else .55          # only the evening shots with fires get the full halo
     return overlay(glow(im, gk).convert('RGBA')          # no fire in that shot: the sunset alone must not veil the city
