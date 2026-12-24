@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       res: { default: '1080' }
-      smp: { default: '24' }
-      thr: { default: '.03' }
-      ksmp: { default: '16' }
+      smp: { default: '12' }
+      thr: { default: '.05' }
+      ksmp: { default: '12' }
       kr: { default: '' }
       only: { default: '' }
       still: { default: '' }
