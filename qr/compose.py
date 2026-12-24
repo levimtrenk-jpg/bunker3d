@@ -3,7 +3,7 @@ import json, subprocess, os, sys, re, glob, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path[:0] = [D, R + '/common']
 import sound; from sound import T, CIN, CTAP, SPL, S_, at, A0
-FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; END = T(47.27) + .55; DUR = float(sys.argv[3]) if len(sys.argv) > 3 else END; FULL = DUR > T(22); TMP = '/tmp/qrc'; os.makedirs(TMP, exist_ok=True)
+FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; END = T(sound.W_[-1][1]) + .55; DUR = float(sys.argv[3]) if len(sys.argv) > 3 else END; FULL = DUR > T(22); TMP = '/tmp/qrc'; os.makedirs(TMP, exist_ok=True)
 import follow_card11 as FC
 if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TMP + '/mix.wav', FULL)
 if os.environ.get('AUDIO'): sys.exit()

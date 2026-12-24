@@ -91,10 +91,11 @@ class _s07:
 class _s08:
     """turned upside down the empty corner still tells which way is up"""
     def __init__(s):
-        film().Board.__init__(s); s.all(lambda k: static(s, k)); s.base = {k: s.B.ob[k].matrix_world.copy() for k in s.K}; s.c0 = s.c.matrix_world.copy(); v = [(-1.15, -4.2, 0), (1.15, -4.2, 0), (1.15, 1.2, 0), (2.9, 1.2, 0), (0, 4.9, 0), (-2.9, 1.2, 0), (-1.15, 1.2, 0)]; n = len(v); vv = v + [(x, y, 1.0) for x, y, z in v]; s.ar = mesh('arrow', np.array(vv, float), [tuple(range(n))[::-1], tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], 'yel', .16)
+        film().Board.__init__(s); s.all(lambda k: static(s, k)); s.base = {k: s.B.ob[k].matrix_world.copy() for k in s.K}; s.c0 = s.c.matrix_world.copy(); v = [(-1.15, -4.2, 0), (1.15, -4.2, 0), (1.15, 1.2, 0), (2.9, 1.2, 0), (0, 4.9, 0), (-2.9, 1.2, 0), (-1.15, 1.2, 0)]; n = len(v); vv = v + [(x, y, 1.0) for x, y, z in v]; s.ar = mesh('arrow', np.array(vv, float), [tuple(range(n))[::-1], tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], 'yel', .16); s.bq = bracket(0, s.U)
     def frame(s, t, d):
-        a = at('הריקה') - S('s08'); up = at('למעלה') - S('s08'); dn = at('למטה') - S('s08'); g = math.radians(-205 * ease((t - .05) / (a + .1)) + 205 * ease((t - up + .42) / .62)); R = Matrix.Rotation(g, 4, 'Z'); s.c.matrix_world = R @ s.c0
+        a = at('הריקה') - S('s08'); up = at('למעלה') - S('s08'); dn = at('למטה') - S('s08'); g = math.radians(-205 * ease((t - .05) / (a + .1)) - 16 * min(1, max(0, (t - a) / max(.3, up - a))) * (1 - ease((t - up + .42) / .62)) + 205 * ease((t - up + .42) / .62) + 3.5 * math.sin(1.7 * (t - up)) * ease((t - up - .3) / .6)); R = Matrix.Rotation(g, 4, 'Z'); s.c.matrix_world = R @ s.c0
         for k in s.K: s.B.ob[k].matrix_world = R @ s.base[k]
+        q = eout((t - a + .28) / .20); pl = 1 + .10 * math.sin(9 * t) * math.exp(-1.2 * max(0, t - a)); s.bq.matrix_world = R @ Matrix.Translation((9 * s.U, -9 * s.U, s.z0 + 1.05 + 6 * (1 - q) + .30 * abs(math.sin(4.5 * t)))) @ Matrix.Rotation(.8 * (1 - q), 4, 'Z') @ Matrix.Scale((1 + .8 * (1 - q)) * pl * s.U, 4); [setattr(o, 'hide_render', q <= 0) for o in s.bq.children]
         e = ease((t - up + .10) / .30); f = ease((t - dn + .05) / .34); b = .25 * abs(math.sin((t - up) * 6)) * math.exp(-2 * max(0, t - up)); s.ar.hide_render = e <= 0; s.ar.matrix_world = Matrix.Translation((0, .5 - 1.0 * f, s.z0 + 2.4 + 6 * (1 - e) + b)) @ Matrix.Rotation(math.pi * f, 4, 'Z') @ Matrix.Rotation(math.radians(-14 + 28 * f), 4, 'X') @ Matrix.Scale(.4 + .75 * e, 4); look.val('yel', .22)
         cam([(0, V(4, -33, 38), V(.2, -.8, .6), 45), (d, V(-2, -31, 41), V(0, -.6, .6), 45)], t, focus=V(0, -3, 1), fstop=4, sh=.015)
 class _s09:
@@ -134,7 +135,7 @@ class _s11:
     def __init__(s): film().Board.__init__(s, sel=np.ones((25, 25), bool), mat=lambda r, c: 'blk' if qcode.QM[r, c] else 'wht'); s.T = torn(); s.qm = text_mesh('qm', '?', 9.5, 'yel', P_ + 'rubik-la.ttf', .55, .06); s.rg = {k: np.random.default_rng(k[0] * 31 + k[1]).normal(0, 1, 6) for k in s.K}
     def tall_fix(s, k): return s.z0 - 2.82 * s.U + .75 if fin(*k) >= 0 else s.z0 + film().FL * s.U + .64
     def frame(s, t, d):
-        a = at('קרענו') - S('s11'); w = at('איך') - S('s11'); e = ease((t - w + .12) / .32); b_ = .7 * abs(math.sin((t - w - .18) * 7)) * math.exp(-3.2 * max(0, t - w - .18)) * (t > w + .18); s.qm.hide_render = e <= 0; s.qm.matrix_world = Matrix.Translation((6.9, -7.6, s.z0 + 3.5 + 11 * (1 - e) + b_)) @ Matrix.Rotation(.32 + .10 * math.sin(3.2 * t), 4, 'Z') @ Matrix.Rotation(math.radians(74), 4, 'X') @ Matrix.Rotation(1.8 * (1 - e), 4, 'Y'); look.val('yel', .2)
+        a = at('תלשנו') - S('s11'); w = at('איך') - S('s11'); e = ease((t - w + .12) / .32); b_ = .7 * abs(math.sin((t - w - .18) * 7)) * math.exp(-3.2 * max(0, t - w - .18)) * (t > w + .18); s.qm.hide_render = e <= 0; s.qm.matrix_world = Matrix.Translation((6.9, -7.6, s.z0 + 3.5 + 11 * (1 - e) + b_)) @ Matrix.Rotation(.32 + .10 * math.sin(3.2 * t), 4, 'Z') @ Matrix.Rotation(math.radians(74), 4, 'X') @ Matrix.Rotation(1.8 * (1 - e), 4, 'Y'); look.val('yel', .2)
         for k in s.K:
             z = s.tall_fix(k)
             if not s.T[k]: s.B.set(k, z=z + .03 * math.sin(3 * t + k[0] * .5)); continue
@@ -182,12 +183,12 @@ class _s14:
 # ---- 15-18: the sticker
 class _s15:
     """the parcel again: the phone still reads the torn code; now a hand brings a sticker with another code"""
-    def __init__(s): film().Desk.__init__(s); s.L.b.o.hide_render = True; s.k = Label(12.6, 'fake', False, (.80, .79, .77), 90); s.h = Pinch()
+    def __init__(s): film().Desk.__init__(s); s.k = Label(12.6, 'fake', False, (.80, .79, .77), 90); s.h = Pinch()
     def frame(s, t, d):
-        a = at('מדבקה') - S('s15'); b = at('עובדת') - S('s15'); s.L.rip(30, film().torn_pull(1)); u = ease((t - a + .45) / .75); v = ease((t - b + .02) / .26); LM = s.L.root.matrix_world; g = V(9.5, -3, 9.5) * (1 - u) + V(1.2, -.4, 4.4) * u * (1 - v) + V(0, .2, 0) * v; bend = (1 - v)
+        a = at('מדבקה') - S('s15'); b = at('עובדת') - S('s15'); n = at('לתלוש') - S('s15'); g0 = 2.6 * ease((t - n + .02) / .85) ** 1.5; s.L.rip(30, film().torn_pull(.10 + g0, 5 * math.sin(10 * t) * (g0 > .1)), curl=.5); s.L.b.o.hide_render = g0 > 2.5; w0 = at('לא', 3) - S('s15'); u0 = min(1, max(0, (t - w0) / .45)); s.ph.matrix_world = Matrix.Translation((0, 0, .5 * math.sin(math.pi * u0))) @ s.pm @ Matrix.Rotation(math.radians(8 * math.sin(2 * math.pi * u0)), 4, 'X'); s.sweep(t, .05, w0); u = ease((t - a + .45) / .75); v = ease((t - b + .02) / .26); LM = s.L.root.matrix_world; g = V(9.5, -3, 9.5) * (1 - u) + V(1.2, -.4, 4.4) * u * (1 - v) + V(0, .2, 0) * v; bend = (1 - v)
         def fn(p, uv): q = p.copy(); w = np.clip((p[:, 0] + p[:, 1] * .3 + 7) / 14, 0, 1); q[:, 2] = .20 + .34 * np.exp(-((uv[:, 0] + 1 - uv[:, 1] - 1.42) / .16) ** 2) * (1 - bend) + .9 * bend * (np.sin(uv[:, 0] * 2.2) * .8 + (1 - w) ** 2 * 1.2) + np.abs(s.k.wr) * .5; return q
         s.k.a.shape(fn); s.k.root.matrix_world = LM @ Matrix.Translation(tuple(g)) @ Euler((math.radians(-10 * bend), math.radians(22 * bend), math.radians(8 * bend - 3))).to_matrix().to_4x4(); s.k.root.hide_render = s.k.a.o.hide_render = u <= 0; out_ = ease((t - b - .35) / .5); p = s.k.root.matrix_world @ Vector((5.9 + 9 * out_, -4.6 - 3 * out_, .7 + 7 * out_)); s.h.pose(p, (-.6, .3, .74), (.7, .7, .2)); [setattr(o, 'hide_render', True) for o in s.h.kids if t < a - .45]
-        film().phone_ui(film().code_pic(True) if v < .5 else film().code_pic(False, key='fake'), t, t + .6 if v < .5 else t - b - .22, word='נתפסת!' if v < .5 else 'לתשלום'); cam([(0, V(-2.0, -45, 22), V(0, -2, 7.4), 47), (d, V(2.4, -42.5, 21), V(.3, -2, 7.6), 47)], t, focus=V(0, -2, 12), sh=.02)
+        film().phone_ui(film().code_pic(g0 > .45) if v < .5 else film().code_pic(False, key='fake'), t, t - w0 if v < .5 else t - b - .22, word='נתפסת!' if v < .5 else 'לתשלום'); cam([(0, V(-2.0, -45, 22), V(0, -2, 7.4), 47), (d, V(2.4, -42.5, 21), V(.3, -2, 7.6), 47)], t, focus=V(0, -2, 12), sh=.02)
 class Sign:
     """a parking pay sign: enamelled steel plate on a pole, screws, rust, the code of the town"""
     def __init__(s, torn_=False):
@@ -209,7 +210,7 @@ class _s17:
     """torn code: fine. the phone nods"""
     def __init__(s): film().Desk.__init__(s); s.L.b.o.hide_render = True
     def frame(s, t, d):
-        s.L.rip(30, film().torn_pull(1)); k = at('בסדר') - S('s17'); u = min(1, max(0, (t - k) / .5)); s.ph.matrix_world = Matrix.Translation((0, 0, .55 * math.sin(math.pi * u))) @ s.pm @ Matrix.Rotation(math.radians(10 * math.sin(2 * math.pi * u) * (1 - .5 * u)), 4, 'X'); film().phone_ui(film().code_pic(True), t, t - k + .05, word='בסדר גמור'); cam([(0, V(7, -29, 17), V(1.8, 0, 12.4), 47), (k, V(3, -42, 20.5), V(.3, -2, 7.7), 47), (d, V(1.5, -43, 21), V(.1, -2, 7.5), 47)], t, focus=V(1, -1, 12), sh=.02)
+        s.L.rip(30, film().torn_pull(1)); k = at('בסדר') - S('s17'); s.sweep(t, .02, k); u = min(1, max(0, (t - k) / .5)); s.ph.matrix_world = Matrix.Translation((0, 0, .55 * math.sin(math.pi * u))) @ s.pm @ Matrix.Rotation(math.radians(10 * math.sin(2 * math.pi * u) * (1 - .5 * u)), 4, 'X'); film().phone_ui(film().code_pic(True), t, t - k + .05, word='בסדר גמור'); cam([(0, V(7, -29, 17), V(1.8, 0, 12.4), 47), (k, V(3, -42, 20.5), V(.3, -2, 7.7), 47), (d, V(1.5, -43, 21), V(.1, -2, 7.5), 47)], t, focus=V(1, -1, 12), sh=.02)
 class s18(Sign):
     """a corner is lifted and the sticker peels off: the real code was under it all along"""
     def __init__(s): super().__init__(); s.h = Pinch()
@@ -218,7 +219,7 @@ class s18(Sign):
         def bend(p):
             """roll the paper over a cylinder that travels from the lower right corner to the upper left"""
             s_ = p[:, 0] * n_[0] + p[:, 1] * n_[1]; X = 9.6 - 21.5 * lift; u = s_ - X; th = np.clip(u / R, 0, 2.6); far = np.clip(u - 2.6 * R, 0, None); ns = X + R * np.sin(th) + far * math.cos(2.6); z = R * (1 - np.cos(th)) + far * math.sin(2.6); ds = np.where(u > 0, ns - s_, 0); q = p.copy(); q[:, 0] += ds * n_[0]; q[:, 1] += ds * n_[1]; q[:, 2] = .12 + np.where(u > 0, z, 0); return q
-        s.k.a.shape(lambda p, uv: bend(p)); c = bend(np.array([[5.9, -5.9, 0.0]]))[0]; p = s.k.root.matrix_world @ Vector(tuple(c)); s.h.pose(p, (-.5, .3, .8), (.7, .7, .2))
+        s.k.a.shape(lambda p, uv: bend(p)); c = bend(np.array([[5.9, -5.9, 0.0]]))[0]; p = s.k.root.matrix_world @ Vector(tuple(c)); e_ = ease((lift - .28) / .34); m_ = lambda a_, b_: tuple(x * (1 - e_) + y * e_ for x, y in zip(a_, b_)); s.h.pose(p, m_((-.5, .3, .8), (-.95, .30, -.12)), m_((.7, .7, .2), (.1, .85, .5)))
         cam([(0, V(7, -29, 14), V(1.8, 0, 11.4), 50), (a, V(5.5, -29, 14.5), V(1.4, 0, 11.8), 49), (d, V(-1.5, -37, 17.5), V(0, 0, 12.8), 48)], t, focus=V(1, -1, 12), sh=.02)
 def __getattr__(n):
     q = globals().get('_' + n)

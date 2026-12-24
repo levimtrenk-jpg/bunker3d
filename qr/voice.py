@@ -1,6 +1,6 @@
 # narration: trim long pauses (>0.16 s of silence -> 0.16 s), then a mild 1.10 tempo; the word times go through the same map
 import subprocess, json, re, os, numpy as np, wave
-D = os.path.dirname(os.path.abspath(__file__)); SRC = f'{D}/voice_v1.mp3'; KEEP, TEMPO = .17, 1.12
+D = os.path.dirname(os.path.abspath(__file__)); SRC = f'{D}/voice_v2.mp3'; KEEP, TEMPO = .15, 1.13
 o = subprocess.run(['ffmpeg', '-hide_banner', '-i', SRC, '-af', 'silencedetect=n=-38dB:d=0.12', '-f', 'null', '-'], capture_output=True, text=True).stderr
 s = [float(x) for x in re.findall(r'silence_start: ([\d.\-]+)', o)]; e = [float(x) for x in re.findall(r'silence_end: ([\d.\-]+)', o)]
 dur = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', SRC]))

@@ -52,7 +52,7 @@ class s02(Desk):
     def __init__(s):
         super().__init__(); s.L.b.o.hide_render = True; s.nt = Sheet('note', 4.9, 'sticky', 60); s.h = Point((.74, .42, .46), (.10, -.86, .44), (0, 1, 0), 'l'); s.kd = np.array(s.LM.inverted() @ Vector((0, 0, 0)))
     def frame(s, t, d):
-        k = at('הפינה') - S('s02'); u = ease((t - (k - .55)) / .50); off = ease((t - k - .55) / .5); c = s.L.finder(0) + V(.05, -.05, 0); s.L.rip(30, torn_pull(1)); w = 1 - u; lift = 1 - ease((t - k) / .22)
+        k = at('פינה', 1) - S('s02'); u = ease((t - (k - .55)) / .50); off = ease((t - k - .55) / .5); c = s.L.finder(0) + V(.05, -.05, 0); s.L.rip(30, torn_pull(1)); w = 1 - u; lift = 1 - ease((t - k) / .22)
         tw = ease((t - at('למה') + S('s02')) / .4)
         def fn(p, uv): b = np.clip((.95 - uv[:, 1]) / .95, 0, 1); q = p.copy(); q[:, 2] = .10 + b ** 2 * (2.1 * lift + .42 + .10 * math.sin(4.2 * t)) + .02 * np.sin(p[:, 0] * 2); q[:, 1] += b ** 2 * (.7 * lift + .06); q[:, :2] += c[:2]; q += np.array([-3.5 * w, 4.5 * w, 8.5 * w]); return q
         s.nt.shape(fn); s.nt.o.matrix_world = s.LM; pr = s.LM @ Vector(tuple(c + V(-.2, 1.35 - .8 * ease((t - k) / .35) * (1 - off), .16) + V(-3.5 * w - 7 * off, 4.5 * w + 6 * off, 8.5 * w + 7 * off))); s.h.put(pr)
