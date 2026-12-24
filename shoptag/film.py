@@ -286,7 +286,7 @@ class s19(Shop):
 class s20(s19):
     """only the bell nobody silenced: the lamps answer it"""
     def frame(s, t, d):
-        s.set(t); s.W_[0].go(t, (-1.6, .2 - 1.0 * t, 0)); s.W_[1].go(t, (.10, 1.35 - .42 * t, 0)); p = palm(s.W_[1].g, 'l') + V(0, 0, -.30); put(s.tg, p, Euler((0, .45 * math.sin(16 * t), .2)).to_matrix()); s.k.location = p + V(0, -.05, 0); s.k.data.energy = 5 + 2 * math.sin(20 * t); s.wv.set(p, (1, -.3, .12), [(.12 + .60 * u, (1 - u) * min(1, 6 * u)) for u in (((t * 1.6 + i / 5) % 1.0) for i in range(5))], .8); s.alarm(t, rel('s20', 'פעמון')); kcam([(0, V(.52, -1.35, .82), V(.40, .9, .74), 34), (d, V(.10, -2.75, 1.10), V(.04, .6, .95), 29)], t, focus=V(*p), fstop=8, shake=.006)
+        s.set(t); s.W_[0].go(t, (-1.6, .2 - 1.0 * t, 0)); s.W_[1].go(t, (.10, 1.35 - .42 * t, 0)); p = palm(s.W_[1].g, 'l') + V(0, 0, -.30); put(s.tg, p, Euler((0, .45 * math.sin(16 * t), .2)).to_matrix()); s.k.location = p + V(0, -.05, 0); s.k.data.energy = 5 + 2 * math.sin(20 * t); s.wv.set(p, (1, -.3, .12), [(.12 + .60 * u, (1 - u) * min(1, 6 * u)) for u in (((t * 1.6 + i / 5) % 1.0) for i in range(5))], .8); s.alarm(t, rel('s20', 'פעמון', 1)); kcam([(0, V(.52, -1.35, .82), V(.40, .9, .74), 34), (d, V(.10, -2.75, 1.10), V(.04, .6, .95), 29)], t, focus=V(*p), fstop=8, shake=.006)
 @shot
 class s21(Shop):
     """he and the cashier look at each other: well, who?"""
