@@ -97,7 +97,8 @@ def wheel(n=14):
     s = mech.S; B = lathe('hub', bezel([(0, .42), (.185, .42), (.185, -.17), (.300, -.20), (.300, -.50), (.245, -.54), (.245, -.92), (.165, -.92), (.165, -.60), (0, -.60)], 4, .016), 'wheel', 96); O = [B]
     for q in range(4):
         b = 90 * q; v, f = block(b - mech.LW, b + mech.LW, .172, .424, lambda a: -.47, lambda a, b=b: s * (a - b), n, 4); O.append(mesh(f'wing{q}', v, f, 'wheel', .010, 3, glow=lambda p: np.clip((np.hypot(p[:, 0], p[:, 1]) - .295) / .02, 0, 1)))
-    return O
+    # one wing carries a painted stripe, so the eye can follow the turn
+    b = 270; v, f = block(b - 4.6, b + 4.6, .4215, .4275, lambda a: -.41, lambda a: -.13, 6, 1); O.append(mesh('mark', v, f, 'mark', .001)); return O
 def button():
     """push button: domed head, body with 8 guide ribs, crown of 8 V teeth"""
     s = mech.S; H = 2.62; B = lathe('head', bezel([(0, H + 1.10), (.22, H + 1.09), (.335, H + 1.0), (.355, H + .80), (.355, 1.05), (.320, 1.02), (.320, .16), (.206, .16), (.206, .62), (0, .62)], 5, .03), 'button', 96); O = [B]; n = 192; v = []; f = []

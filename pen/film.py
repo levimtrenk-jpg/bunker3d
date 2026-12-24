@@ -42,7 +42,7 @@ YB = float(os.environ.get('YB', 13))
 def stage(hand=False, cut=False, front=False, nb=True, stand=True, props=True, **k):
     world.table(); r = type('R', (), {})(); r.nb = world.notebook() if nb else None; r.st = world.stand(z=PZ + 6.45) if stand else None; r.p = parts.Pen(cut, front, **k); r.p.root.location.z = PZ; r.h = None; lg = world.logo(); lg.parent = r.p.front if front else r.p.root; lg.hide_render = cut and not front
     if props: world.books(11.5, YB, 14); world.cup(-9.5, YB + 1)
-    if hand: r.h = world.Hand(); r.h.aim((-.45, .30, -.84), (.55, -.45, .5))
+    if hand: r.h = world.Hand(); r.h.aim((-.35, .25, -.88), (.75, .62, -.1))
     return r
 class Sim:
     """a run of presses (times in seconds of the shot): wheel angle, heights, and the finger"""
@@ -57,7 +57,7 @@ class Sim:
 def push(r, sim, t, hover=.55):
     """hand and pen of one frame. the wrist gives a little when the finger bottoms out"""
     f, z, b = sim.at(t); r.p.state(f, z, b); F, on = sim.finger(t, hover)
-    if r.h: q = ease((REST - F) / (REST - DOWN)); r.h.put((.04, .02, PZ + RL + F + 3.72 - .035 * min(1, max(0, REST + .10 - F) / .1)), rx=-3 + 7 * q, ry=2 - 6 * q)
+    if r.h: q = ease((REST - F) / (REST - DOWN)); r.h.put((.04, .02, PZ + RL + F + 3.72 - .035 * min(1, max(0, REST + .10 - F) / .1)), rx=-3 + 7 * q, ry=2 - 6 * q); r.h.pr.outputs[0].default_value = min(1, max(0, (REST + .10 - F) / .12))
 TOP, BOT = PZ + RL + REST + 3.72, PZ
 class Shot:
     def __init__(s): s.build()
@@ -84,31 +84,31 @@ class s04(Shot):
     def frame(s, t, d):
         e = ease(t / .50) ; g = max(0, t - .10); s.r.p.front.location = (-3.2 * g * 2.2 - 6 * g * g, -5.5 * g * 1.8 - 14 * g * g, .6 * g); s.r.p.front.rotation_euler = (math.radians(55 * g), math.radians(-38 * g), math.radians(-150 * g))
         for df in (-1, 1): pass
-        cam([(0, V(2.6, -26.5, 13.4), V(.8, 0, 10.6), 58), (.24, V(3.0, -25, 11.6), V(.6, 0, 8.8), 56), (d, V(1.7, -6.4, PZ + 2.95), V(.05, 0, PZ + 2.2), 56)], t, fstop=5.6, blur=t > .1, sh=0)
+        cam([(0, V(2.6, -26.5, 13.4), V(.8, 0, 10.6), 58), (.24, V(3.0, -25, 11.6), V(.6, 0, 8.8), 56), (d, V(1.7, -6.6, PZ + 2.75), V(.05, 0, PZ + 1.72), 56)], t, fstop=5.6, blur=t > .1, sh=0)
 class s05(Shot):
     """the spring: pressed down by the refill, throws it back up"""
     def build(s): s.r = stage(False, True); lights(.7); macro(PZ + 2.2)
     def frame(s, t, d):
         K = [(0, REST), (.22, REST), (.36, REST - .10), (.48, REST), (.60, REST), (1.16, -.18), (1.75, -.16), (1.87, REST + .05), (1.95, REST - .02), (2.03, REST), (2.38, REST), (2.62, .02), (2.72, .02), (2.82, REST + .04), (2.92, REST), (3.05, REST), (3.24, .25), (3.32, REST + .03), (3.40, REST), (9, REST)]
         z = next((a[1] + (b[1] - a[1]) * ease((t - a[0]) / (b[0] - a[0])) for a, b in zip(K, K[1:]) if t <= b[0]), REST); s.r.p.state(0, z, z)
-        cam([(0, V(1.7, -6.4, PZ + 2.95), V(.05, 0, PZ + 2.2), 56), (d, V(-1.8, -5.0, PZ + 3.05), V(0, 0, PZ + 2.35), 55)], t, focus=V(0, -.22, PZ + 2.0), fstop=5.6, sh=.006)
+        cam([(0, V(1.7, -6.6, PZ + 2.75), V(.05, 0, PZ + 1.72), 56), (d, V(-2.1, -5.9, PZ + 2.8), V(0, 0, PZ + 1.74), 56)], t, focus=V(0, -.22, PZ + 2.0), fstop=5.6, sh=.006)
 class s06(Shot):
     """up along the refill to the wheel; then the wheel alone, on a fingertip"""
     CT = 1.02; X = V(-1.2, -15.0, 13.0)
     def build(s):
-        s.r = stage(False, True); lights(.7); macro(PZ + RL + .3); s.mv = []; X = s.X; s.h = world.Hand(curl=dict(index=(4, 8, 6), thumb=(30, 25, 20), middle=(38, 45, 30), ring=(48, 55, 35), pinky=(55, 60, 35))); s.h.aim((-.96, -.20, .10), (.10, .25, -1)); q = s.h.v; tip = np.array(s.h.bone('index_03', True)); m = q[np.linalg.norm(q - tip, axis=1) < 1.35]; s.h.low = m[np.argmax(m[:, 2])]; s.h.put(X); s.w = empty('solo', parts.wheel()); s.w.location = X + V(0, 0, .90)
+        s.r = stage(False, True); lights(.7); macro(PZ + RL + .3); s.mv = []; X = s.X; s.h = world.Hand(curl=dict(index=(4, 8, 6), thumb=(30, 25, 20), middle=(38, 45, 30), ring=(48, 55, 35), pinky=(55, 60, 35))); s.h.aim((-.96, -.20, .10), (-.10, -.25, 1)); q = s.h.v; tip = np.array(s.h.bone('index_03', True)); m = q[np.linalg.norm(q - tip, axis=1) < 1.35]; s.h.low = m[np.argmax(m[:, 2])]; s.h.put(X); s.w = empty('solo', parts.wheel()); s.w.location = X + V(0, 0, .90)
         s.L = [look.area(X + V(-7, -7, 9), X + V(0, 0, .6), 2.4, 900, WARM), look.area(X + V(7, 5, 5), X + V(0, 0, .6), 2.6, 620, COLD), look.area(X + V(5, -9, -2), X, 5, 50, (.8, .9, 1))]
     def frame(s, t, d):
         s.r.p.state(0, REST, REST); a = PZ + RL + .35; first = bool(t < s.CT)
         for o in [s.h.root, s.w] + list(s.w.children) + s.L + [k for k in s.h.kids if k.name.endswith('body') or 'suit' in k.name]: o.hide_render = first
-        if first: cam([(0, V(-1.8, -5.0, PZ + 3.05), V(0, 0, PZ + 2.35), 55), (.72, V(1.2, -5.6, a + .5), V(0, 0, a), 60), (1.1, V(1.3, -5.3, a + .5), V(0, 0, a), 60)], t, focus=None, fstop=6.3, blur=t < .74, sh=0); look.val('wheel', .20 * ease((t - .72) / .2)); return
+        if first: cam([(0, V(-2.1, -5.9, PZ + 2.8), V(0, 0, PZ + 1.74), 56), (.72, V(1.2, -5.6, a + .5), V(0, 0, a), 60), (1.1, V(1.3, -5.3, a + .5), V(0, 0, a), 60)], t, focus=None, fstop=6.3, blur=t < .74, sh=0); look.val('wheel', .20 * ease((t - .72) / .2)); return
         u = t - s.CT; X = s.X + V(.02 * math.sin(2.3 * u), 0, .035 * math.sin(3.1 * u + .6)); dz = .95 * (1 - u / .15) ** 2 * (u < .15) + .13 * abs(math.sin((u - .15) / .16 * math.pi)) * (.15 <= u < .31) - .03 * math.exp(-((u - .15) / .05) ** 2); s.h.put(X + V(0, 0, -.05 * math.exp(-((u - .19) / .05) ** 2))); s.w.location = X + V(0, 0, .90 + dz); s.w.rotation_euler.z = math.radians(-70 + 150 * eout(u / 1.9) + 14 * u)
         look.val('wheel', .26 * ease((u - .78) / .18) * (1 - .55 * ease((u - 1.2) / .5))); cam([(0, s.X + V(1.0, -7.7, 2.8), s.X + V(.40, 0, .42), 56), (d - s.CT, s.X + V(-.6, -6.2, 2.7), s.X + V(.15, 0, .52), 60)], u, focus=X + V(0, -.3, .9), fstop=8, sh=.008)
 # ---- the slow press: one simulation in film time shared by s07-s10
 class Slow:
     t0 = 13.45
     def __init__(s, dt=1 / 240):
-        K = [(0, REST + .42), (.45, REST + .10), (.60, REST), (.95, REST - .02), (2.15, .16), (2.75, .05), (3.05, -.12), (3.25, DOWN), (7.42, DOWN), (7.62, -.05), (8.6, .30), (9.3, .62), (9.93, REST)]; X = np.arange(0, 10, dt); s.dt = dt; F = np.array([next((a[1] + (b[1] - a[1]) * ease((x - a[0]) / (b[0] - a[0])) for a, b in zip(K, K[1:]) if x <= b[0]), K[-1][1]) for x in X]); i = int(7.42 / dt)
+        K = [(0, REST + .42), (.45, REST + .10), (.60, REST), (.95, REST - .02), (2.40, .40), (3.15, .06), (3.60, -.12), (3.85, DOWN), (7.42, DOWN), (7.62, -.05), (8.6, .30), (9.3, .62), (9.93, REST)]; X = np.arange(0, 10, dt); s.dt = dt; F = np.array([next((a[1] + (b[1] - a[1]) * ease((x - a[0]) / (b[0] - a[0])) for a, b in zip(K, K[1:]) if x <= b[0]), K[-1][1]) for x in X]); i = int(7.42 / dt)
         A = mech.solve(F[:i], dt, 75, 4.0, 0.0); B = mech.solve(F[i:], dt, 19.5, 1.6, A[-1][0], A[-1][1]); s.r = np.concatenate([A, B]); s.F = F
     def at(s, film): i = min(len(s.r) - 1, max(0, int(round((film - s.t0) / s.dt)))); return tuple(s.r[i])
 SL = None
@@ -119,23 +119,32 @@ C = PZ + RL                                          # lowest tooth of the sleev
 class mechshot(Shot):
     z = .3; k = {}
     def build(s): s.r = stage(False, True); lights(.55); macro(C + s.z, **s.k)
+    ar = ()
+    def arr(s, u, t, a0, a1, z, **k):
+        for o in s.ar: bpy.data.objects.remove(o)
+        s.ar = world.arrow(u, a0, a1, z, **k) if u > .02 else ()
 class s07(mechshot):
     """the button's crown comes down on the wheel and pushes it along the rails"""
     z = .7
     def frame(s, t, d): s.r.p.state(*slow(13.45 + t)); cam([(0, V(-3.0, -5.2, C + 2.5), V(0, 0, C + 1.05), 52), (d, V(-1.9, -4.6, C + 1.2), V(0, 0, C + .45), 56)], t, focus=V(0, -.38, C + .5), fstop=7, sh=.005)
 class s08(mechshot):
     """close: the wing slides out of its rail"""
-    def frame(s, t, d): s.r.p.state(*slow(15.90 + t)); look.val('wheel', .22 * ease((t - .5) / .25) * (1 - ease((t - 1.3) / .5))); cam([(0, V(-.9, -4.0, C + .75), V(0, 0, C + .25), 66), (d, V(-.35, -3.7, C + .15), V(.03, 0, C + .02), 66)], t, focus=V(0, -.42, C + .1), fstop=8, sh=.004)
+    k = dict(x=-.35)
+    def frame(s, t, d):
+        st = slow(15.90 + t); s.r.p.state(*st); look.val('wheel', .30 * ease((t - .5) / .25) * (1 - ease((t - 1.5) / .4))); w = C + st[1] - .12
+        cam([(0, V(-1.75, -2.15, w + .62), V(.02, -.30, w + .08), 74), (d, V(-1.30, -2.30, w + .16), V(.05, -.30, w + .02), 74)], t, focus=V(0, -.42, w), fstop=9, sh=.003)
 class s09(mechshot):
     """from below: the slanted feet of the sleeve, like slides"""
     def frame(s, t, d): s.r.p.state(*slow(18.0 + t)); look.val('sleeve', .22 * ease((t - .62) / .3) * (.75 + .25 * math.cos(5 * t)) * (1 - ease((t - 2.4) / .3))); cam([(0, V(1.9, -3.1, C - 2.0), V(0, 0, C + .05), 60), (d, V(-1.0, -3.2, C - 1.7), V(.02, -.05, C + .08), 66)], t, focus=V(0, -.42, C + .12), fstop=9, sh=.004)
 class s10(mechshot):
     """the wheel slides down the slope, turns, locks"""
-    def frame(s, t, d): s.r.p.state(*slow(20.75 + t)); look.val('wheel', .20 * ease((t - 1.95) / .08) * (1 - ease((t - 2.1) / .4))); cam([(0, V(-.9, -3.6, C - .75), V(.02, 0, C + .05), 62), (d, V(2.3, -3.7, C + .25), V(.02, 0, C + .10), 60)], t, focus=V(0, -.42, C + .1), fstop=9, sh=.004)
+    def frame(s, t, d):
+        st = slow(20.75 + t); s.r.p.state(*st); look.val('wheel', .20 * ease((t - 1.95) / .08) * (1 - ease((t - 2.1) / .4))); s.arr(ease((t - .35) / 1.2), t, 268, 312, C - .72)
+        a = math.radians(236 + 74 * ease(t / d)); R = 5.0 - .5 * ease(t / d); cam([(0, V(0, 0, 0), V(0, 0, 0), 50), (d, V(0, 0, 0), V(0, 0, 0), 50)], t); K = (V(R * math.cos(a), R * math.sin(a), C + 1.5 - 1.9 * ease(t / d)), V(0, 0, C - .10), 62); cam([(0, *K)], 0, focus=V(.42 * math.cos(a), .42 * math.sin(a), C), fstop=8, sh=0)
 class s11(Shot):
     """the open pen writes on squared paper"""
     def build(s):
-        world.table(); s.nb = world.notebook(rot=0, loc=(0, 0, 0)); s.p = parts.Pen(); s.p.state(45, .227, .227 + .1); s.h = world.Hand(curl=dict(index=(30, 34, 20), middle=(46, 48, 30), ring=(56, 60, 40), pinky=(60, 60, 40), thumb=(24, 20, 34))); s.h.aim((-.30, .55, -.72), (.45, -.25, .70)); lights(.9); look.area((-4, -5, 5), (0, 0, .4), 1.6, 160, WARM); s.ln = None
+        world.table(); s.nb = world.notebook(rot=0, loc=(0, 0, 0)); s.p = parts.Pen(); s.p.state(45, .227, .227 + .1); s.h = world.Hand(curl=dict(index=(30, 34, 20), middle=(46, 48, 30), ring=(56, 60, 40), pinky=(60, 60, 40), thumb=(24, 20, 34))); s.h.aim((-.30, .55, -.72), (-.45, .25, -.70)); lights(.9); look.area((-4, -5, 5), (0, 0, .4), 1.6, 160, WARM); s.ln = None
         a = np.linspace(0, 1, 900); x = -3.1 + 6.0 * a; s.path = np.stack([x + .34 * np.sin(2 * np.pi * 7.5 * a), .52 * np.sin(2 * np.pi * 7.5 * a + 1.45) * (1 - .2 * np.sin(9 * a)) + .5 + .10 * np.sin(5 * a), 0 * a + .378], 1)
     def frame(s, t, d):
         u = min(1, max(.012, (t - .25) / 4.2)) ** .9; n = max(4, int(u * 899)); q = s.path[:n]
@@ -146,11 +155,12 @@ class s12(Shot):
     """the same finger, the same press, on an open pen: seen from the other side, tip and button in one frame"""
     def build(s): s.r = stage(True); lights(); s.a = Sim([1.02], 2.4, f0=45.0)
     def frame(s, t, d): push(s.r, s.a, t, .8); cam([(0, V(-9.5, -29, 5.5), V(.3, 0, 8.8), 52), (d, V(-6.0, -25, 7.0), V(.35, 0, 9.4), 52)], t, focus=V(0, 0, 9), fstop=5.6)
+RIBS = tuple(map(int, os.environ.get('RIBS', '8,9,10').split(',')))
 class s13(mechshot):
     """second press: the wheel leaves the shallow notch and turns a little more"""
     z = .3
-    def build(s): super().build(); s.a = Sim([.12], 2.8, f0=45.0, dn=.62, hold=.38, up=1.25, rate=62, lift=2.2)
-    def frame(s, t, d): s.r.p.state(*s.a.at(t)); cam([(0, V(3.3, -3.7, C + 2.1), V(.03, 0, C + .22), 58), (d, V(1.9, -4.2, C + 1.6), V(.02, 0, C + .16), 62)], t, focus=V(0, -.4, C + .2), fstop=9, sh=.004)
+    def build(s): s.r = stage(False, True, ribs=RIBS); lights(.55); macro(C + .5, 1.15); s.a = Sim([.12], 2.8, f0=-45.0, dn=.62, hold=.38, up=1.25, rate=62, lift=2.2)
+    def frame(s, t, d): st = s.a.at(t); s.r.p.state(*st); s.arr(ease((t - .55) / 1.1), t, 228, 270, C - .62, r=.64); cam([(0, V(-2.3, -3.6, C + 3.5), V(-.02, -.12, C + .12), 72), (d, V(-.7, -3.5, C + 2.9), V(.0, -.12, C + .0), 76)], t, focus=V(0, -.35, C + .1), fstop=9, sh=.004)
 class s14(Shot):
     """inside the barrel, looking up: the four wings swing under the four open rails"""
     def build(s):
@@ -172,10 +182,12 @@ class s16(Shot):
     def frame(s, t, d): push(s.r, s.a, t, .35); cam([(0, V(-4.2, -13.6, C + 4.6), V(.35, 0, C + 2.75), 56), (d, V(3.4, -11.6, C + 3.6), V(.35, 0, C + 2.45), 56)], t, focus=V(0, -.4, C + 1.6), fstop=8, sh=.008)
 class s18(Shot):
     """eight clicks, one whole turn; then the camera shoots up to the button: back to the first picture"""
-    def build(s): s.r = stage(True, True); lights(.6); macro(C + .3); s.P = [.22 + .34 * i for i in range(8)]; s.a = Sim(s.P, 4.4, dn=.07, hold=.04, up=.10, rate=700, lift=12)
+    def build(s):
+        s.r = stage(True, True); lights(.6); macro(C - .1, 1.1); s.P = [.22 + .34 * i for i in range(8)]; s.a = Sim(s.P, 4.4, dn=.07, hold=.04, up=.10, rate=700, lift=12)
+        for o in s.r.p.sl.children: o.hide_render = True
     def frame(s, t, d):
-        push(s.r, s.a, t, .3); e = d - .40; m = (V(-.6, -4.7, C + .55), V(0, 0, C + .38), 57); w = t > e
-        cam([(0, V(2.4, -5.0, C + 1.2), V(0, 0, C + .45), 54), (e, *m), (d - .04, V(3.1, -11.5, TOP + 1.7), V(.45, 0, TOP - .75), 52)], t, focus=None if w else V(0, -.4, C + .3), fstop=8, blur=w, sh=0 if w else .004)
+        push(s.r, s.a, t, .3); e = d - .40; w = t > e; a = V(-1.5, -2.45, C - 1.75), V(0, 0, C + .12), 40; b = V(.9, -2.75, C - 1.15), V(0, 0, C + .16), 40
+        cam([(0, *a), (e, *b), (d - .04, V(3.1, -11.5, TOP + 1.7), V(.45, 0, TOP - .75), 52)], t, focus=None if w else V(0, -.4, C + .1), fstop=8, blur=w, sh=0 if w else .004)
 def begin(sh, w, smp): look.reset(); look.materials(); world.extra(); look.settings(w, w * 16 // 9, smp, float(os.environ.get('THR', .05))); return globals()[sh]()
 def shot(n): return next(s for s in SHOTS if s[0] == n)
 if __name__ == '__main__':

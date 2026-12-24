@@ -7,7 +7,7 @@ FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; END = T(44.41) 
 import follow_card11 as FC
 if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TMP + '/mix.wav', FULL)
 if os.environ.get('AUDIO'): sys.exit()
-B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = {**{n: 1330 for n, _, _ in sound.SHOTS}, 's01': 1400, 's03': 1410, 's04': 1410, 's05': 1470, 's06': 1420}; SH = sound.SHOTS; FORCE = {'קליק', 'והעט', 'זאת', 'אז', 'יודע', 'בואו', 'ומעליו', 'וננעל', 'העט', 'פתוח', 'שמונה', 'סיבוב', 'שיניים', 'הכול'}          # caption height per shot: never on the action
+B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = {**{n: 1330 for n, _, _ in sound.SHOTS}, 's01': 1400, 's03': 1410, 's04': 1410, 's05': 1440, 's06': 1420}; SH = sound.SHOTS; FORCE = {'קליק', 'והעט', 'זאת', 'אז', 'יודע', 'בואו', 'ומעליו', 'וננעל', 'העט', 'פתוח', 'שמונה', 'סיבוב', 'שיניים', 'הכול'}          # caption height per shot: never on the action
 HOOK = 1.60; KEY = set('קליק נפתח נסגר לחיצה יודע פנימה קפיץ גלגל כנפיים מהמסילות אלכסוניות מגלשה מסתובב וננעל פתוח סוגרת המסילות למעלה זוכר שמינית שלם בכיתה שמונה'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
 WA = [[T(a), T(b), w] for a, b, w in sound.W_]; pages, cur = [], []
 for a, b, w in WA:

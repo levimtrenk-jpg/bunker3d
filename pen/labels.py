@@ -2,8 +2,8 @@
 import sys, json, numpy as np; sys.argv = sys.argv[:1] + sys.argv[1:]
 import film, look, bpy; from film import *; from bpy_extras.object_utils import world_to_camera_view as w2c
 # shot, word, from, to, anchor(shot object, t in shot) -> room point, pill centre (px)
-L = [('s05', 'קפיץ', T(7.56), T(9.05), lambda S, t: V(.20, -.16, PZ + 2.15 + .5 * (S.r.p.now[1] - REST)), (850, 1010)),
-     ('s05', 'דיו', T(9.45), T(10.38), lambda S, t: V(.10, -.13, PZ + 3.72 + S.r.p.now[1] - REST), (860, 470)),
+L = [('s05', 'קפיץ', T(7.56), T(9.05), lambda S, t: V(.20, -.16, PZ + 2.15 + .5 * (S.r.p.now[1] - REST)), (850, 900)),
+     ('s05', 'דיו', T(9.45), T(10.38), lambda S, t: V(.10, -.13, PZ + 3.72 + S.r.p.now[1] - REST), (860, 400)),
      ('s06', 'גלגל', T(11.62), T(12.42), lambda S, t: S.X + V(.16, -.16, 1.18), (810, 470)),
      ('s06', '4 כנפיים', T(12.50), T(13.30), lambda S, t: S.X + V(.40, -.05, .72), (815, 540))]
 out = []
