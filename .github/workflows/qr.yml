@@ -11,12 +11,14 @@ on:
       en: { default: '' }
       thr: { default: '0.05' }
       mins: { default: '8' }
+      g: { default: '[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]' }
+      n: { default: '20' }
 jobs:
   render:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { g: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] }
+      matrix: { g: "${{ fromJSON(inputs.g) }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,7 +33,7 @@ jobs:
           mkdir -p /tmp/hlib && git fetch -q --depth 1 origin humans-lib && git archive FETCH_HEAD | tar -x -C /tmp/hlib; f=$(find /tmp/hlib -name man.blend | head -1); echo "HLIB=$(dirname $f)" >> $GITHUB_ENV
       - run: |
           cd qr
-          THR=${{ inputs.thr }} MINS=${{ inputs.mins }} EN=${{ inputs.en }} LIMIT=${{ inputs.limit }} python3 film.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/20 "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | tee /tmp/log.txt | grep -v "^Fra\|Saved\|CUEW" || true          # a missing frame shows in the count below
+          THR=${{ inputs.thr }} MINS=${{ inputs.mins }} EN=${{ inputs.en }} LIMIT=${{ inputs.limit }} python3 film.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/${{ inputs.n }} "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | tee /tmp/log.txt | grep -v "^Fra\|Saved\|CUEW" || true          # a missing frame shows in the count below
           ls out | wc -l
       - uses: actions/upload-artifact@v4
         with: { name: 'fr-${{ matrix.g }}', path: 'qr/out/*.png', retention-days: 2, if-no-files-found: warn }

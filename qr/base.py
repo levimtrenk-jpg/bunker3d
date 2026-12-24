@@ -6,7 +6,7 @@ from kit import *
 from parts import empty
 from mathutils import Vector, Matrix, Euler
 from PIL import Image, ImageDraw
-FPS = 30; FST = float(os.environ.get('FST', .028)); WARM, COLD = (1.0, .79, .56), (.50, .78, 1.0)
+FPS = 30; FST = float(os.environ.get('FST', .040)); WARM, COLD = (1.0, .79, .56), (.50, .78, 1.0)
 def eout(u): return 1 - (1 - min(1, max(0, u))) ** 3
 def pulse(t, a, b, c, d): return ease((t - a) / (b - a)) * (1 - ease((t - c) / (d - c)))
 def keys(K, t):

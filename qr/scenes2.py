@@ -29,8 +29,8 @@ def paper_page(seed, heads, W=1100, H=1500, blank=False):
                 d.text((x0 + x1 - x if EN else x - L, y), w if EN else w[::-1], font=f, fill=INK); x -= L + 7
             y += sz + 8
     ui.he(d, heads[1], (W / 2, y + 28), 84, INK); y += 110
-    def photo(x0, y0, x1, y1, k):
-        yy, xx = np.mgrid[y0:y1, x0:x1].astype(float); u, v = (xx - x0) / (x1 - x0), (yy - y0) / (y1 - y0); t = .75 - .25 * v; hill = .55 + .12 * np.sin(u * 7 + k) + .05 * np.sin(u * 19 + k); t = np.where(v > hill, .38 - .2 * (v - hill), t); t = np.where((u - .7) ** 2 + ((v - .25) * (y1 - y0) / (x1 - x0)) ** 2 < .006, .97, t); t = np.where((np.abs(u - .3) < .10) & (v > .42), .16 + .2 * ((np.floor(u * 60) + np.floor(v * 30)) % 3 == 0), t); c = .5 + .5 * np.sin((xx + yy) * .9) * np.sin((xx - yy) * .9); a = np.where(t + (c - .5) * .75 > .5, 1, 0)[..., None]; q = (a * np.array((206, 197, 176)) + (1 - a) * np.array(INK)).astype(np.uint8); im.paste(Image.fromarray(q), (x0, y0)); d.rectangle((x0, y0, x1, y1), outline=INK, width=3)
+    def photo(x0, y0, x1, y1, k):          # soft coarse dots: hard fine ones shimmer when the camera moves
+        yy, xx = np.mgrid[y0:y1, x0:x1].astype(float); u, v = (xx - x0) / (x1 - x0), (yy - y0) / (y1 - y0); t = .75 - .25 * v; hill = .55 + .12 * np.sin(u * 7 + k) + .05 * np.sin(u * 19 + k); t = np.where(v > hill, .38 - .2 * (v - hill), t); t = np.where((u - .7) ** 2 + ((v - .25) * (y1 - y0) / (x1 - x0)) ** 2 < .006, .97, t); t = np.where((np.abs(u - .3) < .10) & (v > .42), .16 + .2 * ((np.floor(u * 60) + np.floor(v * 30)) % 3 == 0), t); c = .5 + .5 * np.sin((xx + yy) * .60) * np.sin((xx - yy) * .60); a = (.62 * np.clip((t + (c - .5) * .75 - .5) * 3.2 + .5, 0, 1) + .38 * np.clip(t * 1.05, 0, 1))[..., None]; q = (a * np.array((206, 197, 176)) + (1 - a) * np.array(INK)).astype(np.uint8); im.paste(Image.fromarray(q), (x0, y0)); d.rectangle((x0, y0, x1, y1), outline=INK, width=3)
     (d.rectangle((60, y, 690, y + 430), outline=INK, width=5) if blank else photo(60, y, 690, y + 430, seed)); col(720, W - 56, y, y + 430); y += 460; ui.he(d, heads[2], (W - 300, y + 24), 54, INK); d.line((W // 2 - 10, y, W // 2 - 10, H - 60), fill=INK, width=2); col(W // 2 + 14, W - 56, y + 70, H - 70); ui.he(d, heads[3], (280, y + 24), 48, INK); col(56, W // 2 - 34, y + 70, y + 330); photo(70, y + 350, W // 2 - 40, H - 80, seed + 3); return im
 def finder_im(n=512, seed=4):
     y, x = np.mgrid[:n, :n]; m = np.maximum(np.abs(x - n / 2), np.abs(y - n / 2)) / n * 9; a = ((m < 3.5) & ~((m > 1.5) & (m < 2.5))).astype(np.float32); from scipy.ndimage import gaussian_filter as G; a = np.clip((G(a, 2.2) - .5 + .10 * tex.nz(n, 120, seed, 2)) * 6 + .5, 0, 1); a *= np.clip(1.5 - .42 * np.clip(tex.nz(n, 60, seed + 1, 3) * .7 + .35, 0, 1.5), .25, 1); return a
@@ -60,7 +60,7 @@ class s05(News):
     def __init__(s): super().__init__(); s.l = s.lens(); s.h = Pinch(dict(index=(34, 44, 26), thumb=(14, 20, 24)))
     def frame(s, t, d):
         k = at('וקרטונים') - S('s05'); p, r = keys([(-.2, V(-5.5, -9.5, 4.2), -48), (.7, V(-4.0, -2.5, 4.4), -52), (k, V(-1.0, -5.5, 4.4), -46), (k + .45, V(-1.8, 12.0, 7.6), -52), (d + .3, V(2.6, 12.6, 6.6), -46)], t); up = ease((t - k) / .45); s.l.matrix_world = Matrix.Translation(tuple(p)) @ Matrix.Rotation(math.radians(float(r)), 4, 'Z') @ Matrix.Rotation(math.radians(8 + 62 * up), 4, 'X'); q = s.l.matrix_world @ Vector((10.6, .0, .15)); s.h.pose(q, (-.80, .52, -.30), (.35, -.35, .87))
-        cam([(0, V(-5, -31, 27), V(-1, -3, 1), 46), (k, V(2, -29, 25), V(1.5, 1, 2), 48), (d, V(3, -31, 22), V(3, 9, 6.0), 48)], t, focus=V(*p) - V(0, 0, 2.6 * (1 - up)), fstop=4.5, sh=.02)
+        cam([(0, V(-5, -31, 27), V(-1, -3, 1), 46), (k, V(2, -29, 25), V(1.5, 1, 2), 48), (d, V(3, -31, 22), V(3, 9, 6.0), 48)], t, focus=V(*p) - V(0, 0, 2.6 * (1 - up)), fstop=8, sh=.02)
 class s06(News):
     """a wooden stamp leaves the rare shape on the paper: the bars light up 1-1-3-1-1"""
     W = 8.1
