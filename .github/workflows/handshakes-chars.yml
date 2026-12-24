@@ -1,0 +1,36 @@
+name: handshakes-chars
+on:
+  workflow_dispatch:
+    inputs:
+      chars: { default: '["hmil","hgent","hlady","hasw","hcas"]' }
+jobs:
+  b:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { c: '${{ fromJSON(inputs.chars) }}' } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0 && break || sleep 10; done
+          pip install -q bpy==5.3.0
+          python3 -c "import sys; sys.argv=['x','humans/vendor/mpfb-2.0.18.zip']; exec(open('humans/hinstall.py').read())"
+          mkdir -p /tmp/assets lib
+          for b in humans-assets humans-assets2 humans-assets3; do git fetch -q --depth 1 origin $b && git --work-tree=/tmp/assets checkout FETCH_HEAD -- . && git reset -q; done
+          D=$HOME/.config/blender/5.3/extensions/.user/user_default/mpfb/data; mkdir -p $D
+          for p in /tmp/assets/*/; do for s in $p*/; do [ -d "$s" ] || continue; n=$(basename $s); [ "$n" = packs ] && continue; mkdir -p $D/$n; cp -r $s* $D/$n/; done; done
+          python3 handshakes/chars67.py ${{ matrix.c }} lib
+      - uses: actions/upload-artifact@v4
+        with: { name: 'c-${{ matrix.c }}', path: 'lib/*.blend', retention-days: 2 }
+  c:
+    needs: b
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - run: mkdir lib && (git clone -q --depth 1 -b handshakes-people https://github.com/${{ github.repository }}.git old && cp old/*.blend lib/ || true)
+      - uses: actions/download-artifact@v4
+        with: { path: lib, pattern: 'c-*', merge-multiple: true }
+      - run: |
+          cd lib && ls -la && git init -q -b handshakes-people && git config user.name film-bot && git config user.email bot@users.noreply.github.com && git add *.blend && git commit -qm people
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" handshakes-people
