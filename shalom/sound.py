@@ -4,6 +4,7 @@ D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); SR = 441
 sys.path.insert(0, D)
 W_ = json.load(open(D + '/words.json')); HEAD, INS, SPL = .10, 3.95, 15.75
 T = lambda v: v + HEAD + (INS if v > SPL else 0); at = lambda w, k=0: T([x for x in W_ if x[2].strip('.,?!') == w][k][0])
+SHOTS = [('s01', 0, 1.62), ('s02', 1.62, 5.08), ('s03', 5.08, T(7.50)), ('s04', T(7.50), T(9.56)), ('s05', T(9.56), T(11.72)), ('s06', T(11.72), T(15.95)), ('s07', T(15.95), T(20.38)), ('s08', T(20.38), T(22.43)), ('s09', T(22.43), T(24.52)), ('s10', T(24.52), T(27.18)), ('s11', T(27.18), T(29.40)), ('s12', T(29.40), T(31.28)), ('s13', T(31.28), T(33.67) + .75)]
 _c = {}; rg = np.random.default_rng(2)
 def load(p, ss=0, d=None):
     k = (p, ss, d)

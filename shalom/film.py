@@ -45,7 +45,7 @@ def pic84(q=None, ptr=None, press=0, he_=None):
     return im
 def pic95(load=1.0, letters=True, he_=None, wait=0):
     im = Image.new('RGB', (1280, 960), (186, 184, 176)); d = ImageDraw.Draw(im); L_ = lambda a, b, w=4: (d.line((a[0], a[3], a[0], a[1], a[2], a[1]), fill=(250, 250, 246), width=w), d.line((a[2], a[1], a[2], a[3], a[0], a[3]), fill=(96, 94, 90), width=w))
-    d.rectangle((14, 12, 1266, 66), fill=(22, 30, 132)); he(d, (1236, 39), 'דף הבית שלי', 36, (255, 255, 255), 'rm'); [(d.rectangle((26 + i * 48, 20, 66 + i * 48, 58), fill=(192, 190, 182)), L_((26 + i * 48, 20, 66 + i * 48, 58), 0, 3)) for i in range(3)]
+    d.rectangle((14, 12, 1266, 66), fill=(22, 30, 132)); he(d, (1180, 39), 'דף הבית שלי', 36, (255, 255, 255), 'rm'); [(d.rectangle((84 + i * 48, 20, 124 + i * 48, 58), fill=(192, 190, 182)), L_((84 + i * 48, 20, 124 + i * 48, 58), 0, 3)) for i in range(3)]
     for i, t in enumerate(('חזור', 'קדימה', 'עצור', 'רענן')): a = (1120 - i * 160, 80, 1262 - i * 160, 132); L_(a, 0); he(d, ((a[0] + a[2]) / 2, 106), t, 32, (20, 20, 20))
     d.rectangle((20, 146, 1262, 192), fill=(255, 255, 255)); L_((20, 146, 1262, 192), 0); d.text((36, 169), 'http://www.shalom', font=F(32, True), fill=(20, 20, 20), anchor='lm'); d.rectangle((20, 204, 1262, 900), fill=(250, 250, 244)); d.rectangle((20, 908, 1262, 948), fill=(186, 184, 176)); L_((20, 908, 1262, 948), 0); d.rectangle((30, 916, 30 + 400 * load, 940), fill=(24, 40, 170))
     if load > .25: d.rectangle((60, 226, 1222, 316), fill=(255, 214, 40)); he(d, (641, 271), 'ברוכים הבאים לאתר שלי', 56, (190, 20, 40))
@@ -59,8 +59,8 @@ def pic07(txt='', hot=None, he_=None):
     d.rounded_rectangle((24, 540, 696, 624), 40, fill=(255, 255, 255), outline=(120, 134, 152), width=3); x = he(d, (664, 582), txt, 56, (20, 22, 26), 'rm'); w = sum(F(56, he=True).getlength(c) for c in txt); d.rectangle((646 - w - 6, 556, 646 - w + 2, 608), fill=AMBC); d.rectangle((0, 648, 720, 1080), fill=(134, 146, 162))
     if he_: d.rounded_rectangle((60, 200, 660, 470), 70, fill=(62, 200, 92)); he(d, (360, 335), he_, 190, (255, 255, 255))
     for j, r in enumerate(HK):
-        n = len(r); w = 66; g = 6; x0 = 360 + (n * (w + g) - g) / 2
-        for i, c in enumerate(r): x = x0 - i * (w + g) - w; y = 668 + j * 102; on = hot == c; d.rounded_rectangle((x, y + 4, x + w, y + 88), 12, fill=(92, 102, 116)); d.rounded_rectangle((x, y, x + w, y + 83), 12, fill=(255, 176, 60) if on else (250, 251, 253)); he(d, (x + w / 2, y + 42), c, 48, (18, 20, 24)); pos[c] = ((x + w / 2) / 720, 1 - (y + 42) / 1080)
+        n = len(r); w = 61; g = 7; x0 = 360 - (n * (w + g) - g) / 2
+        for i, c in enumerate(r): x = x0 + i * (w + g); y = 668 + j * 102; on = hot == c; d.rounded_rectangle((x, y + 4, x + w, y + 88), 12, fill=(92, 102, 116)); d.rounded_rectangle((x, y, x + w, y + 83), 12, fill=(255, 176, 60) if on else (250, 251, 253)); he(d, (x + w / 2, y + 42), c, 48, (18, 20, 24)); pos[c] = ((x + w / 2) / 720, 1 - (y + 42) / 1080)
     d.rounded_rectangle((180, 980, 540, 1060), 12, fill=(250, 251, 253)); he(d, (360, 1020), 'רווח', 36, (60, 64, 70)); return im, pos
 def pic26(txt='', mic=0.0, he_=None, dim=1.0):
     y = np.linspace(0, 1, 1560)[:, None, None]; a = np.array((22, 104, 78)) * (1 - y) + np.array((4, 26, 24)) * y; im = Image.fromarray(np.broadcast_to(a * dim, (1560, 720, 3)).clip(0, 255).astype(np.uint8).copy()); d = ImageDraw.Draw(im)
@@ -202,7 +202,7 @@ class s08(Shot):
     def frame(s, t, d):
         t0 = SHOTS[7][1]; h = at('נגעתם') - .10 - t0; K = [h + i * .145 for i in range(4)]; n = sum(t >= k for k in K); popup(s.y, t, .08, .07, .40); hot = 'שלום'[n - 1] if n and t - K[n - 1] < .11 else None; im, pos = pic07('שלום'[:n], hot); b0 = K[3] + .20; s.m.frame(im if t < b0 else pic07('', None)[0], 6); bpy.context.view_layer.update(); mw = s.m.face.matrix_world; P = [s.m.at(*pos[c], .02) for c in 'שלום']
         for i, r in enumerate(s.R): u = (t - K[i]) / .34; hold(r, 0 < u < 1); r.matrix_world = mw @ Matrix.Translation(P[i]) @ Matrix.Diagonal((.10 + .34 * outc(u),) * 2 + (max(.02, 1 - u), 1)) if 0 < u < 1 else Matrix.Translation((0, 0, -9))
-        if t < K[0]: p = P[0] + Vector((.25, .1, .9)) * (1 - ease((t - K[0] + .45) / .42)) + Vector((0, 0, .10))
+        if t < K[0]: p = P[0] + Vector((-.25, .1, .9)) * (1 - ease((t - K[0] + .45) / .42)) + Vector((0, 0, .10))
         else: i = n - 1; j = min(3, n); u = min(1, (t - K[i]) / .145); p = P[i].lerp(P[j], u) + Vector((0, 0, .06 + (.30 * 4 * u * (1 - u) if j > i else 1.4 * max(0, t - K[3] - .08))))
         hold(s.f[0], t < K[3] + .35); s.f[0].matrix_world = mw @ Matrix.Translation(p); s.f[1].matrix_world = mw @ Matrix.Translation(p + Vector((0, 0, .2))); s.f[1].data.energy = 7 if t < K[3] + .35 else 0
         u = (t - b0) / .42; e = back(u, 1.9) if u > 0 else 0; q = mw @ Vector((.02, .42, .22 + .30 * min(1, max(0, e)))); s.b.matrix_world = Matrix.Translation(q) @ mw.to_3x3().normalized().to_4x4() @ Matrix.Diagonal((max(1e-3, e * .92),) * 3 + (1,)) if u > 0 else Matrix.Translation((0, 0, -9))
@@ -254,7 +254,7 @@ class s11(Shot):
     def build(s): s.st = studio((.70, .36, .16), (1.0, .47, .12), 0, 0, 0, 0, .012, wz=1.2); s.m = Phone('26', (0, -.2, 2.25), (-9, 0, 0), 1.35); stand((0, -.12, 0)); s.c = Cur(1, 50); emit('sun', (1.0, .24, .018), 0); bm = bmesh.new(); bmesh.ops.create_circle(bm, cap_ends=True, segments=96, radius=2.6); s.sun = fin(bm, 'sun', 'sun', (0, 7.9, -3), (90, 0, 0), False); s.sun.visible_diffuse = False
     def frame(s, t, d):
         t0 = SHOTS[10][1]; h = at('הוא') - .12 - t0; e = ease((t - h) / .95); bl = 0 if .55 < t < .78 else 1; s.st['wall'].data.energy = 60 + 1440 * e; s.st['key'].data.energy = 380 * e; s.st['rim'].data.energy = 170 + 330 * e; s.st['rim'].data.color = (.55 + .45 * e, .78 - .16 * e, 1.0 - .7 * e); s.st['fill'].data.energy = 80 * e; setem('sun', .95 * e); s.sun.location.z = -3.0 + 6.1 * ease((t - h) / 1.25); look.S.world.node_tree.nodes['Background'].inputs[1].default_value = .012 + .09 * e
-        s.m.frame(pic26(dim=e), 6 * e); val('scr26', 1.5 * e); bpy.context.view_layer.update(); g = ease((t - h - .25) / .6); p = s.m.face.matrix_world @ Vector((.0, -1.13, .16)); q = CURHOME * V(1, 1, 1); q = q * (1 - g) + np.array(p) * g + V(0, 0, .9 * math.sin(math.pi * g)); s.c.frame(tuple(q), bl, 1 - .30 * g, 1 - .30 * g)
+        s.m.frame(pic26(dim=e), 6 * e); val('scr26', 1.5 * e); bpy.context.view_layer.update(); g = ease((t - h - .25) / .6); p = s.m.face.matrix_world @ Vector((.0, -1.10, .16)); q = CURHOME * V(1, 1, 1); q = q * (1 - g) + np.array(p) * g + V(0, 0, .9 * math.sin(math.pi * g)); s.c.frame(tuple(q), bl, 1 - .30 * g, 1 - .30 * g)
         a, b, l = V(0, -8.4, 1.5), V(0, -2.0, 1.75), 38; cam([(0, a, b, l), (h, a + V(0, .3, 0), b, l), (d, V(.0, -9.4, 2.7), V(0, -.2, 2.15), 45)], t, tuple(q), 4.5)
 class s12(Shot):
     """now you just say it: the cursor becomes a voice"""
@@ -264,7 +264,7 @@ class s12(Shot):
         i = int(max(0, t) * 100); return float(s.V[min(len(s.V) - 1, i)])
     def frame(s, t, d):
         t0 = SHOTS[11][1]; tv = t + t0 - HEAD - INS; w = at('שלום', 2) - t0; g = back((t - .10) / .40, 1.2) if t > .10 else 0; n = 0 if t < w - .05 else min(4, 1 + int((t - w + .05) / .08)); s.m.frame(pic26('שלום'[:n]), 7); val('scr26', 1.5); bpy.context.view_layer.update(); mw = s.m.face.matrix_world; R = mw.to_3x3().normalized()
-        for i, o in enumerate(s.B): k = i - 5; a = s.lvl(tv - abs(k) * .028) * (1 - abs(k) / 7.5) * (.75 + .25 * math.sin(i * 2.1 + 17 * t)); h = .20 + 2.3 * a ** 1.4 if g > 0 else .60; p = mw @ Vector((k * .098 * g, -1.13, .14)); o.matrix_world = Matrix.Translation(p) @ R.to_4x4() @ Matrix.Rotation(rad(-90), 4, 'X') @ Matrix.Diagonal((1, 1, h * 1.5, 1))
+        for i, o in enumerate(s.B): k = i - 5; a = s.lvl(tv - abs(k) * .028) * (1 - abs(k) / 7.5) * (.75 + .25 * math.sin(i * 2.1 + 17 * t)); h = .20 + 2.3 * a ** 1.4 if g > 0 else .60; p = mw @ Vector((k * .086 * g, -1.085, .14)); o.matrix_world = Matrix.Translation(p) @ R.to_4x4() @ Matrix.Rotation(rad(-90), 4, 'X') @ Matrix.Diagonal((1, 1, h * 1.5, 1))
         s.l.data.energy = 14 + 40 * s.lvl(tv); K = [(0, V(0, -9.4, 2.7), V(0, -.2, 2.15), 45), (.5, V(-.9, -8.0, 2.5), V(0, -.2, 2.0), 46), (d, V(-1.5, -7.2, 2.7), V(0, -.2, 2.30), 46)]; p = keys(K, t)[0]; s.sun.location.x = p[0] + (0 - p[0]) * (7.9 - p[1]) / (-.2 - p[1]); cam(K, t, None, 6.3)
 class s13(Shot):
     """and this time it answers: every machine lights up with the word, then the room goes dark and the first picture is back"""

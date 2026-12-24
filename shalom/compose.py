@@ -5,16 +5,17 @@ D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path
 import sound; from sound import T, CIN, CTAP, SPL
 FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; END = T(33.67) + .75; DUR = float(sys.argv[3]) if len(sys.argv) > 3 else END; FULL = DUR > T(16); TMP = '/tmp/shc'; os.makedirs(TMP, exist_ok=True)
 import follow_card11 as FC
-if not os.environ.get('PV'): sound.master(DUR, TMP + '/mix.wav', FULL)
+if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TMP + '/mix.wav', FULL)
 if os.environ.get('AUDIO'): sys.exit()
-B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPY = 1300
+B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = dict(s01=1430, s02=1430, s03=1300, s04=1205, s05=1465, s06=1335, s07=1430, s08=1480, s09=1330, s10=1400, s11=1140, s12=1150, s13=1395); SH = sound.SHOTS; FORCE = {'חמישים', 'מה', 'לא', 'פשוט', 'השלום', 'בעברית', 'את'}          # caption height per shot: never on the action
 KEY = set('בכרטיס חור הקלדתם לא רוצים לחצתם ולחצתם הפוך נגעתם שנה שלום השפה למד שלנו אומרים בחזרה בעברית'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
 WA = [[T(a), T(b), w] for a, b, w in sound.W_]; pages, cur = [], []
 for a, b, w in WA:
-    if cur and (len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > 13 or len(cur) == 3 or re.search(r'[.,?!]$', cur[-1][2]) or a - cur[-1][1] > .30): pages.append(cur); cur = []
+    if cur and (clean(w) in FORCE or len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > 13 or len(cur) == 3 or re.search(r'[.,?!]$', cur[-1][2]) or a - cur[-1][1] > .30): pages.append(cur); cur = []
     cur.append((a, b, w))
 pages.append(cur); caps = [[p[0][0], p[-1][1], [clean(x[2]) for x in p]] for p in pages if p[0][0] > 1.5]
 for i, c in enumerate(caps): n = caps[i + 1][0] if i + 1 < len(caps) else c[1] + .5; c[1] = min(n, c[1] + .40)
+if os.environ.get('LIST'): print(' | '.join(' '.join(c[2]) for c in caps)); sys.exit()
 _c = {}
 def text(words, size=112, stroke=12, key=KEY):
     k = (tuple(words), size)
@@ -44,7 +45,7 @@ def overlay(fr, t):
     if FULL: FC.draw(fr, t, CIN, CTAP)
     if FULL and FC.visible(t, CIN, CTAP): return fr
     for a, b, w in caps:
-        if a <= t < b: k = ease((t - a) / .09); paste(fr, text(w), 540, CAPY, .90 + .10 * k, min(1, .4 + .6 * k)); break
+        if a <= t < b: k = ease((t - a) / .09); paste(fr, text(w), 540, next(CAPS[n] for n, s0, s1 in SH if (a + b) / 2 < s1 or n == 's13'), .90 + .10 * k, min(1, .4 + .6 * k)); break
     return fr
 idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(f'{FR}/f[0-9]*.*')}; NF = round(DUR * FPS); miss = [i for i in range(NF) if i not in idx]; print('missing frames', len(miss), miss[:10])
 def one(i):
