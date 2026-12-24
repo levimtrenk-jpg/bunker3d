@@ -147,7 +147,7 @@ class s11(Day):
         s.b = Bird(); s.end = V(0, -.03, z - .176 + .110); nature(s.F, (-7, 7, .8, 9), [], None, far=False, dens=.6); scatter(s.tr, 700, (-300, 300, 20, 420), 54, (.9, 1.8), [], .1, tilt=.05, clump=50)
     def frame(s, t, d):
         s.set(t); u = min(1, t / .82); e = 1 - (1 - u) ** 2.2; a = s.end + V(.95, -1.75, .62); p = a * (1 - e) + s.end * e + V(0, 0, .16 * math.sin(math.pi * u) * (1 - u)); fl = ease((t - .25) / .3) * (1 - ease((t - .82) / .1))
-        if t < .98: s.b.fly(t, 5.2, neck=.35 + .6 * ease((t - .5) / .4), look_=(0, 0), legs='grab' if t > .3 and t < .8 else 'stand' if t >= .8 else 'tuck', amp=1.15); s.b.wings(**dict(up=(46 * math.cos(2 * math.pi * 8.5 * t) + 16), spread=1, sweep=0, wrist=-14 * math.sin(2 * math.pi * 8.5 * t), tail=.35 + .65 * fl, tz=-.35 * fl))
+        if t < .98: s.b.fly(t, 5.2, neck=.35 + .6 * ease((t - .5) / .4), look_=(0, 0), legs='grab' if t > .3 and t < .8 else 'stand' if t >= .8 else 'tuck', amp=1.15); s.b.wings(**dict(up=(46 * math.cos(2 * math.pi * 5.2 * t) + 16), spread=1, sweep=0, wrist=-14 * math.sin(2 * math.pi * 5.2 * t), tail=.35 + .65 * fl, tz=-.35 * fl))
         else: s.b.body(1.0, (30 * math.sin(6 * (t - .98)), 0), 'stand'); s.b.wings(fold=1, tail=0)
         pit = .85 * fl; s.b.put(p, V(-.30 * (1 - ease((t - .7) / .3)) - .10, .9, pit), 0)
         for i, (b, q, yw) in enumerate(s.mates): b.body(.9, (24 * math.sin(3.1 * t + i * 2), -8 + 8 * math.sin(5 * t + i)), 'stand'); a_ = math.radians(yw - 90); b.put(q, (math.cos(a_), math.sin(a_), 0))

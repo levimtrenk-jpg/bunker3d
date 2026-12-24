@@ -22,34 +22,49 @@ def feathermat(name='feather', irid=1.0, haze=True):
     b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .62, 'Specular IOR Level': .30, 'Sheen Weight': .10}); n.link(c, b.inputs['Base Color']); q = n('ShaderNodeBump', i={'Strength': .55, 'Distance': .0006}); n.link(n.m('ADD', barb, n.m('MULTIPLY', sh, .8)), q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal'])
     ir = n.attr('irid'); lw = n('ShaderNodeLayerWeight', i={'Blend': .35}); g = n('ShaderNodeBsdfGlossy', i={'Roughness': .38}); n.link(n.mix(n.ramp(n.m('ADD', lw.outputs['Facing'], n.m('MULTIPLY', n.m('SUBTRACT', r, .5), .35)), .15, .70), (.03, .42, .16), (.42, .05, .36)), g.inputs[0]); x = n('ShaderNodeMixShader'); n.link(n.m('MULTIPLY', ir, .55 * irid), x.inputs[0]); n.link(b.outputs[0], x.inputs[1]); n.link(g.outputs[0], x.inputs[2])
     t = n('ShaderNodeBsdfTranslucent'); n.link(c, t.inputs[0]); y = n('ShaderNodeMixShader', i={0: .22}); n.link(x.outputs[0], y.inputs[1]); n.link(t.outputs[0], y.inputs[2]); out(n, y.outputs[0], haze); return m
+def carry(ref, B, Rh):
+    """moves the plumage of the fixed pose along with the neck and the head: every feather stays rigid"""
+    from scipy.spatial.transform import Rotation as Q; from scipy.spatial import cKDTree; import sdf
+    n = 100; a, b = (sdf.catmull([tuple(x) for x in X], n) for X in (ref['A'], B)); ta, tb = (nrm(np.gradient(x, axis=0)) for x in (a, b)); u = np.linspace(0, 1, n); c = np.cross(ta, tb); sn = np.linalg.norm(c, axis=1); an = np.arctan2(sn, (ta * tb).sum(1)); Rt = Q.from_rotvec(c / (sn[:, None] + 1e-9) * an[:, None]); Rr = Q.from_matrix(Rh @ ref['Rh'].T); w = ss(u, .30, .95); Ru = Rt * Q.from_rotvec((Rt.inv() * Rr).as_rotvec() * w[:, None]); sb = ss(u, 0, .30); Ru = Q.from_rotvec(Ru.as_rotvec() * sb[:, None]).as_matrix(); T = cKDTree(a)
+    def mv(p, root): k = T.query(root)[1]; q = np.einsum('nij,nj->ni', Ru[k], p - a[k]) + a[k] + (b[k] - a[k]) * sb[k, None]; return q
+    return mv
 class Bird:
     """kind: 'pigeon' (blue-bar rock dove) or 'hawk' (brown, barred, hooked beak)"""
     def __init__(s, kind='pigeon', dens=1.0, scale=1.0, pale=False):
-        s.kind = kind; hk = kind == 'hawk'; s.k = 1.75 * scale if hk else scale; s.root = link(D.objects.new(kind, None)); s.obs = {}
+        s.kind = kind; hk = kind == 'hawk'; s.k = 1.75 * scale if hk else scale; s.root = link(D.objects.new(kind, None)); s.obs = {}; s.refs = {}; s.folded = False
         if 'feather' not in M: feathermat(); plain('horn', (.025, .022, .022), .45, sc=200, spec=.4, dist=.0004); plain('cere', (.62, .60, .58), .7, sc=300, dist=.0005); plain('bleg', (.50, .045, .035), .55, (.32, .03, .025), 380, .9, .0011, sss=.2, ssc=.002); plain('yleg', (.62, .36, .04), .55, (.42, .22, .03), 380, .9, .0011); plain('oeye', (.75, .16, .015), .10, (.9, .32, .02), 900, 0, spec=.6, coat=.8); plain('yeye', (.80, .50, .03), .10, (.9, .6, .05), 900, 0, spec=.6, coat=.8); plain('pupil', (.004, .004, .005), .05, spec=.6, coat=1.0, bump=0)
         s.G = np.random.default_rng(3); s.dens = dens
     def skeleton(s, neck, hz):
         """neck 0 = stretched forward in flight, 1 = upright standing"""
         a = np.array([(.070, 0, .012), (.108, 0, .026), (.140, 0, .034)]); b = np.array([(.066, 0, .020), (.088, 0, .062), (.098, 0, .108)]); return a * (1 - neck) + b * neck
-    def body(s, neck=0.0, look_=(0, 0), legs='tuck', fold=0.0):
-        """builds body feathers, head, beak, eyes, feet. Rebuilt only when the neck pose changes."""
-        key = (round(neck, 3), tuple(np.round(look_, 1)), legs, fold)
-        if s.obs.get('key') == key: return
-        s.obs['key'] = key
-        for o in s.obs.pop('body', []): D.objects.remove(o)
-        hk = s.kind == 'hawk'; Nk = s.skeleton(neck, 0); H0 = Nk[2] + V(.010, 0, .012 if neck > .5 else .004); yaw, pit = np.radians(look_); hd = V(math.cos(pit) * math.cos(yaw), math.cos(pit) * math.sin(yaw), math.sin(pit)); hd = nrm(hd); hl = nrm(np.cross((0, 0, 1), hd)); hu = np.cross(hd, hl); Rh = np.stack([hd, hl, hu], 1); hr = (.0215, .0165, .0180) if not hk else (.0215, .0185, .0180)
+    def headframe(s, neck, look_):
+        hk = s.kind == 'hawk'; Nk = s.skeleton(neck, 0); H0 = Nk[2] + V(.010, 0, .012 if neck > .5 else .004) if False else Nk[2] + V(.010, 0, .004 + .008 * float(ss(neck, .3, .7))); yaw, pit = np.radians(look_); hd = nrm(V(math.cos(pit) * math.cos(yaw), math.cos(pit) * math.sin(yaw), math.sin(pit))); hl = nrm(np.cross((0, 0, 1), hd)); hu = np.cross(hd, hl); return Nk, H0, hd, hl, hu, np.stack([hd, hl, hu], 1)
+    def plumage(s, neck):
+        """the body feathers in one fixed pose. Sampled once: a feather keeps its place from frame to frame (sampling every pose again made them jump)"""
+        if (neck, s.folded) in s.refs: return s.refs[neck, s.folded]
+        hk = s.kind == 'hawk'; Nk, H0, hd, hl, hu, Rh = s.headframe(neck, (0, -5)); hr = (.0215, .0165, .0180) if not hk else (.0215, .0185, .0180)
         def fn(p):
             p = p.astype(np.float32); d = sdf.ell(p, (.012, 0, .000), (.098, .050, .053)); d = sdf.smin(d, sdf.ell(p, (.050, 0, -.004), (.056, .048, .052)), .02); d = sdf.smin(d, sdf.cap(p, (-.05, 0, .002), (-.135, 0, .012), .040, .013), .03); d = sdf.smin(d, sdf.tube(p, [Nk[0], Nk[1], Nk[2]], [.040, .028, .0205]), .025); return sdf.smin(d, sdf.ell(p, H0, hr, Rh), .012)
-        v, f = sdf.march(fn, (-.17, -.075, -.075), (.21, .075, .18), .0032); nn = sdf.vnormals(v, f).astype(float); v = v.astype(float); nn = nn * np.sign(((v - v.mean(0)) * nn).sum(1).mean()); g = np.random.default_rng(5); O = []
+        v, f = sdf.march(fn, (-.17, -.075, -.075), (.21, .075, .18), .0032); nn = sdf.vnormals(v, f).astype(float); v = v.astype(float); nn = nn * np.sign(((v - v.mean(0)) * nn).sum(1).mean()); g = np.random.default_rng(5)
         # contour feathers: sampled by area, flowing from the beak to the tail, small on the head and long on the back
         ar = np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1); c = v[f].mean(1); dH = np.linalg.norm(c - H0, axis=1); sz = .0042 + .0135 * ss(dH, .015, .14); w = ar / sz ** 1.8; n = int(11000 * s.dens); idx = g.choice(len(f), n, p=w / w.sum()); P = c[idx]; Nn = nrm(nn[f[idx]].mean(1)); dh = dH[idx]; L = sz[idx] * g.uniform(.85, 1.2, n); axis = Nk[1] - H0; fl = np.where((dh < .075)[:, None], nrm(axis) * (1 - ss(dh, .03, .075))[:, None] + V(-1, 0, -.25) * ss(dh, .03, .075)[:, None], V(-1, 0, -.02)); fl = fl + V(0, 0, -2.6) * (ss(Nn[:, 0], .30, .75) * min(1, neck * 1.2))[:, None]; T_ = nrm(fl - Nn * (fl * Nn).sum(1)[:, None]); keep = ~(((P - H0) @ hd > hr[0] * .93) & (dh < .032)); P, Nn, L, T_, dh = (q[keep] for q in (P, Nn, L, T_, dh))
-        eye = [H0 + Rh @ V(.0065, sy * hr[1] * .90, .0035) for sy in (1, -1)]; ok = np.all([np.linalg.norm(P - e, axis=1) > .0062 for e in eye], axis=0); P, Nn, L, T_, dh = (q[ok] for q in (P, Nn, L, T_, dh)); T_ = nrm(T_ + g.normal(size=T_.shape) * .10); o_ = np.argsort(-dh); P, Nn, L, T_, dh = (q[o_] for q in (P, Nn, L, T_, dh))
+        eye = [H0 + Rh @ V(.0065, sy * hr[1] * .90, .0035) for sy in (1, -1)]; ok = np.all([np.linalg.norm(P - e, axis=1) > .0062 for e in eye], axis=0); ok &= ~(s.folded & (P[:, 0] > -.10) & (P[:, 0] < .050) & (P[:, 2] > -.026) & (P[:, 2] < .046) & (np.abs(P[:, 1]) > .030)); P, Nn, L, T_, dh = (q[ok] for q in (P, Nn, L, T_, dh)); T_ = nrm(T_ + g.normal(size=T_.shape) * .10); o_ = np.argsort(-dh); P, Nn, L, T_, dh = (q[o_] for q in (P, Nn, L, T_, dh))
         if not hk:
             grey, slate, head = V(.215, .245, .285), V(.13, .155, .19), V(.085, .105, .135); neckz = ss(dh, .022, .045) * (1 - ss(dh, .062, .088)); C = grey + (head - grey) * (1 - ss(dh, .018, .035))[:, None]; C = C + (slate - C) * neckz[:, None]; C = C + (V(.30, .33, .37) - C) * ((ss(-P[:, 2], .02, .05)) * .5)[:, None]; C = C + (V(.72, .74, .76) - C) * (ss(-P[:, 0], .070, .090) * ss(P[:, 2], -.005, .012) * .8)[:, None]; ir = neckz
         else:
             br, cr = V(.12, .062, .030), V(.52, .40, .27); under = ss(-Nn[:, 2] + .25 * Nn[:, 0], -.15, .25); C = br + (cr - br) * under[:, None]; bars = (np.sin(P[:, 0] * 420 + 2 * np.sin(P[:, 1] * 160)) > .35) * under; C = C * (1 - bars[:, None] * .72); C = C + (V(.10, .055, .03) - C) * (1 - ss(dh, .02, .05))[:, None] * .8; ir = np.zeros(len(P))
-        C = C * g.uniform(.86, 1.14, len(P))[:, None]; q = feathers(P + Nn * .0004, T_ + Nn * (.10 + .10 * (1 - ss(dh, .03, .09)))[:, None], Nn, L * 1.4, L * .80, C, .07, .08, 5, 5, 1.7, edge=None); O.append(s.fobj(q, np.repeat(ir, 25), soft=1))
-        b = poly('under', v - nn * .0020, f, 'feather', tags=dict(irid=np.zeros(len(v)))); a = b.data.attributes.new('col', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', np.tile(np.float32((.10, .115, .14) if not hk else (.16, .10, .06)), len(v))); O.append(b)
+        C = C * g.uniform(.86, 1.14, len(P))[:, None]; q = feathers(P + Nn * .0004, T_ + Nn * (.10 + .10 * (1 - ss(dh, .03, .09)))[:, None], Nn, L * 1.4, L * .80, C, .07, .08, 5, 5, 1.7, edge=None); R_ = dict(q=q, ir=np.repeat(ir, 25), root=np.repeat(P, 25, 0))
+        R_.update(uv=v - nn * .0020, uf=f, A=np.array([*Nk, H0]), Rh=Rh); s.refs[neck, s.folded] = R_; return R_
+    def body(s, neck=0.0, look_=(0, 0), legs='tuck', fold=0.0):
+        """builds body feathers, head, beak, eyes, feet. Rebuilt only when the neck pose changes."""
+        key = (round(neck, 3), tuple(np.round(look_, 1)), legs, s.folded); s.last = (neck, look_, legs)
+        if s.obs.get('key') == key: return
+        s.obs['key'] = key
+        for o in s.obs.pop('body', []): D.objects.remove(o)
+        hk = s.kind == 'hawk'; Nk, H0, hd, hl, hu, Rh = s.headframe(neck, look_); hr = (.0215, .0165, .0180) if not hk else (.0215, .0185, .0180); O = []
+        eye = [H0 + Rh @ V(.0065, sy * hr[1] * .90, .0035) for sy in (1, -1)]
+        ref = s.plumage(1.0 if s.folded else .35); q, ir = ref['q'], ref['ir']; mv = carry(ref, np.array([*Nk, H0]), Rh); O.append(s.fobj((mv(q[0], ref['root']), *q[1:]), ir, soft=1)); vu = mv(ref['uv'], ref['uv'])
+        b = poly('under', vu, ref['uf'], 'feather', tags=dict(irid=np.zeros(len(vu)))); a = b.data.attributes.new('col', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', np.tile(np.float32((.10, .115, .14) if not hk else (.16, .10, .06)), len(vu))); O.append(b)
         # head parts
         pl = lambda p: H0 + np.asarray(p) @ Rh.T
         if not hk:
@@ -78,6 +93,9 @@ class Bird:
         """up = shoulder angle in degrees, wrist = extra angle of the hand, spread 0..1, fold 1 = closed on the back"""
         for k in ('wl', 'wr', 'tail'):
             if k in s.obs: D.objects.remove(s.obs.pop(k))
+        if s.folded != (fold >= .5):
+            s.folded = fold >= .5
+            if 'key' in s.obs: s.body(*s.last)
         hk = s.kind == 'hawk'; g = np.random.default_rng(9); col = dict(prim=V(.105, .110, .125), sec=V(.19, .215, .25), cov=V(.33, .37, .42), bar=V(.028, .030, .036), under=V(.45, .47, .50)) if not hk else dict(prim=V(.055, .034, .020), sec=V(.085, .048, .026), cov=V(.125, .068, .034), bar=V(.030, .018, .012), under=V(.45, .36, .26))
         for key, sy in (('wl', 1), ('wr', -1)):
             if fold < .5:
