@@ -31,28 +31,36 @@ if not os.environ.get('NOAUDIO'):
         if abs(float(q['input_i']) + 14) < .15: break
         g += -14 - float(q['input_i'])
 if os.environ.get('AUDIO'): sys.exit()
-KEY = set('נעלם 1967 מטורף כולנו סטנלי מילגרם מכתבים אמריקה שם איש רחוקה כתובת אסור לחבר קרוב חבר שישה מאה אלפים מיליון העולם פייסבוק שלושה וחצי לכוכב מפורסם רחוקים'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w); iskey = lambda w: w.lower().strip('.,?!:') in KEY if EN else w in KEY or w[1:] in KEY
+NEW = set('על מילגרם נתן לאנשים באמצע'.split()); KEY = set('נעלם 1967 מטורף כולנו סטנלי מילגרם מכתבים אמריקה איש רחוקה כתובת אסור לחבר קרוב חבר שישה מאה אלפים מיליון העולם פייסבוק שלושה וחצי לכוכב מפורסם רחוקים'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w); iskey = lambda w: w.lower().strip('.,?!:') in KEY if EN else w in KEY or w[1:] in KEY
 HOOK_END = 2.94 if not EN else 2.36; pages, cur = [], []
 for a, b, w in WD:
     if a < HOOK_END - .02: continue
-    if cur and (len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > (15 if EN else 13) or len(cur) == 3 or re.search(r'[.,?!:]$', cur[-1][2]) or a - cur[-1][1] > .30): pages.append(cur); cur = []
+    if cur and (len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > (15 if EN else 13) or len(cur) == 3 or re.search(r'[.,?!:]$', cur[-1][2]) or a - cur[-1][1] > .30 or (w in NEW and a < 12)): pages.append(cur); cur = []
     cur.append((a, b, w))
 pages.append(cur); LINK = set(("a an the to of in on and as but if so it he you we we're he's it's your" if EN else 'על עד לא רק של את אם זה אין יש כל אבל אז').split())
 for i in range(len(pages) - 1):          # a page never ends on a small linking word, and no lonely word after a full page
     a, b = pages[i], pages[i + 1]
-    if len(a) > 1 and not re.search(r'[.,?!:]$', a[-1][2]) and ((a[-1][2].lower() if EN else a[-1][2]) in LINK or (len(b) == 1 and len(a) == 3)) and len(' '.join(clean(x[2]) for x in [a[-1]] + b)) <= 14: b.insert(0, a.pop())
+    if a[0][0] > 12 and len(a) > 1 and not re.search(r'[.,?!:]$', a[-1][2]) and ((a[-1][2].lower() if EN else a[-1][2]) in LINK or (len(b) == 1 and len(a) == 3)) and len(' '.join(clean(x[2]) for x in [a[-1]] + b)) <= 14: b.insert(0, a.pop())
 caps = [[p[0][0], p[-1][1], [clean(x[2]) for x in p]] for p in pages]
 for i, c in enumerate(caps): nx = caps[i + 1][0] if i + 1 < len(caps) else c[1] + .4; c[1] = min(nx, c[1] + .40)
 _c = {}
 def text(words, size=112, stroke=12, allk=None, wide=745):
     k = (tuple(words), size, allk)
     if k in _c: return _c[k]
-    f = ImageFont.truetype(FNT, size); d = ImageDraw.Draw(Image.new('RGBA', (8, 8))); bb = [d.textbbox((0, 0), w, font=f) for w in words]; sp = int(size * .27); ws = [b[2] - b[0] for b in bb]; tw = sum(ws) + sp * (len(words) - 1)
+    f = ImageFont.truetype(FNT, size); fl = ImageFont.truetype(R + '/popcorn/rubik-la.ttf', size); d = ImageDraw.Draw(Image.new('RGBA', (8, 8))); sg = lambda w: re.findall(r'\d+|[^\d]+', w); an = 'ls'
+    def box(w):          # digits come from the latin font: the hebrew one has none
+        x = 0; t_, b_ = 0, 0
+        for q in sg(w): g_ = fl if q[0].isdigit() else f; z = d.textbbox((0, 0), q, font=g_, anchor=an); x += z[2] - z[0] + (0 if x == 0 else size * .03); t_, b_ = min(t_, z[1]), max(b_, z[3])
+        return (0, t_, int(x), b_)
+    def put(dd, x, y, w, **k_):          # right to left
+        x += box(w)[2]
+        for q in sg(w): g_ = fl if q[0].isdigit() else f; z = d.textbbox((0, 0), q, font=g_, anchor=an); x -= z[2] - z[0]; dd.text((x - z[0], y), q, font=g_, anchor=an, **k_); x -= size * .03
+    bb = [box(w) for w in words]; sp = int(size * .27); ws = [b[2] - b[0] for b in bb]; tw = sum(ws) + sp * (len(words) - 1)
     if tw > wide: return text(words, int(size * (wide - 5) / tw), stroke, allk, wide)
     top = min(b[1] for b in bb); bot = max(b[3] for b in bb); w_, h_ = tw + 90, bot - top + 90
     def layer(fill, sc):
         im = Image.new('RGBA', (w_, h_), (0, 0, 0, 0)); dd = ImageDraw.Draw(im); x = w_ - 45
-        for w, b, ww in (zip(words[::-1], bb[::-1], ws[::-1]) if EN else zip(words, bb, ws)): x -= ww; dd.text((x - b[0], 45 - top), w, font=f, fill=fill or (YEL if (allk if allk is not None else iskey(w)) else WH), stroke_width=stroke, stroke_fill=sc); x -= sp
+        for w, b, ww in (zip(words[::-1], bb[::-1], ws[::-1]) if EN else zip(words, bb, ws)): x -= ww; put(dd, x - b[0], 45 - top, w, fill=fill or (YEL if (allk if allk is not None else iskey(w)) else WH), stroke_width=stroke, stroke_fill=sc); x -= sp
         return im
     im = Image.new('RGBA', (w_, h_), (0, 0, 0, 0)); im.alpha_composite(layer((0, 0, 0, 170), (0, 0, 0, 170)).filter(ImageFilter.GaussianBlur(9)), (0, 6)); im.alpha_composite(layer(None, (10, 10, 12, 255))); _c[k] = im; return im
 ease = lambda x: 1 - (1 - max(0, min(1, x))) ** 3
@@ -96,7 +104,9 @@ fs = sorted(glob.glob(FR + '/f[0-9]*.*g')); idx = {int(re.findall(r'f(\d+)', os.
 def glow(im, gk=1.0):
     """halo of the fires in the evening air: only bright warm light spreads"""
     a = np.asarray(im.resize((W // 4, H // 4), Image.BILINEAR), np.float32) / 255; m = np.clip((a[..., 0] - .80) / .2, 0, 1) * np.clip((a[..., 0] - a[..., 2] - .22) / .3, 0, 1); b = Image.fromarray((np.clip(a * m[..., None], 0, 1) * 255).astype(np.uint8)); h1, h2, h3 = [np.asarray(b.filter(ImageFilter.GaussianBlur(r)).resize((W, H), Image.BILINEAR), np.float32) for r in (3, 10, 34)]; x = np.asarray(im, np.float32); add = h1 * np.array([.18, .10, .03]) + h2 * np.array([.42, .20, .05]) + h3 * np.array([.55, .22, .05]); x = 255 - (255 - x) * (1 - np.clip(add * gk, 0, 235) / 255); l = x.mean(-1, keepdims=True); x = l + (x - l) * 1.06; return Image.fromarray(np.clip(x, 0, 255).astype(np.uint8))
-sys.path.insert(0, R + '/qr'); from steady import steady
+sys.path.insert(0, R + '/qr')
+try: from steady import steady
+except ImportError: steady = lambda im, nb: im          # no cv2 here: frames go in as they are
 _f = open(D + '/film67.py').read(); CUTS = {round(q[1] * FPS) for q in eval(re.search(r'SHOTS = (\[.*?\)\])', _f, re.S).group(1))}
 def pic(k): return np.asarray(Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS))
 def calm(k):
