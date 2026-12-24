@@ -38,7 +38,7 @@ def detail(rig, amt=1.0):
                     bc = b.inputs["Base Color"]
                     if bc.links:
                         src = bc.links[0].from_socket; r = N.new("ShaderNodeValToRGB"); e = r.color_ramp.elements; e[0].position = 0.34; e[1].position = 0.66; e[0].color = (0.86, 0.80, 0.80, 1); e[1].color = (1.05, 1.06, 1.06, 1); mid = r.color_ramp.elements.new(0.5); mid.color = (1.0, 0.93, 0.92, 1)
-                        L.new(mt('ADD', mt('MULTIPLY', m1, 0.6), mt('MULTIPLY', m2, 0.4)), r.inputs[0]); mx = N.new("ShaderNodeMix"); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs["Factor"].default_value = 0.9 * amt; L.new(src, mx.inputs["A"]); L.new(r.outputs[0], mx.inputs["B"])
+                        L.new(mt('ADD', mt('MULTIPLY', m1, 0.6), mt('MULTIPLY', m2, 0.4)), r.inputs[0]); mx = N.new("ShaderNodeMix"); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs["Factor"].default_value = min(1, 0.9 * amt); L.new(src, mx.inputs["A"]); L.new(r.outputs[0], mx.inputs["B"])
                         pd = N.new("ShaderNodeVectorMath"); pd.operation = 'SCALE'; L.new(mx.outputs[2], pd.inputs[0]); L.new(mt('ADD', 0.86, mt('MULTIPLY', pit, 0.34)), pd.inputs["Scale"]); L.new(pd.outputs[0], bc)
                     if not b.inputs["Roughness"].links: b.inputs["Roughness"].default_value = 0.5
                     rs = b.inputs["Roughness"]; o0 = rs.links[0].from_socket if rs.links else rs.default_value; L.new(mt('ADD', mt('MULTIPLY', o0, 0.7) if rs.links else 0.38, mt('MULTIPLY', oil, 0.36)), rs)

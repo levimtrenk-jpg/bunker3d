@@ -103,13 +103,13 @@ if SHOT == "shirt":                       # line 2: flakes fall on the dark T-sh
     A.bone_rot(rig, "head", [(1, (0, 0, 0)), (F(0.35), (4, -10, 6)), (F(0.7), (3, 8, -4)), (F(1.05), (5, 24, 5)), (F(2.4), (6, 27, 6))]) if E("HEADTEST") is None else None
     at = hacts.look_at(rig, tuple(rig.matrix_world.inverted() @ (S + Vector((0.12, -0.35, 0.0)))), 1, int(F(1.0)), 400, 401, amount=0.62); at.influence = 0
     r = A.Arm(rig, "r"); rw = r.rest; P0 = rw[0]
-    front = Vector((0.02, -0.36, 1.18)); eh = Vector((-0.34, -0.42, 0.98))
+    front = Vector((0.02, -0.36, 1.18)); eh = Vector((-0.36, -0.44, 1.24))
     k = [(0.0, P0, rw[1], rw[2], rw[3] + Vector((-.1, .3, 0)), 0.0), (0.45, Vector((-0.16, -0.36, 1.10)), (0.5, -0.4, 0.75), (0.4, 0.7, -0.3), eh, 1.0)]
     palm = 0.030; H0 = S + Vector((-0.055, -0.095, 0.055)); H1 = S + Vector((0.015, -0.105, 0.030)); f = (0.72, 0.62, -0.10); n = (0.10, 0.15, -1.0)
     H0 = S + Vector((-0.095, -0.102, 0.050)); H1 = S + Vector((-0.015, -0.092, 0.018)); up_ = Vector((-0.02, -0.045, 0.030)); f0 = (0.90, 0.42, -0.16); f1 = (0.86, 0.34, -0.42); n0 = (-0.05, 0.12, -1.0)
     k += [(1.02, H0 + up_, f0, n0, eh, 1.0), (1.16, H0, f0, n0, eh, 1.0), (1.36, H1, f1, n0, eh, 1.0), (1.50, H1 + Vector((-0.01, -0.03, 0.07)), f0, n0, eh, 1.0), (1.62, H0 + up_ * 0.6, f0, n0, eh, 1.0), (1.72, H0, f0, n0, eh, 1.0), (1.92, H1 + Vector((0.01, 0, -0.005)), f1, n0, eh, 1.0), (2.35, S + Vector((-0.17, -0.22, -0.02)), (0.7, 0.1, 0.5), (0.3, 0.8, -0.4), eh, 1.0), (2.8, front, (0.5, -0.4, 0.75), (0.4, 0.7, -0.3), eh, 1.0)]
     for t, p, ff, nn, el, inf in k: r.key(F(t), p, ff, nn, el, inf)
-    for t, c in ((0, 22), (0.45, 25), (1.02, 8), (1.16, 16), (1.36, 9), (1.62, 14), (1.92, 9), (2.35, 24)): A.curl(rig, "r", c, F(t), thumb=8, spread=2)
+    for t, c in ((0, 22), (0.45, 22), (0.95, 4), (1.14, 30), (1.22, 4), (1.36, 30), (1.50, 6), (1.68, 30), (1.78, 4), (1.92, 28), (2.35, 24)): A.curl(rig, "r", c, F(t), thumb=10, spread=7)           # the fingers do the flicking
     A.curl(rig, "l", 22, 1)
     hface.key(rig, 1, {"eyeBlinkLeft": 0.05, "eyeBlinkRight": 0.05}); hface.key(rig, int(F(0.9)), {"browInnerUp": 0.0, "browDownLeft": 0.0, "browDownRight": 0.0}); hface.key(rig, int(F(1.2)), {"browDownLeft": 0.45, "browDownRight": 0.45, "mouthFrownLeft": 0.35, "mouthFrownRight": 0.35, "eyeLookDownLeft": 0.55, "eyeLookDownRight": 0.55, "eyeLookOutLeft": 0.5, "eyeLookInRight": 0.5, "eyeBlinkLeft": 0.15, "eyeBlinkRight": 0.15})
     hface.blinks(rig, 4, 12, seed=4)
@@ -142,7 +142,7 @@ if SHOT == "shirt":                       # line 2: flakes fall on the dark T-sh
         o = bpy.data.objects.new("hf", fv[g.randrange(14)]); s = 0.0005 + 0.0011 * g.random() ** 2; M.link(o); o.parent = rig; o.parent_type = 'BONE'; o.parent_bone = sk.hn; bpy.context.view_layer.update() if j == idx[0] else None
         o.matrix_parent_inverse = Matrix(); o.matrix_basis = Matrix.Translation((0, -rig.pose.bones[sk.hn].length, 0)) @ hbi @ Matrix.LocRotScale(p, Euler((g.uniform(0, 6), g.uniform(0, 6), 0)), Vector((s, s, s)))
     area("key", (1.7, -1.0, 2.25), (0.08, 0, 1.45), 88, 0.45, (1.0, 0.86, 0.70)); area("fill", (-1.8, -1.6, 1.5), (0, 0, 1.4), 20, 1.6, COOL); area("rim", (-0.7, 1.35, 2.3), (0, 0, 1.55), 80, 0.5, (0.50, 0.82, 1.0)); area("wallw", (0.6, 0.6, 2.6), (0, 1.9, 1.3), 9, 0.8, WARM)
-    c = S + Vector((-0.05, 0, 0.06)); cam = Cam([(0.0, S + Vector((0.34, -0.86, 0.20)), S + Vector((-0.075, 0.0, 0.085)), 50, 3.2, S), (1.1, S + Vector((0.31, -0.66, 0.22)), S + Vector((-0.045, 0.0, 0.050)), 50, 3.2, S), (2.4, S + Vector((0.26, -0.50, 0.22)), S + Vector((-0.02, 0.0, 0.020)), 50, 3.2, S)])
+    c = S + Vector((-0.05, 0, 0.06)); cam = Cam([(0.0, S + Vector((0.36, -0.92, 0.21)), S + Vector((-0.080, 0.0, 0.075)), 50, 3.2, S), (1.1, S + Vector((0.35, -0.80, 0.25)), S + Vector((-0.060, 0.0, 0.045)), 50, 3.2, S), (2.4, S + Vector((0.32, -0.68, 0.26)), S + Vector((-0.045, 0.0, 0.025)), 50, 3.2, S)])
 def steel(name="steel", col=(0.52, 0.47, 0.41), rough=0.38):
     m = pm(name, col, rough, 6, 0.12, 0.12, 0.0006, 0.3); b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Metallic"].default_value = 0.85; N = m.node_tree.nodes; L = m.node_tree.links; n = [x for x in N if x.type == 'TEX_NOISE'][0]; tc = [x for x in N if x.type == 'TEX_COORD'][0]
     mp = N.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (60, 60, 1.0); L.new(tc.outputs["Object"], mp.inputs[0]); L.new(mp.outputs[0], n.inputs[0]); return m
@@ -171,7 +171,9 @@ def cabin():
         c = bpy.data.curves.new("t", 'FONT'); c.body = s_; c.font = fl_ if s_.isascii() else fnt; c.size = size; c.align_x = al; c.align_y = 'CENTER'; c.extrude = 0.0004; o = M.link(bpy.data.objects.new("t", c)); o.location = loc; o.rotation_euler = (math.pi / 2, 0, 0); c.materials.append(mt_); return o
     txt("4", (-0.030, D - 0.0358, 2.12), 0.075, emit("led", (1.0, 0.16, 0.04), 6)); tri = M.link(bpy.data.objects.new("up", M.mesh("up", [(0.020, 0, 2.105), (0.066, 0, 2.105), (0.043, 0, 2.142)], [(0, 1, 2)], emit("led2", (1.0, 0.16, 0.04), 6)))); tri.location.y = D - 0.0358
     HS.box("sign", (0.50, D - 0.020, 1.93), (0.125, 0.004, 0.075), br, 0.003)       # engraved load plate
-    [txt(a_[::-1], (0.50, D - 0.0246, zz), sz, dk) for a_, zz, sz in (("מעלית נוסעים", 1.965, 0.030), ("אין לעשן", 1.890, 0.020))]; [txt(a_ if a_.isascii() else a_[::-1], (xx, D - 0.0246, 1.928), 0.023, dk) for a_, xx in (("8", 0.605), ("נוסעים", 0.552), ("630", 0.468), ("ק״ג", 0.420))]
+    txt("630 kg", (0.50, D - 0.0246, 1.962), 0.040, dk); txt("8 x", (0.462, D - 0.0246, 1.900), 0.040, dk)                                   # language-neutral: weight, eight people, no smoking
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.0085, depth=0.0008, location=(0.520, D - 0.0246, 1.920), rotation=(math.pi / 2, 0, 0)); bpy.context.active_object.data.materials.append(dk)
+    HS.box("man", (0.520, D - 0.0246, 1.893), (0.0125, 0.0005, 0.0145), dk, 0.0)
     for i in range(27):                                                   # ribbed steel ceiling
         HS.box("rib", (-W + 0.038 + i * 0.0772, -0.6, H_ - 0.002), (0.030, D + 0.6, 0.004), st, 0.0025)
     for sx in (-0.55, 0.55):                                             # ceiling lamps in a frame
@@ -186,9 +188,9 @@ if SHOT == "head":                        # frame 1: his hair with flakes, he sc
         k += 1; s = 0.0005 + 0.0019 * g.random() ** 2.5; o = M.link(bpy.data.objects.new("hf", fv[g.randrange(14)])); o.parent = rig; o.parent_type = 'BONE'; o.parent_bone = sk.hn; o.matrix_parent_inverse = Matrix()
         o.matrix_basis = Matrix.Translation((0, -rig.pose.bones[sk.hn].length, 0)) @ sk.hb.inverted() @ Matrix.LocRotScale(w, Euler((g.uniform(-.8, .8), g.uniform(-.8, .8), g.uniform(0, 6))), Vector((s, s * .8, s * .7)))
     r = A.Arm(rig, "r"); eh = hp + Vector((-0.42, -0.15, 0.0)); PH = P1 + Vector((-0.050, 0.020, -0.012)); A1 = PH + Vector((-0.120, -0.075, 0.050)); A2 = PH + Vector((-0.103, -0.052, 0.053)); P1 = P1 + Vector((0.022, 0.0, -0.002))
-    for i in range(7): t = i * 0.15; r.key(F(t), A2 if i % 2 else A1, (0.72, 0.52, 0.10 - 0.25), (0.25, 0.1, -1), eh, 1.0); A.curl(rig, "r", 38 if i % 2 else 24, F(t), thumb=10, spread=6)
-    area("key", (1.5, -1.1, 2.5), P1, 60, 0.35, (1.0, 0.86, 0.70)); area("fill", (-1.8, -1.6, 1.9), P1, 14, 1.4, COOL); area("rim", (-0.5, 1.1, 2.6), P1, 26, 0.4, (0.74, 0.90, 1.0)); area("wallw", (0.6, 0.6, 2.6), (0, 1.9, 1.3), 9, 0.8, WARM)
-    q = lambda k, t: (t, P1 + Vector((0.30, -0.56, 0.52)).normalized() * k + Vector((0, 0, 0)), P1, 45, 4.0, P1); kk = list(q(0.52, 0.0)); kk[2] = P1 + Vector((-0.02, 0, -0.06)); cam = Cam([tuple(kk), q(0.40, 0.25), q(0.20, 0.5), q(0.045, 0.75), q(0.012, 0.9)], clip=(0.002, 50))
+    for i in range(24): t = i * 0.15; r.key(F(t), A2 if i % 2 else A1, (0.72, 0.52, 0.10 - 0.25), (0.25, 0.1, -1), eh, 1.0); A.curl(rig, "r", 38 if i % 2 else 24, F(t), thumb=10, spread=6)
+    area("key", (1.5, -1.1, 2.5), P1, 60, 0.35, (1.0, 0.86, 0.70)); area("dive", P1 + Vector((0.10, -0.12, 0.34)), P1, 4.5, 0.05, (1.0, 0.80, 0.58)); area("fill", (-1.8, -1.6, 1.9), P1, 14, 1.4, COOL); area("rim", (-0.5, 1.1, 2.6), P1, 26, 0.4, (0.74, 0.90, 1.0)); area("wallw", (0.6, 0.6, 2.6), (0, 1.9, 1.3), 9, 0.8, WARM)
+    q = lambda k, t: (t, P1 + Vector((0.30, -0.56, 0.52)).normalized() * k + Vector((0, 0, 0)), P1, 45, 4.0, P1); kk = list(q(0.52, 0.0)); kk[2] = P1 + Vector((-0.02, 0, -0.06)); cam = Cam([tuple(kk), q(0.42, 0.28), q(0.25, 0.55), q(0.11, 0.78), q(0.075, 0.9)], clip=(0.002, 50))
 if SHOT == "lift":                        # line 3: five different people in a lift, the same dweller on every head
     sc = reset((0.014, 0.022, 0.025)); cabin(); LOOK = {}
     CAST = [("dman", (0.33, -0.42), 6, 1.0), ("dafw", (-0.36, -0.32), -8, 1.0), ("dold", (0.27, 0.52), 8, 1.0), ("dred", (-0.12, 0.22), 0, 1.08), ("dafm", (-0.58, 0.46), -10, 0.93)]
@@ -217,8 +219,8 @@ if SHOT == "lift":                        # line 3: five different people in a l
             r = A.Arm(rig, "r"); P0, y0, n0, e0 = r.rest; hp = headpos(rig); eh = hp + Vector((-0.38, -0.12, -0.12))
             T1 = hp + Vector((-0.135, -0.055, 0.075)); T2 = hp + Vector((-0.120, -0.030, 0.100))
             REST = (bpos(rig, "upperarm_r") + Vector((-0.09, -0.07, -0.50)), (0.05, -0.28, -1), (1, -0.1, 0.1), bpos(rig, "upperarm_r") + Vector((-0.35, 0.30, -0.28)))
-            for t, p, ff, nn, el, inf in [(0, T1, (0.35, 0.25, 0.9), (0.93, 0.2, -0.3), eh, 1.0), (0.25, T2, (0.40, 0.30, 0.86), (0.92, 0.2, -0.32), eh, 1.0), (0.5, T1, (0.35, 0.25, 0.9), (0.93, 0.2, -0.3), eh, 1.0), (0.75, T2, (0.40, 0.30, 0.86), (0.92, 0.2, -0.32), eh, 1.0), (1.0, T1, (0.35, 0.25, 0.9), (0.93, 0.2, -0.3), eh, 1.0), (1.6, Vector((P0.x - 0.02, P0.y - 0.22, 1.12)), (0.1, -0.6, 0.6), (0.6, 0.5, 0.0), eh + Vector((0, 0, -0.35)), 1.0), (2.2, *REST, 1.0), (4.0, *REST, 1.0)]: r.key(F(t), p, ff, nn, el, inf)
-            for t, c in ((0, 22), (0.25, 34), (0.5, 22), (0.75, 34), (1.0, 24), (2.0, 24)): A.curl(rig, "r", c, F(t), thumb=6, spread=5)
+            for t, p, ff, nn, el, inf in [(0, T1, (0.35, 0.25, 0.9), (0.93, 0.2, -0.3), eh, 1.0), (0.25, T2, (0.40, 0.30, 0.86), (0.92, 0.2, -0.32), eh, 1.0), (0.5, T1, (0.35, 0.25, 0.9), (0.93, 0.2, -0.3), eh, 1.0), (0.75, T2, (0.40, 0.30, 0.86), (0.92, 0.2, -0.32), eh, 1.0), (1.0, T1, (0.35, 0.25, 0.9), (0.93, 0.2, -0.3), eh, 1.0), (1.28, Vector((P0.x - 0.12, P0.y - 0.20, 1.30)), (0.10, -0.75, 0.35), (0.75, 0.30, -0.35), bpos(rig, "upperarm_r") + Vector((-0.38, 0.05, -0.22)), 1.0), (1.6, Vector((P0.x - 0.02, P0.y - 0.22, 1.12)), (0.1, -0.6, 0.6), (0.6, 0.5, 0.0), eh + Vector((0, 0, -0.35)), 1.0), (2.2, *REST, 1.0), (4.0, *REST, 1.0)]: r.key(F(t), p, ff, nn, el, inf)
+            for t, c in ((0, 22), (0.25, 34), (0.5, 22), (0.75, 34), (1.0, 20), (1.28, 14), (1.6, 18), (2.0, 24)): A.curl(rig, "r", c, F(t), thumb=6, spread=3)
     c0 = Vector((0.27, -0.42, 1.60))
     area("front", (0.6, -2.0, 2.1), (0, 0, 1.45), 26, 0.7, (1.0, 0.88, 0.74)); area("frontc", (-1.6, -2.2, 1.6), (0, 0, 1.4), 9, 1.2, COOL); area("rimb", (0.0, 0.86, 2.25), (0, -0.3, 1.4), 26, 0.55, (0.45, 0.82, 1.0)); area("rims", (-0.95, 0.1, 2.2), (0.2, -0.2, 1.4), 14, 0.4, (0.45, 0.82, 1.0))
     cam = Cam([(0.0, (0.22, -1.42, 1.80), (0.26, -0.40, 1.60), 42, 2.8, (0.33, -0.50, 1.66)), (1.3, (0.14, -1.62, 1.95), (0.16, -0.25, 1.56), 38, 4.0, (0.26, -0.42, 1.62)), (2.4, (0.02, -2.02, 2.24), (-0.03, 0.05, 1.42), 33, 7.0, (0, -0.1, 1.6)), (3.9, (0.0, -2.10, 2.28), (-0.04, 0.06, 1.42), 33, 7.0, (0, -0.1, 1.6))])
@@ -258,6 +260,6 @@ if SHOT == "wash":                        # lines 13-14: he shampoos: both hands
                 q = (u + t * 1.9) % 1.0; z = 2.10 - 1.25 * q - .25 * q * q; X = x * (1 + .5 * q); Y = y - .06 * q
                 inside = (X - hp.x) ** 2 + (Y - hp.y) ** 2 < 0.018 and z < hp.z + .15; o.hide_render = inside; o.matrix_world = Matrix.LocRotScale(Vector((X, Y, z)), None, Vector((k, k, ln_ * (1 + 2.5 * q))))
             for o, sd, n in hd: m = rig.matrix_world @ rig.pose.bones[("middle_01_", "hand_", "index_02_")[int(abs(n[0] * 10)) % 3] + sd].matrix; o.matrix_world = m @ Matrix.Translation((n[0] * .010, .012 + abs(n[1]) * .012, n[2] * .012)) @ Matrix.Scale(0.0015 + .0025 * abs(n[1]), 4)
-    ANIM.append(Water()); area("key", (1.5, -1.1, 2.3), (0, 0, 1.7), 62, 0.4, (1.0, 0.86, 0.68)); area("fill", (-0.7, -1.8, 1.6), (0, 0, 1.6), 16, 1.2, COOL); area("rim", (0.35, 0.55, 2.35), (0, 0, 1.78), 40, 0.35, (0.92, 0.96, 1.0))
+    ANIM.append(Water()); area("key", (1.5, -1.1, 2.3), (0, 0, 1.7), 62, 0.4, (1.0, 0.86, 0.68)); area("fill", (-0.7, -1.8, 1.6), (0, 0, 1.6), 24, 1.2, NEUT); area("foamf", (0.75, -0.9, 1.95), (0.10, 0, 1.75), 14, 0.5, NEUT); area("rim", (0.35, 0.55, 2.35), (0, 0, 1.78), 40, 0.35, (0.92, 0.96, 1.0))
     cam = Cam([(0.0, (0.30, -1.00, 1.84), (0.0, 0, 1.74), 45, 4.0, (0, -.08, 1.72)), (4.5, (0.10, -0.78, 1.88), (0.0, 0, 1.76), 45, 4.0, (0, -.08, 1.75))])
 run(SHOT, ANIM, cam, t0, frame_set=True)

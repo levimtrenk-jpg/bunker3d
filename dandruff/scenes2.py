@@ -79,7 +79,9 @@ if SHOT in ("acid", "split"):              # line 6: after the meal, drops of ac
             for o, (x, y, r), t1 in drops:
                 k = M.ease((t - t1 + .4) / .5); w = 1 + .05 * math.sin(9 * t + x * 3); o.matrix_world = Matrix.LocRotScale(Vector((x, y, TOP[(x, y)] + r * .42 + 1.6 * (1 - k) ** 2)), Euler((0, 0, x)), Vector((r * w * max(k, .01), r / w * max(k, .01), r * .72 * max(k, .01))))
             if SHOT == "split":
-                for i, o in enumerate([o for o in bpy.data.objects if "st" in o.keys()]): o.location.z = o.get("z0", o.location.z) if "z0" in o.keys() else o.location.z
+                if not hasattr(s, "st"): s.st = [(o, o.matrix_world.copy(), rs.uniform(0, 6.28), rs.uniform(.35, 1.0), Vector((rs.normal(), rs.normal(), 0)).normalized()) for o in bpy.data.objects if "st" in o.keys()]
+                p_ = M.ease((t - 1.9) / 1.6)          # the stressed half: plates swell, shiver and curl up at the rim
+                for o, m0, ph, am_, ax_ in s.st: o.matrix_world = Matrix.Translation(m0.translation + Vector((0, 0, p_ * am_ * (.16 + .05 * math.sin(7.5 * t + ph))))) @ Matrix.Rotation(p_ * am_ * (.34 + .07 * math.sin(6 * t + ph)), 4, ax_) @ m0.to_3x3().to_4x4()
     ANIM.append(Drip()); light(aim=(0, 2, 0)); z = gz(0, 1)
     cam = Cam([(0.0, (1.6, -8.2, z + 5.0), (0.0, 1.0, z + 0.4), 34, 4.5, (0, -1.2, z + .5)), (2.2, (0.9, -6.4, z + 3.6), (0.1, 0.9, z + 0.4), 34, 4.5, (0, -1.4, z + .5))]) if SHOT == "acid" else Cam([(0.0, (0.1, -12.5, z + 8.4), (0.0, 1.6, z + 0.8), 34, 6, (0, -.5, z + .5)), (4.4, (0.1, -10.2, z + 7.0), (0.0, 1.4, z + 0.8), 34, 6, (0, -.5, z + .5))])
 if SHOT in ("layers", "clump"):            # lines 9-11: skin cells ride up like an escalator: a month on the left, a week on the right; the fast ones do not let go and clump
@@ -110,7 +112,7 @@ if SHOT in ("layers", "clump"):            # lines 9-11: skin cells ride up like
                 o.color = (*col(f), 1)
                 ns = .30 * (1 - f) * (1.0) + (.20 if side else 0) * f; nu.matrix_world = Matrix.LocRotScale(o.matrix_world.translation + Vector((0, -wd * .80, 0)), Euler((0, 0, 0)), Vector((ns + .001, .16 * min(1, ns * 5), min(ns, h * .8) + .001))); nu.hide_render = ns < .04
     ANIM.append(Lift())
-    gm = M.ground_mat(); xg, yg = np.meshgrid(np.linspace(-16, 16, 200), np.linspace(-9, 12, 140)); g0 = M.link(bpy.data.objects.new('derm', M.mesh('derm', np.stack([xg, yg, .18 + .5 * M.fbm(xg * .5, yg * .5, 2, 4) - .05 * np.maximum(0, -1.5 - yg) ** 1.6], -1).reshape(-1, 3), M.grid_faces(200, 140), gm)))
+    gm = M.ground_mat(); xg, yg = np.meshgrid(np.linspace(-16, 16, 200), np.linspace(-9, 12, 140)); g0 = M.link(bpy.data.objects.new('derm', M.mesh('derm', np.stack([xg, yg, .95 + .5 * M.fbm(xg * .5, yg * .5, 2, 4) - .05 * np.maximum(0, -1.5 - yg) ** 1.6], -1).reshape(-1, 3), M.grid_faces(200, 140), gm)))
     fm = flake_m = None; import groom as G; pm_ = M.plate_mat(.0, "crust", 0.45); pv = M.plate_variants(pm_, 12); big = []
     for i in range(300 if SHOT == "clump" else 190): x = rs.uniform(.6, 9.6); y = rs.uniform(-.6, 6); lay = rs.random(); hh = 1.9 * math.exp(-((x - 4.6) / 2.6) ** 2 - ((y - 2.0) / 2.4) ** 2) + .15; big.append((put(pv[int(rs.integers(12))], (0, 0, 0), 1), x, y, H1 + .2 + lay * hh * 1.7, tuple(rs.normal(0, .35, 2)) + (rs.uniform(0, 6.28),), rs.uniform(.7, 1.25), lay))
     class Pile:
@@ -143,6 +145,19 @@ if SHOT == "rinse":                       # line 14: foam and water sweep the oi
             for o, x, y, r in oils: q = ((y + 4 - 3.0 * t) % 16) - 4; o.matrix_world = Matrix.LocRotScale(Vector((x + .2 * math.sin(2 * t + y), q, 1.15 + .1 * math.sin(3 * t + x))), Euler((0, 0, 0)), Vector((r * 1.5, r, r * .8)))
     ANIM.append(Flow()); light(15000, 5200, 20000, aim=(0, 3, 0)); z = float(M.ground_h(np.array([0.]), np.array([1.]))[0])
     cam = Cam([(0.0, (2.4, -9.0, z + 6.4), (-.4, 3.0, z + 1.6), 32, 5, (-.6, .8, z + 1.8)), (3.0, (1.2, -7.6, z + 5.2), (-.4, 3.0, z + 1.6), 32, 5, (-.6, .8, z + 1.8))])
+if SHOT == "less":                        # end of line 14: rinsed skin, a last crumb of oil, and a colony that shrinks because there is nothing left to eat
+    sc = reset(); scalp(); C_ = [(-1.0, 2.3, 130, 0.46, 1.9), (2.4, 1.2, 40, 0.44, 1.2), (3.0, 6.4, 60, 0.45, 1.5), (-7.0, 10.0, 60, 0.46, 1.5), (1.0, 13, 60, 0.46, 1.6)]; cs = fungi(C_, 8); rs = np.random.default_rng(6); om = M.oil_mat(); wm, wb = M.base("water", (0.80, 0.93, 1.0), 0.02, spec=.6); wb.inputs["Transmission Weight"].default_value = .97; wb.inputs["IOR"].default_value = 1.33
+    gz = lambda x, y: float(M.ground_h(np.array([x]), np.array([y]))[0]); beads = [(put(blobmesh(60 + i % 4, wm, 3, .05), (0, 0, 0), 1), x, y, rs.uniform(.10, .34), rs.uniform(0, 6)) for i in range(46) for x, y in [(rs.uniform(-6, 6), rs.uniform(-4, 9))] if not any(math.hypot(x - h[0], y - h[1]) < h[2] + .4 for h in M.HAIRS)]
+    last = put(blobmesh(70, om, 4, .08), (0, 0, 0), 1)
+    lo = {id(c.items): float(np.quantile([it["p"].z for it in c.items], .45)) for c in cs}
+    class Starve:
+        def pose(s, t):
+            for c in cs: c.pose(t, 1.0 - .5 * M.ease(t / 1.6), grow=lambda it, t_, o=c.items: 1 - (.97 if it["p"].z > lo[id(o)] or (o.index(it) * 7919) % 10 < 5 else .22) * M.ease((t_ - .25 - 1.1 * ((o.index(it) * 7919) % 17) / 17) / .55))
+            k = 1 - M.ease((t - .1) / 1.0); last.matrix_world = Matrix.LocRotScale(Vector((-.7, .1, gz(-.7, .1) + .45)), Euler((0, 0, t)), Vector((.55 * k + .001, .55 * k + .001, .38 * k + .001)))
+            for o, x, y, r, ph in beads: o.matrix_world = Matrix.LocRotScale(Vector((x + .05 * t, y - .25 * t, gz(x, y - .25 * t) + .38 + r * .3)), Euler((0, 0, ph)), Vector((r * (1 + .05 * math.sin(6 * t + ph)), r * 1.15, r * .7)))
+    for o in [o for o in bpy.data.objects if o.name.startswith("slime")]: o.hide_render = True
+    ANIM.append(Starve()); area("key", (-17, -4, 26), (0, 4, 0), 14500, 5, WARM); area("fill", (22, -16, 10), (0, 4, 1), 900, 16, COOL); area("rim", (10, 44, 20), (0, 6, 2), 28800, 12, RIMC); z = gz(-1., 2.1)
+    cam = Cam([(0.0, (1.0, -5.0, z + 3.4), (-.8, 2.2, z + .8), 34, 4.0, (-.8, .9, z + .9)), (2.2, (0.2, -5.8, z + 4.4), (-.9, 2.4, z + .7), 34, 4.0, (-.9, 1.2, z + .8))])
 if SHOT == "home":                        # lines 15-16: a few cells survived, they bud again; pull out between the hairs (runs back into frame 1)
     sc = reset(); scalp(); C_ = [(-1.2, 2.3, 230, 0.46, 1.5), (1.9, 0.6, 60, 0.44, 1.2), (-4.6, 1.2, 60, 0.44, 1.2), (3.0, 6.4, 90, 0.45, 1.5), (-7.0, 10.0, 80, 0.46, 1.5), (1.0, 13, 90, 0.46, 1.6)]; cs = fungi(C_); M.crumbs(M.plate_mat(name="crumb"), -9, 9, -8, 14, 900)
     class Grow:

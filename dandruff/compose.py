@@ -91,6 +91,9 @@ def shot(t):
     return plan.SHOTS[-2]
 def frame(i):
     t = i / FPS; s = shot(t); k = min(plan.nf(s) - 1, int(round((t - s[1]) * FPS))); im = Image.open(f"{FR}/{s[0]}_{k:04d}.png").convert("RGB").resize((W, H), Image.LANCZOS).filter(ImageFilter.UnsharpMask(2.0, 60, 2))
+    d_ = ST["hook"][0] - t
+    if s[0] == "head" and d_ < 5.5 / FPS:                                   # the last hairs melt into the trunks: no dark frame inside the hook
+        u = 1 - d_ * FPS / 5.5; im = Image.blend(im, Image.open(f"{FR}/hook_0000.png").convert("RGB").resize((W, H), Image.LANCZOS), 0.10 + 0.80 * u)
     if abs(t - ST["hook"][0]) < 0.115:                                       # the dive: radial speed blur hides the change of scale
         A = np.asarray(im, float); amt = 0.10 * (1 - abs(t - ST["hook"][0]) / 0.12); acc = A.copy()
         for q in range(1, 8): z = 1 + amt * q / 7; w_, h_ = int(W / z), int(H / z); x_, y_ = (W - w_) // 2, int((H - h_) * 0.55); acc += np.asarray(im.crop((x_, y_, x_ + w_, y_ + h_)).resize((W, H), Image.BILINEAR), float)

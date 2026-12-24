@@ -29,14 +29,17 @@ class Cam:
         s.o.location = loc; s.o.rotation_euler = (Vector(aim) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); s.c.lens = l; s.c.dof.aperture_fstop = f; s.c.dof.focus_distance = max(0.02, (Vector(foc) - Vector(loc)).length)
 WARM = (1.0, 0.76, 0.50); COOL = (0.55, 0.70, 1.0); NEUT = (1.0, 0.93, 0.85)
 def run(SHOT, ANIM, cam, t0, frame_set=False):
+    print("CAM", [tuple([k[0]] + [tuple(round(float(q), 3) for q in k[j]) for j in (1, 2)] + [k[3], k[4], tuple(round(float(q), 3) for q in k[5])]) for k in cam.k], flush=True)
+    if E("CAMK"): import json; cam.k = json.loads(E("CAMK"))                 # another angle of the same scene, from the plan
+    if E("CAMONLY"): return
     bpy.context.view_layer.update(); print("built", round(time.time() - t0, 1), flush=True); sc = bpy.context.scene
     def pose(t):
         if frame_set: f = 1 + t * 30.0; sc.frame_set(int(f), subframe=f - int(f))
         for a in ANIM: a.pose(t)
         cam.pose(t)
     if E("FR"):                      # FR="n0:n1" frame numbers at FPS
-        a, b = [int(v) for v in E("FR").split(":")]; os.makedirs(OUT, exist_ok=True)
-        for f in range(a, b):
+        a, b, *q_ = [int(v) for v in E("FR").split(":")]; os.makedirs(OUT, exist_ok=True)
+        for f in range(a, b, q_[0] if q_ else 1):
             p = f"{OUT}/{E('TAG') or SHOT}_{f:04d}.png"
             if os.path.exists(p): continue
             pose(float(E('TA', '0')) + f / FPS * float(E('TS', '1'))); sc.render.filepath = p; bpy.ops.render.render(write_still=True)
