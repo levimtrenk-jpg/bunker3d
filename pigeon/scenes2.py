@@ -284,7 +284,7 @@ class s16(Desk):
 class s17(Desk):
     """the paper tape prints it: short, long, short"""
     def build(s):
-        s.desk(); brassm(); o = s.o = V(0, 0, .90); plain('tape', (.80, .72, .55), .9, (.72, .62, .44), 60, .4, .0003, haze=False); plain('inkb', (.012, .010, .012), .35, bump=0, haze=False); v, f = box(o + V(0, .03, .012), (.20, .13, .024), None, .004); poly('base', v, f, 'oak', rest=v + 7)
+        s.desk(); brassm(); o = s.o = V(0, 0, .90); plain('tape', (.80, .72, .55), .9, (.66, .55, .37), 900, .55, .00016, haze=False, dirt=(.46, .33, .17), dk=.35, dsc=140); plain('inkb', (.012, .010, .012), .35, bump=0, haze=False); v, f = box(o + V(0, .03, .012), (.20, .13, .024), None, .004); poly('base', v, f, 'oak', rest=v + 7)
         for y in (-.012, .072): v, f = box(o + V(0, y, .060), (.150, .005, .074), None, .003); poly('pl', v, f, 'brass')
         s.whe = []
         for x, z, r in ((-.040, .062, .024), (.030, .070, .018), (.030, .044, .008)): s.whe.append((cyl(V(0, 0, 0), r, .010, 'cop' if r > .01 else 'steel', 48, 1), V(x, -.0265, z), r)); w = s.whe[-1][0]; g_ = []; 
@@ -298,10 +298,11 @@ class s17(Desk):
         """the tape: from the reel, flat under the pen, then curling down to the desk"""
         u = np.asarray(u, float); o = s.o; x = np.where(u < .0, -u, 0); X = -u; Z = np.full(u.shape, .0555); c = np.clip(u - .085, 0, None); R = .034; a = np.clip(c / R, 0, 1.30); X = np.where(u > .085, -.085 - R * np.sin(a) - np.clip(c - 1.30 * R, 0, None) * math.cos(1.30), X); Z = np.where(u > .085, .0555 - R * (1 - np.cos(a)) - np.clip(c - 1.30 * R, 0, None) * math.sin(1.30), Z); lo = .0012; m = Z < lo + .0; X = np.where(m, X - (lo - Z) * .9, X); Z = np.maximum(Z, lo); return X, Z
     def frame(s, t, d):
-        s.set(t); o = s.o; [D.objects.remove(q) for q in (s.tp or [])]; w = .0075; adv = s.v_ * t; end = .10 + adv; u = np.linspace(-.075, end, 160); X, Z = s.path(u); wob = .0006 * np.sin(u * 90); v = np.concatenate([np.stack([X, np.full(160, -.040 + y), Z + wob], -1) for y in (-w, w)]) + o; i = np.arange(159); f = np.stack([i, i + 1, i + 161, i + 160], -1); q = poly('tape', v, f, 'tape'); q.modifiers.new('s', 'SOLIDIFY').thickness = .0003; s.tp = [q]; dn = 0
+        s.set(t); o = s.o; [D.objects.remove(q) for q in (s.tp or [])]; w = .0075; adv = s.v_ * t; end = .10 + adv; u = np.linspace(-.075, end, 160); X, Z = s.path(u); wob = .0006 * np.sin(u * 90); v = np.concatenate([np.stack([X, np.full(160, -.040 + y), Z + wob], -1) for y in (-w, w)]) + o; i = np.arange(159); f = np.stack([i, i + 1, i + 161, i + 160], -1); rs = np.concatenate([np.stack([u - adv, np.full(160, y), np.zeros(160)], -1) for y in (-w, w)]); q = poly('tape', v, f, 'tape', rest=rs);          # the paper's grain travels with the paper
+         q.modifiers.new('s', 'SOLIDIFY').thickness = .0003; s.tp = [q]; dn = 0
         for a, b in s.marks:
             if t > a:
-                e = min(t, b); u1 = s.v_ * (t - a) + .002; u0 = s.v_ * (t - e) - .002; dn = max(dn, float(a < t < b)); uu = np.linspace(max(0, u0), u1, 40); X, Z = s.path(uu); th = .0018 * np.sqrt(np.clip(1 - (np.abs(np.linspace(-1, 1, 40)) ** 8), 0, 1)); v = np.concatenate([np.stack([X, -.040 + sg * th, Z + .0006 + .0006 * np.sin(uu * 90)], -1) for sg in (-1, 1)]) + o; i = np.arange(39); s.tp.append(poly('mark', v, np.stack([i, i + 1, i + 41, i + 40], -1), 'inkb'))
+                e = min(t, b); u1 = s.v_ * (t - a) + .002; u0 = s.v_ * (t - e) - .002; dn = max(dn, float(a < t < b)); a0 = max(0, u0); hl = max(.0019, (u1 - a0) / 2); xx = hl * np.sin(np.linspace(-1, 1, 40) * np.pi / 2); uu = (a0 + u1) / 2 + xx; X, Z = s.path(uu); th = .0018 * np.sqrt(np.clip(1 - np.clip((np.abs(xx) - (hl - .0018)) / .0018, 0, 1) ** 2, 0, 1)); v = np.concatenate([np.stack([X, -.040 + sg * th, Z + .0006 + .0006 * np.sin(uu * 90)], -1) for sg in (-1, 1)]) + o; i = np.arange(39); s.tp.append(poly('mark', v, np.stack([i, i + 1, i + 41, i + 40], -1), 'inkb'))
         for q in s.pen: q.location = o + V(0, -.040, .0572 + .0035 * (1 - dn))
         for w_, c, r in s.whe: w_.rotation_euler = (0, -adv / r, 0)
         kcam([(0, o + V(.060, -.185, .215), o + V(-.012, -.036, .050), 50), (2.4, o + V(.005, -.150, .205), o + V(-.030, -.040, .052), 50), (d, o + V(-.03, -.150, .20), o + V(-.045, -.038, .054), 52)], t, focus=o + V(-.03, -.04, .055), fstop=11, shake=.001)
@@ -340,7 +341,7 @@ def rotary(o, yaw=0):
 class s18(Den):
     """he talks into the old candlestick telephone and his voice runs down the wire"""
     def build(s):
-        dayroom(s, 200, 25); s.den(); brassm(); bake(); area((-1.15, -.6, 2.0), (0, .3, 1.45), .55, 34, (1.0, .78, .52)); area((1.6, .9, 2.2), (0, .3, 1.4), .9, 30, (.50, .66, 1.0)); area((.3, -2.2, 1.2), (0, .3, 1.4), 1.0, 5, (1.0, .85, .7)); g = s.g = Guy('dman', (0, .42, 0), 14); g.recolor('casualsuit', .56, top=(.36, .020, .016)); w = g.w
+        dayroom(s, 200, 25); s.den(); brassm(); bake(); area((-1.15, -.6, 2.0), (0, .3, 1.45), .55, 34, (1.0, .78, .52)); area((1.6, .9, 2.2), (0, .3, 1.4), .9, 30, (.50, .66, 1.0)); area((.3, -2.2, 1.2), (0, .3, 1.4), 1.0, 5, (1.0, .85, .7)); g = s.g = Guy('dman', (0, .42, 0), 14); g.realskin(); g.recolor('casualsuit', .56, top=(.36, .020, .016)); w = g.w
         g.pose([(0, {'spine_03': (4, 0, 0), 'neck_01': (4, 0, 0), 'head': (2, 0, 0)}), (.6, {'spine_03': (6, 0, 3), 'neck_01': (5, 0, 3), 'head': (6, 3, 4)}), (1.2, {'spine_03': (4, 0, -2), 'neck_01': (4, 0, -2), 'head': (0, -2, -4)}), (1.8, {'spine_03': (6, 0, 0), 'neck_01': (5, 0, 2), 'head': (5, 0, 2)})])
         mo = Vector(g.pt('head')) + g.d((0, -.115, .030)); s.o = o = V(*(mo + g.d((.005, -.125, -.330)))); turned(o, [(.062, 0), (.064, .006), (.060, .014), (.030, .026), (.016, .040), (.0125, .06), (.0118, .20), (.0125, .235), (.019, .245), (.021, .262), (.014, .275), (.004, .280)], 'brass', 60); R3 = np.array(g.mw.to_3x3()); fw = R3 @ V(0, 1, .06); c0 = o + V(0, 0, .262); t = np.linspace(0, 1, 9); r = np.array([.013, .020, .020, .012, .014, .020, .029, .034, .0335]); poly('mouthp', *tube(c0 + nrm_(fw) * (t * .062 - .012)[:, None], r, 44, cap=False), 'bake').modifiers.new('s', 'SOLIDIFY').thickness = .002
         g.fingers('l', dict(thumb=(22, 26, 16), index=(38, 46, 26), middle=(42, 50, 28), ring=(46, 52, 30), pinky=(50, 54, 32))); lf = g.d((1, 0, 0)); fd = g.d((0, -1, 0)); g.arm('l', [(0, Vector(o + V(0, 0, .125)) + lf * .075 - fd * .040, fd * .75 - lf * .62, -lf * .70 - fd * .65, w((.72, .12, 1.16)))])
@@ -353,7 +354,7 @@ class s18(Den):
     def frame(s, t, d):
         s.set(t); [D.objects.remove(q) for q in s.cd if q]; g = s.g; e = np.array(s.rc[0].matrix_world @ Vector((0, 0, .114))); b = s.o + V(.045, 0, .010); P = sdf_cat([e, e + V(.0, -.02, -.10), (e + b) / 2 + V(-.04, -.05, -.20), b + V(-.05, -.02, .02), b], 200); u = np.linspace(0, 1, 200); L2 = sdf_cat([s.o + V(.058, 0, .008), s.o + V(.14, -.03, -.10), s.o + V(.26, -.10, -.32), s.o + V(.36, -.2, -.8)], 200); amp = .010 * np.exp(-(((u - (t * .9) % 1.25) / .16) ** 2)); sp = V(.6, .1, .8); Lw = L2 + (amp * np.sin(u * 130 - 30 * t))[:, None] * nrm_(sp); s.cd = [poly('c1', *tube(P, .0034, 8), 'cloth'), poly('c2', *tube(Lw, .0036, 8), 'cloth')]; m = amp > .0015
         if m.sum() > 4: s.cd.append(poly('c3', *tube(Lw[m], .0052 * np.sqrt(amp[m] / .010) + .001, 8), 'vox'))
-        fc = V(*g.pt('head')) + V(0, -.05, .04); kcam([(0, fc + V(.50, -1.30, -.06), fc + V(.05, 0, -.13), 42), (d, fc + V(.24, -1.10, -.05), fc + V(.05, 0, -.12), 43)], t, focus=fc + V(0, -.06, 0), fstop=5.6, shake=.003)
+        fc = V(*g.pt('head')) + V(0, -.05, .04); kcam([(0, fc + V(.50, -1.30, -.06), fc + V(.05, 0, -.13), 42), (d, fc + V(.24, -1.10, -.05), fc + V(.05, 0, -.12), 43)], t, focus=fc + V(0, -.06, 0), fstop=9, shake=.003)
 @shot
 class s19(Den):
     """nobody home: the telephone jumps and rings at the wall"""
