@@ -157,15 +157,21 @@ class Ring(Push):
     def view(s, t): s.cam([(24.841, (.44, -.86, .66, 0, 0, .06, 34)), (26.0, (.30, -.94, .86, 0, 0, .02, 34)), (28.26, (-.12, -.92, 1.16, 0, 0, 0, 34))], t, 5.6, (0, -.05, 0))
     def light(s, t): s.puff.pose(t - s.T0, R=.08, k=.7); k = ss(25.95, 27.15, t); s.val('front', .255 + (.945 - .255) * k); s.val('wid', .040 + .010 * math.sin(math.pi * k)); s.val('A', ss(25.28, 25.55, t) * (1 + .12 * math.sin(7 * t))); s.val('E', 6.0 + 2.5 * k)
 CLS = dict(hook=Hook, hero=Hero, lift=Lift, jam=Jam, sit=Sit, press=Press, corners=Corners, ring=Ring)
+def same(p, last):
+    """does this frame look like the one before it? a part that vanished shows up as a jump"""
+    from PIL import Image
+    a = np.asarray(Image.open(p).convert('L').resize((9, 16), Image.BOX), float); return a, (0.0 if last is None else float(np.percentile(abs(a - last), 80)))
 if __name__ == '__main__':
     sys.modules['film'] = sys.modules['__main__']; import shots2
     out = sys.argv[1]; kw = dict(a.split('=', 1) for a in sys.argv[2:] if '=' in a); pos = [a for a in sys.argv[2:] if '=' not in a]; W = int(pos[0]) if pos else 720; SMP = int(pos[1]) if len(pos) > 1 else 32; os.makedirs(out, exist_ok=True); job = []
     if 't' in kw: job = [(f'{n}_{float(x):.2f}', n, float(x)) for n, x in (q.split(':') for q in kw['t'].split(','))]
     else:
         fr = frames(); fr = [f for f in fr if 'only' not in kw or f[1] in kw['only'].split(',')][:: int(kw.get('step', 1))]; i, n = map(int, (pos[2] if len(pos) > 2 else '0/1').split('/')); a, b = len(fr) * i // n, len(fr) * (i + 1) // n; job = [(f'f{k:05d}', q, t) for k, q, t in fr[a:b]]
-    cur = None
+    cur = None; last = None
     for name, q, t in job:
         p = f'{out}/{name}.png'
         if os.path.exists(p): continue
-        if cur is None or cur[0] != q: cur = (q, CLS[q](W, SMP))
-        cur[1].render(t, p, blur=SMP > 8); print('done', name, flush=True)
+        if cur is None or cur[0] != q: cur = (q, CLS[q](W, SMP)); last = None
+        cur[1].render(t, p, blur=SMP > 8); a, d = same(p, last)
+        if d > 22 and 'step' not in kw and 't' not in kw: print('jump', name, round(d), flush=True); cur = (q, CLS[q](W, SMP)); cur[1].render(t, p, blur=SMP > 8); a, _ = same(p, None)
+        last = a; print('done', name, flush=True)

@@ -110,14 +110,20 @@ class Etch(Shot):
     def pose(s, d): z = s.base + V((0, 0, 7 * (1 - ss(-.5, .7, d)) - 3.2 * ss(2.6, 3.8, d))); s.tp.location = z; s.sh.location = z; s.cam([(0, (24, -40, 14, 1, 1, 18, 31)), (2.2, (7, -36, 9.5, 1, 1, 14.5, 34)), (3.6, (-5, -24, 6.0, 1, 1, 9.0, 40)), (4.5, (-9, -19, 5.4, 1, 1, 8.0, 42))], d, .30, z + V((0, 0, 1)))
     def extra(s, d): q = np.clip(d - s.t0, 0, None)[:, None]; P = s.X + s.dir * s.sp[:, None] * (q * .5 + 1.6 * q * q); s.fl2.location = s.tp.location + V((.5, -2.2, -3.4)); L.aim(s.fl2, s.tp.location); s.fl2.data.energy = 420 * ss(3.30, 3.42, d) * (1 + .8 * math.exp(-4 * max(0, d - 3.4))); A.setpts(s.sh, P, sc=np.where(q[:, 0] > 0, np.clip(1 - q[:, 0] * 1.0, .0, 1), 1))
 CLS = dict(lift=Lift, name=Name, real=Real, tweez=Tweez, etch=Etch)
+def same(p, last):
+    """does this frame look like the one before it? a part that vanished shows up as a jump"""
+    from PIL import Image
+    a = np.asarray(Image.open(p).convert('L').resize((9, 16), Image.BOX), float); return a, (0.0 if last is None else float(np.percentile(abs(a - last), 80)))
 if __name__ == '__main__':
     sys.modules['film'] = sys.modules['__main__']; import scenes2
     out = sys.argv[1]; kw = dict(a.split('=', 1) for a in sys.argv[2:] if '=' in a); pos = [a for a in sys.argv[2:] if '=' not in a]; W = int(pos[0]) if pos else 720; SMP = int(pos[1]) if len(pos) > 1 else 32; os.makedirs(out, exist_ok=True); AB = {n: (a, b) for n, a, b in SHOTS}
     if 't' in kw: job = [(f'{n}_{float(x):.2f}', n, AB[n][0] + float(x)) for n, x in (q.split(':') for q in kw['t'].split(','))]          # t= is counted from the start of the shot
     else: fr = frames(kw['only'].split(',') if 'only' in kw else None)[:: int(kw.get('step', 1))]; i, n = map(int, (pos[2] if len(pos) > 2 else '0/1').split('/')); a, b = len(fr) * i // n, len(fr) * (i + 1) // n; job = [(f'f{k:05d}', q, t) for k, q, t in fr[a:b]]
-    cur = None
+    cur = None; last = None
     for name, q, t in job:
         p = f'{out}/{name}.png'
         if os.path.exists(p) and 't' not in kw: continue
-        if cur is None or cur[0] != q: cur = (q, CLS[q](W, SMP, *AB[q]))
-        cur[1].render(t, p, blur=SMP > 8); print('done', name, flush=True)
+        if cur is None or cur[0] != q: cur = (q, CLS[q](W, SMP, *AB[q])); last = None
+        cur[1].render(t, p, blur=SMP > 8); a, d = same(p, last)
+        if d > 22 and 'step' not in kw and 't' not in kw: print('jump', name, round(d), flush=True); cur = (q, CLS[q](W, SMP, *AB[q])); cur[1].render(t, p, blur=SMP > 8); a, _ = same(p, None)
+        last = a; print('done', name, flush=True)

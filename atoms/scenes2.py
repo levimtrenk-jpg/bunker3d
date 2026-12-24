@@ -67,7 +67,7 @@ class Cryo(Shot):
         s.fm.node_tree.nodes['flow'].outputs[0].default_value = .22 * d; u = ss(.3, 3.0, d); v = round(22 - 291 * (1 - (1 - u) ** 1.6)); tx = str(v).rjust(4)
         for ch, sg in zip(tx, s.dg): [setattr(o.material_slots[0], 'material', s.on if ch != ' ' and q in s.S[ch] else s.of) for q, o in sg.items()]
         for m in s.cold: m.node_tree.nodes['warm'].outputs[0].default_value = 15 * (1 - ss(.3, 2.9, d))
-        s.ice.node_tree.nodes['al'].outputs[0].default_value = ss(1.4, 3.0, d); s.fr.hide_render = d < 1.4
+        s.ice.node_tree.nodes['al'].outputs[0].default_value = ss(1.4, 3.0, d); s.fr.location.z = -500 if d < 1.4 else 0
 class Chamber(Shot):
     """the steel vacuum chamber: flanges, bolts, a glowing window, a pump. 1 unit = 1 cm"""
     dust = Real.dust; render = Real.render

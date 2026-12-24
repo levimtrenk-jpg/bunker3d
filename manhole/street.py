@@ -98,8 +98,8 @@ class Puff:
     def pose(s, dt, c=(0, 0, 0), R=.36, life=.9, k=1.0):
         cam = L.S.camera.matrix_world.to_quaternion() if L.S.camera else None
         for p, (a, v, z, w) in zip(s.o, s.r):
-            u = dt / life; p.hide_render = not 0 < u < 1
-            if p.hide_render: continue
+            u = dt / life
+            if not 0 < u < 1: p.location = (0, 0, -60); p.scale = (.001,) * 3; continue            # parked far below, never switched off: toggling hide_render in a running session once dropped the road from 19 frames
             g = 1 - (1 - u) ** 3; d = R + .24 * v * g; p.location = (c[0] + d * math.cos(a), c[1] + d * math.sin(a), c[2] + .02 + .10 * z * g); p.scale = (.05 + .15 * w * g + .04,) * 3; p.rotation_euler = L.S.camera.rotation_euler; p.data.materials[0].node_tree.nodes['A'].outputs[0].default_value = .36 * k * (1 - u) ** 1.6 * min(1, u * 14)
 _CAR = None
 def face(body):
