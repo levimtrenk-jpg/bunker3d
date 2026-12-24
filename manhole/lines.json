@@ -1,0 +1,83 @@
+{
+ "voice": "EILAI - FRIENDLY eleven_v4",
+ "full": "full-take1.mp3",
+ "lines": [
+  {
+   "file": "01.mp3",
+   "start_in_full": 0.0,
+   "end_in_full": 1.501,
+   "speech_start": 0.315,
+   "speech_end": 1.401
+  },
+  {
+   "file": "02.mp3",
+   "start_in_full": 1.501,
+   "end_in_full": 4.801,
+   "speech_start": 1.601,
+   "speech_end": 4.721
+  },
+  {
+   "file": "03.mp3",
+   "start_in_full": 4.801,
+   "end_in_full": 7.481,
+   "speech_start": 4.881,
+   "speech_end": 7.361
+  },
+  {
+   "file": "04.mp3",
+   "start_in_full": 7.481,
+   "end_in_full": 11.261,
+   "speech_start": 7.601,
+   "speech_end": 11.161
+  },
+  {
+   "file": "05.mp3",
+   "start_in_full": 11.261,
+   "end_in_full": 17.541,
+   "speech_start": 11.361,
+   "speech_end": 17.401
+  },
+  {
+   "file": "06.mp3",
+   "start_in_full": 17.541,
+   "end_in_full": 24.841,
+   "speech_start": 17.681,
+   "speech_end": 24.801
+  },
+  {
+   "file": "07.mp3",
+   "start_in_full": 24.841,
+   "end_in_full": 28.261,
+   "speech_start": 24.881,
+   "speech_end": 28.241
+  },
+  {
+   "file": "08.mp3",
+   "start_in_full": 28.261,
+   "end_in_full": 33.161,
+   "speech_start": 28.281,
+   "speech_end": 33.121
+  },
+  {
+   "file": "09.mp3",
+   "start_in_full": 33.161,
+   "end_in_full": 39.601,
+   "speech_start": 33.201,
+   "speech_end": 39.521
+  },
+  {
+   "file": "10.mp3",
+   "start_in_full": 39.601,
+   "end_in_full": 42.841,
+   "speech_start": 39.681,
+   "speech_end": 42.801
+  },
+  {
+   "file": "11.mp3",
+   "start_in_full": 42.841,
+   "end_in_full": 45.6,
+   "speech_start": 42.881,
+   "speech_end": 45.121
+  }
+ ]
+}

@@ -1,0 +1,51 @@
+name: manhole
+on:
+  workflow_dispatch:
+    inputs:
+      res: { default: '720' }
+      smp: { default: '20' }
+      only: { default: '' }
+      tag: { default: 'sm1' }
+      film: { default: 'manhole' }
+      n: { default: '20' }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { g: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] }
+    steps:
+      - uses: actions/checkout@v4
+      - run: git fetch -q --depth 1 origin manhole-assets && git --work-tree=manhole checkout FETCH_HEAD -- . && git reset -q
+        if: inputs.film == 'manhole'
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/pip, key: pip-bpy-5.3.0-py313-ski }
+      - run: |
+          for i in 1 2 3 4 5; do sudo apt-get update -qq && break || sleep 20; done
+          sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0
+          for i in 1 2 3; do pip install -q bpy==5.3.0 pillow numpy scipy scikit-image && break || sleep 15; done
+      - run: |
+          cd ${{ inputs.film }}; O="${{ inputs.only }}"
+          python3 film.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/20 ${O:+only=$O} 2>&1 | grep -E "Error|line |done" || true
+          ls out | wc -l
+      - uses: actions/upload-artifact@v4
+        with: { name: 'fr-${{ matrix.g }}', path: '${{ inputs.film }}/out/*.png', retention-days: 2, if-no-files-found: warn }
+  collect:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: fr, pattern: 'fr-*', merge-multiple: true }
+      - run: |
+          pip install -q pillow; python3 -c "
+          from PIL import Image; import glob, os; from multiprocessing.pool import ThreadPool as Pool
+          def c(f): Image.open(f).convert('RGB').save(f[:-3] + 'jpg', quality=96, subsampling=0); os.remove(f)
+          Pool(4).map(c, glob.glob('fr/f*.png'))"
+          cd fr && ls | wc -l
+          git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
+          git init -q -b ${{ inputs.film }}-frames-${{ inputs.tag }} && git add . && git commit -qm frames
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ inputs.film }}-frames-${{ inputs.tag }}
