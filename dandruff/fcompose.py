@@ -151,7 +151,7 @@ def paste(fr, l, cx, cy, sc=1.0, al=1.0):
     if sc != 1: l = l.resize((max(1, int(l.width * sc)), max(1, int(l.height * sc))), Image.LANCZOS)
     if al < 1: l = l.copy(); l.putalpha(l.getchannel("A").point(lambda p: int(p * al)))
     fr.alpha_composite(l, (int(cx - l.width / 2), int(cy - l.height / 2))) if -l.width < cx and cy > -l.height else None
-LN = [Image.open(p).convert("RGB") for p in sorted(glob.glob(f"{FR}/lens_*.png"))]; LN = LN + LN[-2:0:-1]; lc = {}
+LN = [Image.open(p).convert("RGB") for p in sorted(glob.glob(f"{FR}/lens_*.*g"))]; LN = LN + LN[-2:0:-1]; lc = {}
 def lens(k, r):
     key = (k % len(LN), r)
     if key not in lc:
@@ -180,7 +180,7 @@ def zoomblur(im, amt, cy=.55):
     return Image.fromarray((acc / 8).astype(np.uint8))
 def rd(tag, k):
     if os.environ.get("DRAFT"): k = next(q for q in range(k, -1, -1) if os.path.exists(f"{FR}/{tag}_{q:04d}.png"))
-    return Image.open(f"{FR}/{tag}_{k:04d}.png").convert("RGB").resize((W, H), Image.LANCZOS)
+    p = f"{FR}/{tag}_{k:04d}."; return Image.open(p + ("png" if os.path.exists(p + "png") else "jpg")).convert("RGB").resize((W, H), Image.LANCZOS)
 def tagp(fr, nm, x, y, t, t0, t1=1e9):
     a = t - t0 + .02
     if a > 0 and t < t1: paste(fr, PILL[nm], min(max(x, PILL[nm].width / 2 + 40), W - 40 - PILL[nm].width / 2), y - 26 * (1 - ease(a / .2)), .8 + .2 * back(a / .22), ease(a / .12) * (1 - ease((t - t1 + .12) / .12)))
@@ -211,7 +211,7 @@ def frame(i):
 if __name__ == "__main__":
     if os.environ.get("AUDIO"): sys.exit()
     if os.environ.get("ONE"): [frame(int(round(float(x) * FPS))).save(f"{TMP}/one_{float(x):06.2f}.png") for x in os.environ["ONE"].split(",")]; sys.exit()
-    lost = [f"{s[0]}_{k:04d}" for s in plan.SHOTS + (TX if TRIAL else []) for k in range(plan.nf(s)) if not os.path.exists(f"{FR}/{s[0]}_{k:04d}.png")]; print("missing frames", len(lost), lost[:8], flush=True); assert not lost or os.environ.get("DRAFT")
+    lost = [f"{s[0]}_{k:04d}" for s in plan.SHOTS + (TX if TRIAL else []) for k in range(plan.nf(s)) if not glob.glob(f"{FR}/{s[0]}_{k:04d}.*g")]; print("missing frames", len(lost), lost[:8], flush=True); assert not lost or os.environ.get("DRAFT")
     from multiprocessing import Pool
     n = int(round(DUR * FPS)); pw = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "30", "-i", "-", "-i", f"{TMP}/mix.wav", "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-t", f"{DUR:.3f}", OUT], stdin=subprocess.PIPE)
     with Pool(4) as p:
