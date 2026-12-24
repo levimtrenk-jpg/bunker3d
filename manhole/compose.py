@@ -4,7 +4,7 @@ import sys, os, json; HERE = os.path.dirname(os.path.abspath(__file__)); sys.pat
 import numpy as np, post as P, film, follow_card12 as FC
 HERE = os.path.dirname(os.path.abspath(__file__)); kw = dict(a.split('=') for a in sys.argv if '=' in a)
 FULL = 'full' in kw; A1, B0, B1 = 11.26, 17.541, 28.26; NA = sum(n in ('hook', 'hero', 'lift', 'jam', 'sit') for _, n, _ in film.frames()); FR = film.frames(FULL); NF = len(FR); OFFB = NA / 30; EN, TRIAL = 'en' in kw, 'trial' in kw; INS = film.INS if FULL else 0
-CIN = 17.50; CTAP = CIN + FC.TAP; TA, TB, T0 = 12.02, 14.10, 1.50          # trial: film seconds TA..TB of the falling square come first, then the film from T0 on
+CIN = 17.50; CTAP = CIN + FC.TAP; TA, TB, T0 = 11.50, 14.10, 1.50          # trial: film seconds TA..TB of the falling square come first, then the film from T0 on
 OFF = TB - TA - T0 if TRIAL else 0; NF += round(OFF * 30); f = lambda t: (t if t < B0 else t + INS) + OFF if FULL else t if t < A1 + .01 else OFFB + t - B0; DUR = NF / 30
 def src(k): return k if not TRIAL else k + round(TA * 30) if k < round((TB - TA) * 30) else k - round(OFF * 30)          # output frame -> film frame
 full = P.load(f'{HERE}/full-take1.mp3'); cut = lambda a, b: full[int(a * P.SR):int(b * P.SR)]; rms = lambda x: np.sqrt((x[np.abs(x) > .02] ** 2).mean())
@@ -13,7 +13,12 @@ def lay(parts):
     v = np.zeros(int((DUR + 1) * P.SR)); ref = rms(parts[0][0])
     for x, t in parts: x = x * ref / rms(x); n = min(480, len(x) // 4); x[:n] *= np.linspace(0, 1, n); x[-n:] *= np.linspace(1, 0, n); i = max(0, int(t * P.SR)); v[i:i + len(x)] += x[:len(v) - i]
     return v[:int(DUR * P.SR)]
-if FULL: V0 = T0 if TRIAL else 0; voice = lay([(cut(V0, B0 + .02), V0 + OFF), (P.load(FC.VOICE), CIN + OFF), (cut(B0 + .02, 99), f(B0 + .02))] + ([(P.load(f'{HERE}/vo/trial.wav'), .05)] if TRIAL else []))
+EW = []
+if FULL and EN:          # the English take: vo/en.mp3 with its word times vo/en-words.json [[from, to, word]]; each line sits in its Hebrew slot, so the picture is untouched
+    import enfit; LN = [(0.02, 1.52, 'Why is everything round?'), (1.60, 4.92, 'Why is a manhole cover a circle? A few reasons.'), (4.98, 7.55, "One: it can't fall through the hole."), (7.64, 11.40, 'Two: it fits perfectly, no matter how you put it down.'), (11.46, 14.24, 'A square one can fall through the hole, just like that.'), (14.28, 15.50, 'So can a triangle.'), (15.52, 17.50, 'And you have to line them up exactly.'), (17.66, 22.02, "And there's another reason: push on a square, and the stress piles up in the corners."), (22.08, 22.68, 'Here,'), (22.68, 23.32, 'here,'), (23.32, 23.90, 'here,'), (23.90, 24.86, 'and here.'), (24.92, 28.24, 'In a circle, the stress spreads evenly around the whole rim.'), (28.28, 33.18, "That's why pressure tanks and pipes are round, with no corners for things to get stuck in."), (33.24, 36.98, 'Coins are round: no corners to wear down or snag in your pocket,'), (37.02, 39.62, 'and they roll through machines without jamming.'), (39.68, 40.86, 'And wheels are round,'), (40.88, 42.84, 'because only a circle rolls smoothly.'), (42.90, 45.10, "That's why you see circles everywhere.")]
+    HOOK = 'What happens if a manhole cover is square?'; x_, W_ = enfit.load(f'{HERE}/vo/en.mp3'), json.load(open(f'{HERE}/vo/en-words.json')); L2 = [(f(a), f(b) if b < B0 else b + INS + OFF, w) for a, b, w in LN] + [(.05, TB - TA - .05, HOOK)]
+    pt, EW = enfit.fit(x_, W_, L2); nw = np.cumsum([0] + [len(l[2].split()) for l in L2]); use = [i for i, l in enumerate(L2) if (i == len(LN)) == TRIAL and i in (0, len(LN)) or 0 < i < len(LN)]; EW = sorted(w for i in use for w in EW[nw[i]:nw[i + 1]]); fv = P.load(os.path.dirname(HERE) + '/qr/en/follow12.wav'); CTAP = CIN + 1.554; FC.english(); voice = lay([pt[i] for i in use] + [(fv, CIN + OFF)])
+elif FULL: V0 = T0 if TRIAL else 0; voice = lay([(cut(V0, B0 + .02), V0 + OFF), (P.load(FC.VOICE), CIN + OFF), (cut(B0 + .02, 99), f(B0 + .02))] + ([(P.load(f'{HERE}/vo/trial.wav'), .05)] if TRIAL else []))
 else: voice = np.concatenate([cut(0, A1), np.zeros(max(0, int(OFFB * P.SR) - int(A1 * P.SR))), cut(B0, B1)])
 ev = []; add = lambda t, x, g: None if TRIAL and t < T0 and len(x) < 3 * P.SR else ev.append((f(t), x, g)); ev += [(0, P.street(DUR), .055), (0, P.birds(DUR, 16), .008)]
 if TRIAL: ev += [(0, P.chain(1.2, 24, 9), .08), (13.52 - TA, P.chain(.12, 60, 5), .20), (13.56 - TA, P.swish(.45, 160, 900), .14), (13.60 - TA, P.grind(.16, 300, 2200, 80), .16), (14.02 - TA, P.thud(1.0, 44), .34)]
@@ -46,7 +51,8 @@ if FULL:          # the shots that are not in the sample
 VAR = '_full' * FULL + '_trial' * TRIAL + '_en' * EN; wav = f'/tmp/mh_mix{VAR}.wav'; os.path.exists(wav) and 'keep' in kw or P.master(voice, ev, DUR, wav, '/tmp/post_mh' + VAR)
 WD = [(f(a), f(b), w) for w, a, b in json.load(open(f'{HERE}/words.json')) if FULL and a >= (T0 if TRIAL else 0) or not FULL and (a < A1 or B0 <= a < B1)]; KEY = {'עגול', 'סיבות', 'ליפול', 'החור', 'מתיישב', 'מושלם', 'כשלוחצים', 'מרובע', 'מתרכז', 'בפינות', 'כאן', 'וכאן', 'בעיגול', 'שווה', 'ההיקף', 'ככה', 'משולש', 'ליישר', 'בדיוק', 'לחץ', 'וצינורות', 'פינות', 'להיתקע', 'מטבעות', 'בכיס', 'מתגלגלים', 'וגלגלים', 'עיגול', 'חלק', 'עיגולים', 'מקום'}
 CAP = P.pages(WD, 1.5, solo=('כאן', 'וכאן', 'בעיגול')); T1, T2 = P.text(['למה', 'הכול'], 150, 15), P.text(['עגול?'], 190, 17, KEY); CY = 1440
-if TRIAL: WD = [(a + .05, b + .05, w) for w, a, b in json.load(open(f'{HERE}/vo/trial.json'))] + WD; CAP = P.pages(WD, 0, solo=('כאן', 'וכאן', 'בעיגול'))
+if EN: FC.english(); WD = EW; KEY = set('round circle fall hole perfectly square triangle exactly stress corners here evenly pressure stuck coins pocket jamming wheels smoothly circles everywhere'.split()); CAP = [q for q in P.pages(WD, 0 if TRIAL else f(1.55), cmax=15, solo=())]; T1, T2 = P.text(['Why', 'is', 'everything'], 118, 14, ltr=True), P.text(['round?'], 190, 17, {'round'}, ltr=True)
+elif TRIAL: WD = [(a + .05, b + .05, w) for w, a, b in json.load(open(f'{HERE}/vo/trial.json'))] + WD; CAP = P.pages(WD, 0, solo=('כאן', 'וכאן', 'בעיגול'))
 def overlay(fr, t):
     if FULL and FC.visible(t, CIN + OFF, CTAP + OFF): FC.draw(fr, t, CIN + OFF, CTAP + OFF); return
     if t < 1.5 and not TRIAL:
@@ -55,6 +61,6 @@ def overlay(fr, t):
             if t >= t0: k = P.ease((t - t0) / .15); P.paste(fr, l, 540, y, .84 + .16 * k, min(1, k * 1.3) * o)
         return
     for a, b, w in CAP:
-        if a <= t < b: k = P.ease((t - a) / .09); P.paste(fr, P.text(w, 116, 13, KEY), 540, CY, .90 + .10 * k, min(1, .4 + .6 * k)); break
+        if a <= t < b: k = P.ease((t - a) / .09); P.paste(fr, P.text(w, 104 if EN else 116, 13, KEY, ltr=EN), 540, CY, .90 + .10 * k, min(1, .4 + .6 * k)); break
 CUTS = [n for _, n, _ in FR]          # a shot name for every film frame: the clean-up never looks across a cut
 if __name__ == '__main__': [print('%.2f-%.2f %s' % (a, b, ' '.join(w))) for a, b, w in CAP]; P.encode(sys.argv[1], NF, overlay, wav, sys.argv[2], int(kw.get('sheet', 0)), crf=int(kw.get('crf', 16)), src=src)

@@ -7,9 +7,12 @@ if FULL:
     import warp, follow_card12 as FC; INS, SP = warp.INS, warp.SP; CIN = SP - .06; CTAP = CIN + FC.TAP; tk = lambda c: (c if c < SP - .02 else c + INS) + OFF; tm = lambda o: tk(warp.tight(o))
     if TRIAL:          # the sneeze first (film frames TA..TB), then the film with its own first line
         S0 = warp.tight(TM['sneeze2'][0]) + INS; TA = round((S0 - .75) * 30); TB = TA + 80; OFF = 80 / 30; src = lambda k: k + TA if k < 80 else k - 80
-    END = warp.DUR + INS + OFF; f_ = P.load(f'{HERE}/full-tight.mp3'); rms = lambda x: np.sqrt((x[np.abs(x) > .02] ** 2).mean()); voice = np.zeros(int((END + 1) * P.SR)); ref = rms(f_)
-    for x, t in [(f_[:int((SP - .02) * P.SR)], OFF), (P.load(FC.VOICE), CIN + OFF), (f_[int((SP - .02) * P.SR):], SP - .02 + INS + OFF)] + ([(P.load(f'{HERE}/vo/trial.wav'), .05)] if TRIAL else []):
-        x = x * ref / rms(x); n = min(480, len(x) // 4); x[:n] *= np.linspace(0, 1, n); x[-n:] *= np.linspace(1, 0, n); i = int(t * P.SR); voice[i:i + len(x)] += x[:len(voice) - i]
+    END = warp.DUR + INS + OFF; rms = lambda x: np.sqrt((x[np.abs(x) > .02] ** 2).mean()); voice = np.zeros(int((END + 1) * P.SR)); EW = []
+    if EN:          # the English take vo/en.mp3 with word times vo/en-words.json, every line inside its Hebrew slot
+        import enfit; LN = [(0.02, 3.36, 'With the sharpest needle in the world, you can pick up a single atom.'), (3.42, 5.24, 'And write your name in atoms.'), (5.28, 8.82, 'Even the finest tweezers are tens of thousands of atoms wide.'), (8.88, 12.72, "So you sharpen a needle, until there's just one atom left at the tip."), (12.78, 16.92, 'But at room temperature, atoms shake, and run away before you catch them.'), (16.98, 19.28, 'So you cool everything with liquid helium,'), (19.32, 21.50, 'to minus 269 degrees Celsius.'), (21.55, 23.30, 'Now they barely move.'), (23.40, 24.76, 'But the air gets in the way too.'), (24.80, 26.94, 'It sticks, and buries your atoms.'), (26.99, 31.14, 'So you close it all in a steel chamber, and pump out almost all the air.'), (31.20, 32.62, 'But how do you see in there?'), (32.67, 34.36, 'One atom is too small for light.'), (34.41, 36.86, 'So you run a weak current through the needle.'), (36.91, 39.32, 'It jumps over every atom, and draws a map.'), (39.36, 42.42, 'Now you lower the needle, until an atom sticks to it.'), (42.46, 44.50, 'You drag it into place, and let go.'), (44.54, 45.64, 'Then the next one.'), (45.70, 49.04, 'In 1989, IBM did exactly that:'), (49.09, 50.08, 'three letters,'), (50.12, 51.40, '35 atoms,'), (51.44, 52.90, '22 hours.'), (52.96, 57.32, 'At that pace, building one grain of salt would take thousands of times the age of the universe.'), (57.38, 59.54, 'But your name is finally ready.'), (59.58, 60.60, 'And then...'), (60.68, 61.90, 'you sneeze.')]
+        L2 = [(tk(a), tk(a) + b - a, w) for a, b, w in LN] + [(.05, 80 / 30 - .05, 'Twenty two hours of work. One sneeze.')]; pt, EW = enfit.fit(enfit.load(f'{HERE}/vo/en.mp3'), json.load(open(f'{HERE}/vo/en-words.json')), L2); nw = np.cumsum([0] + [len(l[2].split()) for l in L2]); n_ = len(L2) - (not TRIAL); EW = sorted(EW[:nw[n_]]); CTAP = CIN + 1.554; FC.english(); PT = pt[:n_] + [(P.load(os.path.join(HERE, '..', 'qr/en/follow12.wav')), CIN + OFF)]; ref = rms(np.concatenate([x for x, _ in pt]))
+    else: f_ = P.load(f'{HERE}/full-tight.mp3'); ref = rms(f_); PT = [(f_[:int((SP - .02) * P.SR)], OFF), (P.load(FC.VOICE), CIN + OFF), (f_[int((SP - .02) * P.SR):], SP - .02 + INS + OFF)] + ([(P.load(f'{HERE}/vo/trial.wav'), .05)] if TRIAL else [])
+    for x, t in PT: x = x * ref / rms(x); n = min(480, len(x) // 4); x[:n] *= np.linspace(0, 1, n); x[-n:] *= np.linspace(1, 0, n); i = int(t * P.SR); voice[i:i + len(x)] += x[:len(voice) - i]
 else: END = float(kw.get('end', TM['etch'][1])); tm = lambda t: t; voice = P.load(f'{HERE}/full-take1.mp3')
 NF = round(END * 30); DUR = NF / 30; voice = voice[:int((END + .02) * P.SR)]
 SR = P.SR; t_ = P.tt; ev = []; add = lambda t, x, g: ev.append((tm(t), x, g)); r = np.random.default_rng(7)
@@ -44,8 +47,9 @@ def spoken(W):
         else: o.append(W[i]); i += 1
     return o
 WD = spoken([(tk(a), tk(a) + b - a, w) for w, a, b in json.load(open(f'{HERE}/words-tight.json'))] if FULL else [(a, b, w) for w, a, b in json.load(open(f'{HERE}/words.json')) if a < END]); KEY = {'אטום', 'אחד', 'באטומים', 'השם', 'שלך', 'הפינצטה', 'עשרות', 'אלפי', 'מחדדים', 'נשאר', 'רועדים', 'ובורחים', 'הליום', 'בהליום', 'נוזלי', '269', 'האוויר', 'נדבק', 'וקובר', 'פלדה', 'ושואבים', 'אור', 'זרם', 'קופץ', 'מפה', 'גוררים', 'ומשחררים', 'ב-1989', 'IBM', '35', '22', 'מלח', 'אלפים', 'היקום', 'מוכן', 'מתעטש'}; CAP = P.pages(WD, tm(1.84)); T1, T2 = P.text(['המחט', 'הכי', 'חדה'], 128, 14), P.text(['בעולם'], 170, 16, {'בעולם'}); CY = 1450
-TW = [(a + .05, b + .05, w) for w, a, b in json.load(open(f'{HERE}/vo/trial.json'))] if TRIAL else []
-if TRIAL: CAP = P.pages(TW, 0) + CAP
+if EN: FC.english(); KEY = set('atom atoms needle name tweezers thousands sharpen one shake away helium 269 barely air sticks buries steel light current map ibm 35 22 hours salt universe ready sneeze'.split()); CAP = P.pages(EW, 0 if TRIAL else tm(1.84), cmax=15); T1, T2 = P.text(['The', 'sharpest'], 128, 14, ltr=True), P.text(['needle'], 170, 16, {'needle'}, ltr=True)
+TW = [(a + .05, b + .05, w) for w, a, b in json.load(open(f'{HERE}/vo/trial.json'))] if TRIAL and not EN else []
+if TRIAL and not EN: CAP = P.pages(TW, 0) + CAP
 def overlay(fr, t):
     if FULL and FC.visible(t, CIN + OFF, CTAP + OFF): FC.draw(fr, t, CIN + OFF, CTAP + OFF); return
     if OFF <= t < tm(1.84):
@@ -54,5 +58,5 @@ def overlay(fr, t):
             if t >= t0: k = P.ease((t - t0) / .15); P.paste(fr, l, 540, y, .84 + .16 * k, min(1, k * 1.3) * o)
         return
     for a, b, w in CAP:
-        if a <= t < b: k = P.ease((t - a) / .09); P.paste(fr, P.text(w, 116, 13, KEY), 540, CY, .90 + .10 * k, min(1, .4 + .6 * k)); break
+        if a <= t < b: k = P.ease((t - a) / .09); P.paste(fr, P.text(w, 104 if EN else 116, 13, KEY, ltr=EN), 540, CY, .90 + .10 * k, min(1, .4 + .6 * k)); break
 if __name__ == '__main__': [print('%.2f-%.2f %s' % (a, b, ' '.join(w))) for a, b, w in CAP]; P.encode(sys.argv[1], NF, overlay, wav, sys.argv[2], int(kw.get('sheet', 0)), crf=int(kw.get('crf', 16)), src=src)

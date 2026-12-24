@@ -81,13 +81,14 @@ def pages(words, start=0, nmax=3, cmax=13, solo=()):
     c = [[q[0][0], q[-1][1], [clean(x[2]) if not x[2].endswith('?') else x[2] for x in q]] for q in p if q[0][0] >= start]
     for i, q in enumerate(c): nx = c[i + 1][0] if i + 1 < len(c) else q[1] + .4; q[1] = min(nx, q[1] + .35)
     return c
-def text(words, size=112, stroke=12, key=()):
+def text(words, size=112, stroke=12, key=(), ltr=False):
     k = (tuple(words), size, stroke)
     if k in _c: return _c[k]
-    parts = []; RUN = re.compile(r'[\u0590-\u05ff\'"]+|[0-9A-Za-z°]+|[^\u0590-\u05ff\'"0-9A-Za-z°]+')
+    if ltr: words = words[::-1]          # the layout below runs from right to left
+    parts = []; RUN = re.compile(r'.+') if ltr else re.compile(r'[\u0590-\u05ff\'"]+|[0-9A-Za-z°]+|[^\u0590-\u05ff\'"0-9A-Za-z°]+')
     for w in words:
-        c = clean(w) in key or w in key
-        for j, r_ in enumerate(RUN.findall(w)): parts.append((r_, c, 0 if re.match(r'[\u0590-\u05ff\'"]', r_) else 1, j))          # digits, Latin and signs come from the Latin font; a word may mix both
+        c = clean(w) in key or w in key or (ltr and clean(w).lower() in key)
+        for j, r_ in enumerate(RUN.findall(w)): parts.append((r_, c, 0 if not ltr and re.match(r'[\u0590-\u05ff\'"]', r_) else 1, j))          # digits, Latin and signs come from the Latin font; a word may mix both
     f0, f1 = ImageFont.truetype(FHE, size), ImageFont.truetype(FHE.replace('-he', '-la'), size); d = ImageDraw.Draw(Image.new('RGBA', (8, 8))); fs = [f1 if m else f0 for _, _, m, _ in parts]; bb = [d.textbbox((0, 0), w, font=f) for (w, _, _, _), f in zip(parts, fs)]; ws = [b[2] - b[0] for b in bb]; sps = [int(size * (.07 if j else .27)) for _, _, _, j in parts]; top = min(b[1] for b in bb); bot = max(b[3] for b in bb); w_ = sum(ws) + sum(sps[1:]) + 90; h_ = bot - top + 90
     def layer(fill, sc):
         im = Image.new('RGBA', (w_, h_), (0, 0, 0, 0)); dd = ImageDraw.Draw(im); x = w_ - 45
