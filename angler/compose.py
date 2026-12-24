@@ -48,9 +48,10 @@ if FULL:
     a = T(15.38); add(a - .05, f'{SX}/whoosh-cinematic.mp3', .14, 'asetrate=44100*0.7,aresample=44100,lowpass=f=900'); thump(a + .55, 36, .30, 1.0)                                             # her size
     a = T(17.45); add(a + .1, N('brown', 1.2) + ",bandpass=f=120:w=90,volume='0.45+0.55*sin(2*PI*13*t)*sin(2*PI*13*t)':eval=frame,afade=t=in:d=0.3,afade=t=out:st=0.7:d=0.5", .34)
     a = T(19.0); add(a + .1, f'{SX}/whoosh.mp3', .12, 'asetrate=44100*0.72,aresample=44100,lowpass=f=1300'); GOO(a + .9, 3.6, .12); [bubble(a + t, f, .035) for t, f in ((1.5, 300), (2.2, 260), (3.1, 340), (3.8, 280))]     # melting
+    a = T(19.0); [(TEAR(a + x, .11), [swish(a + x + .05 + k * .21, .22, 520, .13) for k in range(4)]) for x in (2.95, 4.05)]; thump(a + 4.75, 52, .30, .5)          # he pulls twice, the skin holds, he gives up
     a = T(24.15); [heart(a + .15 + k * .62, .34) for k in range(4)]; GOO(a + .2, 2.0, .06); add(a, "aevalsrc='0.2*sin(2*PI*(110+60*t)*t)':d=1.6:s=44100,afade=t=in:d=0.5,afade=t=out:st=1.0:d=0.6", .06)              # her blood reaches him
     a = T(26.55); [swish(a + k * .16, .16, 900, .045) for k in range(5)]; thump(a + .92, 70, .50, .35); TEAR(a + .93, .16); [heart(a + 1.15 + k * .5, .30) for k in range(2)]                                        # snap, and the pulse
-    a = T(28.6); GOO(a + 1.0, 3.2, .07); add(a + 2.2, "aevalsrc='0.22*sin(2*PI*(420-90*t)*t)':d=1.6:s=44100,afade=t=in:d=0.3,afade=t=out:st=0.9:d=0.7", .05)                                             # the eye goes out
+    a = T(28.6); GOO(a + 1.6, 3.0, .08); add(a + 2.5, "aevalsrc='0.22*sin(2*PI*(420-90*t)*t)':d=1.6:s=44100,afade=t=in:d=0.3,afade=t=out:st=0.9:d=0.7", .05)                                             # the eye goes out
     a = T(33.3); GOO(a + .8, 1.4, .10); bubble(a + 1.75, 240, .07); [heart(a + .1 + k * .588, .20 if k < 4 else .36) for k in range(7)]                                                             # gut withers, the heart goes on
     a = T(37.28); [add(a + .25 + k * .085, "aevalsrc='0.4*sin(2*PI*(700+500*t)*t)*exp(-45*t)':d=0.09:s=44100", .05 + .03 * (k % 3)) for k in range(26)]; add(a + .1, N('pink', 2.8) + ",bandpass=f=1500:w=1200,volume='0.4+0.6*abs(sin(2*PI*9*t))':eval=frame,afade=t=in:d=0.6,afade=t=out:st=2.3:d=0.5", .06)      # the swarm
     a = T(40.45); [heart(a + .3 + k * .8, .16) for k in range(3)]
@@ -121,7 +122,8 @@ def overlay(fr, t):
 fs = sorted(glob.glob(f'{FR}/f[0-9]*.*')); idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in fs}; NF = round(DUR * FPS); miss = [i for i in range(round((DUR - OFF) * FPS)) if i not in idx]; print('missing frames', len(miss), miss[:10])
 NO = round(OFF * FPS); E0 = round(28.6 * FPS + (HEAD + INS) * FPS) + 1          # first frame of the eye shot
 def one(i):
-    i0, i = i, (E0 + i if i < NO else i - NO)
+    i0, i = i, (E0 + 10 + int(i * 1.12) if i < NO else i - NO)          # the trial runs the eye shot a little faster, so it closes on its word
+
     k = i if i in idx else max((q for q in idx if q <= i), default=min(idx))
     im = Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS)
     x = np.asarray(im, np.float32) / 255; r_, g_, b_ = x[..., 0], x[..., 1], x[..., 2]          # wet rim light must read as wet skin, not as frost: tame bright bluish-white patches
