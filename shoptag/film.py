@@ -7,7 +7,25 @@ def walkmo(g, d, f0=12):
 FACE = lambda *k: {**{q: 0 for d_ in (hface.SCARED, hface.SURPRISE, hface.FOCUS, hface.SMILE, hface.BLINK) for q in d_}, **{a: b for d_ in k for a, b in d_.items()}}
 CALM = FACE(dict(eyeBlinkLeft=0, eyeBlinkRight=0, mouthSmileLeft=.25, mouthSmileRight=.25)); BLINK = lambda f: {**f, 'eyeBlinkLeft': 1, 'eyeBlinkRight': 1}
 UP, DN = Vector((0, 0, 1)), Vector((0, 0, -1))
-def you(s, loc, yaw=0, **k): g = Guy('dman', loc, yaw, **k); g.recolor('casualsuit', .56, top=(.030, .115, .20), k=.92, cre=.42); return g
+_G = Guy
+class Guy(_G):
+    def __init__(s, name, *a, **k):
+        super().__init__(name, *a, **k)
+        if name in ('dafw', 'dred'): tuck(s, name == 'dafw')
+def tuck(g, over):
+    """sweater over the trousers: the waistband shrinks under it. tucked shirt: it reaches deeper into the trousers. no skin at the waist when the body bends"""
+    top, bot = (next(o for o in g.rig.children_recursive if k in o.name) for k in (('sweater', 'pants') if over else ('t-shirt', 'pants')))
+    def pts(o): return np.array([tuple(o.matrix_world @ v.co) for v in o.data.vertices])
+    def put_(o, W, ix):
+        iv = o.matrix_world.inverted(); me = o.data
+        for i in np.nonzero(ix)[0]:
+            p = iv @ Vector(W[i]); d = p - me.vertices[int(i)].co; me.vertices[int(i)].co = p
+            for kb in (me.shape_keys.key_blocks if me.shape_keys else ()): kb.data[int(i)].co = kb.data[int(i)].co + d
+    T, B_ = pts(top), pts(bot); h = g.h; z0 = T[:, 2].min(); w = T[T[:, 2] < z0 + .03 * h]; c = (w[:, :2].min(0) + w[:, :2].max(0)) / 2
+    if over: ix = B_[:, 2] > z0 - .012 * h; k = np.clip((B_[:, 2] - z0 + .012 * h) / (.03 * h), 0, 1); B_[:, :2] = c + (B_[:, :2] - c) * (1 - .20 * k)[:, None]; put_(bot, B_, ix); dz, gr = .024, .05
+    else: dz, gr = .060, -.05
+    ix = (T[:, 2] < z0 + .06 * h) & (np.hypot(*(T[:, :2] - c).T) < .26); q = np.clip((z0 + .06 * h - T[:, 2]) / (.06 * h), 0, 1); T[:, 2] -= dz * h * q * ix; T[:, :2] = c + (T[:, :2] - c) * (1 + gr * q * ix)[:, None]; put_(top, T, ix)
+def you(s, loc, yaw=0, **k): g = Guy('dman', loc, yaw, **k); g.recolor('casualsuit', .56, top=(.030, .115, .20), k=.92, cre=.26); return g
 def blink(g, f, ts):
     for t in ts: g.face([(t - .05, f), (t, BLINK(f)), (t + .09, f)])
 def relax(g, sd, t=0, sw=.0):
@@ -70,7 +88,7 @@ class s03(Shop):
         b.pose([(0, {'head': (16, 0, 0), 'spine_03': (8, 0, 0)}), (T0 + .10, {'head': (16, 0, 0), 'spine_03': (8, 0, 0)}), (T0 + .46, {'spine_01': (0, 0, -12), 'spine_02': (0, 0, -14), 'spine_03': (0, 0, -18), 'neck_01': (0, 0, -24), 'head': (2, 0, -32)}), (1.8, {'spine_01': (0, 0, -14), 'spine_02': (0, 0, -16), 'spine_03': (0, 0, -20), 'neck_01': (2, 0, -24), 'head': (4, 6, -32)})]); [b.arm(sd, [(0, w((k * .14, -.36, .66 * h)), b.d((-.25 * k, -1, .1)), b.d((-.2 * k, 0, -1)), w((k * .6, .1, .55 * h))), (.5, w((k * .17, -.30, .64 * h)), b.d((-.25 * k, -1, .1)), b.d((-.2 * k, 0, -1)), w((k * .6, .1, .55 * h)))]) for sd, k in (('l', 1), ('r', -1))]; [b.fingers(sd, dict(thumb=6, index=10, middle=12, ring=14, pinky=16)) for sd in 'lr']; b.face([(0, CALM), (T0 + .2, CALM), (T0 + .5, FACE(hface.SURPRISE, dict(jawOpen=.18)))]); s.fd = folded((0, 0, 0), 0, PAL[6], False, 2)
         c = Guy('dafw', (.98, 7.22, 0), 4, seed=4); w, h = c.w, c.h; c.pose([(0, {'head': (18, 0, 0), 'spine_03': (6, 0, 0)}), (T0 + .2, {'head': (18, 0, 0), 'spine_03': (6, 0, 0)}), (T0 + .55, {'spine_03': (0, 0, -4), 'head': (-4, 0, -4)}), (1.8, {'spine_01': (4, 0, 0), 'spine_03': (4, 0, -4), 'head': (-4, 4, -4)})]); [c.arm(sd, [(0, w((k * .22, -.30, 1.09)), c.d((-.2 * k, -1, -.05)), DN, w((k * .6, .2, .8)))]) for sd, k in (('l', 1), ('r', -1))]; [c.grip(sd, 20) for sd in 'lr']; c.face([(0, CALM), (.5, FACE(dict(browInnerUp=.8, eyeWideLeft=.4, eyeWideRight=.4)))]); s.P = [a, b, c]; s.red = [area((sx * .9, .75, 1.7), (0, 3.6, 1.3), .25, 0, (1.0, .06, .02)) for sx in (-1, 1)]
     def frame(s, t, d):
-        s.set(t); q = s.alarm(t + 1.0, 0); [setattr(o.data, 'energy', 42 * q) for o in s.red]; a, b, c = s.P; put(s.sh, palm(a, 'r'), Euler((0, .05 * math.sin(4 * t), math.radians(-78 + 20))).to_matrix()); p = (palm(b, 'l') + palm(b, 'r')) / 2; dg = b.rig.evaluated_get(bpy.context.evaluated_depsgraph_get()); s.fd.location = p + V(-.055, .02, .016); s.fd.rotation_euler = (0, 0, math.radians(112 - 20 * ease((t - .2) / .36))); kcam([(0, V(.06, .45, 1.60), V(.0, 3.4, 1.40), 36), (d, V(.06, .95, 1.62), V(.01, 3.4, 1.42), 36)], t, focus=V(-.2, 3.3, 1.5), fstop=5, shake=.010)
+        s.set(t); q = s.alarm(t + 1.0, 0); [setattr(o.data, 'energy', 75 * q) for o in s.red]; a, b, c = s.P; put(s.sh, palm(a, 'r'), Euler((0, .05 * math.sin(4 * t), math.radians(-78 + 20))).to_matrix()); p = (palm(b, 'l') + palm(b, 'r')) / 2; dg = b.rig.evaluated_get(bpy.context.evaluated_depsgraph_get()); s.fd.location = p + V(-.055, .02, .016); s.fd.rotation_euler = (0, 0, math.radians(112 - 20 * ease((t - .2) / .36))); kcam([(0, V(.06, .45, 1.60), V(.0, 3.4, 1.40), 36), (d, V(.06, .95, 1.62), V(.01, 3.4, 1.42), 36)], t, focus=V(-.2, 3.3, 1.5), fstop=5, shake=.010)
 @shot
 class s04(Shop):
     """the gate towers over him; he pulls out the receipt: but I paid!"""
@@ -135,8 +153,8 @@ class s11(Shop):
 class s13(Shop):
     """a woman who paid too walks out; the gate says nothing"""
     def build(s):
-        s.shop(); s.w = Walk(Guy('dred', (0, 0, 0), 0, seed=3), 3.0, f0=30); s.w.g.face([(0, CALM)]); blink(s.w.g, CALM, (.7,)); g = s.g = you(s, (-.62, -.30, 0), 60); hold_still(g); relax(g, 'l'); g.pose([(0, {'neck_01': (0, 0, 14), 'head': (0, 0, 26)}), (.9, {'spine_03': (0, 0, 6), 'neck_01': (0, 0, 10), 'head': (2, 0, 16)}), (2.2, {'spine_03': (0, 0, -6), 'neck_01': (0, 0, -4), 'head': (6, 6, -14)})]); g.face([(0, FACE(dict(browInnerUp=.8, browDownLeft=.4))), (1.2, FACE(dict(browInnerUp=.9, mouthFrownLeft=.6, mouthFrownRight=.6)))]); s.b = paperbag(); area((-1.7, -2.6, 2.6), (0, .3, 1.2), .8, 135, WARM); area((1.7, 2.4, 2.75), (0, .4, 1.3), .9, 95, COLD)
-    def frame(s, t, d): s.set(t); y = 1.45 - 1.15 * t; s.w.go(t, (.26, y, 0)); s.alarm(0, 9); put(s.b, palm(s.g, 'r') + V(0, 0, -.004), Euler((0, 0, math.radians(75))).to_matrix()); kcam([(0, V(.30, -3.2, 1.25), V(-.05, .3, 1.02), 31), (d, V(.42, -3.0, 1.28), V(.0, .1, 1.04), 32)], t, focus=V(.2, y, 1.2), fstop=6.3, shake=.010)
+        s.shop(); s.w = Walk(Guy('dred', (0, 0, 0), 0, seed=3), 3.0, f0=30); s.w.g.face([(0, CALM)]); blink(s.w.g, CALM, (.7,)); g = s.g = you(s, (-.60, -.30, 0), 60); hold_still(g); relax(g, 'l'); g.pose([(0, {'neck_01': (0, 0, 14), 'head': (0, 0, 26)}), (.9, {'spine_03': (0, 0, 6), 'neck_01': (0, 0, 10), 'head': (2, 0, 16)}), (2.2, {'spine_03': (0, 0, -6), 'neck_01': (0, 0, -4), 'head': (6, 6, -14)})]); g.face([(0, FACE(dict(browInnerUp=.8, browDownLeft=.4))), (1.2, FACE(dict(browInnerUp=.9, mouthFrownLeft=.6, mouthFrownRight=.6)))]); s.b = paperbag(); area((-1.7, -2.6, 2.6), (0, .3, 1.2), .8, 135, WARM); area((1.7, 2.4, 2.75), (0, .4, 1.3), .9, 95, COLD)
+    def frame(s, t, d): s.set(t); y = 1.45 - 1.15 * t; s.w.go(t, (.26, y, 0)); s.alarm(0, 9); put(s.b, palm(s.g, 'r') + V(0, 0, -.004), Euler((0, 0, math.radians(75))).to_matrix()); kcam([(0, V(.22, -3.5, 1.25), V(-.17, .3, 1.02), 31), (d, V(.30, -3.3, 1.28), V(-.15, .1, 1.04), 31)], t, focus=V(.2, y, 1.2), fstop=6.3, shake=.010)
 def till(s):
     """close to the counter, seen by the customer"""
     s.shop(); shopmats2(); scan('boxw', 'wood_table_worn', .5, 'rest', tint=(.9, .72, .52), bump=.8, dist=.002, haze=False); s.cz = 1.0225; area((1.0, 5.2, 2.5), (2.0, 6.5, 1.1), .4, 24, WARM); area((3.4, 7.3, 2.5), (2.0, 6.6, 1.2), .6, 30, COLD)
@@ -189,7 +207,7 @@ class s18(Shop):
         poly('teeth', *merge(L), 'chrome'); s.fl, h0 = lump(.36, .24, (.30, .30, .29), 7, .006); s.fl.location = (0, 0, z + .012); s.fl.data.materials[0] = M['lining']; B = bx((-.055, .035, z + .045), (.165, .115, .016), 'kraft', .002, rot(6, -8, 14)); B2 = bx((-.053, .036, z + .046), (.160, .112, .0125), 'white', .001, rot(6, -8, 14)); 
         s.tg = tag_m((.045, -.028, z + .034), Euler((math.radians(6), math.radians(-7), math.radians(-28))).to_matrix()); t = np.linspace(0, 2 * np.pi, 50); poly('kr', *tube(np.stack([-.075 + .014 * np.cos(t), -.055 + .014 * np.sin(t), z + .033 + .002 * np.sin(3 * t)], -1), .0011, 8, False), 'chrome')
         for i, ang in enumerate((-40, 15, 70)): r_ = rot(4 * i - 4, 3, ang); c0 = V(-.075, -.055, z + .032 + .003 * i); [bx(c0 + r_ @ V(*c_), s_, ('chrome', 'chrome', 'foot')[i], .001, r_) for c_, s_ in (((.034, 0, 0), (.040, .0075, .002)), ((.017, 0, 0), (.018, .020, .0024)), ((.050, -.005, 0), (.004, .006, .002)), ((.043, -.005, 0), (.004, .005, .002)))]
-        cn = [cyl((.10 - .022 * i, .052 + .012 * i, z + .026 + .001 * i), .0115, .002, 'chrome', 30) for i in range(2)]; area((-.45, -.45, .95), (0, 0, z), .16, 15, WARM); area((.10, .30, .85), (0, 0, z), .25, 4, COLD); s.w = Waves(4, (1.0, .62, .22), 3, .0010)
+        cn = [cyl((.10 - .022 * i, .052 + .012 * i, z + .026 + .001 * i), .0115, .002, 'chrome', 30) for i in range(2)]; area((-.45, -.45, .95), (0, 0, z), .16, 24, WARM); area((.10, .30, .85), (0, 0, z), .25, 6, COLD); s.w = Waves(4, (1.0, .62, .22), 3, .0010)
     def frame(s, t, d): s.set(t); s.alarm(0, 9); c = V(.045, -.028, .05); k = ease((t - 1.1) / .3); s.w.set(c + V(0, 0, .012), (-.7, .55, .25), [(.030 + .055 * u, k * (1 - u) * min(1, u * 6)) for u in (((t * 1.5 + i / 4) % 1.0) for i in range(4))]); kcam([(0, V(-.14, -.36, .82), V(0, 0, .16), 34), (1.1, V(.0, -.085, .47), c, 38), (d, V(.045, -.075, .35), c, 40)], t, focus=V(0, 0, .2) if t < .3 else c, fstop=11, shake=.0015); look.S.camera.data.clip_start = .005
 def nrm3(a): a = np.asarray(a, float); return a / (np.linalg.norm(a) + 1e-9)
 def silhouettes(gs):
@@ -226,11 +244,11 @@ class s20(s19):
 class s21(Shop):
     """he and the cashier look at each other: well, who?"""
     def build(s):
-        s.shop(); g = s.g = you(s, (-.46, .02, 0), 52); c = s.c = Guy('dafw', (.50, .20, 0), -48, seed=4); hold_still(g, 'r'); w = g.w; fw = g.d((0, -1, 0)); lf = g.d((1, 0, 0)); g.arm('l', [(0, w((.30, -.10, .90)), DN + fw * .4, -lf, w((.6, .3, 1.0))), (.7, w((.36, -.24, 1.06)), fw * .6 + lf, UP, w((.6, .2, .95))), (2.6, w((.37, -.22, 1.04)), fw * .6 + lf, UP, w((.6, .2, .95)))]); g.fingers('l', dict(thumb=8, index=8, middle=12, ring=15, pinky=16), spread=7)
+        s.shop(); g = s.g = you(s, (-.50, .02, 0), 48); c = s.c = Guy('dafw', (.55, .20, 0), -44, seed=4); hold_still(g, 'r'); w = g.w; fw = g.d((0, -1, 0)); lf = g.d((1, 0, 0)); g.arm('l', [(0, w((.30, -.10, .90)), DN + fw * .4, -lf, w((.6, .3, 1.0))), (.7, w((.30, -.24, .99)), fw + lf * .15, UP, w((.6, .2, .95))), (2.6, w((.31, -.22, .97)), fw + lf * .2, UP, w((.6, .2, .95)))]); g.fingers('l', dict(thumb=8, index=8, middle=12, ring=15, pinky=16), spread=7)
         g.pose([(0, {'neck_01': (0, 0, 6), 'head': (2, 0, 8)}), (.7, {'clavicle_l': (0, -9, 0), 'clavicle_r': (0, 9, 0), 'neck_01': (0, 0, 6), 'head': (0, 8, 6)}), (1.5, {'neck_01': (0, 0, -8), 'head': (4, 4, -30)}), (2.6, {'neck_01': (0, 0, -10), 'head': (4, 2, -36)})]); g.face([(0, FACE(dict(browInnerUp=.7, browDownLeft=.3))), (.8, FACE(hface.SURPRISE, dict(jawOpen=.12))), (1.7, FACE(hface.SMILE, dict(browInnerUp=.6)))]); w = c.w; f2 = c.d((0, -1, 0)); l2 = c.d((1, 0, 0))
-        for sd, k in (('l', 1), ('r', -1)): c.arm(sd, [(0, w((k * .26, -.12, .86)), DN + f2 * .4, l2 * -k, w((k * .6, .3, .95))), (.95, w((k * .26, -.12, .86)), DN + f2 * .4, l2 * -k, w((k * .6, .3, .95))), (1.5, w((k * .36, -.28, 1.12)), f2 + l2 * k * .8, UP, w((k * .55, .1, .85))), (2.6, w((k * .35, -.27, 1.10)), f2 + l2 * k * .8, UP, w((k * .55, .1, .85)))]); c.fingers(sd, dict(thumb=8, index=8, middle=12, ring=15, pinky=16), spread=7)
+        for sd, k in (('l', 1), ('r', -1)): c.arm(sd, [(0, w((k * .26, -.12, .86)), DN + f2 * .4, l2 * -k, w((k * .6, .3, .95))), (.95, w((k * .26, -.12, .86)), DN + f2 * .4, l2 * -k, w((k * .6, .3, .95))), (1.5, w((k * .33, -.24, 1.16)), f2 * .7 + l2 * k * .8 + UP * .5, UP - f2 * .5, w((k * .55, .1, .85))), (2.6, w((k * .32, -.23, 1.14)), f2 * .7 + l2 * k * .8 + UP * .5, UP - f2 * .5, w((k * .55, .1, .85)))]); c.fingers(sd, dict(thumb=8, index=8, middle=12, ring=15, pinky=16), spread=7)
         c.pose([(0, {'head': (4, 0, -6)}), (.95, {'head': (4, 0, -6)}), (1.5, {'clavicle_l': (0, -14, 0), 'clavicle_r': (0, 14, 0), 'head': (0, -9, -4)}), (2.6, {'clavicle_l': (0, -12, 0), 'clavicle_r': (0, 12, 0), 'neck_01': (0, 0, 8), 'head': (4, -6, 22)})]); c.face([(0, CALM), (1.0, CALM), (1.5, FACE(dict(browInnerUp=1, browOuterUpLeft=.8, browOuterUpRight=.8, mouthPressLeft=.6, mouthPressRight=.6, mouthFrownLeft=.4, mouthFrownRight=.4))), (2.6, FACE(hface.SMILE, dict(browInnerUp=.9)))]); s.b = paperbag(); area((-1.7, -2.4, 2.5), (0, .1, 1.3), .8, 115, WARM); area((1.7, 2.4, 2.75), (0, .2, 1.3), .9, 95, COLD)
-    def frame(s, t, d): s.set(t); s.alarm(0, 9); put(s.b, palm(s.g, 'r') + V(0, 0, -.004), Euler((.03 * math.sin(3 * t), 0, math.radians(20))).to_matrix()); kcam([(0, V(-.10, -2.55, 1.42), V(.02, .3, 1.22), 31), (d, V(.06, -2.20, 1.44), V(.02, .3, 1.26), 31)], t, focus=V(0, .1, 1.45), fstop=6.3, shake=.008)
+    def frame(s, t, d): s.set(t); s.alarm(0, 9); put(s.b, palm(s.g, 'r') + V(0, 0, -.004), Euler((.03 * math.sin(3 * t), 0, math.radians(20))).to_matrix()); kcam([(0, V(-.10, -2.75, 1.42), V(.0, .3, 1.20), 29), (d, V(.06, -2.40, 1.44), V(.0, .3, 1.24), 29)], t, focus=V(0, .1, 1.45), fstop=6.3, shake=.008)
 def main():
     O, WD, SMP, job, names = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5].split(); names = names or [s[0] for s in TIMES if s[0] in REG]; still = len(sys.argv) > 6; os.makedirs(O, exist_ok=True); k, n = map(int, job.split('/')); PF.Shot.WD, PF.Shot.SMP = WD, SMP; LIM = float(os.environ.get('LIMIT', 999)); todo = []
     for nm in names:
