@@ -52,6 +52,8 @@ class Crowd(St):
             while k == last: k = int(g.integers(len(s.C)))
             last = k; R.append(stamp(s.C[k], (x, y, 0), yawto((-x, -y)) + g.normal() * 16, 1 + g.normal() * .02, into))
         return R
+def web():
+    'webg' in M or glow('webg', (1.0, .34, .025), 1.7); return 'webg'          # deep gold that stays gold: weak enough not to burn to white
 @shot
 class s15(Crowd):
     """you in the middle, and around you about a hundred people you know"""
@@ -60,8 +62,8 @@ class s15(Crowd):
         s.set(t); s.o and D.objects.remove(s.o); L = []; A = V(0, -.05, 1.25); r = np.hypot(*s.P.T)
         for (x, y), q in zip(s.P, r):
             k = ease((t - .1 - q * .16) / .4)
-            if k > .02: B = V(x, y, 1.25); u = np.linspace(0, k, 12)[:, None]; Q = A * (1 - u) + B * u; Q[:, 2] += (4 * .55 * u * (1 - u))[:, 0]; L.append(Q)
-        s.o = tubes('web', L, .0034, 'gold') if L else None
+            if k > .02: B = V(x, y, 1.25); u = np.linspace(0, k, 14)[:, None]; A_ = A + V(x, y, 0) / q * .30; Q = A_ * (1 - u) + B * u; Q[:, 2] += (4 * .55 * u * (1 - u))[:, 0]; L.append(Q)
+        s.o = tubes('web', L, .0030, web()) if L else None
         for i, e in enumerate(s.R): e.location.z = .012 * max(0, math.sin(5 * t + i)); e.rotation_euler[2] += .0
         kcam([(0, V(.8, -2.5, 2.9), V(0, .2, 1.0), 30), (d, V(1.6, -5.6, 8.6), V(0, .1, .2), 30)], t, focus=(0, 0, 1.3), fstop=11, shake=.004)
 @shot
@@ -75,8 +77,8 @@ class s16(Crowd):
         s.set(t); s.o and D.objects.remove(s.o); L = []; A = V(0, 0, 1.3)
         for i, j in s.G:
             B = V((i + .5 * (j % 2)) * 11.6, j * 10.4, 1.3); q = np.linalg.norm(B - A); k = ease((t - .05 - q * .010) / .5)
-            if k > .02 and q > 1: u = np.linspace(0, k, 20)[:, None]; Q = A * (1 - u) + B * u; Q[:, 2] += (4 * (.6 + .10 * q) * u * (1 - u))[:, 0]; L.append(Q)
-        s.o = tubes('web', L, .016, 'gold') if L else None; kcam([(0, V(4, -20, 19), V(0, 6, 0), 32), (d, V(7, -34, 34), V(0, 16, 0), 32)], t, focus=(0, 0, 1), fstop=22, shake=.02)
+            if k > .02 and q > 1: u = np.linspace(0, k, 20)[:, None]; A_ = A + (B - A) / q * 1.3; Q = A_ * (1 - u) + B * u; Q[:, 2] += (4 * (.6 + .10 * q) * u * (1 - u))[:, 0]; L.append(Q)
+        s.o = tubes('web', L, .015, web()) if L else None; kcam([(0, V(4, -20, 19), V(0, 6, 0), 32), (d, V(7, -34, 34), V(0, 16, 0), 32)], t, focus=(0, 0, 1), fstop=22, shake=.02)
 def night(col=(.010, .016, .040), hor=(.16, .09, .10), st=1.0, stars=False):
     w = D.worlds.new('night'); look.S.world = w; w.use_nodes = True; w.node_tree.nodes.clear(); n = NT(w); g = n('ShaderNodeTexCoord'); x = n('ShaderNodeSeparateXYZ'); n.link(g.outputs['Generated'], x.inputs[0]); c = n.mix(n.ramp(x.outputs[2], -.02, .32), hor, col)
     if stars: v = n('ShaderNodeTexVoronoi', i={'Scale': 120}); n.link(g.outputs['Generated'], v.inputs['Vector']); k = n.m('MULTIPLY', n.m('SUBTRACT', 1, n.ramp(v.outputs['Distance'], .04, .10)), n.ramp(n.noise(g.outputs['Generated'], 60, 2), .45, .70)); c = n.mix(k, col, (3.0, 2.9, 2.7))
@@ -88,26 +90,36 @@ def boxes(C, S, mat):
 class s17(St):
     """a million, a hundred million: a whole city at night, light runs from window to window"""
     def build(s):
-        night(); m, n = look.new('bldg'); g = n('ShaderNodeNewGeometry'); p = n('ShaderNodeSeparateXYZ'); n.link(g.outputs['Position'], p.inputs[0]); nr = n('ShaderNodeSeparateXYZ'); n.link(g.outputs['Normal'], nr.inputs[0]); h = n.m('ADD', p.outputs[0], p.outputs[1]); fx, fz = n.m('FRACT', n.m('DIVIDE', h, 2.6)), n.m('FRACT', n.m('DIVIDE', p.outputs[2], 3.1)); win = n.m('MULTIPLY', n.m('MULTIPLY', n.m('GREATER_THAN', fx, .28), n.m('LESS_THAN', fx, .78)), n.m('MULTIPLY', n.m('GREATER_THAN', fz, .30), n.m('LESS_THAN', fz, .80))); cv = n('ShaderNodeCombineXYZ'); n.link(n.m('FLOOR', n.m('DIVIDE', h, 2.6)), cv.inputs[0]); n.link(n.m('FLOOR', n.m('DIVIDE', p.outputs[2], 3.1)), cv.inputs[1]); n.link(n.m('FLOOR', n.m('DIVIDE', n.m('SUBTRACT', p.outputs[0], p.outputs[1]), 14)), cv.inputs[2]); wn = n('ShaderNodeTexWhiteNoise', noise_dimensions='3D'); n.link(cv.outputs[0], wn.inputs[0]); lit = n.m('MULTIPLY', n.m('MULTIPLY', win, n.m('GREATER_THAN', wn.outputs[0], .52)), n.m('LESS_THAN', n.m('ABSOLUTE', nr.outputs[2]), .5))
-        b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .85}); n.link(n.mix(n.ramp(n.noise(g.outputs['Position'], .02, 3), .35, .65), (.050, .042, .040), (.085, .062, .050)), b.inputs['Base Color']); n.link(n.mix(wn.outputs[0], (1.0, .50, .18), (1.0, .82, .55)), b.inputs['Emission Color']); n.link(n.m('MULTIPLY', lit, 3.4), b.inputs['Emission Strength']); out(n, b.outputs[0], False)
+        night(); m, n = look.new('bldg'); g = n('ShaderNodeNewGeometry'); p = n('ShaderNodeSeparateXYZ'); n.link(g.outputs['Position'], p.inputs[0]); nr = n('ShaderNodeSeparateXYZ'); n.link(g.outputs['Normal'], nr.inputs[0]); h = n.m('ADD', p.outputs[0], p.outputs[1]); fx, fz = n.m('FRACT', n.m('DIVIDE', h, 2.6)), n.m('FRACT', n.m('DIVIDE', p.outputs[2], 3.1)); win = n.m('MULTIPLY', n.m('MULTIPLY', n.m('GREATER_THAN', fx, .28), n.m('LESS_THAN', fx, .78)), n.m('MULTIPLY', n.m('GREATER_THAN', fz, .30), n.m('LESS_THAN', fz, .80))); cv = n('ShaderNodeCombineXYZ'); n.link(n.m('FLOOR', n.m('DIVIDE', h, 2.6)), cv.inputs[0]); n.link(n.m('FLOOR', n.m('DIVIDE', p.outputs[2], 3.1)), cv.inputs[1]); n.link(n.m('FLOOR', n.m('DIVIDE', n.m('SUBTRACT', p.outputs[0], p.outputs[1]), 14)), cv.inputs[2]); wn = n('ShaderNodeTexWhiteNoise', noise_dimensions='3D'); n.link(cv.outputs[0], wn.inputs[0]); lit = n.m('MULTIPLY', n.m('MULTIPLY', win, n.m('GREATER_THAN', wn.outputs[0], .62)), n.m('LESS_THAN', n.m('ABSOLUTE', nr.outputs[2]), .5))
+        b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .85}); n.link(n.mix(n.ramp(n.noise(g.outputs['Position'], .02, 3), .35, .65), (.050, .042, .040), (.085, .062, .050)), b.inputs['Base Color']); n.link(n.mix(wn.outputs[0], (1.0, .40, .10), (1.0, .66, .32)), b.inputs['Emission Color']); n.link(n.m('MULTIPLY', lit, n.m('ADD', .35, n.m('MULTIPLY', n.m('FRACT', n.m('MULTIPLY', wn.outputs[0], 91.7)), 1.5))), b.inputs['Emission Strength']); out(n, b.outputs[0], False)
         r = np.random.default_rng(11); C, S = [], []
         for i in range(-34, 35):
             for j in range(-10, 78):
-                for a, b_ in ((-1, -1), (1, -1), (-1, 1), (1, 1)): x, y = i * 62 + a * 13.5, j * 54 + b_ * 11.5; dd = math.hypot(x - 60, y - 1100); hh = r.uniform(9, 22) + 120 * math.exp(-(dd / 420) ** 2) * r.random() ** 1.5; C.append((x, y, 0)); S.append((r.uniform(17, 25), r.uniform(15, 21), hh))
-        boxes(C, S, 'bldg'); s.C, s.S = np.array(C), np.array(S); 'strt' in M or plain('strt', (.020, .020, .024), .7, (.03, .028, .028), .05); bx((0, 1800, -.5), (9000, 9000, 1), 'strt'); glow('lampl', (1.0, .45, .14), 9); L, Z = [], []
+                for a, b_ in ((-1, -1), (1, -1), (-1, 1), (1, 1)): x, y = i * 62 + a * 13.5, j * 54 + b_ * 11.5; dd = math.hypot(x - 60, y - 1100); hh = r.uniform(9, 26) + 26 * (r.random() < .18) + 150 * math.exp(-(dd / 460) ** 2) * r.random() ** 1.3; C.append((x, y, 0)); S.append((r.uniform(17, 25), r.uniform(15, 21), hh))
+        boxes(C, S, 'bldg'); s.C, s.S = np.array(C), np.array(S)
+        'roof' in M or (plain('roof', (.050, .046, .044), .9, (.10, .092, .085), 6, .4, .02), plain('tank', (.16, .085, .045), .85, (.09, .05, .03), 9, .4, .01), plain('duct', (.22, .23, .24), .5, (.15, .15, .16), 5, .2, .005)); c_, s_, c2, s2, c3, s3 = [], [], [], [], [], []          # every roof is a real roof: parapet, stair house, tanks, ducts; tall ones step back
+        for (x, y, _), (a, b_, h_) in zip(C, S):
+            if y > 1700 or y < -420 or abs(x) > 900: continue
+            for q, z in (((x, y - b_ / 2 + .2), (a, .4)), ((x, y + b_ / 2 - .2), (a, .4)), ((x - a / 2 + .2, y), (.4, b_ - .8)), ((x + a / 2 - .2, y), (.4, b_ - .8))): c_.append((*q, h_)); s_.append((*z, 1.3))
+            c_.append((x, y, h_)); s_.append((a - .8, b_ - .8, .12)); u_ = lambda k: r.uniform(-k, k)
+            if h_ > 34 and r.random() < .7: k_ = r.uniform(.45, .7); C2 = (x + u_(1.5), y + u_(1.5), h_); c2.append(C2); s2.append((a * k_, b_ * k_, h_ * r.uniform(.25, .55)))
+            else: c_.append((x + u_(5), y + u_(4), h_)); s_.append((r.uniform(3, 5), r.uniform(3, 4), 3.2))
+            for _ in range(3): c3.append((x + u_(a * .38), y + u_(b_ * .36), h_)); s3.append((r.uniform(1.2, 3.4), r.uniform(1, 2.2), r.uniform(.8, 1.9)))
+            if r.random() < .33 and y < 900: P_, Q_ = x + u_(6), y + u_(5); cyl((P_, Q_, h_ + 4.0), 1.7, 3.4, 'tank', 14); cyl((P_, Q_, h_ + 6.3), 1.9, 1.3, 'tank', 14, r2=.1); [c3.append((P_ + i_, Q_ + j_, h_)) or s3.append((.25, .25, 2.4)) for i_ in (-1, 1) for j_ in (-1, 1)]
+        boxes(c_, s_, 'roof'); boxes(c2, s2, 'bldg'); boxes(c3, s3, 'duct'); 'strt' in M or plain('strt', (.020, .020, .024), .7, (.03, .028, .028), .05); bx((0, 1800, -.5), (9000, 9000, 1), 'strt'); glow('lampl', (1.0, .45, .14), 9); L, Z = [], []
         for i in range(-34, 35):
             for y in np.arange(-500, 4100, 27): L.append((i * 62 + 31 + 5, y, 6.5)); Z.append((1.0, 1.0, .5))
         for j in range(-10, 78):
             for x in np.arange(-2100, 2100, 31): L.append((x, j * 54 + 27 + 5, 6.5)); Z.append((1.0, 1.0, .5))
-        boxes(L, Z, 'lampl'); 'gold' in M or Threads([(0, 1, 0, 1)]); s.r = np.random.default_rng(3); ix = s.r.choice(len(C), 900); s.E = [(a, b) for a, b in zip(ix[::2], ix[1::2])]; s.o = None; q = area((-900, -200, 900), (0, 1200, 0), 500, 2.2e7, (.38, .50, 1.0))
+        boxes(L, Z, 'lampl'); 'gold' in M or Threads([(0, 1, 0, 1)]); s.r = np.random.default_rng(3); ix = s.r.choice(len(C), 900); s.E = [(a, b) for a, b in zip(ix[::2], ix[1::2])]; s.o = None; q = area((-900, -200, 900), (0, 1200, 0), 500, 1.1e7, (.50, .58, 1.0))
         T = [np.r_[s.C[i][:2], s.S[i][2] + 1] for i in range(len(C))]; s.T = np.array(T); near = [i for i in range(len(C)) if -400 < C[i][0] < 420 and 40 < C[i][1] < 1500]; s.E = []; 
-        for _ in range(170): i = int(s.r.choice(near)); dd = np.linalg.norm(s.T[:, :2] - s.T[i, :2], axis=1); k = np.nonzero((dd > 90) & (dd < 330))[0]; s.E.append((i, int(s.r.choice(k)), s.r.uniform(0, 2.4)))
+        for _ in range(110): i = int(s.r.choice(near)); dd = np.linalg.norm(s.T[:, :2] - s.T[i, :2], axis=1); k = np.nonzero((dd > 90) & (dd < 330))[0]; s.E.append((i, int(s.r.choice(k)), s.r.uniform(0, 2.4)))
     def frame(s, t, d):
         s.set(t); s.o and D.objects.remove(s.o); L = []
         for a, b, t0 in s.E:
             k = ease((t + .6 - t0 * .8) / .5)
             if k > .02: u = np.linspace(0, k, 16)[:, None]; A, B = s.T[a], s.T[b]; Q = A * (1 - u) + B * u; Q[:, 2] += (4 * .16 * np.linalg.norm(A - B) * u * (1 - u))[:, 0]; L.append(Q)
-        s.o = tubes('web', L, .32, 'gold') if L else None; kcam([(0, V(-120, -120, 190), V(20, 130, 0), 28), (d, V(-60, -200, 430), V(20, 170, 0), 28)], t, focus=(0, 600, 20), fstop=64, shake=.05); look.S.camera.data.clip_end = 20000
+        s.o = tubes('web', L, .32, web()) if L else None; kcam([(0, V(-95, -60, 105), V(20, 330, 10), 26), (d, V(-60, -190, 330), V(30, 520, 0), 26)], t, focus=(0, 600, 20), fstop=64, shake=.05); look.S.camera.data.clip_end = 20000
 CITY = [(31.8, 35.2), (40.7, -74), (41.3, -96), (42.4, -71), (34, -118), (51.5, -.1), (48.9, 2.3), (55.8, 37.6), (41, 29), (30, 31.2), (-1.3, 36.8), (6.5, 3.4), (-26.2, 28), (28.6, 77.2), (19.1, 72.9), (13.8, 100.5), (1.35, 103.8), (39.9, 116.4), (35.7, 139.7), (-33.9, 151.2), (-23.5, -46.6), (-34.6, -58.4), (4.7, -74), (19.4, -99.1), (49.3, -123.1), (59.3, 18), (40.4, -3.7), (41.9, 12.5), (52.5, 13.4), (35.7, 51.4), (24.7, 46.7), (33.6, -7.6), (9, 38.7), (-4.3, 15.3), (14.7, -17.4), (25.3, 55.3), (43.2, 76.9), (55, 82.9), (64.1, -21.9), (31.2, 121.5), (14.6, 121), (-6.2, 106.8), (-12, -77), (41.9, -87.6), (29.8, -95.4), (15.5, 32.5), (36.8, 10.2), (38, 23.7), (50.4, 30.5), (60.2, 25)]
 def ll(la, lo, r=1.0): a, b = math.radians(la), math.radians(lo); return r * V(math.cos(a) * math.cos(b), math.cos(a) * math.sin(b), math.sin(a))
 @shot
@@ -127,7 +139,7 @@ class s18(St):
             if s.D0[a] > s.D0[b]: a, b = b, a
             k = ease((t - .15 - s.D0[a] * .85) / .7)
             if k > .02: A, B = ll(*CITY[a]), ll(*CITY[b]); an = math.acos(np.clip(A @ B, -1, 1)); u = np.linspace(0, k, 28)[:, None]; Q = (np.sin((1 - u) * an) * A + np.sin(u * an) * B) / math.sin(an); L.append(Q * (1.028 + .22 * an * u * (1 - u)))
-        s.o = tubes('web', L, .0015, 'gold') if L else None; s.o and setattr(s.o, 'parent', s.root); s.root.rotation_euler = (0, 0, math.radians(-58 - 9 * t)); [setattr(q, 'rotation_euler', (0, 0, math.radians(1.2 * t))) for q in (s.c,)]
+        s.o = tubes('web', L, .0015, web()) if L else None; s.o and setattr(s.o, 'parent', s.root); s.root.rotation_euler = (0, 0, math.radians(-58 - 9 * t)); [setattr(q, 'rotation_euler', (0, 0, math.radians(1.2 * t))) for q in (s.c,)]
         kcam([(0, V(2.9, -1.5, 1.35), V(0, 0, .02), 34), (d, V(3.5, -1.8, 1.55), V(0, 0, 0), 34)], t, focus=(.6, -.3, .3), fstop=32, shake=.002)
 @shot
 class s19(St):
@@ -166,7 +178,7 @@ class s21(St):
 class s22(St):
     """he holds the letter out to you: your turn. it is the first picture of the film again"""
     def build(s):
-        s.sun = street(ground=True); f, r = az(82), az(-8); s.f, s.r = f, r; H = s.H = f * .74 + V(0, 0, 1.18) + r * .02; g = s.g = Guy('dman', tuple(f * 1.42 - r * .02), yawto(-f)); g.realskin('r'); feet(g, .05); U = V(0, 0, 1); g.pose([(0, {'spine_01': (2, 0, 0), 'spine_03': (2, 0, 4), 'head': (4, 0, 0)}, (0, .04, 0)), (.7, {'spine_01': (6, 0, 0), 'spine_03': (4, 0, 10), 'head': (4, 0, -4)}, (0, -.02, 0)), (2.3, {'spine_01': (6, 0, 0), 'spine_03': (4, 0, 9), 'head': (3, 3, -4)}, (0, -.02, 0))]); hang(g, 'l'); d_ = -f * .80 + r * .60 + U * .06; n_ = U * .78 - f * .55; arm_letter(g, 'r', [(0, H + f * .22 - U * .10, d_, n_, g.w((-.44, .12, .92))), (.75, H, d_, n_, g.w((-.44, .12, .92))), (2.3, H + U * .008, d_, n_, g.w((-.44, .12, .92)))]); fingers_letter(g, 'r', 0); smile(g, t=(.2, 1.7)); s.L = Letter(); area(tuple(-f * .1 - r * .9 + U * 2.2), tuple(f * 1.3 + U * 1.4), .6, 30, WARM); s.lv = leaves(18)
+        s.sun = street(ground=True); f, r = az(82), az(-8); s.f, s.r = f, r; H = s.H = f * .98 + V(0, 0, 1.17) - r * .06; g = s.g = Guy('dman', tuple(f * 1.42 - r * .02), yawto(-f)); g.realskin('r'); feet(g, .05); U = V(0, 0, 1); g.pose([(0, {'spine_01': (2, 0, 0), 'spine_03': (2, 0, 4), 'head': (4, 0, 0)}, (0, .04, 0)), (.7, {'spine_01': (6, 0, 0), 'spine_03': (4, 0, 10), 'head': (4, 0, -4)}, (0, -.02, 0)), (2.3, {'spine_01': (6, 0, 0), 'spine_03': (4, 0, 9), 'head': (3, 3, -4)}, (0, -.02, 0))]); hang(g, 'l'); d_ = -f * .45 + r * .89 + U * .06; n_ = U * .70 - f * .70; arm_letter(g, 'r', [(0, H + f * .22 - U * .10, d_, n_, g.w((-.50, .10, .96))), (.75, H, d_, n_, g.w((-.50, .10, .96))), (2.3, H + U * .008, d_, n_, g.w((-.50, .10, .96)))]); fingers_letter(g, 'r', 0); smile(g, t=(.2, 1.7)); s.L = Letter(); area(tuple(-f * .1 - r * .9 + U * 2.2), tuple(f * 1.3 + U * 1.4), .6, 30, WARM); s.lv = leaves(18)
     def frame(s, t, d):
         s.set(t); s.L.shape(bend=-.07 + .03 * math.sin(4 * t), roll=.03); s.L.put(held(s.g, 'r')); f, r, H = s.f, s.r, s.H
         for i, (o, ax, w, k_) in enumerate(s.lv): o.location = az(60 + 60 * ((i * .137 + .3 * t) % 1)) * (1.2 + (i * .37) % 1 * 2) + V(0, 0, .4 + (i * .71) % 1 * 1.6); o.rotation_euler = Euler([w * t * x + i for x in ax]); o.scale = (k_,) * 3
