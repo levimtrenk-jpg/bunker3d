@@ -7,13 +7,13 @@ FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; END = T(47.27) 
 import follow_card11 as FC
 if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TMP + '/mix.wav', FULL)
 if os.environ.get('AUDIO'): sys.exit()
-B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = dict(s01=1480, s02=1480, s03=1470, s04=1480); SH = [(n, a, S_[i + 1][1] if i + 1 < len(S_) else 99) for i, (n, a) in enumerate(S_)]; FORCE = {'והוא', 'והטלפון', 'למה', 'כי', 'שבכלל', 'הם'}          # caption height per shot: never on the action
-HOOK = 1.60; KEY = set('פינה נסרק הפינה כלום למה שלושה ריבועים להודעה הסימן מחפש'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
+B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = dict(s01=1480, s02=1480, s03=1470, s04=1480); SH = [(n, a, S_[i + 1][1] if i + 1 < len(S_) else 99) for i, (n, a) in enumerate(S_)]; FORCE = {'פינה', 'והוא', 'והטלפון', 'למה', 'כי', 'שבכלל', 'הם'}          # caption height per shot: never on the action
+HOOK = 1.22; KEY = set('פינה נסרק הפינה כלום למה שלושה ריבועים להודעה הסימן מחפש'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
 WA = [[T(a), T(b), w] for a, b, w in sound.W_]; pages, cur = [], []
 for a, b, w in WA:
     if cur and ((clean(w) in FORCE) or len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > 13 or len(cur) == 3 or re.search(r'[.,?!]$', cur[-1][2]) or (a - cur[-1][1] > .30)): pages.append(cur); cur = []
     cur.append((a, b, w))
-pages.append(cur); caps = [[p[0][0], p[-1][1], [clean(x[2]) for x in p]] for p in pages if p[0][0] > HOOK - .1]
+pages.append(cur); caps = [[max(p[0][0], HOOK - .08), p[-1][1], [clean(x[2]) for x in p]] for p in pages if p[-1][1] > HOOK + .2]          # the title leaves before the phone slides in under it
 for i, c in enumerate(caps): n = caps[i + 1][0] if i + 1 < len(caps) else c[1] + .5; c[1] = min(n, c[1] + (.04 if c[2][-1] == 'כלום' and c[0] < 8 else .40))          # gone before the camera drops to the phone
 if os.environ.get('LIST'): print(' | '.join(' '.join(c[2]) for c in caps)); sys.exit()
 _c = {}
