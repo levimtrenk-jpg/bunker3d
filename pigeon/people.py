@@ -74,8 +74,10 @@ class Guy:
         return a
     def stick(s, side, keys, elbow=None):
         """hold a stick / torch: (time, wrist, point it aims at) in world space; the hand turns as a fist around it"""
-        K = []
-        for t, w, aim, *e in keys: w = Vector(w); d = (Vector(aim) - w).normalized(); q = Vector((0, 0, -1)) if abs(d.z) < .93 else -s.d((0, 1, 0)); f = (q - d * q.dot(d)).normalized(); K.append((t, w, f, d.cross(f) * (1 if side == 'r' else -1), Vector(e[0]) if e else s.w(elbow or ((-.62 if side == 'r' else .62), .25, .95))))
+        K, Q = [], []; sh, el0, wr0 = [Vector(s.pt(f'{q}_{side}')) for q in ('upperarm', 'lowerarm', 'hand')]; la, lb = (el0 - sh).length, (wr0 - el0).length
+        for t, w, aim, *e in keys: w = Vector(w); d = (Vector(aim) - w).normalized(); h = Vector(e[0]) if e else s.w(elbow or ((-.62 if side == 'r' else .62), .25, .95)); v = w - sh; L = min(v.length, (la + lb) * .999); v.normalize(); x = (la * la - lb * lb + L * L) / (2 * L); o = h - sh; o = (o - v * o.dot(v)).normalized(); Q.append((t, w, d, h, (w - (sh + v * x + o * math.sqrt(max(0, la * la - x * x)))).normalized()))
+        A = [math.degrees(q[4].angle(q[2])) for q in Q]; s.beta = B = max(0, min(44, 90 - (min(A) + max(A)) / 2)); sb, cb = math.sin(math.radians(B)), math.cos(math.radians(B))          # the stick lies diagonally across the palm, as in a real fist, so the wrist hardly has to bend
+        for t, w, d, h, fa in Q: q = Vector((0, 0, -1)) if abs(d.z) < .93 else -s.d((0, 1, 0)); q = (q - d * q.dot(d)).normalized(); u = fa - d * fa.dot(d); u = (u + q * .35).normalized(); f = u * cb + d * sb; ac = (d - f * d.dot(f)).normalized(); K.append((t, w, f, f.cross(ac) * (1 if side == 'l' else -1), h))
         return s.arm(side, K)
     def grip(s, side, amt, thumb=None, t=0, spread=0): curl(s.rig, side, amt, 1 + (t + s.t0) * 30, thumb, spread)
     def fingers(s, side, d, t=0, spread=0):
@@ -93,7 +95,7 @@ class Guy:
     def face(s, keys): [hface.key(s.rig, 1 + (t + s.t0) * 30, v) for t, v in keys]
     def hold(s, side, objs, t, axis_len=0.0, off=(.085, .028), flip=1):
         """fix objects (built along +Z with the grip at the origin) into the closed hand at time t: they lie across the palm, thumb side = +Z"""
-        look.S.frame_set(int(1 + (t + s.t0) * 30)); bpy.context.view_layer.update(); a = s.arms[side]; dg = bpy.context.evaluated_depsgraph_get(); q = s.rig.evaluated_get(dg); hb = q.pose.bones['hand_' + side]; hm = s.rig.matrix_world @ hb.matrix; mid = s.rig.matrix_world @ q.pose.bones['middle_01_' + side].head; y = (mid - hm.translation).normalized(); ix = s.rig.matrix_world @ q.pose.bones['index_01_' + side].head; pk = s.rig.matrix_world @ q.pose.bones['pinky_01_' + side].head; z = (ix - pk); z = (z - y * z.dot(y)).normalized() * flip; n = y.cross(ix - pk) * (1 if side == 'l' else -1); n.normalize(); c = hm.translation + y * off[0] + n * off[1]; x = y; yy = z.cross(x); Mx = Matrix((x, yy, z)).transposed().to_4x4(); Mx.translation = c
+        look.S.frame_set(int(1 + (t + s.t0) * 30)); bpy.context.view_layer.update(); a = s.arms[side]; dg = bpy.context.evaluated_depsgraph_get(); q = s.rig.evaluated_get(dg); hb = q.pose.bones['hand_' + side]; hm = s.rig.matrix_world @ hb.matrix; mid = s.rig.matrix_world @ q.pose.bones['middle_01_' + side].head; y = (mid - hm.translation).normalized(); ix = s.rig.matrix_world @ q.pose.bones['index_01_' + side].head; pk = s.rig.matrix_world @ q.pose.bones['pinky_01_' + side].head; z = (ix - pk); z = (z - y * z.dot(y)).normalized() * flip; n = y.cross(ix - pk) * (1 if side == 'l' else -1); n.normalize(); c = hm.translation + y * off[0] + n * off[1]; bt = math.radians(getattr(s, 'beta', 0)); z, y = z * math.cos(bt) + y * math.sin(bt) * flip, y * math.cos(bt) - z * math.sin(bt) * flip; x = y; yy = z.cross(x); Mx = Matrix((x, yy, z)).transposed().to_4x4(); Mx.translation = c
         for o in objs: L = o.matrix_basis.copy(); o.parent = s.rig; o.parent_type = 'BONE'; o.parent_bone = 'hand_' + side; o.matrix_world = Mx @ L
         bpy.context.view_layer.update(); return Mx
     def recolor(s, part, z0, top=None, bottom=None, k=.9, cre=.45):
