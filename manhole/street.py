@@ -168,3 +168,14 @@ def hook(mat=None):
     m = mat or L.simple('hookm', (.42, .055, .02), .5, .2, .5, 260); P = [(0, 0, -.012), (0, 0, -.040)] + [(.030 * math.sin(t) * 1.0, 0, -.068 - .030 * math.cos(t) * -1.0 * -1) for t in np.linspace(math.pi, math.pi * 2.55, 14)]
     P = [(0, 0, -.010), (0, 0, -.045), (.006, 0, -.060)] + [(-.004 + .026 * math.cos(t), 0, -.082 + .026 * math.sin(t)) for t in np.linspace(.75, -3.6, 16)]
     r = [.006, .0065, .0075] + list(np.linspace(.0085, .0035, 16)); a = L.tube('hook', P, r, m, 12); b = L.torus((0, 0, 0), .012, .0045, m, (math.pi / 2, 0, 0), 28, 10); b.parent = a; return a
+def axles(e, out, r=.327):
+    """give each wheel its own axle so it can turn: returns empties; rotation_euler.y = distance / r"""
+    bpy.context.view_layer.update(); ax = []
+    for cx in (-1.323, 1.328):
+        for sy in (-1, 1):
+            k = L.empty('axle'); k.parent = e; k.location = (cx, sy * .8, .32); ax.append(k)
+            for q in out:
+                if q.name.split('.')[0] in ('Sphere', 'mir') and q.dimensions.x > .2: continue
+                b = [q.matrix_basis @ Vector(c) for c in q.bound_box]; c = sum(b, Vector()) / 8; s = max((max(p[i] for p in b) - min(p[i] for p in b)) for i in (0, 2))
+                if math.hypot(c.x - cx, c.z - .32) < .20 and c.y * sy > .6 and s < .72 and not q.name.startswith(('seam', 'fog', 'exhaust', 'intk')): q.parent = k; q.matrix_parent_inverse = Matrix.Translation(k.location).inverted()
+    return ax

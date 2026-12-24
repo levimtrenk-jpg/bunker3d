@@ -158,6 +158,7 @@ class Ring(Push):
     def light(s, t): s.puff.pose(t - s.T0, R=.08, k=.7); k = ss(25.95, 27.15, t); s.val('front', .255 + (.945 - .255) * k); s.val('wid', .040 + .010 * math.sin(math.pi * k)); s.val('A', ss(25.28, 25.55, t) * (1 + .12 * math.sin(7 * t))); s.val('E', 6.0 + 2.5 * k)
 CLS = dict(hook=Hook, hero=Hero, lift=Lift, jam=Jam, sit=Sit, press=Press, corners=Corners, ring=Ring)
 if __name__ == '__main__':
+    sys.modules['film'] = sys.modules['__main__']; import shots2
     out = sys.argv[1]; kw = dict(a.split('=', 1) for a in sys.argv[2:] if '=' in a); pos = [a for a in sys.argv[2:] if '=' not in a]; W = int(pos[0]) if pos else 720; SMP = int(pos[1]) if len(pos) > 1 else 32; os.makedirs(out, exist_ok=True); job = []
     if 't' in kw: job = [(f'{n}_{float(x):.2f}', n, float(x)) for n, x in (q.split(':') for q in kw['t'].split(','))]
     else:
