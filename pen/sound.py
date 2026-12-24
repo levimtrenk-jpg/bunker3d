@@ -1,7 +1,7 @@
-# sound: every action on screen makes its own sound at its own moment; no music. The library loader, voice placement and master come from shalom/sound.py
+# sound: every action on screen makes its own sound at its own moment; no music. The library loader, voice placement and master come from ssound.py, a frozen copy
 import os, sys, json, importlib.util, numpy as np
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D)
-_s = importlib.util.spec_from_file_location('ssound', R + '/shalom/sound.py'); B = importlib.util.module_from_spec(_s); _s.loader.exec_module(B)
+_s = importlib.util.spec_from_file_location('ssound', D + '/ssound.py'); B = importlib.util.module_from_spec(_s); _s.loader.exec_module(B)
 B.D = D; B.W_ = W_ = json.load(open(D + '/words.json')); B.HEAD, B.INS, B.SPL = HEAD, INS, SPL = .10, 3.95, 24.55
 T = lambda v: v + HEAD + (INS if v > SPL else 0); B.T = T; B.at = at = lambda w, k=0: T([x for x in W_ if x[2].strip('.,?!') == w][k][0]); CIN = B.CIN = T(SPL) + .10; sys.path.insert(0, D); import follow12; CTAP = B.CTAP = CIN + follow12.TAP + .04; B.FOL = D + '/follow12.wav'; DROPS = ((540, 622), (812, 926)); gone = lambda t: any(a / 30 - .03 <= t < b / 30 + .02 - (.03 if a == 812 else 0) for a, b in DROPS); EN, TRIAL = bool(os.environ.get('EN')), bool(os.environ.get('TRIAL')); OPEN, CUT0 = 4.5, 170 / 30
 if EN: CTAP = B.CTAP = next(a for a, b, w, f in json.load(open(D + '/words_en.json'))['words'] if w == 'Follow!') + .12

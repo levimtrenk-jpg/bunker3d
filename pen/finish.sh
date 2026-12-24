@@ -21,6 +21,7 @@ P
 python3 calm.py $W/fr $W/calm
 N=${N:-66}; NPROF=$N python3 compose.py $W/calm $W/out/he.mp4; TRIAL=1 NPROF=$N python3 compose.py $W/calm $W/out/he-trial.mp4; EN=1 python3 compose.py $W/calm $W/out/en.mp4; EN=1 TRIAL=1 python3 compose.py $W/calm $W/out/en-trial.mp4
 for v in he he-trial en en-trial; do f=$W/out/$v.mp4
+  python3 voicecheck.py $v $f || { echo "WRONG NARRATION in $v: do not send"; exit 1; }
   echo "$v $(ffprobe -v error -select_streams v -count_packets -show_entries stream=width,height,r_frame_rate,nb_read_packets -of csv=p=0 $f) dur $(ffprobe -v error -show_entries format=duration,size -of csv=p=0 $f) $(ffmpeg -hide_banner -nostats -i $f -af ebur128=peak=true -f null - 2>&1 | grep -E '^ +(I|Peak):' | tr -s ' ' | tr '\n' ' ')"
   ffmpeg -y -v error -i $f -c:v libx264 -preset slow -b:v 3400k -maxrate 5M -bufsize 8M -vf scale=1080:-2 -c:a aac -b:a 128k -movflags +faststart $W/out/$v-view.mp4
   ffmpeg -y -v error -i $f -vf "fps=1,scale=180:-1,tile=13x4" -frames:v 1 $W/out/$v-sheet.jpg; done; ls -la $W/out
