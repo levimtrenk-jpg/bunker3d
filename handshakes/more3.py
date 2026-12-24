@@ -183,3 +183,18 @@ class s22(St):
         s.set(t); s.L.shape(bend=-.07 + .03 * math.sin(4 * t), roll=.03); s.L.put(held(s.g, 'r')); f, r, H = s.f, s.r, s.H
         for i, (o, ax, w, k_) in enumerate(s.lv): o.location = az(60 + 60 * ((i * .137 + .3 * t) % 1)) * (1.2 + (i * .37) % 1 * 2) + V(0, 0, .4 + (i * .71) % 1 * 1.6); o.rotation_euler = Euler([w * t * x + i for x in ax]); o.scale = (k_,) * 3
         kcam([(0, V(0, 0, 1.50), f * 1.0 + V(0, 0, 1.36), 34), (d, V(0, 0, 1.50) + f * .04, f * .95 + V(0, 0, 1.32), 36)], t, focus=tuple(H + f * .1), fstop=7, shake=.005)
+@shot
+class s23(St):
+    """that friend who knows everybody: he waves in the middle of the street, everyone around turns to him, golden threads run from him to all of them and on"""
+    keep = ('casualsuit', 'elegantsuit', 'worksuit')
+    W = (('hlady', -.86, .95), ('dold', .92, 1.0), ('hasw', -.60, 1.9), ('dafw', .60, 1.95), ('hcas', -1.35, 2.2), ('hgent', 1.42, 2.4), ('dred', .06, 2.9), ('girl', -.62, .10), ('dman', .82, .12))
+    def build(s):
+        s.sun = street(ground=True); f, r = az(112), az(22); s.f, s.r = f, r; P = f * 2.75; g = s.g = Guy('dafm', tuple(P), yawto(-f) + 4); feet(g, .06); hang(g, 'l'); smile(g, t=(.9, 2.2)); h = g.h; w = g.w
+        g.pose([(t, {'spine_01': (2, 0, 2 * math.sin(2.4 * t)), 'spine_03': (2, 0, 5 * math.sin(2.4 * t)), 'head': (-5, 3 * math.sin(3 * t), 12 * math.sin(1.9 * t - .6))}, (.012 * math.sin(2.4 * t), 0, 0)) for t in np.arange(0, 3.4, .3)])
+        g.arm('r', [(t, w((-.36 + .05 * math.sin(8 * t), -.20, .93 * h)), g.d((-.10 + .34 * math.sin(8 * t), -.1, 1)), g.d((0, -1, .1)), w((-.50, .02, .66 * h))) for t in np.arange(0, 3.4, .1)]); g.fingers('r', dict(thumb=6, index=4, middle=5, ring=7, pinky=8), 0, 6); s.G = [g]
+        for i, (nm, x, y) in enumerate(s.W):
+            p = P + f * y + r * x; o = Guy(nm, tuple(p), yawto(P - p) + (10 if x < 0 else -10), seed=i + 2, **(dict(count=30000, steps=8) if nm in cast.HAIR and nm != 'dafw' else {})); feet(o, .05); nod(o, -4 if nm == 'girl' else 3, 0); hang(o, 'l'); hang(o, 'r'); smile(o, t=(.3 + .22 * i,)); s.G.append(o)
+        n = len(s.W); s.far = [P + r * x + f * y + V(0, 0, z) for x, y, z in ((-3.2, 5, 1.9), (3.0, 5.5, 2.1), (-1.6, 9, 2.3), (1.9, 9, 2.4), (-2.6, -1.2, 1.5), (2.6, -1.3, 1.5))]; s.th = Threads([(0, i + 1, .15 + .16 * i, .32) for i in range(n)] + [(0, n + 1 + i, 1.5 + .1 * i, .45) for i in range(6)]); s.th.fwd = -f * 1.15; area(tuple(-r * 1.2 + V(0, 0, 2.6)), tuple(P + V(0, 0, 1.3)), .9, 130, WARM)
+    def frame(s, t, d):
+        s.set(t); bpy.context.view_layer.update(); s.th.go([chest(q) for q in s.G] + s.far, t); f, r = s.f, s.r; P = f * 2.75
+        kcam([(0, f * .45 - r * .12 + V(0, 0, 1.62), P + V(0, 0, 1.40), 32), (d, -f * .85 + r * .20 + V(0, 0, 2.35), P + f * .4 + V(0, 0, 1.10), 32)], t, focus=tuple(P + V(0, 0, 1.4)), fstop=11, shake=.005)

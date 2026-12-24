@@ -73,6 +73,12 @@ def phone():
         if os.path.exists(p): a = Image.open(p).convert('RGB').resize((150, 150), Image.LANCZOS); m = Image.new('L', (600, 600), 0); ImageDraw.Draw(m).ellipse((4, 4, 596, 596), fill=255); im.paste(a, (W - 205, y + 17), m.resize((150, 150), Image.LANCZOS))
         d.text((W - 235, y + 66), n, font=F(58), fill=(32, 36, 46), anchor='rm'); d.text((W - 235, y + 130), str(c), font=LA(40), fill=(120, 128, 142), anchor='rm'); d.text((W - 247 - d.textlength(str(c), font=LA(40)), y + 130), 'חברים', font=F(40), fill=(120, 128, 142), anchor='rm'); d.rounded_rectangle((60, y + 58, 210, y + 126), 20, fill=(228, 236, 250)); d.text((135, y + 92), 'חברה' if f in ('hlady', 'hasw', 'dafw') else 'חבר', font=F(42), fill=(58, 104, 176), anchor='mm')
     im.save(f'{O}/phone.jpg', quality=94)
+def dan():
+    """the channel's name as small prints: engraved brass plate, sticker, torn flyer"""
+    LA = D1 + '/../popcorn/rubik-la.ttf'
+    def one(nm, w, h, bg, fg, z, fr=0):
+        im = paperify(Image.new('RGB', (w, h), bg), amt=8); m = Image.new('L', im.size, 0); d = ImageDraw.Draw(m); fr and d.rounded_rectangle((fr, fr, w - fr, h - fr), 22, outline=255, width=8); d.text((w / 2, h / 2), 'the.dan.studio', font=ImageFont.truetype(LA, z), fill=255, anchor='mm'); ink(im, m, fg).save(f'{O}/{nm}.jpg', quality=93)
+    one('danb', 1000, 320, (196, 158, 84), (58, 38, 16), 112, 24); one('danw', 1000, 320, (238, 232, 214), (176, 34, 26), 116, 22); one('dany', 1000, 640, (226, 196, 128), (52, 40, 34), 100, 40)
 if __name__ == '__main__':
     import sys
     for q in sys.argv[1:] or ['front', 'back', 'plate', 'mail', 'usmap']: globals()[q]()
