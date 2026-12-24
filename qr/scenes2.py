@@ -33,16 +33,23 @@ def paper_page(seed, heads, W=1100, H=1500, blank=False):
     (d.rectangle((60, y, 690, y + 430), outline=INK, width=5) if blank else photo(60, y, 690, y + 430, seed)); col(720, W - 56, y, y + 430); y += 460; ui.he(d, heads[2], (W - 300, y + 24), 54, INK); d.line((W // 2 - 10, y, W // 2 - 10, H - 60), fill=INK, width=2); col(W // 2 + 14, W - 56, y + 70, H - 70); ui.he(d, heads[3], (280, y + 24), 48, INK); col(56, W // 2 - 34, y + 70, y + 330); photo(70, y + 350, W // 2 - 40, H - 80, seed + 3); return im
 def finder_im(n=512, seed=4):
     y, x = np.mgrid[:n, :n]; m = np.maximum(np.abs(x - n / 2), np.abs(y - n / 2)) / n * 9; a = ((m < 3.5) & ~((m > 1.5) & (m < 2.5))).astype(np.float32); from scipy.ndimage import gaussian_filter as G; a = np.clip((G(a, 2.2) - .5 + .10 * tex.nz(n, 120, seed, 2)) * 6 + .5, 0, 1); a *= np.clip(1.5 - .42 * np.clip(tex.nz(n, 60, seed + 1, 3) * .7 + .35, 0, 1.5), .25, 1); return a
+def stamped(b, word, w, z, y):
+    """a word stamped in ink on the front of a carton: a thin sheet that lies exactly on the dented face"""
+    im = Image.new('L', (900, 300), 0); ui.he(ImageDraw.Draw(im), word, (450, 150), 230, 255); a = np.asarray(im, np.float32) / 255; n = tex.nz(900, 70, len(word), 3)[:300]; a = a * np.clip(1.25 - .9 * np.clip(n * .8 + .2, 0, 1), .25, 1); k = 'ink' + word
+    pic_mat(k, kit.im_color(k, np.dstack([np.full(a.shape, c, np.float32) for c in (.16, .09, .055)] + [a * .92])), .85, .2, .004, alpha=True); q = Sheet(k, w, k, 60, w / 3)
+    bpy.context.view_layer.update(); e = b.evaluated_get(bpy.context.evaluated_depsgraph_get()); hit = []
+    for p in q.P: ok, c, *_ = e.ray_cast(Vector((p[0], y - 3, p[1] + z)), Vector((0, 1, 0))); hit.append(c.y if ok else y)
+    hit = np.array(hit); q.shape(lambda p, uv: np.stack([p[:, 0], p[:, 1] + z, y - hit + .025], 1)); q.o.matrix_world = b.matrix_basis @ Matrix.Translation((0, y, 0)) @ Matrix.Rotation(math.radians(90), 4, 'X')
 class News:
     H1 = [('הבוקר', 'השמש זרחה גם היום', 'מחיר הלחם ירד', 'חורף קר בדרך'), ('העיר', 'הקבוצה ניצחה 2:1', 'התחנה נפתחה', 'גשם בצפון'), ('חדשות', 'שוק חדש במרכז', 'הרכבת איחרה', 'הטיול נדחה')]
     def __init__(s, blank=False):
         world.table(); shift(-10); lights(c=(0, 0, 2), key=.85); s.N = []
-        for i, (x, y, r, z) in enumerate(((-7.5, 4, 14, .10), (9, 6, -17, .16), (.4, -4.5, -4, .30))):
+        for i, (x, y, r, z) in enumerate(((-7.5, 4, 14, .04), (9, 6, -17, .12), (.4, -4.5, -4, .30))):
             im = kit.im_color(f'np{i}', np.asarray(paper_page(i + 1, s.H1[i], blank=blank and i == 2), np.float32) / 255); pic_mat(f'np{i}', im); sh = Sheet(f'np{i}', 22, f'np{i}', 70, 30); g = i * 1.7
-            def fn(p, uv, g=g): q = p.copy(); q[:, 2] = .10 * np.sin(p[:, 0] * .33 + g) * np.sin(p[:, 1] * .21 + g) + .34 * np.exp(-(p[:, 1] / .9) ** 2) + .12 + 1.3 * np.clip(uv[:, 0] + (1 - uv[:, 1]) - 1.72, 0, 1) ** 1.5 * (i != 1); return q
+            def fn(p, uv, g=g, i=i): q = p.copy(); q[:, 2] = (.10 if i == 2 else .02) * np.sin(p[:, 0] * .33 + g) * np.sin(p[:, 1] * .21 + g) + (.34 if i == 2 else .03) * np.exp(-(p[:, 1] / .9) ** 2) + .12 + 1.3 * np.clip(uv[:, 0] + (1 - uv[:, 1]) - 1.72, 0, 1) ** 1.5 * (i != 1); return q
             sh.shape(fn); sh.o.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(r), 4, 'Z'); s.N.append(sh)
         kraft(); tape(); kraft('inkprint', (.10, .055, .032));
-        for x, y, w, d, h, r in ((-11, 20, 15, 11, 10, 14), (6, 23, 18, 12, 8, -9), (4.5, 22.5, 11, 9, 7, 12)): z = 8.1 if h == 7 else 0; b = rbox('bx', (w, d, h), 'kraft', .35, .12); b.location = (x, y, z + h / 2); b.rotation_euler.z = math.radians(r); t = rbox('tp', (3.4, d + .1, .06), 'tape', .02); t.location = (x, y, z + h + .04); t.rotation_euler.z = math.radians(r); q = text_mesh('sh', heb(('שביר', 'למעלה', 'זהירות')[(x > 0) + (h == 7)]), 2.6, 'inkprint', None, .004); q.matrix_world = b.matrix_basis @ Matrix.Translation((0, -d / 2 - .22, -.4)) @ Matrix.Rotation(math.radians(90), 4, 'X')
+        for x, y, w, d, h, r in ((-11, 20, 15, 11, 10, 14), (6, 23, 18, 12, 8, -9), (4.5, 22.5, 11, 9, 7, 12)): z = 8.1 if h == 7 else 0; b = rbox('bx', (w, d, h), 'kraft', .35, .12); b.location = (x, y, z + h / 2); b.rotation_euler.z = math.radians(r); t = rbox('tp', (3.4, d + .1, .06), 'tape', .02); t.location = (x, y, z + h + .04); t.rotation_euler.z = math.radians(r); stamped(b, ('שביר', 'למעלה', 'זהירות')[(x > 0) + (h == 7)], 6.2, -.4, -d / 2)
     def lens(s):
         """magnifying glass: brass ring, real glass, turned handle"""
         O = [parts.lathe('ring', parts.bezel([(4.0, -.30), (4.42, -.30), (4.42, .30), (4.0, .30)], 5, .10), 'brass', 120)]; z = np.linspace(0, 4.05, 24); pr = [(r, .20 * (1 - (r / 4.05) ** 2) + .05) for r in z] + [(r, -.20 * (1 - (r / 4.05) ** 2) - .05) for r in z[::-1]]; m, n = new('glass'); b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .0, 'Transmission Weight': 1.0, 'IOR': 1.52, 'Base Color': (.97, .99, .98)}); out(n, b.outputs[0]); g = parts.lathe('gl', pr, 'glass', 96, ang=80); O.append(g); g.visible_shadow = False; import bmesh; q = bmesh.new(); q.from_mesh(g.data); bmesh.ops.remove_doubles(q, verts=q.verts[:], dist=1e-4); bmesh.ops.recalc_face_normals(q, faces=q.faces[:]); q.to_mesh(g.data); q.free()
@@ -80,7 +87,7 @@ class _s07:
     def frame(s, t, d):
         k = at('שלושה', 1) - S('s07'); z = float(np.interp(t, [0, k - .05, k + .1, k + .34, d + .2], [9, 3.4, 3.1, 4.2, 15])); wob = math.sin(34 * (t - k)) * .16 * math.exp(-5 * max(0, t - k)) * (t > k); x = 9 * s.U + 26 * ease((t - k - .30) / .6) ** 1.4; s.G.root = Matrix.Translation((x, -9 * s.U, s.z0 + z)) @ Matrix.Rotation(wob, 4, 'Z') @ Matrix.Rotation(-.9 * ease((t - k - .3) / .5) + .08 * math.sin(5 * t), 4, 'Y')
         for q in s.G.ob: s.G.set(q)
-        cam([(0, V(-15, -39, 30), V(-.4, .2, 1), 43), (k, V(5, -38, 25), V(3.6, -4, 1.4), 44), (d, V(9, -35, 24), V(4.4, -5, 1.2), 46)], t, focus=V(4, -7, 1), fstop=4, sh=.015)
+        cam([(0, V(-15, -39, 30), V(-.4, .2, 1), 43), (k, V(4, -38, 26), V(2.2, -3.6, 1.4), 43), (d, V(8, -36, 25), V(2.6, -4.2, 1.2), 43)], t, focus=V(4, -7, 1), fstop=4, sh=.015)
 class _s08:
     """turned upside down the empty corner still tells which way is up"""
     def __init__(s):
@@ -185,10 +192,11 @@ class Sign:
     """a parking pay sign: enamelled steel plate on a pole, screws, rust, the code of the town"""
     def __init__(s, torn_=False):
         world.table(); lights(c=(0, -2, 13)); P = look.plastic; P('enam', (.022, .115, .42), (.010, .055, .23), (.30, .40, .55), .46, 14, 1.0, False, 4, .4, .5, var=.5); P('white', (.70, .69, .65), (.52, .49, .43), (.42, .25, .12), .5, 14, 1.0, False, 4, .35, .4, var=.4); W, H = 19, 25; b = rbox('pl', (W, .5, H), 'enam', .22); b.location = (0, .3, 14.2); w = rbox('pw', (17.4, .12, 17.6), 'white', .10); w.location = (0, 0, 11.6); s.O = [b, w, world.cyl('pole', (0, 1.5, 0), (0, 1.5, 27), 1.0, 'rod'), world.box('ft', (0, 1.5, .5), (9, 6, 1.0), 'iron', .15)]
+        P('enamt', (.022, .115, .42), (.018, .10, .36), (.05, .16, .46), .5, 14, 1.0, False, 4, .4, .3, var=.2); P('whitet', (.74, .73, .69), (.66, .64, .59), (.62, .58, .50), .5, 14, 1.0, False, 4, .35, .3, var=.2)
         for x in (-8.5, 8.5):
             for z in (2.6, 25.8): s.O.append(world.cyl('sc', (x, .06, z), (x, -.12, z), .38, 'rod', .06, 20))
-        t = text_mesh('tt', heb('חניה בתשלום'), 2.7, 'white', None, .02); t.matrix_world = Matrix.Translation((-1.4, -.02, 23.1)) @ Matrix.Rotation(math.radians(90), 4, 'X'); c = world.cyl('pc', (7.1, .0, 23.1), (7.1, -.10, 23.1), 1.65, 'white', .03, 64); q = text_mesh('pp', 'P', 2.7, 'enam', P_ + 'rubik-la.ttf', .02); q.matrix_world = Matrix.Translation((7.1, -.13, 23.1)) @ Matrix.Rotation(math.radians(90), 4, 'X'); s.L = Label(13.6, 'main', True); s.L.b.o.hide_render = True; s.L.a.shape(lambda p, u: p + np.array([0, 0, .03])); s.L.front(-99); M['lab_main_a'].node_tree.nodes['front'].outputs[0].default_value = -99
-        t2 = text_mesh('t2', heb('סרקו ושלמו'), 1.55, 'enam', None, .01); t2.matrix_world = Matrix.Translation((0, -.075, 3.9)) @ Matrix.Rotation(math.radians(90), 4, 'X'); label_mat('lab_plain', D.images['lab_main'], -1, (.78, .75, .68), False); s.L.a.o.data.materials[0] = M['lab_plain']; face(s.L.root, (0, -.08, 12.6)); s.k = Label(13.2, 'fake', False, (.83, .82, .80), 120)
+        t = text_mesh('tt', heb('חניה בתשלום'), 2.7, 'whitet', None, .02); t.matrix_world = Matrix.Translation((-1.4, -.02, 23.1)) @ Matrix.Rotation(math.radians(90), 4, 'X'); c = world.cyl('pc', (7.1, .0, 23.1), (7.1, -.10, 23.1), 1.65, 'whitet', .03, 64); q = text_mesh('pp', 'P', 2.7, 'enamt', P_ + 'rubik-la.ttf', .02); q.matrix_world = Matrix.Translation((7.1, -.13, 23.1)) @ Matrix.Rotation(math.radians(90), 4, 'X'); s.L = Label(13.6, 'main', True); s.L.b.o.hide_render = True; s.L.a.shape(lambda p, u: p + np.array([0, 0, .03])); s.L.front(-99); M['lab_main_a'].node_tree.nodes['front'].outputs[0].default_value = -99
+        t2 = text_mesh('t2', heb('סרקו ושלמו'), 1.55, 'enamt', None, .01); t2.matrix_world = Matrix.Translation((0, -.075, 3.9)) @ Matrix.Rotation(math.radians(90), 4, 'X'); label_mat('lab_plain', D.images['lab_main'], -1, (.78, .75, .68), False); s.L.a.o.data.materials[0] = M['lab_plain']; face(s.L.root, (0, -.08, 12.6)); s.k = Label(13.2, 'fake', False, (.83, .82, .80), 120)
 class s16(Sign):
     """the crook's sticker goes over the real code; the phone sees nothing wrong"""
     def __init__(s): super().__init__(); s.h = Point((-.62, .40, .62), (.35, -.80, .50), (0, 1, 0), 'r', dict(middle=(16, 22, 12), ring=(22, 28, 16), pinky=(28, 34, 20))); s.ph = phone(); s.gl = P_
