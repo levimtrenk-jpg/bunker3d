@@ -1,0 +1,36 @@
+0.00-4.56  Right now, a fungus is living on your head, and those flakes falling on your shirt?
+    Right@0.00-0.28  now,@0.28-0.56  a@0.88-0.98  fungus@0.98-1.36  is@1.36-1.72  living@1.72-2.00  on@2.00-2.20  your@2.20-2.32  head,@2.32-2.66  and@3.08-3.22  those@3.22-3.36  flakes@3.36-3.72  falling@3.72-4.02  on@4.02-4.20  your@4.20-4.30  shirt?@4.30-4.56
+5.00-9.26  It started that. It doesn't mean you're dirty. It lives on almost every adult's head.
+    It@5.00-5.10  started@5.10-5.42  that.@5.42-5.68  It@6.14-6.30  doesn't@6.30-6.50  mean@6.50-6.68  you're@6.68-6.82  dirty.@6.82-7.12  It@7.52-7.64  lives@7.64-7.82  on@7.82-7.96  almost@7.96-8.26  every@8.26-8.66  adult's@8.66-9.10  head.@9.10-9.26
+9.62-14.96  So what's it doing up there? Eating. Next to every hair, there's a tiny gland that makes oil,
+    So@9.62-9.90  what's@9.90-10.26  it@10.26-10.34  doing@10.34-10.54  up@10.54-10.78  there?@10.78-10.94  Eating.@11.46-11.64  Next@12.20-12.40  to@12.40-12.60  every@12.60-12.88  hair,@12.88-13.22  there's@13.34-13.44  a@13.44-13.62  tiny@13.62-13.88  gland@13.88-14.20  that@14.20-14.42  makes@14.42-14.64  oil,@14.64-14.96
+15.26-18.92  and that's its food. But after every meal, it leaves acid behind.
+    and@15.26-15.44  that's@15.44-15.82  its@15.82-15.90  food.@15.90-16.18  But@16.56-16.80  after@16.80-17.06  every@17.06-17.34  meal,@17.34-17.68  it@17.88-17.96  leaves@17.96-18.18  acid@18.18-18.58  behind.@18.58-18.92
+19.46-23.42  For half of us, nothing happens. For the other half, the skin gets stressed.
+    For@19.46-19.56  half@19.56-19.78  of@19.78-19.92  us,@19.92-20.10  nothing@20.30-20.52  happens.@20.52-20.86  For@21.38-21.52  the@21.52-21.64  other@21.64-21.84  half,@21.84-22.14  the@22.40-22.52  skin@22.52-22.78  gets@22.78-22.98  stressed.@22.98-23.42
+24.02-26.40  We explain something new every day. Follow!
+    We@24.02-24.18  explain@24.18-24.54  something@24.54-24.76  new@24.76-25.10  every@25.10-25.52  day.@25.52-25.80  Follow!@26.14-26.40
+26.40-26.52  Hello!
+    Hello!@26.40-26.52
+27.04-30.04  The skin tries to get rid of it by renewing itself, fast.
+    The@27.04-27.16  skin@27.16-27.42  tries@27.42-27.74  to@27.74-27.92  get@27.92-28.06  rid@28.06-28.24  of@28.24-28.40  it@28.40-28.50  by@28.50-28.74  renewing@28.74-29.16  itself,@29.16-29.44  fast.@29.74-30.04
+30.60-33.30  Normally that takes a month, now a week.
+    Normally@30.60-30.84  that@30.84-31.22  takes@31.22-31.40  a@31.40-31.54  month,@31.54-31.78  now@32.22-32.50  a@32.50-33.02  week.@33.02-33.30
+33.78-37.36  So the dead cells don't have time to let go, and they stick together in clumps.
+    So@33.78-33.84  the@33.84-33.98  dead@33.98-34.18  cells@34.18-34.38  don't@34.38-34.74  have@34.74-34.88  time@34.88-35.12  to@35.12-35.26  let@35.26-35.40  go,@35.40-35.70  and@36.00-36.04  they@36.04-36.14  stick@36.14-36.42  together@36.42-36.80  in@36.80-36.98  clumps.@36.98-37.36
+37.82-41.04  And that's a flake, a clump of thousands of dead cells.
+    And@37.82-37.94  that's@37.94-38.38  a@38.38-38.48  flake,@38.48-38.86  a@39.16-39.30  clump@39.30-39.58  of@39.58-39.78  thousands@39.78-40.26  of@40.26-40.50  dead@40.50-40.68  cells.@40.68-41.04
+41.56-43.86  So does washing it every day help or hurt?
+    So@41.56-41.74  does@41.74-41.98  washing@41.98-42.32  it@42.32-42.50  every@42.50-42.68  day@42.68-42.86  help@42.86-43.18  or@43.18-43.60  hurt?@43.60-43.86
+44.36-45.94  For oily hair, it actually helps.
+    For@44.36-44.48  oily@44.48-44.78  hair,@44.78-45.08  it@45.32-45.34  actually@45.34-45.58  helps.@45.58-45.94
+46.30-49.52  Shampoo washes the oil away and leaves the fungus less to eat.
+    Shampoo@46.30-46.70  washes@46.70-47.16  the@47.16-47.32  oil@47.32-47.56  away@47.56-47.86  and@47.86-48.12  leaves@48.12-48.32  the@48.32-48.50  fungus@48.50-48.78  less@48.78-49.08  to@49.08-49.26  eat.@49.26-49.52
+49.88-51.10  But getting rid of it for good?
+    But@49.88-50.04  getting@50.04-50.32  rid@50.32-50.48  of@50.48-50.62  it@50.62-50.70  for@50.70-50.86  good?@50.86-51.10
+51.10-51.18  Good?
+    Good?@51.10-51.18
+51.60-52.12  You can't.
+    You@51.60-51.72  can't.@51.72-52.12
+52.46-53.90  Because your head is its home.
+    Because@52.46-52.62  your@52.62-52.84  head@52.84-53.14  is@53.14-53.50  its@53.50-53.62  home.@53.62-53.90

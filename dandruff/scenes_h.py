@@ -179,7 +179,7 @@ def cabin():
     for sx in (-0.55, 0.55):                                             # ceiling lamps in a frame
         for yy in (-0.45, 0.45): HS.box("lampf", (sx, yy, H_ - 0.005), (0.20, 0.20, 0.012), st, 0.004); HS.box("lamp", (sx, yy, H_ - 0.018), (0.165, 0.165, 0.004), emit("lm", (1.0, 0.80, 0.56), 7.0), 0.002); area("dl", (sx, yy, H_ - 0.03), (sx * 0.8, yy * 0.8, 0), 15, 0.32, (1.0, 0.84, 0.66))
 if SHOT == "head":                        # frame 1: his hair with flakes, he scratches, the camera dives between the hairs
-    sc = reset((0.020, 0.040, 0.045)); room(); rig, sk, W = C.load("dman", count=110000, rad=(0.000045, 0.000020), steps=14); tee_detail(rig); hface.ensure_targets(rig); hp = headpos(rig); A.bone_rot(rig, "head", [(1, (16, 0, 0)), (F(0.4), (17, 3, -3)), (F(0.9), (16, 0, 2))]); bpy.context.scene.frame_set(1); bpy.context.view_layer.update()
+    sc = reset((0.020, 0.040, 0.045)); room(); rig, sk, W = C.load("dman", count=110000, rad=(0.000085, 0.000030) if E("TAG") == "headout" else (0.000045, 0.000020), steps=14); tee_detail(rig); hface.ensure_targets(rig); hp = headpos(rig); A.bone_rot(rig, "head", [(1, (16, 0, 0)), (F(0.4), (17, 3, -3)), (F(0.9), (16, 0, 2))]); bpy.context.scene.frame_set(1); bpy.context.view_layer.update()
     fv = flakes_var(); g = random.Random(7); hb1 = (rig.matrix_world @ rig.pose.bones[sk.hn].matrix); mv = hb1 @ sk.hb.inverted(); P = Vector(sk.c + sk.ax.T @ np.array([0.01, 0.035, 0.105])); P1 = mv @ P; print("target", P1)
     Wn = W; idx = np.random.default_rng(5).permutation(len(Wn))[:9000]; k = 0
     for j in idx:
@@ -187,9 +187,10 @@ if SHOT == "head":                        # frame 1: his hair with flakes, he sc
         if d > 0.10 or g.random() > (0.40 if d < 0.03 else 0.13) or k > 330: continue
         k += 1; s = 0.0005 + 0.0019 * g.random() ** 2.5; o = M.link(bpy.data.objects.new("hf", fv[g.randrange(14)])); o.parent = rig; o.parent_type = 'BONE'; o.parent_bone = sk.hn; o.matrix_parent_inverse = Matrix()
         o.matrix_basis = Matrix.Translation((0, -rig.pose.bones[sk.hn].length, 0)) @ sk.hb.inverted() @ Matrix.LocRotScale(w, Euler((g.uniform(-.8, .8), g.uniform(-.8, .8), g.uniform(0, 6))), Vector((s, s * .8, s * .7)))
-    r = A.Arm(rig, "r"); eh = hp + Vector((-0.42, -0.15, 0.0)); PH = P1 + Vector((-0.050, 0.020, -0.012)); A1 = PH + Vector((-0.120, -0.075, 0.050)); A2 = PH + Vector((-0.103, -0.052, 0.053)); P1 = P1 + Vector((0.022, 0.0, -0.002))
+    r = A.Arm(rig, "r"); eh = hp + (Vector((-0.46, 0.02, 0.10)) if E("TAG") == "headout" else Vector((-0.42, -0.15, 0.0))); PH = P1 + Vector((-0.050, 0.020, -0.012)); A1 = PH + Vector((-0.120, -0.075, 0.050)); A2 = PH + Vector((-0.103, -0.052, 0.053)); P1 = P1 + Vector((0.022, 0.0, -0.002))
     for i in range(24): t = i * 0.15; r.key(F(t), A2 if i % 2 else A1, (0.72, 0.52, 0.10 - 0.25), (0.25, 0.1, -1), eh, 1.0); A.curl(rig, "r", 38 if i % 2 else 24, F(t), thumb=10, spread=6)
     area("key", (1.5, -1.1, 2.5), P1, 60, 0.35, (1.0, 0.86, 0.70)); area("dive", P1 + Vector((0.10, -0.12, 0.34)), P1, 4.5, 0.05, (1.0, 0.80, 0.58)); area("fill", (-1.8, -1.6, 1.9), P1, 14, 1.4, COOL); area("rim", (-0.5, 1.1, 2.6), P1, 26, 0.4, (0.74, 0.90, 1.0)); area("wallw", (0.6, 0.6, 2.6), (0, 1.9, 1.3), 9, 0.8, WARM)
+    if E("TAG") == "headout": [hface.key(rig, F(t_), {"browDownLeft": a_, "browDownRight": a_ * .8, "eyeSquintLeft": .45 * a_, "eyeSquintRight": .5 * a_, "mouthFrownLeft": .3 * a_, "mouthPressLeft": .5 * a_, "mouthPressRight": .4 * a_}) for t_, a_ in ((0, .25), (1.2, .55), (2.0, .85), (3.4, .7))]
     q = lambda k, t: (t, P1 + Vector((0.30, -0.56, 0.52)).normalized() * k + Vector((0, 0, 0)), P1, 45, 4.0, P1); kk = list(q(0.52, 0.0)); kk[2] = P1 + Vector((-0.02, 0, -0.06)); cam = Cam([tuple(kk), q(0.42, 0.28), q(0.25, 0.55), q(0.11, 0.78), q(0.075, 0.9)], clip=(0.002, 50))
 if SHOT == "lift":                        # line 3: five different people in a lift, the same dweller on every head
     sc = reset((0.014, 0.022, 0.025)); cabin(); LOOK = {}

@@ -36,7 +36,7 @@ class Skull:
         return nrm(g)
 def hairline(p, recede=0.0, nz=0.0035):
     """height above the hairline (m): forehead, temple corner, sideburn in front of the ear, nape"""
-    az = np.degrees(np.arctan2(np.abs(p[:, 0]), p[:, 1])); z = np.interp(az, [0, 25, 42, 55, 66, 76, 84, 92, 180], [0.045, 0.048, 0.053, 0.046, 0.030, 0.006, -0.022, -0.05, -0.06])
+    az = np.degrees(np.arctan2(np.abs(p[:, 0]), p[:, 1])); z = np.interp(az, [0, 25, 42, 55, 66, 76, 84, 92, 180], [0.043, 0.046, 0.048, 0.034, 0.010, -0.014, -0.034, -0.05, -0.06])
     return p[:, 2] - z - recede * 0.03 * np.clip(1 - az / 75, 0, 1) - nz * noise3(p[:, 0] * 170, p[:, 1] * 170, p[:, 2] * 170 + 3)
 def grow(sk, name, count=70000, top=0.055, side=0.016, clump=26, clumpk=0.72, mess=0.35, lift=0.55, wave=0.0, curl=0.0, sweep=(0.35, 1.0), melanin=0.93, redness=0.2, rad=(0.000050, 0.000018),
          steps=12, seed=1, recede=0.0, thin=0.0, wet=0.0, rough=0.32, low=-0.045, tint=(0.03, 0.02, 0.014), grey=0.0):
