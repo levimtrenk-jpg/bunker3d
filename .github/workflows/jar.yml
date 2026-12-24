@@ -1,0 +1,42 @@
+name: jar
+on:
+  workflow_dispatch:
+    inputs:
+      res: { default: '720' }
+      smp: { default: '16' }
+      only: { default: '' }
+      still: { default: '' }
+      limit: { default: '999' }
+      thr: { default: '.05' }
+      tag: { default: 'a' }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { g: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/pip, key: pip-bpy-5.3.0-py313-numba }
+      - run: |
+          for i in 1 2 3 4 5; do sudo apt-get update -qq && break || sleep 20; done
+          sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0 fonts-dejavu-core
+          for i in 1 2 3; do pip install -q bpy==5.3.0 pillow numpy scipy scikit-image numba && break || sleep 15; done
+      - run: |
+          mkdir -p dandruff/people && git fetch -q --depth 1 origin dandruff-people && git archive FETCH_HEAD | tar -x -C dandruff/people
+          git fetch -q --depth 1 origin pigeon-assets && git archive FETCH_HEAD | tar -x -C pigeon
+          cd jar; mkdir -p out
+          LIMIT=${{ inputs.limit }} THR=${{ inputs.thr }} python3 film.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/20 "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true
+          python3 -c "
+          from PIL import Image; import glob, os
+          for f in glob.glob('out/*.png'): Image.open(f).convert('RGB').save(f[:-3] + 'jpg', quality=96, subsampling=0); os.remove(f)"
+          ls out | wc -l
+      # every machine hands in its own frames at once, no waiting for a collector
+      - run: |
+          test -n "$(ls jar/out)" || exit 0
+          mkdir /tmp/p && cp jar/out/* /tmp/p/ && cd /tmp/p && git init -q -b x && git add . && git -c user.name=film-bot -c user.email=bot@users.noreply.github.com commit -qm frames
+          for i in 1 2 3 4; do git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" x:jar-frames-${{ inputs.tag }}-${{ matrix.g }} && break || sleep 10; done
+    permissions: { contents: write }
