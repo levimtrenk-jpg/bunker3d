@@ -2,7 +2,7 @@
 import sys, os; D1 = os.path.dirname(os.path.abspath(__file__)); R1 = os.path.dirname(D1); sys.path[:0] = [D1, R1 + '/qr', R1 + '/common', R1 + '/humans']
 import types, numpy as np; _q = types.ModuleType("qcode"); _q.QM = np.zeros((25, 25), int); _q.N = 25; _q.matrix = lambda *a, **k: _q.QM; sys.modules["qcode"] = _q          # the QR film's own code maker is not needed here
 from base import *; import tagmesh as TM; from times import S as TIMES, rel
-import time; from parts import lathe
+import time, glob, re; from parts import lathe
 UP = Vector((0, 0, 1)); REG = {}
 def shot(c): REG[c.__name__] = c; return c
 def ribbon(name, col, rough, along=None):
@@ -14,8 +14,8 @@ def band(name):
 def paints():
     P = look.plastic; P('tagw', (.215, .222, .236), (.165, .169, .178), (.58, .57, .55), .48, 42, 1.7, False, .55, .36, 1.3, var=.55); band('tagw'); P('tagin', (.34, .335, .32), (.22, .215, .205), (.60, .58, .54), .62, 60, 1.0, False, .7, .26, .5, var=.35); P('pcb', (.012, .085, .040), (.006, .045, .022), (.05, .20, .10), .55, 60, .8, False, .8, .3, .5); P('ic', (.014, .014, .016), (.006, .006, .007), (.12, .12, .12), .60, 90, 1.0, False, .6, .3, .5)
     ribbon('strip', (.78, .77, .75), .24); ribbon('strip2', (.50, .47, .43), .33); ribbon('cell', (.66, .655, .64), .30, 1.0)
-def kit_tube(P, r, k=12):
-    P = np.asarray(P, float); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; u = np.cross(T, (0, 0, 1)); u /= np.linalg.norm(u, axis=1)[:, None] + 1e-9; w = np.cross(T, u); a = np.linspace(0, 2 * np.pi, k, endpoint=False); r = np.broadcast_to(np.asarray(r, float), (len(P),)); v = P[:, None] + r[:, None, None] * (np.cos(a)[None, :, None] * u[:, None] + np.sin(a)[None, :, None] * w[:, None]); n = len(P); i = np.arange(n * k).reshape(n, k); f = np.stack([i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]], -1).reshape(-1, 4).tolist(); return v.reshape(-1, 3), f + [tuple(i[0][::-1]), tuple(i[-1])]
+def kit_tube(P, r, k=12, ref=(0, 0, 1)):
+    P = np.asarray(P, float); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; u = np.cross(T, ref); u /= np.linalg.norm(u, axis=1)[:, None] + 1e-9; w = np.cross(T, u); a = np.linspace(0, 2 * np.pi, k, endpoint=False); r = np.broadcast_to(np.asarray(r, float), (len(P),)); v = P[:, None] + r[:, None, None] * (np.cos(a)[None, :, None] * u[:, None] + np.sin(a)[None, :, None] * w[:, None]); n = len(P); i = np.arange(n * k).reshape(n, k); f = np.stack([i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]], -1).reshape(-1, 4).tolist(); return v.reshape(-1, 3), f + [tuple(i[0][::-1]), tuple(i[-1])]
 class Tag:
     """the case in two halves with a tray and the two ribbons. root = the lying tag"""
     def __init__(s, ribbons=True):
@@ -40,9 +40,16 @@ def leg(x, sy, w=.05):
     P = [(.50, .25), (.60, .25), (.66, .14), (.78, .13), (.78, .11), (.64, .11), (.58, .22), (.50, .22)]; v = [(x + k * w, sy * y, z) for k in (-1, 1) for y, z in P]; n = len(P); f = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, n + i, n + (i + 1) % n, (i + 1) % n) for i in range(n)]; return np.array(v), f
 def rename(h):
     for o in h.kids: o.name = 'h1_' + o.name + '_'
+def wood():
+    """the planks of our table get a photographed grain: colour, pores and dents, darkened to the old walnut tone"""
+    A = R1 + '/pigeon/assets/'; f = lambda k: next((p for p in glob.glob(A + '**/wood_table_worn*', recursive=True) if k in os.path.basename(p)), None); c_, d_ = f('diff') or f('col'), f('disp')
+    for i, o in enumerate([o for o in D.objects if o.type == 'MESH' and o.data.materials and o.data.materials[0] and re.match(r'pl\d+', o.data.materials[0].name)]):
+        m, n = look.new(f'walnut{i}'); mp = n('ShaderNodeMapping', i={'Location': (3.7 * i, 1.9 * i, 0), 'Rotation': (0, 0, 0), 'Scale': (1 / 26,) * 3}); n.link(n('ShaderNodeNewGeometry').outputs['Position'], mp.inputs[0]); T_ = []
+        for p, nc in ((c_, False), (d_, True)): im = D.images.load(p, check_existing=True); im.colorspace_settings.name = 'Non-Color' if nc else 'sRGB'; q = n('ShaderNodeTexImage', image=im, projection='BOX'); q.projection_blend = .2; n.link(mp.outputs[0], q.inputs[0]); T_.append(q.outputs[0])
+        v = n('ShaderNodeNewGeometry').outputs['Position']; c = n.mix(1.0, T_[0], (.50, .36, .27), blend='MULTIPLY'); c = n.mix(n.m('MULTIPLY', n.ramp(n.noise(v, .35, 4, .6), .35, .7), .45), c, n.mix(1.0, c, (.45, .40, .38), blend='MULTIPLY')); b = n('ShaderNodeBsdfPrincipled', i={'Specular IOR Level': .30}); n.link(c, b.inputs[0]); n.link(n.m('ADD', .46, n.m('MULTIPLY', n.noise(v, 2.2, 4, .6), .30)), b.inputs['Roughness']); bp = n('ShaderNodeBump', i={'Strength': .9, 'Distance': .05}); n.link(n.m('ADD', T_[1], n.m('MULTIPLY', n.noise(n.sc(v, (.6, 14, 14)), 1.0, 3, .7), .18)), bp.inputs['Height']); n.link(bp.outputs[0], b.inputs['Normal']); out(n, b.outputs[0]); o.data = o.data.copy(); o.data.materials[0] = m
 class Desk:
     def __init__(s): s.build(); bpy.context.view_layer.update()
-    def set(s, dy=-9, key=.9, rim=1.0, c=(0, 0, 2)): world.table(); [setattr(o.location, 'y', o.location.y + dy) for o in list(D.objects) if o.type == 'MESH' and o.name != 'Sphere' and o.dimensions.x < 400]; paints(); lights(c=c, key=key, rim=rim)
+    def set(s, dy=-9, key=.9, rim=1.0, c=(0, 0, 2)): world.table(); [setattr(o.location, 'y', o.location.y + dy) for o in list(D.objects) if o.type == 'MESH' and o.name != 'Sphere' and o.dimensions.x < 400]; wood(); paints(); lights(c=c, key=key, rim=rim)
 @shot
 class s06(Desk):
     """the lid is up; a finger flicks the battery away, another flicks the chip away"""
@@ -58,7 +65,7 @@ class s07(Desk):
     """two thin ribbons rise out of the case and catch the light"""
     def build(s): s.set(key=.75, rim=1.25); s.t = Tag(); s.t.place((0, 1.0, 1.05), 0, 6); look.area((-6, 7, 11), (0, 0, 3), 2.0, 700, COLD); look.area((0, -13, 16), (0, -.5, 3.4), 9, 620, (1.0, .84, .64), y=2.6); look.area((-7, -10, 10), (0, 0, 1), 2.4, 420, WARM)
     def frame(s, t, d):
-        f = lambda t0: (lambda u: ease(u) + .05 * math.sin(min(1, max(0, u - .8)) * 9) * math.exp(-4 * max(0, u - .8)))((t - t0) / .55); a, b = f(.10), f(.34); q = .5 + .5 * math.sin(2.2 * t); s.t.state(1.0 + .012 * math.sin(3 * t) + .9 * a, 16, (3.1 * a + .05 * math.sin(2.6 * t), -1.6 * a), (1.75 * b + .05 * math.sin(2.4 * t + 1), -1.75 * b), 58 * a + 5 * math.sin(2.1 * t), 52 * b + 5 * math.sin(1.9 * t + 1.4)); cam([(0, V(1.4, -17.0, 10.6), V(0, .3, 1.9), 50), (d, V(-.9, -14.2, 8.0), V(0, .0, 2.9), 52)], t, focus=V(0, -.5, 1.05 + 2.4 * a), fstop=7)
+        f = lambda t0: (lambda u: ease(u) + .05 * math.sin(min(1, max(0, u - .8)) * 9) * math.exp(-4 * max(0, u - .8)))((t - t0) / .55); a, b = f(.10), f(.34); q = .5 + .5 * math.sin(2.2 * t); s.t.state(1.0 + .012 * math.sin(3 * t) + .9 * a, 16, (3.1 * a + .05 * math.sin(2.6 * t), -1.6 * a), (1.75 * b + .05 * math.sin(2.4 * t + 1), -1.75 * b), 58 * a + 5 * math.sin(2.1 * t), 52 * b + 5 * math.sin(1.9 * t + 1.4)); cam([(0, V(1.4, -17.0, 10.6), V(0, .3, 1.9), 48), (d, V(-.7, -15.0, 8.4), V(0, .0, 2.8), 48)], t, focus=V(0, -.5, 1.05 + 2.4 * a), fstop=7)
 def bell():
     """a small brass hand bell on its bracket: hammered mouth ring, wooden handle, clapper"""
     ribbon('bras', (.80, .50, .17), .27, 1.0); P = look.plastic; P('hw', (.20, .075, .028), (.10, .034, .012), (.42, .22, .10), .55, 24, 1.4, False, 1.5, .3, .5)
@@ -75,7 +82,7 @@ def ghostmat():
     m, n = look.new('ghost'); a = n('ShaderNodeBsdfTransparent'); e = n('ShaderNodeEmission', i={'Color': (1.0, .74, .38), 'Strength': .55}); x = n('ShaderNodeMixShader', i={0: .06}); n.link(a.outputs[0], x.inputs[1]); n.link(e.outputs[0], x.inputs[2]); out(n, x.outputs[0])
 def wavemat(name, col, e):
     """a clear shell of light, brighter at its rim, that fades with 'k'"""
-    m, n = look.new(name); a = n('ShaderNodeBsdfTransparent'); q = n('ShaderNodeEmission', i={'Color': col, 'Strength': e * .45}); lw = n('ShaderNodeLayerWeight', i={'Blend': .30}); g = n('ShaderNodeValue'); g.name = 'k'; g.outputs[0].default_value = 1; x = n('ShaderNodeMixShader'); n.link(n.m('MULTIPLY', n.m('SUBTRACT', 1.0, n.m('POWER', lw.outputs['Facing'], 1.2)), g.outputs[0], clamp=True), x.inputs[0]); n.link(a.outputs[0], x.inputs[1]); n.link(q.outputs[0], x.inputs[2]); out(n, x.outputs[0]); return m
+    m, n = look.new(name); a = n('ShaderNodeBsdfTransparent'); q = n('ShaderNodeEmission', i={'Color': col, 'Strength': e * .45}); lw = n('ShaderNodeLayerWeight', i={'Blend': .30}); g = n('ShaderNodeValue'); g.name = 'k'; g.outputs[0].default_value = 1; x = n('ShaderNodeMixShader'); n.link(n.m('MULTIPLY', n.m('SUBTRACT', 1.0, n.m('MULTIPLY', n.m('POWER', lw.outputs['Facing'], 1.5), .7)), g.outputs[0], clamp=True), x.inputs[0]); n.link(a.outputs[0], x.inputs[1]); n.link(q.outputs[0], x.inputs[2]); out(n, x.outputs[0]); return m
 class Waves:
     """rings of air pressure as thin bright arcs that travel from a to b"""
     def __init__(s, n, col, e=2.2, r=.035): s.n = n; s.r = r; s.m = [wavemat(f'wv{id(s)}{i}', col, e) for i in range(n)]; s.o = []; s.names = [f'wv{id(s)}{i}' for i in range(n)]
@@ -84,7 +91,7 @@ class Waves:
         [D.objects.remove(o) for o in s.o]; s.o = []; d = Vector(d).normalized(); sd = d.cross(UP).normalized(); up = sd.cross(d)
         for i, (R, k) in enumerate(L[:s.n]):
             if k <= .01 or R <= .05: continue
-            a = np.linspace(-.62, .62, 44); P = np.array([Vector(src) + (d * math.cos(x) + up * math.sin(x)) * R for x in a]); v, f = kit_tube(P, s.r * (1.0 + .05 * R) * (1 - np.abs(a / .62) ** 4 * .85)); M[s.names[i]].node_tree.nodes['k'].outputs[0].default_value = k * 1.6; s.o.append(mesh('w', v, f, s.names[i]))
+            a = np.linspace(-.62, .62, 44); P = np.array([Vector(src) + (d * math.cos(x) + up * math.sin(x)) * R for x in a]); v, f = kit_tube(P, s.r * (1.0 + .05 * R) * (1 - np.abs(a / .62) ** 4 * .85), ref=tuple(sd)); M[s.names[i]].node_tree.nodes['k'].outputs[0].default_value = k * 1.6; s.o.append(mesh('w', v, f, s.names[i]))
 @shot
 class s08(Desk):
     """the ribbon and a brass bell ring together"""
@@ -102,7 +109,7 @@ class s12(Desk):
     """everything is quiet, only the ribbon still rings and sends rings of its own"""
     def build(s): s.set(key=.42, rim=.9); ghostmat(); s.r = Ringer(4.7, .74); s.w = Waves(5, (1.0, .60, .20), 4.0, .075); s.w2 = Waves(5, (1.0, .60, .20), 4.0, .075); s.t = Tag(); s.t.place((0, 2.6, 1.05), 0, 4); s.t.r1.hide_render = True; look.area((0, -13, 15), (0, -.5, 4), 8, 420, (1.0, .84, .64), y=2.4)
     def frame(s, t, d):
-        e = .62 * math.exp(-.28 * t); s.r.set(e, t); s.t.state(1.9, 16, (0, 0), (0, 0)); s.r.root.location = (0, .2, 4.3); s.r.root.rotation_euler = (math.radians(50), 0, math.radians(3)); look.val('strip', .05); L = [(((t * 1.25 + i / 5) % 1.0), ) for i in range(5)]; [w.set((0, .2, 4.3), (sg, -.10, .06), [(2.0 + 5.0 * u, (1 - u) ** 1.1 * min(1, u * 6)) for u, in L]) for w, sg in ((s.w, 1), (s.w2, -1))]; cam([(0, V(-1.0, -12.2, 6.9), V(0, .1, 3.9), 52), (d, V(.8, -14.6, 7.6), V(.3, .1, 4.0), 50)], t, focus=V(0, 0, 4.3), fstop=7)
+        e = .62 * math.exp(-.28 * t); s.r.set(e, t); s.t.state(1.9, 16, (0, 0), (0, 0)); s.r.root.location = (0, .2, 4.3); s.r.root.rotation_euler = (math.radians(50), 0, math.radians(3)); look.val('strip', .05); L = [(((t * 1.25 + i / 5) % 1.0), ) for i in range(5)]; [w.set((0, .2, 4.3), (sg, -.10, .06), [(2.5 + 4.0 * u, (1 - u) ** .8 * min(1, u * 6)) for u, in L]) for w, sg in ((s.w, 1), (s.w2, -1))]; cam([(0, V(-1.0, -13.6, 7.4), V(0, .1, 3.7), 50), (d, V(.8, -17.5, 8.6), V(.0, .1, 3.7), 50)], t, focus=V(0, 0, 4.3), fstop=7)
 @shot
 class s15(Desk):
     """a price ticket with the hidden ribbon under its sticker slides over the pad on the counter; the ringing dies"""

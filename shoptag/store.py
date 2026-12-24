@@ -140,7 +140,7 @@ def shop(full=True, seed=3):
     s = [Gate(-GX), Gate(GX)]; return s
 def mall():
     """the hall outside, for shots that look back out: lit shop windows, columns, ceiling lamps, a bench and a plant"""
-    emit('win', (1.0, .72, .42), .55); emit('win2', (.55, .75, 1.0), .35); emit('disc', (1.0, .84, .62), 3.0); plain('leafm', (.030, .085, .026), .7, (.05, .13, .03), 30, .5, .002, haze=False); q = lambda a, m: poly('pl', a, np.array([[0, 1, 2, 3]]), m, False); Y = -7.6; q([(-14, Y - .02, 0), (14, Y - .02, 0), (14, Y - .02, 5), (-14, Y - .02, 5)], 'wallp'); q([(-14, -9, 4.3), (14, -9, 4.3), (14, .2, 4.3), (-14, .2, 4.3)], 'ceil'); g = np.random.default_rng(8)
+    emit('win', (1.0, .72, .42), .55); emit('win2', (.55, .75, 1.0), .35); emit('disc', (1.0, .84, .62), 3.0); plain('leafm', (.030, .085, .026), .7, (.05, .13, .03), 30, .5, .002, haze=False); q = lambda a, m: poly('pl', a, np.array([[0, 1, 2, 3]]), m, False); Y = -7.6; q([(-14, Y - .02, 3.2), (14, Y - .02, 3.2), (14, Y - .02, 5), (-14, Y - .02, 5)], 'wallp'); [bx((x, Y - .10, 1.6), (.52, .2, 3.2), 'wallp', .01) for x in (-8.8, -4.4, 0, 4.4, 8.8)]; q([(-14, -9, 4.3), (14, -9, 4.3), (14, .2, 4.3), (-14, .2, 4.3)], 'ceil'); g = np.random.default_rng(8)
     for i, x in enumerate((-6.6, -2.2, 2.2, 6.6)):
         bx((x, Y - .55, 1.55), (3.7, .02, 2.5), ('win', 'win2')[i % 2]); [bx((x + sx * 1.9, Y + .05, 1.5), (.16, .22, 3.0), 'blk', .01) for sx in (-1, 1)]; bx((x, Y + .05, 3.05), (3.96, .26, .42), 'slat', .01, None, (i, 0, 0)); bx((x, Y + .02, .14), (3.7, .2, .28), 'blk', .01); [bx((x + (j - 1) * .1 + sx, Y + .03, 1.55), (.04, .05, 2.6), 'blk', .004) for j, sx in enumerate((-.7, 0, .7))]
         for k in range(3):
