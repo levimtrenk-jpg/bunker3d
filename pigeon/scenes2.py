@@ -142,7 +142,7 @@ class s11(Day):
         v, f = merge(s.hy); poly('hay', v, f, 'hay'); B((0, .20, z + .57), (1.16, .46, .022), None, 90); B((.555, .20, z), (.022, .42, 1.12), None, 91)
         for sx in (-1, 1): B((0 + sx * .32, .0, z + .74), (.72, .66, .03), rot(0, sx * 28, 0), 92 + sx)
         for sx in (-.5, .5): B((sx, .25, z - 1.2), (.09, .09, 1.35), None, 95 + sx)
-        s.mates = []
+        B((0, -.03, z + .640), (.46, .020, .085), None, 99); brand(.062, (0, -.0412, z + .640), (90, 0, 0), (.74, .64, .46), .30); s.mates = []
         for i, j, yw in ((0, 2, -20), (2, 1, 200), (0, 0, 10), (2, 2, 170)): b = Bird(dens=.6); b.body(.9, (0, -5), 'stand'); b.wings(fold=1, tail=0); s.mates.append((b, V((i - 1) * .37, .12, z + (j - 1) * .37 - .176 + .102), yw))
         s.b = Bird(); s.end = V(0, -.185, z - .176 + .110); B((0, -.165, z - .176), (1.10, .34, .018), None, 96); [B((x_, -.155, z - .235), (.022, .30, .10), None, 97) for x_ in (-.5, .5)]; nature(s.F, (-7, 7, .8, 9), [], None, far=False, dens=.6); scatter(s.tr, 700, (-300, 300, 20, 420), 54, (.9, 1.8), [], .1, tilt=.05, clump=50)
     def frame(s, t, d):
@@ -247,6 +247,11 @@ def brassm(): plain('brass', (.62, .40, .13), .30, (.42, .25, .08), 40, .25, .00
 def cyl(c, r, h, mat, k=36, ax=2, rr=None, bev=.12):
     """turned part: profile with rounded edges"""
     t = np.array([0, bev * .3, bev, .5, 1 - bev, 1 - bev * .3, 1]); q = np.array([.86, .96, 1, 1, 1, .96, .86]) * r; P = np.zeros((7, 3)); P[:, ax] = t * h; v, f = tube(P + np.asarray(c, float), q, k); return poly('cyl', v, f, mat)
+def brand(size, loc, rot_=(0, 0, 0), col=(.05, .022, .012), wear=.35):
+    """the channel name painted by hand on a surface: thin, worn paint, no floating letters"""
+    if 'brand' + str(col) not in M:
+        m, n = look.new('brand' + str(col)); b = n('ShaderNodeBsdfPrincipled', i={'Base Color': (*col, 1), 'Roughness': .8, 'Specular IOR Level': .2}); tr = n('ShaderNodeBsdfTransparent'); x = n('ShaderNodeMixShader'); tc = n('ShaderNodeTexCoord'); n.link(n.ramp(n.noise(tc.outputs['Generated'], 26, 5, .7), wear - .06, wear + .06, .25, 1.0), x.inputs[0]); n.link(tr.outputs[0], x.inputs[1]); n.link(b.outputs[0], x.inputs[2]); out(n, x.outputs[0], False)
+    c = D.curves.new('brand', 'FONT'); c.body = 'the.dan.studio'; c.size = size; c.align_x = c.align_y = 'CENTER'; c.font = D.fonts.load(LAT); q = link(D.objects.new('brand', c)); q.data.materials.append(M['brand' + str(col)]); q.location = loc; q.rotation_euler = [math.radians(a) for a in rot_]; q.visible_shadow = False; return q
 def turned(c, prof, mat, k=40):
     """lathe: list of (radius, height)"""
     p = np.array(prof, float)
@@ -255,7 +260,7 @@ def turned(c, prof, mat, k=40):
 class Desk(Room):
     def key(s, o):
         """a real straight key: brass lever on trunnions, knob, spring, contact, two binding posts on a walnut base"""
-        brassm(); o = V(*o); s.ko = o; v, f = box(o + V(0, 0, .011), (.108, .205, .022), None, .004); poly('base', v, f, 'oak', rest=v * 1.0 + 5); v, f = box(o + V(0, 0, .0245), (.066, .150, .005), None, .0015); poly('plate', v, f, 'brass')
+        brassm(); o = V(*o); s.ko = o; v, f = box(o + V(0, 0, .011), (.108, .205, .022), None, .004); poly('base', v, f, 'oak', rest=v * 1.0 + 5); v, f = box(o + V(0, 0, .0245), (.066, .150, .005), None, .0015); poly('plate', v, f, 'brass'); brand(.0115, o + V(0, -.0885, .0223), (0, 0, 0), (.62, .42, .16), .30)
         for sx in (-1, 1): v, f = box(o + V(sx * .024, .020, .040), (.007, .018, .030), None, .002); poly('trun', v, f, 'brass'); [setattr(q, 'rotation_euler', (0, 0, 0)) for q in (cyl(o + V(sx * .028 + (-.010 if sx < 0 else 0), .020, .046), .0052, .010, 'steel', ax=0),)]
         cyl(o + V(0, -.048, .0268), .0060, .0062, 'steel'); cyl(o + V(0, .066, .0268), .0050, .009, 'steel'); a = np.linspace(0, 2 * np.pi * 5, 90); poly('spring', *tube(np.stack([.0052 * np.cos(a), -.018 + .0052 * np.sin(a) + 0, .027 + .015 * a / a.max()], -1) + o, .0008, 7), 'steel')
         for sx, y in ((-1, .078), (1, .078)): turned(o + V(sx * .040, y, .022), [(.007, 0), (.007, .004), (.004, .006), (.004, .010), (.0085, .012), (.0092, .016), (.0085, .020), (.005, .022)], 'brass')
