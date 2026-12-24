@@ -11,7 +11,7 @@ B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcor
 KEY = set('בכרטיס חור הקלדתם לא רוצים לחצתם ולחצתם הפוך נגעתם שנה שלום השפה למד שלנו אומרים בחזרה בעברית'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
 WA = [[T(a), T(b), w] for a, b, w in sound.W_]; pages, cur = [], []
 for a, b, w in WA:
-    if cur and ((clean(w) in FORCE and not (w == 'את' and clean(cur[-1][2]) == 'לו') and not (w == 'לו' and clean(cur[-1][2]) == 'הקלדתם')) or len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > 13 or len(cur) == 3 or re.search(r'[.,?!]$', cur[-1][2]) or (a - cur[-1][1] > .30 and clean(w) != 'לו')): pages.append(cur); cur = []
+    if cur and ((clean(w) in FORCE and not (clean(w) == 'את' and clean(cur[-1][2]) == 'לו') and not (clean(w) == 'לו' and clean(cur[-1][2]) == 'הקלדתם')) or len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > 13 or len(cur) == 3 or re.search(r'[.,?!]$', cur[-1][2]) or (a - cur[-1][1] > .30 and clean(w) != 'לו')): pages.append(cur); cur = []
     cur.append((a, b, w))
 pages.append(cur); caps = [[p[0][0], p[-1][1], [clean(x[2]) for x in p]] for p in pages if p[0][0] > 1.5]
 for i, c in enumerate(caps): n = caps[i + 1][0] if i + 1 < len(caps) else c[1] + .5; c[1] = min(n, c[1] + .40)
