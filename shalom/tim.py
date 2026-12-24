@@ -3,7 +3,7 @@ import json, os
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); EN = os.environ.get('VLANG', 'he') == 'en'; HEAD = .10; _t = json.load(open(D + ('/en/words.json' if EN else '/trial_he.json')))
 if EN: W_ = _t['words']; CAPW = _t['cap']; B = _t['B']; SPL, INS, GAP, TAP = B['spl'], 2.85, .55, _t['tap']; VOICE, FOL, FLEN, TVOICE, ENV = D + '/en/voice_fast.wav', D + '/en/follow.wav', 1.93, D + '/trial_en.wav', D + '/en/env.npy'; WORD, HI = 'HELLO', 'hello'
 else: W_ = CAPW = json.load(open(D + '/words.json')); B = dict(e1=1.52, e2=4.98); SPL, INS, GAP, TAP = 15.75, 2.30, .06, 1.75; VOICE, FOL, FLEN, TVOICE, ENV = D + '/voice_fast.wav', R + '/common/follow3s_v12.mp3', 2.25, D + '/trial_he.wav', D + '/env.npy'; WORD, HI = 'SHALOM', 'שלום'
-NL = len(WORD); N2 = NL - 3          # letters; how many of them are punched in s02 (the last three in s03)
+NH = len(HI); NL = len(WORD); N2 = NL - 3          # letters; how many of them are punched in s02 (the last three in s03)
 T = lambda v: v + HEAD + (INS if v > SPL else 0)
 at = lambda w, k=0: T([x for x in W_ if x[2].strip('.,?!') == w][k][0])
 b = lambda v: T(B.get(f'{v:g}', v))          # a shot border, named by its place in the Hebrew take

@@ -69,8 +69,8 @@ def build(DUR, FULL):
         else: [add(w0 - .22 + i * .08, fx('pop', .9 + .08 * i), .20) for i in range(4)]; h = at('הפוך') - .44; [add(h + i * .04, swoosh(.32, 900 + 160 * i), .13) for i in range(4)]; [add(h + .34 + i * .04, wood, .16) for i in range(4)]; add(h + .06, env(tone(.40, 300, 620), .02, .1) * (1 + .5 * np.sin(2 * np.pi * 17 * t_(.40))), .05)
         # ---- 8: glass
         s = b(20.38); add(s - .10, swoosh(.4, 1100), .16); TB, ST, WT = S2['tch']; K = at('נגעתם') - TB; [add(s + .09 + i * .07, fx('glass_01', 1.3 + .1 * i, dur=.2), .08) for i in range(4)]
-        for i in range(NL): add(K + i * ST, fx('glass_01', 1.7, dur=.07), .13); add(K + i * ST, tone(.09, 880 * 1.122 ** i, k=30), .10); add(K + i * ST, tone(.05, 150, k=40), .20)
-        bb = K + (NL - 1) * ST + WT; add(bb, swoosh(.25, 1800), .13); add(bb + .10, fx('pop', .75), .34); add(bb + .12, tone(.35, 660, 990, 9), .07)
+        for i in range(NH): add(K + i * ST, fx('glass_01', 1.7, dur=.07), .13); add(K + i * ST, tone(.09, 880 * 1.122 ** i, k=30), .10); add(K + i * ST, tone(.05, 150, k=40), .20)
+        bb = K + (NH - 1) * ST + WT; add(bb, swoosh(.25, 1800), .13); add(bb + .10, fx('pop', .75), .34); add(bb + .12, tone(.35, 660, 990, 9), .07)
         # ---- 9: past all of them
         s, e = b(22.43), b(24.52); add(s - .05, env(swoosh(e - s, 600), .1, .3), .16)
         for u, (n, r, v) in zip((.13, .36, .52, .68, .88), (('sfx100v2_metal_hit_01', .7, .14), ('sfx100v2_switch_02', .9, .22), ('click', 1.0, .30), ('pop', .9, .16), ('glass_01', 1.4, .14))): add(s + u * (e - s), fx(n, r, dur=.3), v)
@@ -83,7 +83,7 @@ def build(DUR, FULL):
         s = b(27.18); h = at('הוא') - .12; add(s - .05, tone(.4, 60, 34, 6), .30); [add(s + x, fx('sfx100v2_switch_02', 1.35), .18) for x in (.55, .78)]
         d = 4.6; sw = sum(tone(d, f) * g for f, g in ((130.8, .5), (196, .4), (261.6, .35), (329.6, .28), (392, .18))) * np.minimum(1, t_(d) / 1.4) ** 2; add(h, env(sw, .3, 1.6), .055); add(h, env(noise(1.3, 1500, 200) * np.linspace(0, 1, int(1.3 * SR)) ** 2, .1, .3), .10); add(h + .85, fx('sparkle', .8), .10)
         # ---- 12: a voice
-        s = b(29.40); add(s + .10, tone(.16, 587, k=8), .09); add(s + .22, tone(.28, 880, k=7), .09); w = at('שלום', 2); [add(w - .05 + i * .08, tone(.07, 700 + 90 * i, k=24), .05) for i in range(NL)]
+        s = b(29.40); add(s + .10, tone(.16, 587, k=8), .09); add(s + .22, tone(.28, 880, k=7), .09); w = at('שלום', 2); [add(w - .05 + i * .08, tone(.07, 700 + 90 * i, k=24), .05) for i in range(NH)]
         # ---- 13: they all answer
         w = at('שלום', 3); s = b(31.28); add(s - .06, swoosh(.45, 700), .13); H = [w - .42, w - .32, w - .22, w - .10, w]
         for h, q in zip(H, (fx('sfx100v2_switch_02', .8), fx('click', .9), fx('pop', .8), fx('glass_01', 1.3, dur=.2), fx('sparkle', 1.0))): add(h, q, .24)
