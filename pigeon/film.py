@@ -1,7 +1,7 @@
 # "message without a phone": all shots.   python3 film.py OUTDIR WIDTH SAMPLES JOB/NJOBS "shots" [still]
 # still = one key frame per shot (name@share picks another moment); otherwise every frame at 30 fps, split over the jobs
 import sys, os, time, json, math
-from kit import *; import world as W_; from world import *; from people import *; from beacon import Beacon
+from kit import *; import world as W_; from world import *; from people import *; from beacon import Beacon; from town import town
 FPS = 30; INS, SPL = 3.95, 35.95
 T = lambda v: v + (INS if v > SPL else 0)
 SHOTS = [('s01', 0, 2.34, .62), ('s02', 2.34, 4.98, .75), ('s03', 4.98, 6.28, .5), ('s04', 6.28, 7.84, .6), ('s05', 7.84, 9.86, .7), ('s06', 9.86, 12.58, .75), ('s07', 12.58, 14.83, .75), ('s08', 14.83, 16.62, .7), ('s09', 16.62, 17.78, .6), ('s10', 17.78, 20.33, .5), ('s11', 20.33, 21.77, .6),
@@ -76,7 +76,7 @@ class s02(Hill):
     """the friend stands carefree above his town by the sea; the camera races back over the hills to our man by the fire above the city wall"""
     P = (-116, 1508); AZ = 9
     def build(s):
-        x, y = s.P; s.ground(((9, .05), (44, .22), (210, 1.1), (900, 5), (5200, 34)), coast=True, ledge=(x - .5, y - 1.6, 4.0, 4.6)); cut(next(o for o in D.objects if o.name.startswith('land')), x, y, 590); terrain((x, y), ((9, .06), (44, .25), (260, 1.4), (620, 4))); s.tr = trees('ab'); sea(True); boats([(-116 + d_ * math.sin(math.radians(b_)), 1508 + d_ * math.cos(math.radians(b_)), l_) for b_, d_, l_ in ((-1, 455, 22), (5, 500, 24), (9.5, 470, 22), (2, 640, 26), (-3, 590, 24), (11, 610, 24), (6, 800, 28))]); city(); haifa(520, sc=2.1, spread=(92, 62), glow=True); nature(s.F, (-6, 6, -6, 8), [(0, 0, 1.15), (1.5, -1.2, .5), CITY], s.tr, lambda x, y: wedge((0, -6), 90, 34)(x, y) & (np.hypot(x - CITY[0], y - CITY[1]) > CITY[2] * 1.25)); s.L, c = pyre(); ring(s.F[0], c); s.f = Fire(c + V(0, 0, .02), 3.7, 'fireA', 380, 2, 0, .2, embers=110); s.lk = licks(c); g = s.g = s.you((1.15, -1.75), 172); w = g.w
+        x, y = s.P; s.ground(((9, .05), (44, .22), (210, 1.1), (900, 5), (5200, 34)), coast=True, ledge=(x - .5, y - 1.6, 4.0, 4.6)); cut(next(o for o in D.objects if o.name.startswith('land')), x, y, 590); terrain((x, y), ((9, .06), (44, .25), (260, 1.4), (620, 4))); s.tr = trees('ab'); sea(True); boats([(-116 + d_ * math.sin(math.radians(b_)), 1508 + d_ * math.cos(math.radians(b_)), l_) for b_, d_, l_ in ((-1, 455, 22), (5, 500, 24), (9.5, 470, 22), (2, 640, 26), (-3, 590, 24), (11, 610, 24), (6, 800, 28))]); city(); town(glow=True); nature(s.F, (-6, 6, -6, 8), [(0, 0, 1.15), (1.5, -1.2, .5), CITY], s.tr, lambda x, y: wedge((0, -6), 90, 34)(x, y) & (np.hypot(x - CITY[0], y - CITY[1]) > CITY[2] * 1.25)); s.L, c = pyre(); ring(s.F[0], c); s.f = Fire(c + V(0, 0, .02), 3.7, 'fireA', 380, 2, 0, .2, embers=110); s.lk = licks(c); g = s.g = s.you((1.15, -1.75), 172); w = g.w
         g.pose([(0, {'spine_03': (0, 0, -4)}, (0, 0, 0)), (1.5, {'spine_03': (0, 0, -4), 'head': (4, 0, 0)}, (0, 0, 0)), (2.0, {'spine_03': (0, 0, 10), 'neck_01': (0, 0, 18), 'head': (0, 0, 24)}, (.03, 0, 0)), (2.7, {'spine_03': (0, 0, 14), 'neck_01': (0, 0, 20), 'head': (0, 0, 30)}, (.03, 0, 0))])
         up = Vector((0, 0, 1)); fw = g.d((0, -1, 0)); lf = g.d((1, 0, 0)); g.stick('r', [(0, w((-.36, -.12, .95)), w((-.40, -.5, 1.6))), (1.6, w((-.36, -.12, .95)), w((-.40, -.5, 1.6))), (2.7, w((-.36, -.18, 1.02)), w((-.40, -.5, 1.8)))]); g.grip('r', 74, 40); s.T = torch(); g.hold('r', s.T, 0); s.tf = Fire((0, 0, 0), .62, 'fireA', 11, 1, .7, 0, 1, .95)
         side = lambda x, y, z: w((x, y, z)); g.arm('l', [(0, side(.32, -.01, .86), -up, -lf, side(.6, .4, 1.0)), (1.7, side(.32, -.01, .86), -up, -lf, side(.6, .4, 1.0)), (2.15, side(.42, -.22, 1.12), fw + lf * .5, up, side(.55, .35, .95)), (2.7, side(.44, -.20, 1.10), fw + lf * .6, up, side(.55, .35, .95))]); g.grip('l', 14, 8)
@@ -116,7 +116,7 @@ class Chain(Hill):
 class s05(Chain):
     """flying along the ridge: hill after hill catches fire"""
     haze = NIGHTF; sun = 3.0
-    def build(s): s.ground(((60, .4), (420, 1.7), (1100, 5), (5200, 34)), light=.62, view=.30); pine(s); haifa(); nature(s.F, (-6, 6, 100, 110), [], s.tr, lambda x, y: np.hypot(x - CITY[0], y - CITY[1]) > 60); scatter(s.tr, 900, (-420, 420, 500, 1500), 41, (1.2, 2.2), [(h[0], h[1], 20) for h in HILLS], .1, clump=60); s.fires()
+    def build(s): s.ground(((60, .4), (420, 1.7), (1100, 5), (5200, 34)), light=.62, view=.30); pine(s); town(); nature(s.F, (-6, 6, 100, 110), [], s.tr, lambda x, y: np.hypot(x - CITY[0], y - CITY[1]) > 60); scatter(s.tr, 900, (-420, 420, 500, 1500), 41, (1.2, 2.2), [(h[0], h[1], 20) for h in HILLS], .1, clump=60); s.fires()
     def frame(s, t, d): s.set(t); c = kcam([(0, V(-88, 130, 14), V(4, 420, -8), 33), (d, V(-34, 330, 46), V(22, 1000, 6), 35)], t, fstop=0, shake=.10); [f.frame(t, c, ease((t - q) / .22) * (1 + .5 * math.exp(-max(0, t - q) * 5))) for f, q in zip(s.fr, (-9, -.25, .30, .68, 1.02, 1.32, 1.56))]
 @shot
 class s06(Chain):

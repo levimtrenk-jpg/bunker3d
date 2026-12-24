@@ -9,7 +9,7 @@ PIC = os.environ.get('PIC'); FR_ = [int(x) for x in os.environ.get('FR', '').spl
 def _init(s, *a, **k): _i(s, *a, **k); GUYS.append(s)
 Guy.__init__ = _init
 def dummy(n='dm'): return link(D.objects.new(n, None))
-terrain = lambda *a, **k: poly('land', [(-1, -1, -900), (1, -1, -900), (0, 1, -900)], [(0, 1, 2)], 'land'); nature = city = haifa = babel = boats = sea = lambda *a, **k: None; scatter = lambda *a, **k: []; cut = lambda *a: None; trees = lambda *a: [dummy()]; pine = lambda s: setattr(s, 'tr', trees())
+terrain = lambda *a, **k: poly('land', [(-1, -1, -900), (1, -1, -900), (0, 1, -900)], [(0, 1, 2)], 'land'); nature = city = town = haifa = babel = boats = sea = lambda *a, **k: None; scatter = lambda *a, **k: []; cut = lambda *a: None; trees = lambda *a: [dummy()]; pine = lambda s: setattr(s, 'tr', trees())
 FING = ('thumb', 'index', 'middle', 'ring', 'pinky')
 PC = {}
 def part(o, me):
