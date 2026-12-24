@@ -116,7 +116,7 @@ class Chain(Hill):
 class s05(Chain):
     """flying along the ridge: hill after hill catches fire"""
     haze = NIGHTF; sun = 3.0
-    def build(s): s.ground(((60, .4), (420, 1.7), (1100, 5), (5200, 34)), light=.62, view=.30); pine(s); town(); nature(s.F, (-6, 6, 100, 110), [], s.tr, lambda x, y: np.hypot(x - CITY[0], y - CITY[1]) > 60); scatter(s.tr, 900, (-420, 420, 500, 1500), 41, (1.2, 2.2), [(h[0], h[1], 20) for h in HILLS], .1, clump=60); s.fires()
+    def build(s): s.ground(((60, .4), (420, 1.7), (1100, 5), (5200, 34)), light=.62, view=.30); pine(s); town(); nature(s.F, (-6, 6, 100, 110), [], s.tr, lambda x, y: np.hypot(x - CITY[0], y - CITY[1]) > 60); scatter(s.tr, 900, (-420, 420, 500, 1500), 41, (1.2, 2.2), [(h[0], h[1], 20) for h in HILLS], .1, clump=60); scatter(s.F[2], 2600, (-300, 300, 60, 760), 44, (1.0, 2.8), [(h[0], h[1], 12) for h in HILLS], .05, clump=22); scatter(s.tr, 500, (-300, 300, 150, 760), 45, (.6, 1.4), [(h[0], h[1], 16) for h in HILLS], .1, clump=40); s.fires()
     def frame(s, t, d): s.set(t); c = kcam([(0, V(-88, 130, 14), V(4, 420, -8), 33), (d, V(-34, 330, 46), V(22, 1000, 6), 35)], t, fstop=0, shake=.10); [f.frame(t, c, ease((t - q) / .22) * (1 + .5 * math.exp(-max(0, t - q) * 5))) for f, q in zip(s.fr, (-9, -.25, .30, .68, 1.02, 1.32, 1.56))]
 @shot
 class s06(Chain):
