@@ -38,12 +38,12 @@ def plan(D, en, trial, T, DUR, FOL, SPL):
         f, tr = (f'{D}/en/trial.mp3', TR_EN) if en else (f'{D}/trial_he.mp3', TR_HE); a0 = tr[0][0]; sp = (tr[-1][1] - a0) / 4.88; clips.append((f, max(0, a0 - .02), tr[-1][1] + .12, .06, sp)); w = [[.08 + (a - a0) / sp, .08 + (b - a0) / sp, x] for a, b, x in tr]
         k = next(i for i, x in enumerate(w) if x[2] in ('כי', 'Because')); words += w[k - 1:]; LS.update(hook=w[k - 1][0], title=w[k][0] - .06, t1=w[0][0], t2=w[2][0] if not en else w[5][0])
     if not en:
-        W = json.load(open(f'{D}/words.json')); c0 = 1.45 if trial else 0; clips += [(fast, c0, SPL, T(c0), 1), (FOL, 0, 3.85, T(SPL) + .10, 1), (fast, SPL, 99, T(SPL) + 3.95, 1)]; words += [[T(a), T(b), w] for a, b, w in W if a >= c0]; return clips, words, LS
+        W = json.load(open(f'{D}/words.json')); c0 = 1.45 if trial else 0; clips += [(fast, c0, SPL, T(c0), 1), (FOL, 0, 2.2, T(SPL) + .06, 1), (fast, SPL, 99, T(SPL) + 2.30, 1)]; words += [[T(a), T(b), w] for a, b, w in W if a >= c0]; return clips, words, LS
     w = en_words(D); f = f'{D}/en/takeA.mp3'; end = 0
     for k, (s0, s1, t) in enumerate(EN):
         if trial and k == 0: continue
-        q = [x for x in w if x[0] == k]; a, b = q[0][1], q[-1][2]; nxt = [x[1] for x in w if x[0] == k + 1]; prv = [x[2] for x in w if x[0] == k - 1]; at = T(SPL) + .30 if s0 == 'F' else T(s0) + .02; slot = 3.0 if s0 == 'F' else s1 - s0; at = max(at, end + .05)
-        sp = min(1.32, max(1.0, (b - a) / max(.4, (at + slot - at)))); pa = min(.06, (a - prv[0]) / 2) if prv else min(.05, a); pb = min(.10, (nxt[0] - b) / 2) if nxt else .15; pa, pb = max(0, pa), max(0, pb); clips.append((f, a - pa, b + pb, at - pa / sp, sp)); end = at + (b - a) / sp
+        q = [x for x in w if x[0] == k]; a, b = q[0][1], q[-1][2]; nxt = [x[1] for x in w if x[0] == k + 1]; prv = [x[2] for x in w if x[0] == k - 1]; at = T(SPL) + .10 if s0 == 'F' else T(s0) + .02; slot = 1.98 if s0 == 'F' else s1 - s0; at = max(at, end + .05)
+        sp = min(1.40 if s0 == 'F' else 1.32, max(1.0, (b - a) / max(.4, (at + slot - at)))); pa = min(.06, (a - prv[0]) / 2) if prv else min(.05, a); pb = min(.10, (nxt[0] - b) / 2) if nxt else .15; pa, pb = max(0, pa), max(0, pb); clips.append((f, a - pa, b + pb, at - pa / sp, sp)); end = at + (b - a) / sp
         ws = [[at + (x[1] - a) / sp, at + (x[2] - a) / sp, x[3]] for x in q]; print(f'{at:6.2f} {end:6.2f} slot {slot:4.2f} x{sp:.2f} {t}')
         if s0 == 'F': LS['tap'] = ws[-1][0] + .12
         else: words += ws

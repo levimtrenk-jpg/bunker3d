@@ -5,7 +5,7 @@ D0 = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, D0)
 import look, rig, creature as c, bpy
 from sdf import sstep, catmull
 from mathutils import Vector
-W = json.load(open(f'{D0}/words.json')); FPS = 30; HEAD, INS, SPL = .10, 3.95, 28.55       # follow card goes in after "גם הוא אוכל"
+W = json.load(open(f'{D0}/words.json')); FPS = 30; HEAD, INS, SPL = .10, 2.30, 28.55       # follow card goes in after "גם הוא אוכל"
 T = lambda v: v + HEAD + (INS if v > SPL else 0)
 A = np.array; J = c.MAIN.j.astype(float); MR = c.MAIN.R.astype(float); MD = -MR[:, 0]
 #        name    start    end      still at (share of the shot)

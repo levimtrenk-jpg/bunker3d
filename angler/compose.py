@@ -5,12 +5,12 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path[:0] = [D, os.path.join(R, 'common')]
 FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; TMP = f'/tmp/angc_{int(bool(os.environ.get("EN")))}{int(bool(os.environ.get("TRIAL")))}'; os.makedirs(TMP, exist_ok=True)
-WD = json.load(open(f'{D}/words.json')); HEAD, INS, SPL = .10, 3.95, 28.55; EN, TRIAL = bool(os.environ.get('EN')), bool(os.environ.get('TRIAL')); OFF = 3.5 if TRIAL else 0.0          # the trial opens on the eye (shot s12) for OFF seconds, then the film runs from its first frame
+WD = json.load(open(f'{D}/words.json')); HEAD, INS, SPL = .10, 2.30, 28.55; EN, TRIAL = bool(os.environ.get('EN')), bool(os.environ.get('TRIAL')); OFF = 3.5 if TRIAL else 0.0          # the trial opens on the eye (shot s12) for OFF seconds, then the film runs from its first frame
 T = lambda v: v + HEAD + (INS if v > SPL else 0) + OFF; DUR = float(sys.argv[3]) if len(sys.argv) > 3 else T(51.6)
 import lines
 FHE = os.path.join(R, 'popcorn', 'rubik-la.ttf' if EN else 'rubik-he.ttf'); CAPY = 1430          # below the hanging male, still above the platform buttons
 # ---------------- voice ----------------
-FULL = DUR > T(29); FOL = os.path.join(R, 'common', 'follow3s_v4.mp3'); CIN = T(SPL) + .10; CTAP = CIN + 2.36
+FULL = DUR > T(29); FOL = os.path.join(R, 'common', 'follow3s_v12.mp3'); CIN = T(SPL) + .06; CTAP = CIN + 1.75
 clips, WA, LS = lines.plan(D, EN, TRIAL, T, DUR, FOL, SPL)          # (file, from, to, at, speed), words in film time, start of every line
 if EN: CTAP = LS['tap']
 lines.build(clips, DUR, f'{TMP}/voice.wav')
@@ -58,7 +58,7 @@ if FULL:
     a = T(42.70); add(a, "aevalsrc='0.22*sin(2*PI*118*t)+0.14*sin(2*PI*236*t)+0.08*sin(2*PI*354*t+2*sin(2*PI*7*t))':d=2.6:s=44100,lowpass=f=900,afade=t=in:d=0.5,afade=t=out:st=1.8:d=0.8", .16); [add(a + .2 + k * .19, f'{SX}/pop.mp3', .045, 'asetrate=44100*0.75,aresample=44100,lowpass=f=1500') for k in range(8)]   # electric thrusters; eight soft pops
     a = T(45.32); add(a + .2, N('brown', 1.3) + ",bandpass=f=130:w=100,volume='0.45+0.55*sin(2*PI*16*t)*sin(2*PI*16*t)':eval=frame,afade=t=in:d=0.3,afade=t=out:st=0.8:d=0.5", .38); [add(a + t, f'{SX}/whoosh-short.mp3', .10, 'asetrate=44100*0.8,aresample=44100,lowpass=f=1300') for t in (1.35, 2.95)]; TEAR(a + 2.1, .05)
     a = T(49.65); add(a + .1, f'{SX}/whoosh-cinematic.mp3', .16, 'asetrate=44100*0.75,aresample=44100,lowpass=f=1500'); heart(a + 1.1, .24)
-    ev += [(t_, p_, v_ * .12, '') for t_, p_, v_ in __import__('follow_card11').sfx(CIN, CTAP)]
+    ev += [(t_, p_, v_ * .12, '') for t_, p_, v_ in __import__('follow_card12').sfx(CIN, CTAP)]
     for x in (13.2, 15.38, 17.45, 19.0, 24.15, 26.55, 28.6, 33.3, 37.28, 40.45, 42.7): add(T(x) - .08, f'{SX}/whoosh-short.mp3', .04, 'lowpass=f=1100')
 ev = [e for e in ev if e[0] < DUR - .05]
 inp = ['-i', f'{TMP}/voice.wav']; fc = ''; lab = '[0:a]'
@@ -104,7 +104,7 @@ LABELS = [(tag('Your body' if EN else 'הגוף שלכם'), T(37.36), T(40.40)),
 TT = {(0, 0): (['היא', 'לובשת'], ['את', 'החבר', 'שלה']), (0, 1): (['העין', 'הזאת'], ['עומדת', 'להיעלם']), (1, 0): (['This', 'fish', 'is', 'wearing'], ['her', 'boyfriend']), (1, 1): (['This', 'eye', 'is', 'about', 'to'], ['disappear'])}[(int(EN), int(TRIAL))]
 SZ = 92 if EN else 118 if TRIAL else 138; T1, T2 = text(TT[0], SZ, 14, set()), text(TT[1], SZ, 14, set(TT[1])); HOOK = LS['title']; A1, A2 = LS['t1'], LS['t2']
 if FULL:
-    import follow_card11 as FC
+    import follow_card12 as FC
     if EN: FC.english()
 def overlay(fr, t):
     if t < HOOK:
