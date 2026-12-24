@@ -71,6 +71,8 @@ def fabric(rig, fold=0.18, thread=1.0):
                 b.inputs["Roughness"].default_value = 0.95; [L.remove(x) for x in list(b.inputs["Roughness"].links)]; b.inputs["Specular IOR Level"].default_value = 0.08; b.inputs["Sheen Weight"].default_value = 0.06; b.inputs["Sheen Roughness"].default_value = 0.6
                 bc = b.inputs["Base Color"]; src = bc.links[0].from_socket if bc.links else None
                 vs = N.new("ShaderNodeVectorMath"); vs.operation = 'SCALE'; L.new(k, vs.inputs["Scale"])
+                if src and "basic_tucked" in o.name:                                       # mustard T-shirt: her green one sank into the green lift wall
+                    tn = N.new("ShaderNodeVectorMath"); tn.operation = 'MULTIPLY'; tn.inputs[1].default_value = (7.0, 1.15, 0.16); L.new(src, tn.inputs[0]); src = tn.outputs[0]
                 if src: L.new(src, vs.inputs[0])
                 else: vs.inputs[0].default_value = bc.default_value[:3]
                 col = vs.outputs[0]

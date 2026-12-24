@@ -36,7 +36,7 @@ def grid_faces(nu, nv, wrap=False):
     return np.stack([i * nu + j, i * nu + k, (i + 1) * nu + k, (i + 1) * nu + j], -1).reshape(-1, 4)
 
 # ---------------------------------------------------------------- materials (every one gets warm depth haze: cheap, no volume)
-HAZE = dict(col=(0.27, 0.112, 0.060), d0=17.0, d1=72.0, amt=0.76)
+HAZE = dict(col=(0.0065, 0.052, 0.060), d0=13.0, d1=60.0, amt=0.93)      # like the anglerfish: warm subject, deep pine-teal distance
 def N(m, k, **kw):
     n = m.node_tree.nodes.new(k)
     for a, v in kw.items(): setattr(n, a, v)
@@ -101,13 +101,13 @@ def hair_mat(dark=1.0):
     t = N(m, "ShaderNodeTexCoord"); mp = N(m, "ShaderNodeMapping"); mp.inputs["Scale"].default_value = (16, 16, 3.0); L(m, t.outputs["Object"], mp.inputs[0]); st = N(m, "ShaderNodeTexNoise"); st.inputs["Scale"].default_value = 1.0; st.inputs["Detail"].default_value = 8; L(m, mp.outputs[0], st.inputs[0])
     bump(m, b, st.outputs["Fac"], 0.35, 0.03); return m
 def fungus_mat():
-    m, b = base("fungus", (0.10, 0.42, 0.20), 0.55, 0.55, (0.35, 1.0, 0.45), 0.10, spec=0.35)
+    m, b = base("fungus", (0.10, 0.42, 0.20), 0.44, 0.55, (0.35, 1.0, 0.45), 0.10, spec=0.42); b.inputs["Coat Weight"].default_value = 0.10; b.inputs["Coat Roughness"].default_value = 0.22
     oi = N(m, "ShaderNodeObjectInfo"); r = ramp(m, [(0, (0.045, 0.25, 0.16)), (0.5, (0.12, 0.38, 0.19)), (1, (0.33, 0.50, 0.19))]); L(m, oi.outputs["Random"], r.inputs[0])
     n = ntex(m, 7, 8, 0.7); q = N(m, "ShaderNodeMapRange"); q.inputs[1].default_value = 0.3; q.inputs[2].default_value = 0.72; q.inputs[3].default_value = 0.6; q.inputs[4].default_value = 1.2; L(m, n, q.inputs[0])
     c = mixc(m, 1.0, r.outputs[0], q.outputs[0], 'MULTIPLY'); c = mixc(m, attr(m, "dirt"), c, (0.055, 0.22, 0.12)); c = mixc(m, attr(m, "scar"), c, (0.42, 0.54, 0.27))
     lw = N(m, "ShaderNodeLayerWeight"); lw.inputs[0].default_value = 0.35; fz = N(m, "ShaderNodeMath", operation='MULTIPLY'); fz.inputs[1].default_value = 0.35; L(m, lw.outputs["Facing"], fz.inputs[0])
     c = mixc(m, fz.outputs[0], c, (0.55, 0.80, 0.42)); inv = N(m, "ShaderNodeMath", operation='SUBTRACT'); inv.inputs[0].default_value = 1.0; L(m, oi.outputs["Alpha"], inv.inputs[1]); c = mixc(m, inv.outputs[0], c, oi.outputs["Color"]); L(m, c, b.inputs["Base Color"])      # object.color alpha < 1: the cell fills up with oil
-    bump(m, b, ntex(m, 26, 12, 0.8), 0.9, 0.035); return m
+    bump(m, b, ntex(m, 17, 12, 0.8), 1.0, 0.060); return m
 def oil_mat(name="oil", col=(1.0, 0.60, 0.13)):
     m, b = base(name, col, 0.05, spec=0.5); b.inputs["Transmission Weight"].default_value = 0.86; b.inputs["IOR"].default_value = 1.46; return m
 
@@ -266,9 +266,9 @@ def softbg(kind="skin", lens=30.0, dist=150.0, gain=1.0, seed=2):
     from PIL import Image, ImageDraw, ImageFilter
     g = np.random.default_rng(seed); W, H = 540, 900; im = Image.new("RGB", (W, H)); d = ImageDraw.Draw(im); c8 = lambda c: tuple(int(255 * min(1, max(0, x))) for x in c)
     if kind == "skin":
-        for y in range(H): k = np.exp(-((y - 0.52 * H) / (0.30 * H)) ** 2); d.line((0, y, W, y), fill=c8((0.20 + 0.42 * k, 0.09 + 0.24 * k, 0.055 + 0.14 * k)))
-        for i, x in enumerate(g.permutation(np.linspace(-20, W + 20, 9))): w = g.uniform(26, 58); q = g.uniform(-45, 45); sh = g.uniform(0.55, 1.15); d.polygon([(x - w / 2 + q, 0), (x + w / 2 + q, 0), (x + w * .6, H), (x - w * .6, H)], fill=c8((0.21 * sh, 0.085 * sh, 0.045 * sh))); d.polygon([(x + w * .22 + q, 0), (x + w / 2 + q, 0), (x + w * .6, H), (x + w * .3, H)], fill=c8((0.46 * sh, 0.24 * sh, 0.13 * sh)))
-        im = im.filter(ImageFilter.GaussianBlur(11)); n = 60; col = [(0.95, 0.62, 0.36), (0.85, 0.45, 0.26), (0.70, 0.36, 0.22)]
+        for y in range(H): k = np.exp(-((y - 0.52 * H) / (0.30 * H)) ** 2); d.line((0, y, W, y), fill=c8((0.02 + 0.03 * k, 0.09 + 0.24 * k, 0.11 + 0.25 * k)))
+        for i, x in enumerate(g.permutation(np.linspace(-20, W + 20, 9))): w = g.uniform(26, 58); q = g.uniform(-45, 45); sh = g.uniform(0.55, 1.15); d.polygon([(x - w / 2 + q, 0), (x + w / 2 + q, 0), (x + w * .6, H), (x - w * .6, H)], fill=c8((0.035 * sh, 0.105 * sh, 0.12 * sh))); d.polygon([(x + w * .22 + q, 0), (x + w / 2 + q, 0), (x + w * .6, H), (x + w * .3, H)], fill=c8((0.07 * sh, 0.30 * sh, 0.34 * sh)))
+        im = im.filter(ImageFilter.GaussianBlur(11)); n = 60; col = [(0.30, 0.75, 0.80), (0.95, 0.62, 0.36), (0.20, 0.55, 0.60)]
     else:
         d.rectangle((0, 0, W, H), fill=c8((0.50, 0.30, 0.17))); pal = [(0.52, 0.16, 0.10), (0.14, 0.30, 0.32), (0.62, 0.42, 0.18), (0.20, 0.32, 0.17), (0.66, 0.56, 0.42), (0.34, 0.18, 0.24), (0.12, 0.18, 0.34)]; y = 40
         while y < H:
@@ -278,7 +278,7 @@ def softbg(kind="skin", lens=30.0, dist=150.0, gain=1.0, seed=2):
         im = im.filter(ImageFilter.GaussianBlur(13)); n = 26; col = [(1.0, 0.74, 0.42), (0.95, 0.55, 0.25), (0.6, 0.7, 0.7)]
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)                       # bokeh discs, a little brighter on the rim
     for _ in range(n): x, y, r = g.uniform(0, W), g.uniform(0, H), g.uniform(7, 24); c = col[g.integers(3)]; a = int(g.uniform(14, 48)); d.ellipse((x - r, y - r, x + r, y + r), fill=(*c8(c), a), outline=(*c8(c), int(a * 1.6)), width=2)
-    im = Image.alpha_composite(im.convert("RGBA"), ov.filter(ImageFilter.GaussianBlur(1.3))).convert("RGB"); A = (np.asarray(im, float)[::-1] / 255) ** 2.2; A = A @ np.array([.3, .59, .11])[:, None] * np.array([[1.12, .97, .80]]) * 0.52 + A * 0.48; A = A * 1.15 + g.normal(0, .0006, (H, W, 1)); px = np.ones((H, W, 4), np.float32); px[..., :3] = np.clip(A, 0, 4)
+    im = Image.alpha_composite(im.convert("RGBA"), ov.filter(ImageFilter.GaussianBlur(1.3))).convert("RGB"); A = (np.asarray(im, float)[::-1] / 255) ** 2.2; A = A if kind == 'skin' else A @ np.array([.3, .59, .11])[:, None] * np.array([[0.72, 1.02, 1.0]]) * 0.52 + A * 0.48; A = A * 1.15 + g.normal(0, .0006, (H, W, 1)); px = np.ones((H, W, 4), np.float32); px[..., :3] = np.clip(A, 0, 4)
     bi = bpy.data.images.new("softbg", W, H, float_buffer=True); bi.pixels.foreach_set(px.ravel()); bi.pack(); m, b = base("softbg", (0, 0, 0), 1, haze=False, spec=0); t = N(m, "ShaderNodeTexImage", image=bi); L(m, t.outputs["Color"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = gain
     cam = bpy.context.scene.camera; h = dist * 18.0 / lens * 1.10; w = h * W / H; me = bpy.data.meshes.new("softbg"); me.from_pydata([(-w, -h, -dist), (w, -h, -dist), (w, h, -dist), (-w, h, -dist)], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(); [setattr(uv.data[i], "uv", q) for i, q in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]
     me.materials.append(m); o = link(bpy.data.objects.new("softbg", me)); o.parent = cam; o.visible_diffuse = o.visible_glossy = o.visible_shadow = o.visible_transmission = False; cam.data.clip_end = max(cam.data.clip_end, dist * 2); return o
@@ -292,3 +292,9 @@ def fleshy(m, scale=6.0, strength=0.5, dist=0.06, tone=0.35):
     if bc.links: L(m, bc.links[0].from_socket, vs.inputs[0])
     else: vs.inputs[0].default_value = bc.default_value[:3]
     L(m, ad.outputs[0], vs.inputs["Scale"]); L(m, vs.outputs[0], bc); return m
+
+def motes(n=260, seed=6, box=(-9, 9, -7, 22, 1.5, 16)):
+    """dust and skin crumbs hanging in the air, lit by the key: depth between the camera and the far trunks"""
+    g = np.random.default_rng(seed); m = base("mote", (0.85, 0.66, 0.50), 0.8, 0.3)[0]; pv = plate_variants(m, 5)
+    for _ in range(n):
+        o = link(bpy.data.objects.new("mote", pv[int(g.integers(5))])); s_ = 0.012 + 0.05 * g.random() ** 3; o.location = (g.uniform(box[0], box[1]), g.uniform(box[2], box[3]), g.uniform(box[4], box[5])); o.scale = (s_, s_ * g.uniform(.5, 1), s_); o.rotation_euler = tuple(g.uniform(0, 6.3, 3)); o.visible_shadow = False

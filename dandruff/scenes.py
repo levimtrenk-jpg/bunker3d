@@ -5,6 +5,7 @@ here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
 import micro as M
 from hframe import *
 SHOT = E("SHOT", "hook")
+RIMC = (0.42, 0.80, 1.0)
 def scalp(front=-14, seed=4, hairs=None, back=70, red=0.0, step=0.95):
     g = np.random.default_rng(seed); M.HAIRS.clear()
     M.HAIRS += hairs or [(-3.6, 5.0, 1.75, -0.18, -0.10, 0.4, 0), (4.6, 10.5, 1.8, -0.22, 0.10, 2.0, 1), (-8.5, 15, 1.7, -0.15, -0.14, 4.0, 1)]
@@ -17,9 +18,9 @@ def scalp(front=-14, seed=4, hairs=None, back=70, red=0.0, step=0.95):
     M.ground(-46, 46, front - 6, back + 6, M.ground_mat(red)); pv = M.plate_variants(M.plate_mat(red))
     M.scatter_plates(pv, -15, 15, front, 26, step, 2, near=lambda x, y: np.abs(x) < 9 + np.maximum(0, y + 6) * 0.4)
     M.scatter_plates(pv, -40, 40, 26, back, 1.7, 1, seed=8, near=lambda x, y: np.abs(x) < 9 + y * 0.45)
-    bd, bb = M.base("haze", (0, 0, 0), 1, haze=False, spec=0); bb.inputs["Emission Color"].default_value = (*M.HAZE["col"], 1); bb.inputs["Emission Strength"].default_value = 0.92; tc_ = M.N(bd, "ShaderNodeTexCoord"); mp_ = M.N(bd, "ShaderNodeMapping"); mp_.inputs["Scale"].default_value = (0.055, 1, 0.012); n_ = M.N(bd, "ShaderNodeTexNoise"); n_.inputs["Detail"].default_value = 6; M.L(bd, tc_.outputs["Object"], mp_.inputs[0]); M.L(bd, mp_.outputs[0], n_.inputs[0]); r_ = M.N(bd, "ShaderNodeValToRGB"); e_ = r_.color_ramp.elements; e_[0].position = 0.36; e_[1].position = 0.66; e_[0].color = (0.13, 0.050, 0.026, 1); e_[1].color = (0.36, 0.17, 0.085, 1); M.L(bd, n_.outputs[0], r_.inputs[0]); M.L(bd, r_.outputs[0], bb.inputs["Emission Color"])      # nothing but warm haze behind the last hair
+    bd, bb = M.base("haze", (0, 0, 0), 1, haze=False, spec=0); bb.inputs["Emission Color"].default_value = (*M.HAZE["col"], 1); bb.inputs["Emission Strength"].default_value = 0.92; tc_ = M.N(bd, "ShaderNodeTexCoord"); mp_ = M.N(bd, "ShaderNodeMapping"); mp_.inputs["Scale"].default_value = (0.055, 1, 0.012); n_ = M.N(bd, "ShaderNodeTexNoise"); n_.inputs["Detail"].default_value = 6; M.L(bd, tc_.outputs["Object"], mp_.inputs[0]); M.L(bd, mp_.outputs[0], n_.inputs[0]); r_ = M.N(bd, "ShaderNodeValToRGB"); e_ = r_.color_ramp.elements; e_[0].position = 0.36; e_[1].position = 0.66; e_[0].color = (0.0015, 0.013, 0.016, 1); e_[1].color = (0.010, 0.082, 0.092, 1); M.L(bd, n_.outputs[0], r_.inputs[0]); M.L(bd, r_.outputs[0], bb.inputs["Emission Color"])      # nothing but warm haze behind the last hair
     o = M.link(bpy.data.objects.new("haze", M.mesh("haze", [(-160, 96, -60), (160, 96, -60), (160, 96, 160), (-160, 96, 160)], [(0, 1, 2, 3)], bd))); o.visible_diffuse = o.visible_glossy = o.visible_shadow = False
-    hm = M.hair_mat(); M.plant_hairs([M.hair_mesh(hm, seed=1, bend=0.10), M.hair_mesh(hm, seed=2, bend=-0.08)]); return pv
+    M.motes(); hm = M.hair_mat(); M.plant_hairs([M.hair_mesh(hm, seed=1, bend=0.10), M.hair_mesh(hm, seed=2, bend=-0.08)]); return pv
 def fungi(centers, seed=1):
     fm = M.fungus_mat(); cm = [M.cell_mesh(fm, i) for i in range(6)]; bm = [M.cell_mesh(fm, i, bud=True) for i in range(3)]
     sm, sb = M.base("slime", (0.75, 0.80, 0.45), 0.25, 0.4, (0.6, 1, 0.5), 0.1); out = []
@@ -31,7 +32,7 @@ ANIM = []; t0 = time.time()
 if SHOT == "hook":                       # line 1, second half: down between the hair trunks to the living colony at the root
     sc = reset(); scalp()
     ANIM += fungi([(-1.2, 2.3, 230, 0.46, 1.5), (1.9, 0.6, 60, 0.44, 1.2), (-4.6, 1.2, 60, 0.44, 1.2), (3.0, 6.4, 90, 0.45, 1.5), (-7.0, 10.0, 80, 0.46, 1.5), (1.0, 13, 90, 0.46, 1.6)])
-    area("key", (-17, -4, 26), (0, 4, 0), 14500, 5, WARM); area("fill", (22, -16, 10), (0, 4, 1), 900, 16, COOL); area("rim", (10, 44, 20), (0, 6, 2), 12000, 12, (1.0, 0.62, 0.35))
+    area("key", (-17, -4, 26), (0, 4, 0), 14500, 5, WARM); area("fill", (22, -16, 10), (0, 4, 1), 900, 16, COOL); area("rim", (10, 44, 20), (0, 6, 2), 28800, 12, RIMC)
     M.crumbs(M.plate_mat(name='crumb'), -9, 9, -8, 14, 900)
     z = float(M.ground_h(np.array([-1.0]), np.array([2.1]))[0])
     cam = Cam([(0.0, (2.5, -9, 21), (-1.5, 9, 6), 24, 5.6, (-3.6, 5, 8)), (0.7, (1.4, -7.5, 7.5), (-1.4, 5, 2.0), 27, 5.0, (-1, 2, z + 1)), (1.6, (0.9, -5.2, z + 3.1), (-0.8, 2.6, z + 1.1), 32, 4.0, (-1, 1.2, z + 1.0))])
@@ -63,7 +64,7 @@ def flake_solid(seed, size, m, layers=7, cells=0):
         o = bpy.data.objects.new("fs", pv[int(g.integers(9))]); s = size * (1 - 0.07 * l) * g.uniform(0.62, 1.0); o.matrix_world = Matrix.LocRotScale(Vector((g.normal(0, .16) * size, g.normal(0, .16) * size, (0.05 * l + 0.03) * size)), M.Euler((g.normal(0, .16), g.normal(0, .16), g.uniform(0, 6.28))), Vector((s, s * g.uniform(.65, 1), s * 0.75))); M.link(o); o.parent = root
     return root
 if SHOT == "fabric":                     # a flake drops onto the dark T-shirt; the camera falls with it to thread level (units: mm)
-    sc = reset((0.42, 0.22, 0.12), 0.35); gz = lambda x, y: 0.0045 * np.maximum(0, np.asarray(y) - 2) ** 2 + 0.9 * M.noise3(np.asarray(x) * .06, np.asarray(y) * .10, 3.3) * 2 - 0.006 * np.asarray(y) ** 2 * 0.12
+    sc = reset((0.16, 0.24, 0.25), 0.35); gz = lambda x, y: 0.0045 * np.maximum(0, np.asarray(y) - 2) ** 2 + 0.9 * M.noise3(np.asarray(x) * .06, np.asarray(y) * .10, 3.3) * 2 - 0.006 * np.asarray(y) ** 2 * 0.12
     knit(34, 58, yarn_mat(), gz); under(60, gz); import groom as G
     fm = G.flake_mat("flakeBig"); fb = fm.node_tree.nodes["Principled BSDF"]; fb.inputs["Subsurface Scale"].default_value = 0.35; fb.inputs["Base Color"].default_value = (0.80, 0.68, 0.50, 1)
     for n in fm.node_tree.nodes:
@@ -76,7 +77,7 @@ if SHOT == "fabric":                     # a flake drops onto the dark T-shirt; 
         def pose(s, t):
             k = min(1.0, t / 0.42); h = 9.0 * (1 - k) ** 1.35; b = 0 if t < 0.42 else 0.16 * math.exp(-9 * (t - 0.42)) * abs(math.sin(16 * (t - 0.42))); w = (1 - k)
             big.location = (0.3 + 1.6 * w * math.sin(5 * k), 0.2 - 0.8 * w, zb + h + b); big.rotation_euler = (0.10 + 1.1 * w * math.sin(7 * k), -0.08 + 0.9 * w * math.cos(6 * k), 0.5 + 1.6 * w)
-    ANIM.append(Fall()); area("key", (24, -8, 26), (0, 1, 0), 12500, 8, (1.0, 0.84, 0.66)); area("fill", (-26, -20, 12), (0, 0, 0), 2600, 18, COOL); area("rim", (-6, 30, 14), (0, 2, 0), 11000, 9, (1.0, 0.72, 0.48))
+    ANIM.append(Fall()); area("key", (24, -8, 26), (0, 1, 0), 12500, 8, (1.0, 0.84, 0.66)); area("fill", (-26, -20, 12), (0, 0, 0), 2600, 18, COOL); area("rim", (-6, 30, 14), (0, 2, 0), 17000, 9, RIMC)
     cam = Cam([(0.0, (3.4, -15, 13), (0.2, 1.0, 2.2), 45, 4.0, (0.3, 0.2, zb + 3)), (0.45, (2.6, -11.5, 8.0), (0.2, 0.8, 0.7), 45, 4.0, (0.3, -0.3, zb)), (1.3, (1.9, -8.8, 5.6), (0.2, 0.7, 0.5), 45, 4.0, (0.3, -0.5, zb))])
 if SHOT == "eat":                        # line 4: the colony crowds a drop of skin oil at the root and drinks it
     sc = reset(); D0 = np.array([0.5, 1.0]); M.CLEAR.append((D0[0], D0[1], 2.75)); scalp(); om = M.oil_mat(); z = float(M.ground_h(D0[:1], D0[1:])[0])
@@ -96,11 +97,11 @@ if SHOT == "eat":                        # line 4: the colony crowds a drop of s
             for it, (p, sz, ph) in zip(eaters.items, base):
                 c = Vector((D0[0], D0[1], p.z)); d = (c - p); L_ = d.length; bite = 0.5 + 0.5 * math.sin(9.5 * t + ph); shrink = 1.55 * (1 - k ** 0.55); it["p"] = p + d / L_ * (shrink + 0.10 * bite * (t > 0.3)); it["s"] = sz * (1 + 0.24 * u + 0.05 * bite); q = u * (0.62 if L_ < 2.0 else 0.30 if L_ < 2.5 else 0.1); it["o"].color = (0.92, 0.52, 0.06, 1 - q)
             eaters.pose(t, 0.6)
-    ANIM.append(Eat()); area("key", (-17, -4, 26), (0, 3, 0), 14500, 5, WARM); area("fill", (22, -16, 10), (0, 3, 1), 900, 16, COOL); area("rim", (10, 44, 20), (0, 4, 2), 14000, 9, (1.0, 0.62, 0.35))
+    ANIM.append(Eat()); area("key", (-17, -4, 26), (0, 3, 0), 14500, 5, WARM); area("fill", (22, -16, 10), (0, 3, 1), 900, 16, COOL); area("rim", (10, 44, 20), (0, 4, 2), 33600, 9, RIMC)
     cam = Cam([(0.0, (3.2, -8.0, z + 6.2), (-0.2, 1.8, z + 0.9), 34, 4.5, (D0[0], D0[1] - 1.2, z + 0.9)), (0.9, (2.2, -5.6, z + 3.9), (0.1, 1.5, z + 0.7), 36, 4.0, (D0[0], D0[1] - 1.2, z + 0.9)), (2.4, (1.3, -4.1, z + 3.9), (0.3, 1.0, z + 0.4), 36, 4.0, (D0[0], D0[1] - 1.0, z + 0.7))])
 if SHOT == "lens":                       # round "microscope" insert: the colony, wobbling and budding (square, loops back and forth)
     sc = reset(); sc.render.resolution_y = 1080; scalp(); ANIM += fungi([(-1.2, 2.3, 230, 0.46, 1.5), (1.9, 0.6, 60, 0.44, 1.2)]); z = float(M.ground_h(np.array([-1.0]), np.array([1.6]))[0])
-    area("key", (-17, -4, 26), (0, 3, 0), 17000, 5, WARM); area("fill", (22, -16, 10), (0, 3, 1), 1600, 16, COOL); area("rim", (10, 44, 20), (0, 4, 2), 14000, 9, (1.0, 0.62, 0.35))
+    area("key", (-17, -4, 26), (0, 3, 0), 17000, 5, WARM); area("fill", (22, -16, 10), (0, 3, 1), 1600, 16, COOL); area("rim", (10, 44, 20), (0, 4, 2), 33600, 9, RIMC)
     cam = Cam([(0.0, (0.2, -4.0, z + 4.4), (-0.9, 1.5, z + 0.9), 44, 5.0, (-0.9, 1.0, z + 1)), (2.0, (-0.6, -3.6, z + 4.2), (-0.8, 1.5, z + 0.9), 46, 5.0, (-0.9, 1.0, z + 1))])
 BG = {"fabric": "room"}.get(SHOT); BG and M.softbg(BG, min(k[3] for k in cam.k))
 run(SHOT, ANIM, cam, t0)
