@@ -28,7 +28,7 @@ def tone(d, f0, f1=None, k=0, h=()): t = t_(d); f = f0 + ((f1 or f0) - f0) * t /
 def swoosh(d=.35, f=900, q=.7): a = noise(d, f * 2.2, f * .4); n = len(a); return a / np.abs(a).max() * np.sin(np.linspace(0, np.pi, n)) ** 1.6
 def build(DUR, FULL):
     mix = np.zeros(int((DUR + 3) * SR), np.float32)
-    def add(t, a, v): i = max(0, int(t * SR)); a = a[:len(mix) - i]; mix[i:i + len(a)] += a * v
+    def add(t, a, v): i = max(0, int(t * SR)); a = a[:max(0, len(mix) - i)]; mix[i:i + len(a)] += a * v
     clunk = fx('sfx100v2_metal_hit_01', .62, dur=.42); tick = fx('switch_02', 1.0); key = fx('sfx100v2_switch_02', .9); wood = fx('sfx100v2_wood_hit_03', .8); pap = fx('paper_02', 1.5, hp=900); pop = fx('pop', 1.0); click = fx('click', 1.0); hit = fx('hit_01', .7)
     # ---- 1: a dark room, the cursor blinks, gathers itself and goes
     add(0, env(noise(1.6, 180) * 1.0, .02, .3), .16); add(0, tone(1.3, 118, h=((2, .3), (3, .15))) * .3, .035)
@@ -93,9 +93,9 @@ def build(DUR, FULL):
 CIN = T(SPL) + .10; CTAP = CIN + 2.36; FOL = R + '/common/follow3s_v4.mp3'
 def voice(DUR, trial=None):
     mix = np.zeros(int((DUR + 5) * SR), np.float32); v = load(D + '/voice_fast.wav'); k = int(SPL * SR)
-    def put(t, a): i = int(t * SR); a = a[:len(mix) - i]; mix[i:i + len(a)] += a
+    def put(t, a): i = int(t * SR); a = a[:max(0, len(mix) - i)]; mix[i:i + len(a)] += a
     put(HEAD, env(v[:k], .002, .01)); f = load(FOL)[:int(3.85 * SR)]; r = lambda a: np.sqrt(np.mean(a[np.abs(a) > .02] ** 2)); put(CIN, f * r(v) / r(f)); put(T(SPL + .001) - .001, env(v[k:], .002, .01)); return mix[:int(DUR * SR)]
-def master(DUR, out, FULL, sv=1.0):
+def master(DUR, out, FULL, sv=.85):
     vo = voice(DUR); vo = vo / np.percentile(np.abs(vo[np.abs(vo) > .02]), 95) * .42; s = build(DUR, FULL)[:len(vo)] * sv
     e = np.sqrt(np.convolve(vo ** 2, np.ones(2205) / 2205, 'same')); dk = 1 - .45 * np.clip(e / .12, 0, 1); a = vo + s * dk; t = out + '.raw.wav'; w = wave.open(t, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(a * .6, -1, 1) * 32767).astype(np.int16).tobytes()); w.close()
     def loud(f): o = subprocess.run(['ffmpeg', '-hide_banner', '-i', f, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr; return json.loads(o[o.rindex('{'):o.rindex('}') + 1])
