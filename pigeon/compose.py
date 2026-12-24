@@ -49,7 +49,8 @@ def paste(fr, l, cx, cy, sc=1.0, al=1.0):
     if al < 1: l = l.copy(); l.putalpha(l.getchannel('A').point(lambda p: int(p * al)))
     x, y = int(cx - l.width / 2), int(cy - l.height / 2); fr.alpha_composite(l, (max(0, x), max(0, y)), (max(0, -x), max(0, -y)))
 def tag(t, size=64, pin=70):
-    f = ImageFont.truetype(FNT, size); bb = ImageDraw.Draw(Image.new('RGBA', (8, 8))).textbbox((0, 0), t, font=f); w_, h_ = bb[2] - bb[0] + 64, bb[3] - bb[1] + 44; im = Image.new('RGBA', (w_, h_ + pin), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.line((w_ / 2, h_ - 4, w_ / 2, h_ + pin - 12), fill=YEL, width=6); d.ellipse((w_ / 2 - 10, h_ + pin - 20, w_ / 2 + 10, h_ + pin), fill=YEL); d.rounded_rectangle((0, 0, w_ - 1, h_ - 1), 24, fill=(12, 12, 12, 225), outline=YEL, width=5); d.text((32 - bb[0], 22 - bb[1]), t, font=f, fill=YEL); return im
+    """pin 0 = the plate alone: the leader line to a place at its side is drawn on the frame"""
+    f = ImageFont.truetype(FNT, size); bb = ImageDraw.Draw(Image.new('RGBA', (8, 8))).textbbox((0, 0), t, font=f); w_, h_ = bb[2] - bb[0] + 64, bb[3] - bb[1] + 44; im = Image.new('RGBA', (w_, h_ + pin), (0, 0, 0, 0)); d = ImageDraw.Draw(im); (d.line((w_ / 2, h_ - 4, w_ / 2, h_ + pin - 12), fill=YEL, width=6), d.ellipse((w_ / 2 - 10, h_ + pin - 20, w_ / 2 + 10, h_ + pin), fill=YEL)) if pin else 0; d.rounded_rectangle((0, 0, w_ - 1, h_ - 1), 24, fill=(12, 12, 12, 225), outline=YEL, width=5); d.text((32 - bb[0], 22 - bb[1]), t, font=f, fill=YEL); return im
 LAB = json.load(open(D + '/labels.json')) if os.path.exists(D + '/labels.json') else []          # [text, from, to, [[t, x, y] ...]]: the pin point follows the place on screen
 T1, T2 = text(['החבר', 'שלכם', 'בסכנה'], 128, 14, False, 850), text(['ואין', 'לכם', 'טלפון'], 128, 14, True, 850)
 def overlay(fr, t):
@@ -58,8 +59,11 @@ def overlay(fr, t):
         for l, y, t0 in ((T1, 330, -.2), (T2, 480, 1.24)):
             if t >= t0: k = ease((t - t0) / .16); paste(fr, l, 505, y, .84 + .16 * k, min(1, k * 1.3) * o)
         return fr
-    for tx, a, b, P in LAB:
-        if a <= t < b: P = np.array(P); x, y = np.interp(t, P[:, 0], P[:, 1]), np.interp(t, P[:, 0], P[:, 2]); k = ease((t - a) / .18); l = tag(tx); paste(fr, l, x, y - l.height / 2 - 14 * (1 - k), 1.0, k * (1 - ease((t - b + .12) / .12)))
+    for tx, a, b, P, *off in LAB:          # off = [dx, dy]: the plate stands aside so two names never touch
+        if not a <= t < b: continue
+        P = np.array(P); x, y = np.interp(t, P[:, 0], P[:, 1]), np.interp(t, P[:, 0], P[:, 2]); k = ease((t - a) / .18); al = k * (1 - ease((t - b + .12) / .12))
+        if off: dx, dy = off[0]; o = Image.new('RGBA', fr.size, (0, 0, 0, 0)); d = ImageDraw.Draw(o); d.line((x + dx, y + dy, x, y), fill=YEL, width=6); d.ellipse((x - 10, y - 10, x + 10, y + 10), fill=YEL); paste(fr, o, fr.width / 2, fr.height / 2, 1.0, al); paste(fr, tag(tx, pin=0), x + dx, y + dy, 1.0, al)
+        else: l = tag(tx); paste(fr, l, x, y - l.height / 2 - 14 * (1 - k), 1.0, al)
     for a, b, w in caps:
         if a <= t < b: k = ease((t - a) / .09); paste(fr, text(w), 540, CAPY, .90 + .10 * k, min(1, .4 + .6 * k)); break
     return fr

@@ -18,7 +18,7 @@ def islands(me):
 class Guy:
     def __init__(s, name, loc, yaw, hold=(0, 0), seed=1, **kw):
         # stance is made at the origin: turning first would twist the legs against the body
-        s.t0 = 0.0
+        s.t0 = 0.0; s.nm = name
         s.rig, s.sk, s.W = cast.load(name, (0, 0, 0), 0, seed=seed, **kw); r = s.rig; s.yaw = yaw; r.location = loc; r.rotation_euler = (0, 0, math.radians(yaw)); bpy.context.view_layer.update(); s.mw = r.matrix_world.copy(); s.pb = r.pose.bones; s.base = {b.name: b.matrix_basis.copy() for b in s.pb}; s.h = (s.mw @ s.pb['head'].tail).z - loc[2]; s.arms = {}; s.legs = {}
         for q in s.pb: q.rotation_mode = 'QUATERNION'
         for sd in 'lr':
@@ -27,14 +27,15 @@ class Guy:
             for a in range(-180, 180, 15): ik.pole_angle = math.radians(a); bpy.context.view_layer.update(); e = ((s.mw @ s.pb['calf_' + sd].matrix).translation - k).length; best = min(best or (9, 0), (e, a))
             ik.pole_angle = math.radians(best[1])
         s.shoes()
-        if name == 'dafm': s.cap('casualsuit', .26)
+        if name == 'dafm': s.cap('casualsuit', .26); s.recolor('casualsuit', .56, top=(.115, .165, .235), k=.55)
     def shoes(s):
         """plain canvas shoes: no stripes, no maker's marks; light rubber sole"""
         for o in s.rig.children_recursive:
             if o.type != 'MESH' or 'shoes' not in o.name: continue
             z = np.array([(o.matrix_world @ v.co).z for v in o.data.vertices]); a = o.data.attributes.new('sole', 'FLOAT', 'POINT'); a.data.foreach_set('value', (z - z.min()).astype(np.float32))
-            if 'shoe' not in M: m, n = look.new('shoe'); uv = n('ShaderNodeTexCoord').outputs['Object']; wv = n.noise(uv, 400, 3, .6); c = n.mix(n.ramp(n.attr('sole'), .024, .027), (.52, .50, .45), n.mix(n.ramp(n.noise(uv, 30, 4), .35, .65), (.055, .060, .070), (.095, .100, .110))); c = n.mix(n.m('MULTIPLY', n.ramp(n.noise(uv, 14, 5, .7), .5, .7), .35), c, (.26, .19, .11)); b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .85, 'Specular IOR Level': .2}); n.link(c, b.inputs['Base Color']); q = n('ShaderNodeBump', i={'Strength': .5, 'Distance': .001}); n.link(wv, q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal']); out(n, b.outputs[0], False)
-            o.data.materials.clear(); o.data.materials.append(M['shoe'])
+            dk = s.rig.name.startswith('dafm') or getattr(s, 'nm', '') == 'dafm'; sh = 'shoeB' if dk else 'shoe'; c0, c1 = ((.105, .042, .016), (.165, .072, .030)) if dk else ((.055, .060, .070), (.095, .100, .110))
+            if sh not in M: m, n = look.new(sh); uv = n('ShaderNodeTexCoord').outputs['Object']; wv = n.noise(uv, 400, 3, .6); c = n.mix(n.ramp(n.attr('sole'), .024, .027), (.52, .50, .45), n.mix(n.ramp(n.noise(uv, 30, 4), .35, .65), c0, c1)); c = n.mix(n.m('MULTIPLY', n.ramp(n.noise(uv, 14, 5, .7), .5, .7), .35), c, (.26, .19, .11)); b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .85, 'Specular IOR Level': .2}); n.link(c, b.inputs['Base Color']); q = n('ShaderNodeBump', i={'Strength': .5, 'Distance': .001}); n.link(wv, q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal']); out(n, b.outputs[0], False)
+            o.data.materials.clear(); o.data.materials.append(M[sh])
     def pores(s, k):
         """skin detail was tuned for faces; on a hand that fills the frame the same pores are far too big"""
         for o in s.rig.children_recursive:
@@ -95,7 +96,7 @@ class Guy:
         look.S.frame_set(int(1 + (t + s.t0) * 30)); bpy.context.view_layer.update(); a = s.arms[side]; dg = bpy.context.evaluated_depsgraph_get(); q = s.rig.evaluated_get(dg); hb = q.pose.bones['hand_' + side]; hm = s.rig.matrix_world @ hb.matrix; mid = s.rig.matrix_world @ q.pose.bones['middle_01_' + side].head; y = (mid - hm.translation).normalized(); ix = s.rig.matrix_world @ q.pose.bones['index_01_' + side].head; pk = s.rig.matrix_world @ q.pose.bones['pinky_01_' + side].head; z = (ix - pk); z = (z - y * z.dot(y)).normalized() * flip; n = y.cross(ix - pk) * (1 if side == 'l' else -1); n.normalize(); c = hm.translation + y * off[0] + n * off[1]; x = y; yy = z.cross(x); Mx = Matrix((x, yy, z)).transposed().to_4x4(); Mx.translation = c
         for o in objs: L = o.matrix_basis.copy(); o.parent = s.rig; o.parent_type = 'BONE'; o.parent_bone = 'hand_' + side; o.matrix_world = Mx @ L
         bpy.context.view_layer.update(); return Mx
-    def recolor(s, part, z0, top=None, bottom=None, k=.9):
+    def recolor(s, part, z0, top=None, bottom=None, k=.9, cre=.45):
         """dye the clothes above / below a height (share of the body) without losing folds and weave"""
         o = [q for q in s.rig.children_recursive if part in q.name][0]; me = o.data; zz = np.array([(o.matrix_world @ v.co).z - s.mw.translation.z for v in me.vertices]) / s.h; isl = islands(me); up_ = (np.array([zz[isl == k].max() for k in range(isl.max() + 1)]) > .72)[isl]; up_ = up_ if up_.any() and not up_.all() else zz > z0; a = me.attributes.new('up', 'FLOAT', 'POINT'); a.data.foreach_set('value', up_.astype(np.float32))         # the shirt is its own piece of cloth: dye it down to the hem
         for m in {q.material for q in o.material_slots if q.material}:
@@ -103,7 +104,7 @@ class Guy:
             for c, f in ((top, up), (bottom, n.m('SUBTRACT', 1, up))):
                 if c: src = n.mix(n.m('MULTIPLY', f, k), src, n.mix(1.0, n.mix(.55, g, (.5, .5, .5)), tuple(2 * x for x in c), blend='MULTIPLY'))
             uv = n('ShaderNodeTexCoord').outputs['UV']; wv = tx(n, uv, 'Fabric086_disp', .055, True, flat=True); src = n.mix(1.0, src, n.mix(wv, (.62, .62, .64), (1.22, 1.2, 1.16)), blend='MULTIPLY'); ob = n('ShaderNodeTexCoord').outputs['Generated']; mp = n('ShaderNodeMapping', i={'Scale': (1, 1, 1)}); n.link(ob, mp.inputs[0]); fo = n.noise(mp.outputs[0], 4.2, 3, .5, .35); m2 = n('ShaderNodeMapping', i={'Scale': (1.0, 1.0, .42), 'Rotation': (0, .5, .3)}); n.link(ob, m2.inputs[0]); w1 = n.noise(m2.outputs[0], 6.5, 2, .4, 1.6); cr = n.m('POWER', n.m('SUBTRACT', 1.0, n.m('MULTIPLY', n.m('ABSOLUTE', n.m('SUBTRACT', w1, .5)), 4.0)), 3.0); cr = n.m('MULTIPLY', n.m('MAXIMUM', cr, 0), n.ramp(n.noise(ob, 3.1, 2), .38, .62)); fo = n.m('ADD', fo, n.m('MULTIPLY', cr, .16)); src = n.mix(n.m('MULTIPLY', cr, .12), src, n.mix(1.0, src, (1.7, 1.5, 1.5), blend='MULTIPLY')); src = n.mix(n.m('MULTIPLY', n.ramp(n.noise(ob, 5.5, 5, .65), .55, .78), .14), src, (.30, .19, .10))       # creases that catch the light, dust
-            n.link(src, b.inputs['Base Color']); b.inputs['Roughness'].default_value = .92; [n.l.remove(l) for l in list(b.inputs['Roughness'].links)]; old = b.inputs['Normal'].links[0].from_socket if b.inputs['Normal'].links else None; q1 = n('ShaderNodeBump', i={'Strength': .55, 'Distance': .05}); n.link(fo, q1.inputs['Height']); q2 = n('ShaderNodeBump', i={'Strength': .6, 'Distance': .0016}); n.link(wv, q2.inputs['Height']); n.link(q1.outputs[0], q2.inputs['Normal']); n.link(old, q1.inputs['Normal']) if old else None; n.link(q2.outputs[0], b.inputs['Normal'])
+            n.link(src, b.inputs['Base Color']); b.inputs['Roughness'].default_value = .92; [n.l.remove(l) for l in list(b.inputs['Roughness'].links)]; old = b.inputs['Normal'].links[0].from_socket if b.inputs['Normal'].links else None; q1 = n('ShaderNodeBump', i={'Strength': cre, 'Distance': .055}); n.link(fo, q1.inputs['Height']); q2 = n('ShaderNodeBump', i={'Strength': .6, 'Distance': .0016}); n.link(wv, q2.inputs['Height']); n.link(q1.outputs[0], q2.inputs['Normal']); n.link(old, q1.inputs['Normal']) if old else None; n.link(q2.outputs[0], b.inputs['Normal'])
     def pt(s, bone, tail=False):
         q = s.rig.evaluated_get(bpy.context.evaluated_depsgraph_get()).pose.bones[bone]; return np.array(s.rig.matrix_world @ (q.tail if tail else q.head))
 def rest_points(rig):
@@ -115,50 +116,51 @@ def rest_points(rig):
         for v in o.data.vertices:
             if v.groups: q = max(v.groups, key=lambda e: e.weight * (gn[e.group] in rig.data.bones)); P.append(tuple(mx @ v.co)); B.append(gn[q.group])
     return np.array(P), np.array(B)
-def robe(g, mat, seed=1, hood=True, belt='rope', k=9, open_=58):
-    """wool tunic to the ankles with sleeves, rope belt and hood: fitted to the body in its rest pose, folds deepen toward the hem, skinned to the same bones"""
-    rig = g.rig; P, B = rest_points(rig); P = P.astype(float); zt = lambda f: f * g.h; core = np.array([b.startswith(('pelvis', 'spine', 'thigh', 'calf', 'foot', 'clav', 'neck')) for b in B]); C = P[core]; cy = np.median(C[:, 1]); N, Kk = 74, 128; zz = np.linspace(zt(.055), zt(.862), N); a = np.linspace(0, 2 * np.pi, Kk, endpoint=False); dr = np.stack([np.cos(a), np.sin(a)], -1); R = np.zeros((N, Kk))
-    for i, z in enumerate(zz): q = C[np.abs(C[:, 2] - z) < .035 * g.h / 1.75 + .01]; R[i] = (np.stack([q[:, 0], q[:, 1] - cy], -1) @ dr.T).max(0) if len(q) else R[i - 1]
-    own = R + .020; zn = zz / g.h; out_ = own.copy()
-    for i in range(N - 2, -1, -1): out_[i] = np.maximum(own[i], out_[i + 1] * (.992 if zn[i] > .6 else 1.004))
-    bz = .605; cin = np.exp(-((zn - bz) / .028) ** 2)[:, None]; R = out_ * (1 - cin) + (own + .004) * cin; R = np.minimum(R, .245 * g.h / 1.75 * (1 + .35 * np.clip(.6 - zn, 0, 1))[:, None]); from scipy.ndimage import gaussian_filter1d as gf; R = gf(gf(R, 2.0, axis=0, mode='nearest'), 2.5, axis=1, mode='wrap'); top = ss(zn, .80, .850)[:, None]; R = R * (1 - top) + .072 * g.h / 1.75 * top
-    rg = np.random.default_rng(seed); ph = rg.uniform(0, 6.28, 6); low = ss(zn, .60, .08)[:, None]; up = ss(zn, .62, .78)[:, None]; wa = a[None] + .10 * np.sin(3 * a[None] + ph[0] + 3 * zn[:, None]); fo = np.sin(k * wa + ph[1] + 1.5 * zn[:, None]) * .55 + np.sin((k * 2 - 3) * wa + ph[2]) * .30 + np.sin(5 * wa + ph[3] - 4 * zn[:, None]) * .5; nearb = np.exp(-((zn - bz) / .07) ** 2)[:, None]; R = R + fo * (.006 + .042 * low + .014 * nearb) + .012 * low * np.sin(3 * a + ph[4])
-    v = np.stack([R * dr[:, 0], cy + R * dr[:, 1], np.repeat(zz[:, None], Kk, 1) + .012 * low * np.sin(4 * a + ph[5])], -1).reshape(-1, 3); i = np.arange(N * Kk).reshape(N, Kk); f = np.stack([i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]], -1).reshape(-1, 4); from scipy.spatial import cKDTree; kd = cKDTree(C); nn = kd.query(v, k=12)[1]; Bn = B[core]; W = [{} for _ in v]
-    for j, q in enumerate(nn):
-        for b in Bn[q]: W[j][b] = W[j].get(b, 0) + 1 / 12
-        if v[j, 2] < zt(.52): u = min(1, (zt(.52) - v[j, 2]) / zt(.10)) * .55; W[j] = {b: w * (1 - u) for b, w in W[j].items()}; W[j]['pelvis'] = W[j].get('pelvis', 0) + u
-    parts = [(v, f)]; wt = W; bones = rig.data.bones
-    for sd in 'lr':
-        p0, p1, p2 = (np.array(bones[b].head_local) for b in ('upperarm_' + sd, 'lowerarm_' + sd, 'hand_' + sd)); d1, d2 = p1 - p0, p2 - p1; n = 46; t = np.linspace(-.10, 1.93, n); c = np.array([p0 + d1 * x if x < 1 else p1 + d2 * (x - 1) for x in t]); c = gf(c, 2, axis=0, mode='nearest'); hang = ss(t, 1.2, 1.95); r = .072 - .010 * ss(t, 0, .8) + .050 * hang; c[:, 2] -= .030 * hang; aa = np.linspace(0, 2 * np.pi, 40, endpoint=False); rr = r[:, None] * (1 + .10 * np.sin(5 * aa[None] + 7 * t[:, None] + ph[1]) * (.4 + hang[:, None]) + .07 * np.sin(16 * t[:, None] + 2 * aa[None] + ph[2])); vs, fs = tube(c, rr, 40, cap=False); parts.append((vs, fs))
-        for x in t: u = float(ss(x, .86, 1.14)); s0 = float(ss(x, .22, -.10)); wt = wt + [{'upperarm_' + sd: (1 - u) * (1 - .5 * s0), 'lowerarm_' + sd: u, 'clavicle_' + sd: .5 * s0}] * 40
-    vv, ff = merge(parts); L = [(vv, ff, wt, mat, .005)]
-    a2 = np.linspace(0, 2 * np.pi, 80); ro = np.array([np.interp(x % (2 * np.pi), a, R[np.abs(zn - bz).argmin()], period=2 * np.pi) for x in a2]) + .008
+def robe(g, mat, seed=1, hood=True, belt='rope'):
+    """the watchman's wool tunic, rope and hooded cape: cloth that was really dropped and gathered (robesim.py), skinned to the same bones, with worn, thready edges"""
+    from scipy.sparse import coo_matrix, diags; from scipy.spatial import cKDTree
+    rig = g.rig; q = np.load(D0 + '/assets/robe.npz'); k = g.h / float(q['h']); P, B = rest_points(rig); B = np.array([('lowerarm_' + b[-1]) if b.startswith(('hand', 'thumb', 'index', 'middle', 'ring', 'pinky')) else b for b in B]); names = sorted(set(B)); ix = {b: i for i, b in enumerate(names)}; bi = np.array([ix[b] for b in B]); rg = np.random.default_rng(seed); R_ = []
+    def adj(n, F): e = np.array([(p[i], p[(i + 1) % len(p)]) for p in F for i in range(len(p))]); A = coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (n, n)).tocsr(); A.data[:] = 1; return diags(1 / np.maximum(1, A.sum(1).A1)) @ A
+    def rim(F): from collections import Counter; c = Counter(tuple(sorted((p[i], p[(i + 1) % len(p)]))) for p in F for i in range(len(p))); return [e for e, n in c.items() if n == 1]
+    def skin(name, v, F, W, m_, th=0):
+        o = poly(name, v, F, m_); o.parent = rig; a = o.data.attributes.new('hem', 'FLOAT', 'POINT'); a.data.foreach_set('value', (v[:, 2] / g.h).astype(np.float32))
+        for i, b in enumerate(names):
+            u = np.nonzero(W[:, i] > .004)[0]
+            if len(u): vg = o.vertex_groups.new(name=b); [vg.add([int(x)], float(W[x, i]), 'REPLACE') for x in u]
+        if th: z = o.modifiers.new('s', 'SOLIDIFY'); z.thickness = th; z.offset = 1
+        z = o.modifiers.new('a', 'ARMATURE'); z.object = rig; z = o.modifiers.new('sub', 'SUBSURF'); z.levels = 0; z.render_levels = 1 if th else 0; o.data.shade_smooth(); R_.append(o); return o
+    def threads(v, F, W, keep):
+        L, ws = [], []
+        for a, b in rim(F):
+            if not keep(v[a]): continue
+            for _ in range(int(rg.integers(3, 7))): u = rg.random(); p = v[a] * (1 - u) + v[b] * u; l = rg.uniform(.006, .020) * (2.0 if rg.random() < .10 else 1); d = V(*(rg.normal(size=2) * .45), -1.0); c = np.array([p + V(0, 0, .004), p + d * l * .5, p + d * l + V(*(rg.normal(size=2) * .004), 0)]); L.append(tube(c, [.0011, .0009, .0005], 4, False)); ws.append(np.repeat(W[a:a + 1], 12, 0))
+        vv, ff = merge(L); skin('threads', vv, ff, np.vstack(ws), mat)
+    v = q['tv'].astype(float) * k; F = [tuple(int(x) for x in p if x >= 0) for p in q['tf']]; A = adj(len(v), F); nn = cKDTree(P).query(v, k=10)[1]; W = np.zeros((len(v), len(names)))
+    for c in range(10): np.add.at(W, (np.arange(len(v)), bi[nn[:, c]]), .1)
+    low = np.clip((.52 - v[:, 2] / g.h) / .10, 0, 1)[:, None] * .55; W = W * (1 - low); W[:, ix['pelvis']] += low[:, 0]
+    for _ in range(9): W = .3 * W + .7 * (A @ W)
+    skin('robe', v, F, W, mat, .004); threads(v, F, W, lambda p: p[2] < .80 * g.h)
     if belt:
-        bl = []
-        for j in range(2): bl.append(tube(np.stack([ro * np.cos(a2), cy + ro * np.sin(a2), zt(bz) + .014 * j + .004 * np.sin(3 * a2 + j)], -1), .0085, 8, False, 40))
-        fr = V(.03, cy - ro.max() * .62 - .015, zt(bz)); fr[1] = cy - np.interp(3 * np.pi / 2, a2, ro) - .008
-        for j, (dx, l) in enumerate(((-.02, .34), (.025, .27))): z = np.linspace(0, 1, 12); bl.append(tube(np.stack([fr[0] + dx * z, fr[1] - .022 * np.sin(np.pi * z * .8) - .03 * z, fr[2] - l * z], -1), [.008] * 10 + [.013, .010], 8, True, 20))
-        bv, bf = merge(bl); L.append((bv, bf, [{'spine_01': .5, 'pelvis': .5}] * len(bv), 'rope', 0))
+        z0 = .605 * g.h; q0 = v[(np.abs(v[:, 2] - z0) < .012) & (np.abs(v[:, 0]) < .24)]; cy = np.median(q0[:, 1]); a = np.arctan2(q0[:, 1] - cy, q0[:, 0]); r = np.hypot(q0[:, 0], q0[:, 1] - cy); a2 = np.linspace(0, 2 * np.pi, 90); from scipy.ndimage import gaussian_filter1d as gf; ro = np.array([r[np.abs((a - x + np.pi) % (2 * np.pi) - np.pi) < .16].max() for x in a2 - np.pi]); ro = gf(ro, 2, mode='wrap') + .004; a2 = a2 - np.pi; bl = []
+        for j in range(2): bl.append(tube(np.stack([ro * np.cos(a2), cy + ro * np.sin(a2), z0 - .008 + .016 * j + .004 * np.sin(3 * a2 + j)], -1), .0085, 8, False, 40))
+        fy = cy - ro[np.abs(a2 + np.pi / 2).argmin()] - .010
+        for j, (dx, l) in enumerate(((-.02, .34), (.025, .27))): z = np.linspace(0, 1, 12); bl.append(tube(np.stack([.03 + dx * z, fy - .022 * np.sin(np.pi * z * .8) - .03 * z, z0 - l * z], -1), [.008] * 10 + [.013, .010], 8, True, 20))
+        bv, bf = merge(bl); Wb = np.zeros((len(bv), len(names))); Wb[:, ix['spine_01']] = Wb[:, ix['pelvis']] = .5; skin('rope', bv, bf, Wb, 'rope')
     if hood:
-        hb = np.array(bones['head'].head_local); ht = np.array(bones['head'].tail_local); q = P[np.array([b == 'head' for b in B])]; q = q[q[:, 2] > hb[2]]; ztop = q[:, 2].max() + .062; hc = np.array([0, np.median(q[:, 1]) + .012]); m, kk = 44, 72; t = np.linspace(0, 1, m); z = ztop - (ztop - zt(.795)) * t ** 1.05; an = np.linspace(math.radians(open_), 2 * np.pi - math.radians(open_), kk); hr = q[:, 0].max() + .034; vs = []; ws = []
-        for x, zv in zip(t, z):
-            cap = min(1, (max(0, ztop - zv) / .115)) ** .5; cl = float(ss(zv / g.h, .885, .80)); r = hr * cap * (1 - .06 * float(ss(x, .35, .55))) + .105 * cl; op = 1 - .55 * float(ss(zv / g.h, .90, .83)); op *= 1 - .72 * float(ss(zv / g.h, .962, .985)); an_ = np.pi + (an - np.pi) * (np.pi - math.radians(open_) * op) / (np.pi - math.radians(open_)); fr = -np.cos(an_)
-            peak = .035 * math.exp(-((x - .16) / .16) ** 2); yy = hc[1] + (-np.cos(an_)) * r * (1.18 + .10 * cl) * 1.0; xx = np.sin(an_) * r; wav = .012 * cl * np.sin(9 * an_ + ph[0]) + .006 * np.sin(5 * an_ + 12 * x); xx = xx * (1 + wav * 4); yy = yy * 1 + wav + peak * (an_ > 0) * np.exp(-((an_ - np.pi) / .7) ** 2) + (.030 if True else 0) * -np.exp(-((np.abs(an_ - np.pi) - np.pi * .7) / .35) ** 2) * (1 - cl); vs.append(np.stack([xx, yy, np.full(kk, zv) - .02 * cl * np.cos(an_ * 1)], -1)); u = float(ss(zv / g.h, .855, .905)); ws += [{'head': u, 'neck_01': (1 - u) * .4, 'spine_03': (1 - u) * .6}] * kk
-        vs = np.concatenate(vs); i = np.arange(m * kk).reshape(m, kk); fs = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); L.append((vs, fs, ws, mat, .007))
-    R_ = []
-    for v, f, w, m_, th in L:
-        o = poly('robe', v, f, m_); o.parent = rig; gs = {}
-        for j, d in enumerate(w):
-            for b, x in d.items():
-                if x > .003: (gs.get(b) or gs.setdefault(b, o.vertex_groups.new(name=b))).add([j], x, 'REPLACE')
-        if th: q = o.modifiers.new('s', 'SOLIDIFY'); q.thickness = th; q.offset = 1
-        q = o.modifiers.new('a', 'ARMATURE'); q.object = rig; q = o.modifiers.new('sub', 'SUBSURF'); q.levels = 0; q.render_levels = 1; R_.append(o)
+        v = q['hv'].astype(float) * k; F = [tuple(int(x) for x in p) for p in q['hf']]; A = adj(len(v), F); edge = np.zeros(len(v), bool); edge[np.array(rim(F)).ravel()] = True; hd_ = np.clip((v[:, 2] / g.h - .84) / .05, 0, 1) * ~edge
+        for _ in range(16): v = v + (.6 * hd_ + .10 * ~edge)[:, None] * (A @ v - v)          # comb-like pleats at the back of the head melt into a few soft ones
+        u = np.clip((v[:, 2] / g.h - .865) / .05, 0, 1); near = cKDTree(P).query(v, k=1)[1]; W = np.zeros((len(v), len(names))); W[:, ix['head']] += u; W[:, ix['neck_01']] += (1 - u) * .15; W[:, ix['spine_03']] += (1 - u) * .45; np.add.at(W, (np.arange(len(v)), bi[near]), (1 - u) * .40)
+        for _ in range(8): W = .3 * W + .7 * (A @ W)
+        skin('cape', v, F, W, mat, .005); threads(v, F, W, lambda p: p[2] < .84 * g.h)
     for o in rig.children_recursive:
-        if any(q in o.name for q in ('suit', 'pants')): o.hide_render = True
-        if hood and any(q in o.name for q in ('hair', 'short02')): o.hide_render = True
+        if any(p in o.name for p in ('suit', 'pants')): o.hide_render = True
+        if hood and any(p in o.name for p in ('hair', 'short02')): o.hide_render = True
         if 'shoes' in o.name: o.data.materials.clear(); o.data.materials.append(M['sandal'])
     return R_
-def robemats(): plain('sandal', (.10, .045, .02), .7, sc=40, kind='obj'); scan('wool', 'Fabric085', .20, 'rest', tint=(.62, .40, .23), sat=.35, val=.9, bump=1.0, dist=.006, dirt=(.05, .032, .02), dk=.5, dsc=.8, sheen=.15); scan('linen', 'Fabric085', .16, 'rest', tint=(2.2, 1.9, 1.45), sat=.12, bump=1.0, dist=.004, dirt=(.16, .11, .07), dk=.5, dsc=.8); scan('rope', 'Fabric086', .03, 'rest', tint=(1.1, .8, .45), sat=.5, bump=1, dist=.002)
+def wornwool():
+    """undyed homespun: uneven yarn, faded where it rubs, dark and muddy toward the hem"""
+    m = M['wool']; n = NT(m); b = next(q for q in m.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'); c = b.inputs['Base Color'].links[0].from_socket; v = coord(n, 'rest'); st = n('ShaderNodeMapping', i={'Scale': (1, 1, .22)}); n.link(v, st.inputs[0]); c = n.mix(1.0, c, n.mix(n.ramp(n.noise(st.outputs[0], 130, 3, .6), .35, .65), (.88, .88, .89), (1.10, 1.08, 1.05)), blend='MULTIPLY'); c = n.mix(n.m('MULTIPLY', n.ramp(n.noise(v, 5.5, 5, .62, .8), .52, .72), .45), c, n.mix(1.0, c, (1.7, 1.55, 1.35), blend='MULTIPLY')); h = n.m('ADD', n.attr('hem'), n.m('MULTIPLY', n.m('SUBTRACT', n.noise(v, 9, 5, .65), .5), .22)); c = n.mix(n.m('MULTIPLY', n.ramp(h, .24, .05), .75), c, (.040, .027, .017)); n.link(c, b.inputs['Base Color'])
+def robemats(): plain('sandal', (.10, .045, .02), .7, sc=40, kind='obj'); scan('wool', 'Fabric086', .085, 'rest', tint=(.50, .30, .165), sat=.40, val=.80, bump=1.0, dist=.0042, dirt=(.075, .048, .028), dk=.6, dsc=.35, sheen=.12); wornwool(); scan('linen', 'Fabric085', .16, 'rest', tint=(2.2, 1.9, 1.45), sat=.12, bump=1.0, dist=.004, dirt=(.16, .11, .07), dk=.5, dsc=.8); scan('rope', 'Fabric086', .03, 'rest', tint=(1.1, .8, .45), sat=.5, bump=1, dist=.002)
 def torch(L=.62, seed=3):
     """stick through the fist, head wrapped in pitch-soaked cloth; grip at the origin, +Z = burning end"""
     from world import log

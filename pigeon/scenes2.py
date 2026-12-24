@@ -87,11 +87,11 @@ class s09(Room):
         for k, sx in (('r', -1), ('l', 1)): e = pl[k]; sg = .010 * (1 - u); s.th.append(poly('str', *tube(sdf_cat([kn, (kn + e) / 2 + V(0, 0, -sg), e, e + V(sx * .012, -.004, -.018), e + V(sx * .010, -.002, -.045)], 40), .0007, 6), 'thread'))
         kcam([(0, V(-.05, -.30, 1.035), V(.0, -.01, .952), 50), (d, V(.05, -.25, 1.00), V(.004, -.01, .945), 52)], t, focus=kn, fstop=6.3, shake=.002)
 def sdf_cat(P, n): from sdf import catmull; return catmull([tuple(map(float, p)) for p in P], n)
-DAYL = dict(sun=(-.6, .8, .3), far=5200, near=120, warm=(.62, .62, .60), cool=(.34, .48, .70), max=.85)
+DAYL = dict(sun=(-.6, .8, .3), far=5200, near=120, warm=(.86, .66, .44), cool=(.42, .50, .62), max=.85)
 class Day(Shot):
     """the same hills in clear morning light"""
     haze = DAYL; saz, sel = 205, 34
-    def day(s, view=.85, light=.62): sky(hdr='kloofendal_48d_partly_cloudy_puresky_2k', topk=0, light=light, view=view, sat=1.25, sun_az=s.saz, src_az=-34); sun(s.saz, s.sel, 4.6, (1.0, .86, .68), .8); landmat(); s.F = flora(); s.tr = trees('ab')
+    def day(s, view=1.12, light=.56): W_.CLOUDS[0] = True; sky(hdr='kloofendal_48d_partly_cloudy_puresky_2k', topk=0, light=light, view=view, sat=.95, tint=(.86, 1.0, .98), sun_az=s.saz, src_az=-34, lift=2.3, gold=1.0); sun(s.saz, s.sel * .62, 5.4, (1.0, .76, .50), .8); landmat(); W_.CLOUDS[0] = False; s.F = flora(); s.tr = trees('ab')
     def friend(s, loc, yaw, **k): g = Guy('dafm', loc, yaw, **k); return g
 @shot
 class s10(Day):

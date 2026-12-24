@@ -14,6 +14,10 @@ def H0(x, y):
     z = np.log(acc + np.exp(k * (-78 + 10 * fb(x / 300, y / 300, 3) + 60))) / k - 60
     return z
 Z0 = float(H0(0., 0.))
+CLOUDS = [False]; COAST = [False]; LEDGE = [None]
+def bay(x, y):
+    """1 = open water: the sea behind the town and a round bay that cuts in on its left"""
+    x, y = np.asarray(x, float), np.asarray(y, float); w = 26 * pn(x / 90 + 3, y / 90) + 9 * pn(x / 27, y / 27 + 8); r = np.hypot((x + 190) / 1.0, (y - 1812) / 1.18) + w; m = ss(r, 262, 205); return np.maximum(m, ss(y + w - .10 * np.abs(x - 130), 2075, 2150))
 def H(x, y, fine=True):
     x, y = np.asarray(x, float), np.asarray(y, float); z = H0(x, y) - Z0; top = np.ones_like(z) * 1.
     for hx, hy, h, s in HILLS[:7]: top = np.minimum(top, ss(np.hypot(x - hx, y - hy), 5, 30))
@@ -23,6 +27,8 @@ def H(x, y, fine=True):
     if fine:                                            # limestone outcrops and stones half sunk in the soil
         o = fb(x / 1.9 + 50, y / 1.9, 4, .55); b = ss(o, .24, .42) * (.10 + .20 * top); z = z + b * (1 + .5 * fb(x / .5, y / .5, 3)) + .018 * fb(x / .32, y / .32, 3)
     z = z - 70 * ss(y, 2080, 2600)                       # the coast: beyond Haifa the land sinks under the sea
+    if COAST[0]: m = bay(x, y); z = z * (1 - m) + (SEA - 14) * m + 5 * ss(m, .0, .25) * ss(m, .6, .25)
+    if LEDGE[0]: x0, y0, z0, r0 = LEDGE[0]; k = ss(np.hypot(x - x0, y - y0) + 1.6 * fb(x / 5, y / 5, 3), r0 * 1.9, r0); z = z * (1 - k) + (z0 + .16 * fb(x / 2.4, y / 2.4, 4)) * k          # a lookout terrace above the water
     return z
 def h1(x, y): return float(H(np.array([x]), np.array([y]))[0])
 def terrain(c=(0, 0), rings=((9, .05), (44, .22), (210, 1.1), (900, 5), (5200, 34)), mat='land'):
@@ -40,11 +46,26 @@ def landmat(name='land', warm=1.0):
     a = n.mix(n.ramp(n.noise(v, .021, 5, .6), .4, .6), tx(n, v, 'aerial_grass_rock_diff', 11), tx(n, v, 'forrest_ground_01_diff', 3.2, rot=1)); a = n.mix(1.0, a, (1.05, .86, .60), blend='MULTIPLY'); s = n.mix(.55, tx(n, v, 'aerial_rocks_02_diff', 7.0, rot=.6), hsv(n, tx(n, v, 'coast_sand_rocks_02_diff', 2.6), .5, .6, 1.3)); s = n.mix(1.0, s, (1.45, 1.25, 1.0), blend='MULTIPLY'); c = n.mix(r, a, s)
     c = n.mix(1.0, c, n.mix(n.ramp(n.noise(v, .035, 5, .62), .32, .68), (.62, .60, .52), (1.25, 1.15, 1.0)), blend='MULTIPLY')
     vo = n('ShaderNodeTexVoronoi', feature='F1', i={'Scale': .16, 'Randomness': 1.0}); n.link(v, vo.inputs['Vector']); bush = n.m('MULTIPLY', n.ramp(vo.outputs['Distance'], .40, .26), n.ramp(n.noise(v, .012, 4, .6), .46, .58)); cd = n('ShaderNodeCameraData'); bush = n.m('MULTIPLY', bush, n.ramp(cd.outputs['View Distance'], 160, 330)); c = n.mix(n.m('MULTIPLY', bush, .9), c, (.030, .040, .016))
+    far_ = n.mix(n.ramp(n.noise(v, .045, 6, .68), .34, .66), (.115, .078, .038), (.30, .215, .115)); far_ = n.mix(n.m('MULTIPLY', n.ramp(n.noise(v, .20, 5, .7), .52, .66), .7), far_, (.055, .055, .024)); c = n.mix(n.m('MULTIPLY', n.ramp(cd.outputs['View Distance'], 190, 420), .72), c, far_)          # far slopes: broad patches instead of a repeating photo
+    if CLOUDS[0]: c = n.mix(1.0, c, n.mix(n.ramp(n.noise(v, .0105, 4, .55, .4), .44, .56), (.42, .46, .56), (1.12, 1.08, 1.0)), blend='MULTIPLY')          # shadows of the clouds lying on the hills
     b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .95, 'Specular IOR Level': .15}); n.link(c, b.inputs['Base Color']); h = n.m('ADD', n.m('MULTIPLY', n.mix(r, tx(n, v, 'forrest_ground_01_disp', 3.2, True, rot=1), tx(n, v, 'aerial_rocks_02_disp', 7.0, True, rot=.6), 'FLOAT'), .9), n.m('MULTIPLY', n.noise(v, 9, 6, .68), .35)); q = n('ShaderNodeBump', i={'Strength': .9, 'Distance': .07}); n.link(h, q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal']); out(n, b.outputs[0]); return m
 # ---------- small things on the ground ----------
 CITY = (20, 108, 40); HAIFA = (112, 1935); SEA = -96
-def sea():
-    m, n = look.new('sea'); v = coord(n, 'world'); b = n('ShaderNodeBsdfPrincipled', i={'Base Color': (.012, .035, .055, 1), 'Roughness': .16, 'Specular IOR Level': .5}); q = n('ShaderNodeBump', i={'Strength': .5, 'Distance': 1.2}); n.link(n.noise(v, .06, 6, .6), q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal']); out(n, b.outputs[0]); poly('sea', [(-30000, 1500, SEA), (30000, 1500, SEA), (30000, 60000, SEA), (-30000, 60000, SEA)], np.array([[0, 1, 2, 3]]), 'sea', False)
+def sea(live=False):
+    """evening sea; live = close enough to see: swell and ripples, a path of light, turquoise shallows, little haze"""
+    m, n = look.new('sea'); v = coord(n, 'world'); b = n('ShaderNodeBsdfPrincipled', i={'Base Color': (.012, .035, .055, 1), 'Roughness': .16, 'Specular IOR Level': .5}); q = n('ShaderNodeBump', i={'Strength': .5, 'Distance': 1.2}); mp = n('ShaderNodeMapping', i={'Scale': (1, 2.4, 1), 'Rotation': (0, 0, .35)}); n.link(v, mp.inputs[0]); n.link(n.m('ADD', n.noise(v, .06, 6, .6), n.m('MULTIPLY', n.noise(mp.outputs[0], .30, 5, .66), .55)) if live else n.noise(v, .06, 6, .6), q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal'])
+    if live: b.inputs['Roughness'].default_value = .10; q.inputs['Strength'].default_value = .85; n.link(n.mix(n.ramp(n.noise(v, .011, 4, .6), .35, .65), (.012, .060, .085), (.030, .130, .145)), b.inputs['Base Color']); gl = n.noise(mp.outputs[0], .42, 5, .7, .3); gl2 = n.noise(v, .020, 3, .5); b.inputs['Emission Strength'].default_value = 1.0; n.link(n.mix(n.m('MULTIPLY', n.ramp(gl, .50, .66), n.ramp(gl2, .30, .62, .15, 1.0)), (.030, .026, .040), (.62, .25, .115)), b.inputs['Emission Color'])          # the evening sky broken up on the ripples
+    k = dict(HAZE); HAZE.update(dict(far=5200, near=300, max=.80)) if live and HAZE else 0; out(n, b.outputs[0]); HAZE.update(k); poly('sea', [(-30000, 1500, SEA), (30000, 1500, SEA), (30000, 60000, SEA), (-30000, 60000, SEA)], np.array([[0, 1, 2, 3]]), 'sea', False)
+def boats(P, seed=3):
+    """fishing boats at anchor: wooden hull, one mast with a furled or set sail, a lamp"""
+    if 'boat' not in M: plain('boat', (.11, .050, .022), .85, sc=9, kind='obj', dirt=(.03, .02, .015)); plain('sail', (.62, .50, .36), .9, sc=5, kind='obj', dirt=(.30, .20, .12)); emit('lamp', (1.0, .45, .12), 9)
+    g = np.random.default_rng(seed); R = []
+    for x, y, L in P:
+        n_, k = 15, 9; t = np.linspace(-1, 1, n_); a = np.linspace(0, np.pi, k); w = L * .17 * (1 - np.abs(t) ** 2.4) + .05; d = L * .15 * (1 - .5 * np.abs(t) ** 3); sh = L * .10 * np.abs(t) ** 2.2; v = np.stack([np.repeat((t * L / 2)[:, None], k, 1), w[:, None] * np.cos(a)[None], sh[:, None] - d[:, None] * np.sin(a)[None] + L * .07], -1).reshape(-1, 3); f = np.array([[i * k + j, i * k + j + 1, (i + 1) * k + j + 1, (i + 1) * k + j] for i in range(n_ - 1) for j in range(k - 1)]); h = poly('hull', v, f, 'boat'); q = h.modifiers.new('s', 'SOLIDIFY'); q.thickness = L * .02
+        mv, mf = tube(np.array([(0, 0, 0), (0, 0, L * .85)]), np.array([.018, .010]) * L, 8); yv, yf = tube(np.array([(-L * .32, 0, L * .42), (L * .30, 0, L * .88)]), np.array([.010, .008]) * L, 6); mm = poly('mast', *merge([(mv, mf), (yv, yf)]), 'boat'); u, s_ = np.meshgrid(np.linspace(0, 1, 10), np.linspace(0, 1, 10)); top = np.stack([-L * .32 + .62 * L * u, 0 * u, L * (.42 + .46 * u)], -1); bot = np.stack([-L * .30 + .52 * L * u, 0 * u, L * (.20 + .0 * u)], -1); sv = top * (1 - s_[..., None]) + bot * s_[..., None]; sv[..., 1] += L * .10 * np.sin(np.pi * s_) * np.sin(np.pi * u); s1 = poly('sail', sv.reshape(-1, 3), grid(10, 10), 'sail'); lv, lf = sphere(10, 8); lm = poly('lampb', lv * L * .035 + V(L * .42, 0, L * .24), lf, 'lamp'); yaw = g.uniform(0, 6.28)
+        for o in (h, mm, s1, lm): o.location = (x, y, SEA); o.rotation_euler = (g.normal() * .04, g.normal() * .03, yaw)
+        R.append([h, mm, s1, lm])
+    return R
 def ashlar(name='ashlar', course=.55, tone=(1.0, .86, .66)):
     """Jerusalem stone: dressed blocks in courses, uneven colour, worn joints"""
     m, n = look.new(name); v = n.attr('rest', True); br = n('ShaderNodeTexBrick', offset=.5, i={'Scale': 1.0, 'Mortar Size': .035, 'Mortar Smooth': .5, 'Brick Width': course * 2.1, 'Row Height': course, 'Color1': (.55, .55, .55, 1), 'Color2': (1, 1, 1, 1), 'Mortar': (.25, .25, .25, 1)}); uv = n('ShaderNodeTexCoord').outputs['UV']; n.link(uv, br.inputs['Vector']); p = coord(n, 'world'); c = hsv(n, tx(n, p, 'coast_sand_rocks_02_diff', 3.1), .5, .55, 1.5); c = n.mix(1.0, c, tone, blend='MULTIPLY'); c = n.mix(1.0, c, n.mix(.55, (1, 1, 1), br.outputs['Color']), blend='MULTIPLY'); c = n.mix(n.m('MULTIPLY', n.ramp(n.noise(p, .35, 5, .65), .50, .70), .5), c, (.12, .085, .055))
@@ -91,13 +112,16 @@ def city(c=CITY, n=170, seed=4, wall=True, lit=.42, glow=2.2):
     B.done()
     for i in range(16): a, r = i * 2.4, R * .8 * math.sqrt((i + .5) / 16); x, y = cx + r * math.cos(a), cy + r * math.sin(a); point((x, y, h1(x, y) + 9), 1.5, 1500, (1.0, .46, .16))
     return V2
-def haifa(n=230, seed=8):
+def haifa(n=230, seed=8, sc=2.0, spread=(95, 60), glow=False):
     """the friend's town: a slope full of lit houses above the sea"""
     if 'ashlar' not in M: ashlar(); 
     if 'window' not in M: emit('window', (1.0, .42, .11), 2.2, True)
+    if glow: ashlar('ashlar2', tone=(2.6, 2.1, 1.55))
     emit('window2', (1.0, .50, .16), 6.0); g = np.random.default_rng(seed); B = Blocks()
-    for i in range(n): x, y = HAIFA[0] + g.normal() * 95, HAIFA[1] + g.normal() * 60; house(B, x, y, g, 2.0, .85)
-    B.done('ashlar', 'window2')
+    for i in range(n): x, y = HAIFA[0] + g.normal() * spread[0], HAIFA[1] + g.normal() * spread[1]; house(B, x, y, g, sc, .85) if not COAST[0] or h1(x, y) > SEA + 6 else None
+    if glow:          # lanterns in the lanes, so the walls are not black against the sunset
+        for i in range(26): a, r = i * 2.4, math.sqrt((i + .5) / 26) * 1.7; x, y = HAIFA[0] - 20 + spread[0] * r * math.cos(a), HAIFA[1] - 25 + spread[1] * r * math.sin(a); point((x, y, h1(x, y) + 15), 3, 5000, (1.0, .50, .20))
+    B.done('ashlar2' if glow else 'ashlar', 'window2')
 def babel(at=(112, 1935), seed=5, s=1.0):
     """Babylon far away: a stepped temple tower, a blue gate and lit mud-brick houses"""
     if 'ashlar' not in M: ashlar()
