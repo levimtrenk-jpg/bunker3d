@@ -15,13 +15,14 @@ def halo_card(h, k=.20):
 class Beacon:
     def __init__(s, x, y, z, h, power, seed=0, phase=0, smoke=True):
         from world import log
+        if h <= .05: h, power, smoke = .05, 0, False          # a hill whose fire is not part of this shot
         g = np.random.default_rng(seed + 70); s.c = V(x, y, z); s.h = h; P = []
         for i in range(17): a = i * 2 * math.pi / 17 + g.normal() * .12; r = h * g.uniform(.17, .27); P.append(log((x + r * math.cos(a), y + r * math.sin(a), z - .04 * h), (x - .05 * h * math.cos(a), y - .05 * h * math.sin(a), z + h * g.uniform(.22, .32)), h * g.uniform(.016, .027), seed * 20 + i, k=8))
         s.f = [Fire(s.c + V(0, 0, .02 * h), h, 'fireA', 0, seed, phase, .15, 0, .82)]
         for i in range(9): a = i * 2.4 + g.normal() * .2; r = h * (.10 + .15 * (i % 3) / 2); s.f.append(Fire(s.c + V(r * math.cos(a), r * math.sin(a), h * g.uniform(-.02, .05)), h * g.uniform(.42, .60) * (1.25 - .9 * r / h), 'fireA', 0, seed + i, phase + g.uniform(0, 5), 0, 0, .56))
         s.L = [point(tuple(s.c + V(math.cos(a) * h * .55, math.sin(a) * h * .55, h * .62)), .22 * h, power / 3, (1.0, .40, .11)) for a in (3.9, 5.5, 1.6)]; s.pw = power / 3; s.ph = phase; s.hl, s.hk = halo_card(h); s.sm = smoke_card(h, seed) if smoke else None
-    def frame(s, t, cam, level=1.0):
-        up = min(1.0, level); [f.frame(t * .8, cam, up, max(.02, level)) for f in s.f]; fl = .86 + .10 * math.sin(9.3 * t + s.ph * 5) + .06 * math.sin(21 * t + s.ph)
+    def frame(s, t, cam, level=1.0, grow=1.0):
+        up = min(1.0, level); [f.frame(t * .8, cam, up, max(.02, level * grow)) for f in s.f]; fl = .86 + .10 * math.sin(9.3 * t + s.ph * 5) + .06 * math.sin(21 * t + s.ph)
         for l in s.L: l.data.energy = s.pw * level * fl
         d = np.array(cam, float) - s.c; yaw = math.atan2(d[1], d[0]) + math.pi / 2; u = V(d[0], d[1], 0) / np.hypot(d[0], d[1]); s.hl.location = s.c + V(0, 0, s.h * .42) - u * s.h * .5; s.hl.rotation_euler = (0, 0, yaw); s.hk.outputs[0].default_value = level * fl
         for o in (s.hl,) + ((s.sm[0],) if s.sm else ()): o.visible_diffuse = o.visible_shadow = o.visible_glossy = False
