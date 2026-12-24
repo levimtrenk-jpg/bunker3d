@@ -176,10 +176,10 @@ def shot(t):
     s = next((s for s in plan.SHOTS if s[1] <= t + 1e-6 < s[2]), plan.SHOTS[-1]); return s, t - s[1]
 def zoomblur(im, amt, cy=.55):
     acc = np.asarray(im, float).copy()
-    for q in range(1, 8): z = 1 + amt * q / 7; w_, h_ = int(W / z), int(H / z); x_, y_ = (W - w_) // 2, int((H - h_) * cy); acc += np.asarray(im.crop((x_, y_, x_ + w_, y_ + h_)).resize((W, H), Image.BILINEAR), float)
-    return Image.fromarray((acc / 8).astype(np.uint8))
+    for q in range(1, 18): z = 1 + amt * q / 17; w_, h_ = int(W / z), int(H / z); x_, y_ = (W - w_) // 2, int((H - h_) * cy); acc += np.asarray(im.crop((x_, y_, x_ + w_, y_ + h_)).resize((W, H), Image.BILINEAR), float)
+    return Image.fromarray((acc / 18).astype(np.uint8))
 def rd(tag, k):
-    if os.environ.get("DRAFT"): k = next(q for q in range(k, -1, -1) if os.path.exists(f"{FR}/{tag}_{q:04d}.png"))
+    if os.environ.get("DRAFT"): k = next(q for q in range(k, -1, -1) if glob.glob(f"{FR}/{tag}_{q:04d}.*g"))
     p = f"{FR}/{tag}_{k:04d}."; return Image.open(p + ("png" if os.path.exists(p + "png") else "jpg")).convert("RGB").resize((W, H), Image.LANCZOS)
 def tagp(fr, nm, x, y, t, t0, t1=1e9):
     a = t - t0 + .02
