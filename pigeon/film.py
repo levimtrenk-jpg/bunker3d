@@ -4,7 +4,8 @@ import sys, os, time, json, math
 from kit import *; import world as W_; from world import *; from people import *
 FPS = 30; INS, SPL = 3.95, 35.95
 T = lambda v: v + (INS if v > SPL else 0)
-SHOTS = [('s01', 0, 2.34, .62), ('s02', 2.34, 4.98, .75), ('s03', 4.98, 6.28, .5), ('s04', 6.28, 7.84, .6), ('s05', 7.84, 9.86, .7), ('s06', 9.86, 12.58, .75)]
+SHOTS = [('s01', 0, 2.34, .62), ('s02', 2.34, 4.98, .75), ('s03', 4.98, 6.28, .5), ('s04', 6.28, 7.84, .6), ('s05', 7.84, 9.86, .7), ('s06', 9.86, 12.58, .75), ('s07', 12.58, 14.83, .75), ('s08', 14.83, 16.62, .7), ('s09', 16.62, 17.78, .6), ('s10', 17.78, 20.33, .5), ('s11', 20.33, 21.77, .6),
+         ('s12', 21.77, 24.88, .5), ('s13', 24.88, 26.22, .5), ('s14', 26.22, 28.27, .5), ('s15', 28.27, 31.08, .5), ('s16', 31.08, 33.52, .5), ('s17', 33.52, 35.95 + INS + .06, .3), ('s18', 36.01 + INS, 37.74 + INS, .5), ('s19', 37.74 + INS, 40.44 + INS, .6), ('s20', 40.44 + INS, 42.76 + INS, .6), ('s21', 42.76 + INS, 46.80 + INS, .6), ('s22', 46.80 + INS, 50.27 + INS, .5), ('s23', 50.27 + INS, 52.12 + INS, .5), ('s24', 52.12 + INS, 53.45 + INS, .8), ('s25', 53.45 + INS, 56.82 + INS, .6), ('s26', 56.82 + INS, 58.3 + INS, .5)]
 REG = {}
 def shot(c): REG[c.__name__] = c; return c
 def K(keys, t):
@@ -32,7 +33,7 @@ class Hill(Shot):
     """our hill at dusk"""
     sun = 5.0
     def ground(s, rings=((9, .05), (44, .22), (210, 1.1), (900, 5), (5200, 34)), light=1.0, view=.5): sky(sun_az=SKY_AZ, light=light, view=view); sun(SUN_AZ + 8, 9, s.sun, (1.0, .56, .30), 3); landmat(); bark(); ragmat(); s.F = flora(); terrain(rings=rings)
-    def you(s, loc, yaw, **k): g = Guy('dman', (*loc, h1(*loc)), yaw, **k); g.recolor('casualsuit', .56, top=(.50, .17, .035)); return g
+    def you(s, loc, yaw, **k): g = Guy('dman', (*loc, h1(*loc)), yaw, **k); g.recolor('casualsuit', .56, top=(.36, .020, .016)); return g
 def licks(c, n=11, seed=2, r=.60, side=-1):
     """small flames between and in front of the logs, so the fire wraps the pile"""
     g = np.random.default_rng(seed); R = []
@@ -100,6 +101,8 @@ class s06(Chain):
     expo = .3
     def build(s): s.ground(((60, .3), (300, 1.2), (1000, 5), (5200, 34))); s.tr = trees('ab'); city(); babel(); nature(s.F, (-6, 6, -6, 8), [(0, 0, 1.15), CITY], s.tr, lambda x, y: np.hypot(x - CITY[0], y - CITY[1]) > CITY[2] * 1.25); s.fires()
     def frame(s, t, d): s.set(t); c = kcam([(0, V(4, 34, 9), V(22, 140, -13), 32), (d, V(-10, -26, 46), V(24, 400, -8), 35)], t, fstop=0, shake=.05); [f.frame(t, c) for f in s.fr]
+from bird import Bird
+exec(compile(open(D0 + '/scenes2.py').read(), 'scenes2.py', 'exec'))
 if __name__ == '__main__':
     O, WD, SMP, job, names = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5].split() or [s[0] for s in SHOTS]; still = len(sys.argv) > 6; os.makedirs(O, exist_ok=True); k, n = map(int, job.split('/')); Shot.WD, Shot.SMP = WD, SMP; LIM = float(os.environ.get('LIMIT', 999)); todo = []
     for nm in names:

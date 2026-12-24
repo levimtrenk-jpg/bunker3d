@@ -5,6 +5,7 @@ from act import Arm, curl
 class Guy:
     def __init__(s, name, loc, yaw, hold=(0, 0), seed=1, **kw):
         # stance is made at the origin: turning first would twist the legs against the body
+        s.t0 = 0.0
         s.rig, s.sk, s.W = cast.load(name, (0, 0, 0), 0, seed=seed, **kw); r = s.rig; s.yaw = yaw; r.location = loc; r.rotation_euler = (0, 0, math.radians(yaw)); bpy.context.view_layer.update(); s.mw = r.matrix_world.copy(); s.pb = r.pose.bones; s.base = {b.name: b.matrix_basis.copy() for b in s.pb}; s.h = (s.mw @ s.pb['head'].tail).z - loc[2]; s.arms = {}; s.legs = {}
         for q in s.pb: q.rotation_mode = 'QUATERNION'
         for sd in 'lr':
@@ -18,7 +19,7 @@ class Guy:
         """keys: (time, {bone: (rx, ry, rz)}, (pelvis offset)); rotations are degrees about the character's own axes: +x = bend forward, +z = turn left"""
         R3 = s.mw.to_3x3(); inv = s.mw.inverted()
         for t, rot_, *off in keys:
-            f = 1 + t * 30
+            f = 1 + (t + s.t0) * 30
             for q in ('pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r'):
                 b = s.pb[q]; b.matrix_basis = s.base[q]; bpy.context.view_layer.update(); m = s.mw @ b.matrix; tr = m.translation.copy()
                 if q in rot_: e = R3 @ Euler([math.radians(a) for a in rot_[q]]).to_matrix() @ R3.inverted(); m = e.to_4x4() @ Matrix.Translation(-tr) @ m; m = Matrix.Translation(tr) @ m
@@ -28,22 +29,34 @@ class Guy:
     def step(s, side, keys):
         """keys: (time, dx, dy, dz) of the ankle from its rest place, character space"""
         t, p, ik, r0 = s.legs[side]
-        for tm, *o in keys: t.location = r0 + s.d(o); t.keyframe_insert('location', frame=1 + tm * 30)
+        for tm, *o in keys: t.location = r0 + s.d(o); t.keyframe_insert('location', frame=1 + (tm + s.t0) * 30)
     def arm(s, side, keys):
         """keys: (time, wrist, fingers dir, palm dir, elbow hint, influence) in world space"""
         a = s.arms.get(side) or Arm(s.rig, side); s.arms[side] = a
-        for t, w, f, n, e, *i in keys: a.key(1 + t * 30, Vector(w), f, n, Vector(e), *(i or [1.0]))
+        for t, w, f, n, e, *i in keys: a.key(1 + (t + s.t0) * 30, Vector(w), f, n, Vector(e), *(i or [1.0]))
         return a
     def stick(s, side, keys, elbow=None):
         """hold a stick / torch: (time, wrist, point it aims at) in world space; the hand turns as a fist around it"""
         K = []
         for t, w, aim, *e in keys: w = Vector(w); d = (Vector(aim) - w).normalized(); q = Vector((0, 0, -1)) if abs(d.z) < .93 else -s.d((0, 1, 0)); f = (q - d * q.dot(d)).normalized(); K.append((t, w, f, d.cross(f) * (1 if side == 'r' else -1), Vector(e[0]) if e else s.w(elbow or ((-.62 if side == 'r' else .62), .25, .95))))
         return s.arm(side, K)
-    def grip(s, side, amt, thumb=None, t=0, spread=0): curl(s.rig, side, amt, 1 + t * 30, thumb, spread)
-    def face(s, keys): [hface.key(s.rig, 1 + t * 30, v) for t, v in keys]
+    def grip(s, side, amt, thumb=None, t=0, spread=0): curl(s.rig, side, amt, 1 + (t + s.t0) * 30, thumb, spread)
+    def fingers(s, side, d, t=0, spread=0):
+        """one curl value per finger (or a triple, one per joint), e.g. dict(index=0, middle=85)"""
+        for fn in ('thumb', 'index', 'middle', 'ring', 'pinky'):
+            q = d.get(fn, 40)
+            for i in range(1, 4): b = s.pb[f'{fn}_0{i}_{side}']; b.rotation_mode = 'XYZ'; b.rotation_euler = (math.radians(q[i - 1] if isinstance(q, tuple) else q), 0, math.radians(spread * {'index': -1, 'middle': -.2, 'ring': .5, 'pinky': 1.2}.get(fn, 0)) if i == 1 else 0); b.keyframe_insert('rotation_euler', frame=1 + (t + s.t0) * 30)
+    def tips(s, side, t, names=('thumb', 'index')):
+        look.S.frame_set(int(1 + (t + s.t0) * 30)); bpy.context.view_layer.update(); return [s.pt(f'{n}_03_{side}', True) for n in names]
+    def fix(s, side, objs, t=0):
+        """objects already placed in the world at time t stay with the hand from there on"""
+        look.S.frame_set(int(1 + (t + s.t0) * 30)); bpy.context.view_layer.update()
+        for o in objs: m = o.matrix_world.copy(); o.parent = s.rig; o.parent_type = 'BONE'; o.parent_bone = 'hand_' + side; o.matrix_world = m
+        bpy.context.view_layer.update()
+    def face(s, keys): [hface.key(s.rig, 1 + (t + s.t0) * 30, v) for t, v in keys]
     def hold(s, side, objs, t, axis_len=0.0, off=(.085, .028), flip=1):
         """fix objects (built along +Z with the grip at the origin) into the closed hand at time t: they lie across the palm, thumb side = +Z"""
-        look.S.frame_set(int(1 + t * 30)); bpy.context.view_layer.update(); a = s.arms[side]; dg = bpy.context.evaluated_depsgraph_get(); q = s.rig.evaluated_get(dg); hb = q.pose.bones['hand_' + side]; hm = s.rig.matrix_world @ hb.matrix; mid = s.rig.matrix_world @ q.pose.bones['middle_01_' + side].head; y = (mid - hm.translation).normalized(); ix = s.rig.matrix_world @ q.pose.bones['index_01_' + side].head; pk = s.rig.matrix_world @ q.pose.bones['pinky_01_' + side].head; z = (ix - pk); z = (z - y * z.dot(y)).normalized() * flip; n = y.cross(ix - pk) * (1 if side == 'l' else -1); n.normalize(); c = hm.translation + y * off[0] + n * off[1]; x = y; yy = z.cross(x); Mx = Matrix((x, yy, z)).transposed().to_4x4(); Mx.translation = c
+        look.S.frame_set(int(1 + (t + s.t0) * 30)); bpy.context.view_layer.update(); a = s.arms[side]; dg = bpy.context.evaluated_depsgraph_get(); q = s.rig.evaluated_get(dg); hb = q.pose.bones['hand_' + side]; hm = s.rig.matrix_world @ hb.matrix; mid = s.rig.matrix_world @ q.pose.bones['middle_01_' + side].head; y = (mid - hm.translation).normalized(); ix = s.rig.matrix_world @ q.pose.bones['index_01_' + side].head; pk = s.rig.matrix_world @ q.pose.bones['pinky_01_' + side].head; z = (ix - pk); z = (z - y * z.dot(y)).normalized() * flip; n = y.cross(ix - pk) * (1 if side == 'l' else -1); n.normalize(); c = hm.translation + y * off[0] + n * off[1]; x = y; yy = z.cross(x); Mx = Matrix((x, yy, z)).transposed().to_4x4(); Mx.translation = c
         for o in objs: L = o.matrix_basis.copy(); o.parent = s.rig; o.parent_type = 'BONE'; o.parent_bone = 'hand_' + side; o.matrix_world = Mx @ L
         bpy.context.view_layer.update(); return Mx
     def recolor(s, part, z0, top=None, bottom=None, k=.9):
