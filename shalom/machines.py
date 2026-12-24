@@ -42,14 +42,14 @@ def chads(n=70, seed=1):
     g = np.random.default_rng(seed); L = []; flat('chad', (.80, .68, .44), .8, .25, 9, .5)
     for i in range(n): o = rb((0, 0, -50), (.135, .325, .03), 'chad', .004, 1, name='chad'); L.append((o, g.uniform(0, 6.28), g.uniform(1.2, 5.2), g.uniform(3.0, 9.5), g.uniform(-9, 9, 3), g.uniform(0, 1)))
     return L
-def fly_chads(L, t, hits):
+def fly_chads(L, t, hits, z0=0.0):
     """hits = [(time, x, y)]; every hit throws its share, they tumble, land and stay"""
     k = max(1, len(L) // max(1, len(hits)))
     for i, (o, a, v, up, w, r) in enumerate(L):
         h = hits[min(i // k, len(hits) - 1)]; u = t - h[0]
         if u < 0: o.location = (0, 0, -50); continue
-        x, y, z = h[1] + math.cos(a) * v * u, h[2] + math.sin(a) * v * u, .15 + up * u - 14 * u * u; tl = (up + math.sqrt(up * up + 4 * 14 * .12)) / 28
-        if u > tl: x, y, z = h[1] + math.cos(a) * v * tl, h[2] + math.sin(a) * v * tl, .055; u = tl; o.rotation_euler = (0, 0, w[2] * u)
+        x, y, z = h[1] + math.cos(a) * v * u, h[2] + math.sin(a) * v * u, z0 + .15 + up * u - 14 * u * u; tl = (up + math.sqrt(up * up + 4 * 14 * .12)) / 28
+        if u > tl: x, y, z = h[1] + math.cos(a) * v * tl, h[2] + math.sin(a) * v * tl, z0 + .045 + .0011 * (i % 60); u = tl; o.rotation_euler = (0, 0, w[2] * u)
         else: o.rotation_euler = tuple(w * u)
         o.location = (x, y, z)
 class Punch:

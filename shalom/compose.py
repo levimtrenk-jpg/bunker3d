@@ -7,7 +7,7 @@ FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; END = T(33.67) 
 import follow_card11 as FC
 if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TMP + '/mix.wav', FULL)
 if os.environ.get('AUDIO'): sys.exit()
-B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = dict(s01=1430, s02=1430, s03=1300, s04=1205, s05=1500, s06=1335, s07=1430, s08=1480, s09=1330, s10=1400, s11=1140, s12=1150, s13=1395); SH = sound.SHOTS; FORCE = {'חמישים', 'מה', 'לא', 'פשוט', 'השלום', 'בעברית', 'את', 'לו', 'בכרטיס', 'הקלדתם'}          # caption height per shot: never on the action
+B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = dict(s01=1430, s02=1430, s03=1410, s04=1205, s05=1500, s06=1335, s07=1430, s08=1480, s09=1330, s10=1400, s11=1140, s12=1150, s13=1395); SH = sound.SHOTS; FORCE = {'חמישים', 'מה', 'לא', 'פשוט', 'השלום', 'בעברית', 'את', 'לו', 'בכרטיס', 'הקלדתם'}          # caption height per shot: never on the action
 KEY = set('בכרטיס חור הקלדתם לא רוצים לחצתם ולחצתם הפוך נגעתם שנה שלום השפה למד שלנו אומרים בחזרה בעברית'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
 WA = [[T(a), T(b), w] for a, b, w in sound.W_]; pages, cur = [], []
 for a, b, w in WA:

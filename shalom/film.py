@@ -108,19 +108,19 @@ class s02(Shot):
         xs = [colx(C0 + i * CS) for i in range(4)]; x = xs[0]
         for i, h in enumerate(H[:2]): x += (xs[i + 1] - xs[i]) * ease((t - h - .16) / .20)
         dn = max([pulse(t, h - .05, .05, .20) for h in H]); j = min(2, sum(t >= h + .17 for h in H)); rows = [ROW[q] for q in CODE[WORD[j]]]; fall = min(1, max(0, (t - .10) / .34)); lit = t > .44; s.p.frame(x, rows, dn, 1.0 if lit else 0)
-        s.p.root.location.z = -.05 * max(0, 1 - abs(t - .47) / .08); popup(s.y, t, .62, .10, .46); z = 14 - 9.0 * fall ** 2; s.c.frame((x, -1.2 + 0 * z, z), 0 if lit else 1, 1.35, .9); fly_chads(s.ch, t, [(h, *HOLES[i][1]) for i, h in enumerate(H)])
+        s.p.root.location.z = -.05 * max(0, 1 - abs(t - .47) / .08); popup(s.y, t, .62, .10, .46); z = 14 - 9.0 * fall ** 2; s.c.frame((x, -1.2 + 0 * z, z), 0 if lit else 1, 1.35, .9); fly_chads(s.ch, t, [(h, *HOLES[i][1]) for i, h in enumerate(H)], .13)
         cam([(0, V(11.0, -11.5, 7.6), V(.2, -.2, 5.8), 40), (.30, V(11.0, -11.5, 7.4), V(.2, -.2, 5.6), 40), (1.15, V(8.8, -11.0, 5.2), V(-.5, -.4, 4.1), 40), (H[0] - .10, V(6.6, -10.6, 3.9), V(-.7, .3, 3.0), 40), (H[2] + .15, V(5.4, -9.9, 3.8), V(-.5, .5, 2.8), 41), (d, V(3.6, -6.0, 8.4), V(0, .1, .6), 42)], t, None, 7.0, shake=.010 + .05 * dn)
 class s03(Shot):
     """from above: the rest of the word drops hole after hole; light shines through; dive into the last hole"""
     def build(s):
-        s.st = cardworld(); s.st['key'].data.energy = 1500; s.C = [card(k, k) for k in range(3, 7)]; [setattr(c, 'location', (0, 0, .42)) for c in s.C]; emit('lamp', (1.0, .22, .004), 1.3); rb((0, 0, .12), (7, 7.6, .04), 'lamp', .005, 1); s.B = [slab(.128, .31, .04, 1.9, 'cur', .012, 2) for _ in range(6)]; s.ch = chads(60, 5); s.L = [point((0, 0, -9), .15, 0, AMB) for _ in range(2)]
+        s.st = cardworld(); s.st['key'].data.energy = 1500; s.st['key'].location = (-13, 5, 7); s.st['key'].rotation_euler = (Vector((0, 0, .4)) - s.st['key'].location).to_track_quat('-Z', 'Y').to_euler(); s.C = [card(k, k) for k in range(3, 7)]; [setattr(c, 'location', (0, 0, .42)) for c in s.C]; emit('lamp', (1.0, .22, .004), 1.3); rb((0, 0, .12), (7, 7.6, .04), 'lamp', .005, 1); s.B = [slab(.128, .31, .04, 1.9, 'cur', .012, 2) for _ in range(6)]; s.ch = chads(66, 5); [setattr(c[0], 'scale', (1.2, 1.2, .9)) for c in s.ch]; s.L = [point((0, 0, -9), .15, 0, AMB) for _ in range(2)]
         s.p = Punch(-9.5); s.p.frame(-9.5, [], 0, 0)
     def frame(s, t, d):
         t0 = SHOTS[2][1]; H = [at('חור', i) + .10 - t0 for i in range(3)]; k = sum(t >= h for h in H); [hold(c, i == k) for i, c in enumerate(s.C)]
         for i in range(6): h = H[i // 2]; x, y = HOLES[3 + i // 2][i % 2]; u = (t - h) / .22; z = .10 - 11 * min(0, u) * -1 * -1 if u < 0 else .10 - 26 * (t - h); z = .10 + 40 * max(0, -u) ** 1.4 if u < 0 else .10 - 26 * (t - h); s.B[i].location = (x, y, min(16, z)); hold(s.B[i], z < 11 and z > -2.1)
-        q = max(0, min(2, k - 1)) if k else 0; f = max([0] + [1 - (t - h) / .3 for h in H if 0 <= t - h < .3]); [(setattr(l, 'location', (*HOLES[3 + q][i], .9)), setattr(l.data, 'energy', 60 * f)) for i, l in enumerate(s.L)]; fly_chads(s.ch, t, [(h, *HOLES[3 + i][1]) for i, h in enumerate(H)])
+        q = max(0, min(2, k - 1)) if k else 0; f = max([0] + [1 - (t - h) / .3 for h in H if 0 <= t - h < .3]); [(setattr(l, 'location', (*HOLES[3 + q][i], .9)), setattr(l.data, 'energy', 60 * f)) for i, l in enumerate(s.L)]; fly_chads(s.ch, t, [(h, *HOLES[3 + i][1]) for i, h in enumerate(H)], .40)
         cx = (HOLES[0][0][0] + HOLES[5][0][0]) / 2; hx, hy = HOLES[5][1]; b = sum(.05 * math.exp(-9 * (t - h)) * math.cos(40 * (t - h)) for h in H if t >= h)
-        cam([(0, V(cx + .95, -6.2, 9.0), V(cx + .1, .4, .4), 44), (.75, V(cx + .16, -2.6, 11.4), V(cx, .25, .4), 47), (d - .42, V(cx - .06, -1.5, 10.9), V(cx, .45, .4), 48), (d, V(hx, hy - .10, 1.05), V(hx, hy, .30), 40)], t, None, 9, shake=.008 + abs(b))
+        cam([(0, V(cx + 1.6, -7.2, 7.4), V(cx + .1, .5, .4), 42), (.75, V(cx + 1.1, -5.6, 9.2), V(cx, .35, .4), 45), (d - .42, V(cx - .9, -4.3, 9.6), V(cx, .45, .4), 46), (d, V(hx, hy - .10, 1.05), V(hx, hy, .30), 40)], t, None, 9, shake=.008 + abs(b))
 class s04(Shot):
     """1977: keys go down one by one and the letters light up on the phosphor"""
     def build(s):
