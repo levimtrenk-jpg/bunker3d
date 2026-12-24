@@ -69,7 +69,10 @@ jobs:
       - run: |
           pip install -q pillow; python3 -c "
           from PIL import Image; import glob, os; from multiprocessing.pool import ThreadPool as Pool
-          def c(f): Image.open(f).convert('RGB').save(f[:-3] + 'jpg', quality=97, subsampling=0); os.remove(f)
+          def c(f):
+              try: Image.open(f).convert('RGB').save(f[:-3] + 'jpg', quality=97, subsampling=0)
+              except OSError as e: print('BAD FRAME', f, e)
+              os.remove(f)
           Pool(4).map(c, glob.glob('fr/*.png'))"
           cd fr && ls | wc -l
           git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
