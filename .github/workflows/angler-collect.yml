@@ -16,7 +16,7 @@ jobs:
       - run: |
           pip install -q pillow
           python3 - <<'PY'
-          from PIL import Image; import glob, os; from multiprocessing import Pool
+          from PIL import Image; import glob, os; from multiprocessing.pool import ThreadPool as Pool
           def c(f): Image.open(f).convert('RGB').save(f[:-3] + 'jpg', quality=97, subsampling=0); os.remove(f)
           fs = glob.glob('fr/*.png'); Pool(4).map(c, fs); print(len(fs))
           PY
