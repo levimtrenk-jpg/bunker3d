@@ -1,0 +1,30 @@
+name: pigeonfinish
+# runs by itself when a pigeonfull run ends: collects the frames, assembles the 4 versions, measures, leaves everything on branch pigeon-final (files over 90 MB in pieces). Nothing is published.
+on:
+  workflow_dispatch:
+  workflow_run: { workflows: [pigeonfull], types: [completed] }
+concurrency: { group: pigeonfinish, cancel-in-progress: false }
+jobs:
+  finish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core && break || sleep 20; done
+          python3 -m pip install -q pillow numpy scipy opencv-python-headless
+          git fetch -q --depth 1 origin pigeon-assets && git archive FETCH_HEAD | tar -x -C pigeon
+      - id: fin
+        run: |
+          n=$(git ls-remote origin 'refs/heads/pigeon-en-*' | wc -l); if [ "$n" -lt 12 ]; then echo "English frames: $n of 12, waiting for the other run"; exit 0; fi
+          mkdir -p /tmp/fin; set +e; bash pigeon/finish.sh 66 2>&1 | tee /tmp/fin/report.txt; r=${PIPESTATUS[0]}; echo "exit $r"; [ $r = 0 ] && echo "ok=1" >> $GITHUB_OUTPUT; exit 0
+      - if: always()
+        run: |
+          mkdir -p /tmp/up && cd /tmp/up; cp /tmp/fin/*.txt /tmp/fin/*.log /tmp/fin/*_sheet.jpg /tmp/fin/*_view.mp4 . 2>/dev/null || true
+          for f in /tmp/fin/HE.mp4 /tmp/fin/HE_trial.mp4 /tmp/fin/EN.mp4 /tmp/fin/EN_trial.mp4; do [ -f $f ] && split -b 90M -d $f $(basename $f).part; done
+          sha256sum /tmp/fin/*.mp4 > sums.txt 2>/dev/null || true; ls -la
+          git init -q -b x && git config user.name film-bot && git config user.email bot@users.noreply.github.com && git add . && git commit -qm "pigeon final"
+          for i in 1 2 3 4; do git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" x:pigeon-final && break || sleep 20; done
