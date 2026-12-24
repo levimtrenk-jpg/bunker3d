@@ -8,12 +8,23 @@ on:
       plan: { default: 'plan.py' }
       only: { default: '' }
       groups: { default: '' }
+      shards: { default: '20' }
+      par: { default: '10' }
+      win: { default: '' }
 jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs: { g: '${{ steps.x.outputs.g }}' }
+    steps:
+      - id: x
+        run: echo "g=$(python3 -c 'print(list(range(${{ inputs.shards }})))')" >> $GITHUB_OUTPUT
   render:
+    needs: list
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { g: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] }
+      max-parallel: ${{ fromJSON(inputs.par) }}
+      matrix: { g: '${{ fromJSON(needs.list.outputs.g) }}' }
     steps:
       - uses: actions/checkout@v4
       - run: mkdir -p dandruff/people && git fetch -q --depth 1 origin dandruff-people && git --work-tree=dandruff/people checkout FETCH_HEAD -- . && git reset -q
@@ -27,7 +38,7 @@ jobs:
           pip install -q bpy==5.3.0 pillow numpy scipy
       - run: |
           cd dandruff && mkdir -p out
-          GROUPS20='${{ inputs.groups }}' ONLY='${{ inputs.only }}' RES=${{ inputs.res }} SMP=${{ inputs.smp }} python3 ${{ inputs.plan }} $PWD/out ${{ matrix.g }} 20 2>&1 | grep --line-buffered -E "built|done|Error|Trace|line [0-9]" || true
+          WIN='${{ inputs.win }}' GROUPS20='${{ inputs.groups }}' ONLY='${{ inputs.only }}' RES=${{ inputs.res }} SMP=${{ inputs.smp }} python3 ${{ inputs.plan }} $PWD/out ${{ matrix.g }} ${{ inputs.shards }} 2>&1 | grep --line-buffered -E "built|done|Time:|Error|Trace|line [0-9]" || true
           ls out | wc -l; test "$(ls out | wc -l)" -gt 0
       - uses: actions/upload-artifact@v4
         with: { name: 'fr-${{ matrix.g }}', path: 'dandruff/out/*.png', retention-days: 2, if-no-files-found: warn }
