@@ -1,8 +1,9 @@
 # what the phone shows: a live picture of the code, the search brackets, the answer. PIL pictures, sizes in screen pixels
-import numpy as np, os, math
+import numpy as np, os, math, re
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 R = os.path.dirname(os.path.abspath(__file__)) + '/../popcorn/'; B = ImageFont.Layout.BASIC; YEL, GRN = (255, 210, 50), (52, 199, 89)
 def he(d, s, xy, size, fill, anchor='c'):
+    s = re.sub(r'[0-9][0-9:.]*', lambda m: m.group()[::-1], s)
     """right to left text with the channel font; other signs from the latin file"""
     f, g = ImageFont.truetype(R + 'rubik-he.ttf', size, layout_engine=B), ImageFont.truetype(R + 'rubik-la.ttf', size, layout_engine=B); q = lambda c: f if '\u0590' <= c <= '\u05ff' or c == ' ' else g; w = sum(q(c).getlength(c) for c in s); x = xy[0] + (w / 2 if anchor == 'c' else 0); bb = f.getbbox('ם')
     for c in s: x -= q(c).getlength(c); d.text((x, xy[1] - (bb[1] + bb[3]) / 2), c, font=q(c), fill=fill)

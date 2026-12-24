@@ -35,10 +35,10 @@ class Pinch(world.Hand):
     def __init__(s, curl=None, **k): super().__init__(curl={**s.C, **(curl or {})}, **k); s.root.matrix_world = Matrix(); bpy.context.view_layer.update(); s.i, s.t = s.bone('index_03', True).copy(), s.bone('thumb_03', True).copy(); s.a = s.bone('index_01').copy(); s.w = s.bone('hand').copy() if 'hand_' + s.sd in s.rig.pose.bones else s.bone('lowerarm').copy(); s.p0 = s.bone('pinky_01').copy()
     def pose(s, p, d, n):
         """d = direction from the wrist to the fingertips, n = where the back of the hand looks"""
-        c = (s.i + s.t) / 2; u = (c - s.w).normalized(); x = s.p0 - s.a; x = (x - u * x.dot(u)).normalized(); k = u.cross(x) * (1 if s.sd == 'r' else -1); U = Vector(d).normalized(); N_ = Vector(n); N_ = (N_ - U * N_.dot(U)).normalized(); W = N_.cross(U) * (1 if s.sd == 'r' else -1); R = (Matrix((U, W, N_)).transposed() @ Matrix((u, x, k)).transposed().transposed()).to_4x4(); s.root.matrix_world = Matrix.Translation(Vector(p)) @ R @ Matrix.Translation(-c)
+        c = (s.i + s.t) / 2; u = (c - s.w).normalized(); x = s.p0 - s.a; x = (x - u * x.dot(u)).normalized(); k = u.cross(x) * (1 if s.sd == 'r' else -1); U = Vector(d).normalized(); N_ = -Vector(n); N_ = (N_ - U * N_.dot(U)).normalized(); W = N_.cross(U) * (1 if s.sd == 'r' else -1); R = (Matrix((U, W, N_)).transposed() @ Matrix((u, x, k)).transposed().transposed()).to_4x4(); s.root.matrix_world = Matrix.Translation(Vector(p)) @ R @ Matrix.Translation(-c)
 class Point(world.Hand):
     """the hand presses with the pad of the index finger. push = direction of the push; put(p) brings the pad to p"""
     C = dict(index=(12, 18, 10), middle=(46, 52, 32), ring=(56, 62, 40), pinky=(60, 68, 42), thumb=(20, 22, 22))
     def __init__(s, d, n, push, side='r', curl=None, **k):
-        super().__init__(side=side, curl={**s.C, **(curl or {})}, **k); s.aim(d, V(*n) * (1 if side == 'r' else -1)); t = np.array(s.bone('index_03', True)); q = s.v[np.linalg.norm(s.v - t, axis=1) < 1.5]; s.low = q[np.argmax(q @ V(*push))]
+        super().__init__(side=side, curl={**s.C, **(curl or {})}, **k); s.aim(d, V(*n) * -1); t = np.array(s.bone('index_03', True)); q = s.v[np.linalg.norm(s.v - t, axis=1) < 1.5]; s.low = q[np.argmax(q @ V(*push))]
 def begin(cls, w, smp): look.reset(); materials(); look.settings(w, w * 16 // 9, smp, float(os.environ.get('THR', .05))); look.S.cycles.transparent_max_bounces = 16; return cls()
