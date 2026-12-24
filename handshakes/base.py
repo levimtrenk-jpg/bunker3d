@@ -2,7 +2,7 @@
 import os, sys, math, json, re; D1 = os.path.dirname(os.path.abspath(__file__)); R1 = os.path.dirname(D1); sys.path[:0] = [R1 + '/pigeon']
 from film import *; import film as PF, kit; REG.clear(); PF.SHOTS.clear(); sys.path.insert(0, D1)
 from act import Arm
-import cast; cast.HAIR.update(hmil=dict(top=.046, side=.020, melanin=.90, mess=.12, lift=.22, clump=18, low=-.062), hgent=dict(top=.030, side=.016, melanin=.05, redness=0.0, grey=.2, recede=1.0, thin=.35, mess=.4), hcas=dict(top=.052, side=.020, melanin=.98, mess=.22, lift=.35, low=-.062))
+import cast; cast.HAIR['dafw'].update(count=46000, steps=16, rad=(.00007, .00005)); cast.HAIR.update(hmil=dict(top=.046, side=.020, melanin=.90, mess=.12, lift=.22, clump=18, low=-.062), hgent=dict(top=.030, side=.016, melanin=.05, redness=0.0, grey=.2, recede=1.0, thin=.35, mess=.4), hcas=dict(top=.052, side=.020, melanin=.98, mess=.22, lift=.35, low=-.062))
 A1 = D1 + '/assets'; HEF, LAF = R1 + '/popcorn/rubik-he.ttf', R1 + '/popcorn/rubik-la.ttf'; WARM, COLD = (1.0, .74, .48), (.50, .72, 1.0); UP, DN = Vector((0, 0, 1)), Vector((0, 0, -1))
 def _img(name, nc=False):
     p = next(q for q in (f'{A1}/tex/{name}.jpg', f'{A1}/tex/{name}.png', f'{kit.AS}/tex/{name}.jpg') if os.path.exists(q)); k = name + ('_nc' if nc else ''); im = D.images.get(k)
@@ -44,6 +44,7 @@ def cyl(c, r, h, mat, k=24, axis=2, r2=None):
 FACE = lambda *k: {**{q: 0 for d_ in (hface.SCARED, hface.SURPRISE, hface.FOCUS, hface.SMILE, hface.BLINK) for q in d_}, **{a: b for d_ in k for a, b in d_.items()}}
 CALM = FACE(dict(eyeBlinkLeft=0, eyeBlinkRight=0, mouthSmileLeft=.25, mouthSmileRight=.25)); WARMF = FACE(dict(eyeBlinkLeft=.05, eyeBlinkRight=.05, mouthSmileLeft=.62, mouthSmileRight=.62, cheekSquintLeft=.3, cheekSquintRight=.3)); BLINK = lambda f: {**f, 'eyeBlinkLeft': 1, 'eyeBlinkRight': 1}
 
+_t = open(R1 + '/shoptag/film.py').read(); exec(_t[_t.index('def tuck('):_t.index('def you(')])          # clothes that do not poke through each other at the waist
 _Guy = Guy
 class Guy(_Guy):
     """people of 1967: woven cloth with creases, real strands of hair; wear = (top, bottom) colours"""
@@ -53,14 +54,15 @@ class Guy(_Guy):
             try: s.recolor(k0, .56, top=w[0], bottom=w[1], k=.9, cre=.30)
             except Exception as e: print('cloth', name, e)
         if name in ('hmil', 'hgent', 'hcas', 'hlady', 'hasw', 'dafm'): s.wrists()
+        if name in ('dafw', 'dred'): tuck(s, name == 'dafw')
         bob = next((o for o in s.rig.children_recursive if 'bob' in o.name and not o.name.endswith('strands')), None)
         if name in ('hlady', 'hasw'):          # nylon stockings of the time: legs less orange, a little even
             o = next(q for q in s.rig.children_recursive if q.name.endswith('.body')); a = o.data.attributes.new('leg', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.array([float((o.matrix_world @ v.co).z - s.mw.translation.z < .52 * s.h) for v in o.data.vertices], np.float32))
             for m in {q.material for q in o.material_slots if q.material}:
                 n = NT(m); b = next((q for q in m.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'), None)
                 if b and b.inputs['Base Color'].links: src = b.inputs['Base Color'].links[0].from_socket; n.link(n.mix(n.m('MULTIPLY', n.attr('leg'), .8), src, n.mix(1.0, hsv(n, src, .5, .55, 1.0), (.92, .84, .80), blend='MULTIPLY')), b.inputs['Base Color'])
-        if bob and name in ('hlady', 'hasw'):
-            import skin as SK; [setattr(o, 'hide_render', True) for o in s.rig.children_recursive if o.name.endswith('.strands')]; q = hair or {'hlady': (.20, .45, (.23, .125, .045)), 'hasw': (.97, .2, (.012, .009, .007))}[name]; SK.longhair(s.rig, bob, name + '_h', n=30000, zcut=-.115, melanin=q[0], redness=q[1]); SK.hhair.darken_card(bob, q[2])
+        if bob and name in ('hlady', 'hasw', 'girl'):
+            import skin as SK; [setattr(o, 'hide_render', True) for o in s.rig.children_recursive if o.name.endswith('.strands')]; q = hair or {'hlady': (.20, .45, (.23, .125, .045)), 'hasw': (.97, .2, (.012, .009, .007)), 'girl': (.72, .45, (.050, .022, .011))}[name]; SK.longhair(s.rig, bob, name + '_h', n=24000, zcut=-.115 if name != 'girl' else -.105, melanin=q[0], redness=q[1]); SK.hhair.darken_card(bob, q[2])
     def wrists(s, up=.075):
         """the skin under the clothes is masked away; give the wrist back, or a bent hand shows a hole in the cuff"""
         o = next(q for q in s.rig.children_recursive if q.name.endswith('.body')); B = s.rig.data.bones; V_ = np.array([tuple(v.co) for v in (o.data.shape_keys.key_blocks[0].data if o.data.shape_keys else o.data.vertices)]); M_ = np.array(s.rig.matrix_world.inverted() @ o.matrix_world); V_ = V_ @ M_[:3, :3].T + M_[:3, 3]; ix = []

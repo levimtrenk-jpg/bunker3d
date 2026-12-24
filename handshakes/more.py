@@ -8,24 +8,25 @@ class Walk:
 def chest(g, fw=.16, up=.11):
     q = g.rig.evaluated_get(bpy.context.evaluated_depsgraph_get()); m = q.matrix_world; b = q.pose.bones['spine_03']; p = m @ b.head; y = (m.to_3x3() @ Vector((0, -1, 0))).normalized(); return V(*(p + y * fw + UP * up * g.h / 1.2))
 def glow(nm, col, es, al=1.0):
-    m, n = look.new(nm); e = n('ShaderNodeEmission', i={'Color': (*col, 1), 'Strength': es}); tr = n('ShaderNodeBsdfTransparent'); x = n('ShaderNodeMixShader', i={0: al}); n.link(tr.outputs[0], x.inputs[1]); n.link(e.outputs[0], x.inputs[2]); out(n, x.outputs[0], False)
+    m, n = look.new(nm); e = n('ShaderNodeEmission', i={'Color': (*col, 1), 'Strength': es}); tr = n('ShaderNodeBsdfTransparent'); lw = n('ShaderNodeLayerWeight', i={'Blend': .5}); x = n('ShaderNodeMixShader', i={0: al}); al < 1 and n.link(n.m('MULTIPLY', n.m('POWER', n.m('SUBTRACT', 1, lw.outputs['Facing']), 2.6), al), x.inputs[0]); n.link(tr.outputs[0], x.inputs[1]); n.link(e.outputs[0], x.inputs[2]); out(n, x.outputs[0], False)
 class Threads:
     """golden threads of light that run from person to person"""
-    def __init__(s, links, r=.0017): 'gold' in M or (glow('gold', (1.0, .62, .16), 14), glow('halo', (1.0, .55, .12), 1.2, .10), glow('spark', (1.0, .82, .45), 30)); s.L = links; s.r = r; s.fwd = V(0, 0, 0); s.T = [(poly('th', *tube(np.array([[0, 0, i * .01] for i in range(24)]), r, 8)[:2], 'gold'), poly('hl', *tube(np.array([[0, 0, i * .01] for i in range(24)]), r * 5, 10)[:2], 'halo')) for _ in links]; s.B = [poly('sp', *_ball(.007), 'spark') for _ in links]; s.N = [(poly('nd', *_ball(.010), 'gold'), poly('nh', *_ball(.026), 'halo')) for _ in range(1 + max(q[1] for q in links))]
+    def __init__(s, links, r=.0014): 'gold' in M or (glow('gold', (1.0, .56, .12), 9), glow('halo', (1.0, .50, .10), 2.2, .55), glow('spark', (1.0, .82, .45), 30)); s.L = links; s.r = r; s.fwd = V(0, 0, 0); s.T = [(poly('th', *tube(np.array([[0, 0, i * .01] for i in range(24)]), r, 8)[:2], 'gold'), poly('hl', *tube(np.array([[0, 0, i * .01] for i in range(24)]), r * 8, 16)[:2], 'halo')) for _ in links]; s.B = [poly('sp', *_ball(.007), 'spark') for _ in links]; s.N = [(poly('nd', *_ball(.008), 'gold'), poly('nh', *_ball(.034, 20), 'halo')) for _ in range(1 + max(q[1] for q in links))]
     def go(s, P, t):
         """P: place of each person; every link = (a, b, start, duration)"""
         for (a, b, t0, du), (o, h), bl in zip(s.L, s.T, s.B):
             k = ease((t - t0) / du); on = t > t0; A, B = P[a], P[b]; pos = lambda u: A * (1 - u) + B * u + s.fwd * (4 * .13 * u * (1 - u)) - V(0, 0, 1) * (.2 * u * (1 - u) - .010 * np.sin(u * 9 - 9 * t) * np.minimum(1, 8 * u * (1 - u))); u = np.linspace(0, max(k, .02), 24)[:, None]; Q = pos(u)
-            for ob, r, m_ in ((o, s.r * (1 + .25 * math.sin(7 * t + a)), 8), (h, s.r * 5, 10)): v = tube(Q, r, m_)[0]; ob.data.vertices.foreach_set('co', np.asarray(v, np.float32).ravel()); ob.data.update(); ob.location = (0, 0, 0) if on else (0, 0, -50)
+            for ob, r, m_ in ((o, s.r * (1 + .25 * math.sin(7 * t + a)), 8), (h, s.r * 8, 16)): v = tube(Q, r, m_)[0]; ob.data.vertices.foreach_set('co', np.asarray(v, np.float32).ravel()); ob.data.update(); ob.location = (0, 0, 0) if on else (0, 0, -50)
             bl.location = pos(k if k < 1 else (t * .9 + a * .37) % 1) if on else (0, 0, -50)
         for i, (n1, n2) in enumerate(s.N): ts = [q[2] + (q[3] if q[1] == i else 0) for q in s.L if i in q[:2]]; e = ease((t - min(ts)) / .15) * (1 + .12 * math.sin(6 * t + i)) if ts else 0; [setattr(q, 'location', P[i]) or setattr(q, 'scale', (max(e, 1e-4),) * 3) for q in (n1, n2)]
 def _ball(r, n=14): a = np.linspace(0, math.pi, n); return tube(np.stack([0 * a, 0 * a, -r * np.cos(a)], -1), list(r * np.sin(a) + 1e-5), 16)[:2]
 @shot
 class s02(St):
+    keep = ('casualsuit01', 'dark', 'shirt', 'Pants', 'female_diffuse3')
     """all kinds of people come towards us down the street, the letter flies over them; on "all of us" a golden thread runs from heart to heart"""
     def build(s):
         s.sun = street(ground=True); s.f, s.r = az(112), az(22); W = [('dafw', -.34, 3.0, 0), ('dafm', .42, 3.25, 37), ('girl', .06, 2.55, 60), ('hgent', -.86, 3.95, 20), ('hasw', .04, 4.15, 75), ('hcas', .92, 4.30, 50), ('dred', -.38, 5.1, 90), ('dold', .50, 5.35, 10), ('hlady', -1.25, 5.6, 33), ('dman', .10, 6.4, 66)]; s.W = []; T = time.time()
-        for i, (nm, x, y, f0) in enumerate(W): g = Guy(nm, (0, 0, 0), 0, seed=i + 1); q = Walk(g, 2.9, 12 + f0); g.face([(0, WARMF if i % 2 == 0 else CALM), (1.1 + .13 * i, WARMF if i % 2 == 0 else CALM), (1.18 + .13 * i, BLINK(CALM)), (1.27 + .13 * i, WARMF)]); s.W.append((q, x, y, i)); print(nm, f'{time.time() - T:.1f}', flush=True)
+        for i, (nm, x, y, f0) in enumerate(W): g = Guy(nm, (0, 0, 0), 0, seed=i + 1, **(dict(count=42000 if i < 2 else 30000, steps=12 if i < 2 else 8) if nm in cast.HAIR and nm != 'dafw' else {})); q = Walk(g, 2.9, 12 + f0); g.face([(0, WARMF if i % 2 == 0 else CALM), (1.1 + .13 * i, WARMF if i % 2 == 0 else CALM), (1.18 + .13 * i, BLINK(CALM)), (1.27 + .13 * i, WARMF)]); s.W.append((q, x, y, i)); print(nm, f'{time.time() - T:.1f}', flush=True)
         s.th = Threads([(2, 0, 1.55, .35), (2, 1, 1.62, .35), (0, 3, 1.85, .35), (1, 5, 1.92, .35), (0, 4, 1.90, .40), (4, 5, 2.12, .3), (3, 6, 2.15, .3), (4, 7, 2.20, .3), (6, 8, 2.32, .3), (6, 9, 2.36, .3), (7, 9, 2.40, .3), (1, 4, 2.0, .35)]); s.th.fwd = -s.f; s.L = Letter(); area(tuple(az(60) * 1.6 + V(0, 0, 2.6)), tuple(s.f * 3 + V(0, 0, 1.3)), .9, 150, WARM)
     def frame(s, t, d):
         s.set(t); f, r = s.f, s.r

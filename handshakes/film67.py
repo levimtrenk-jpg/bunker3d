@@ -4,6 +4,16 @@ FPS = 30
 SHOTS = [('s01', 0, 3.0, .12), ('s02', 3.0, 5.88, .6), ('s03', 5.88, 8.50, .6), ('s04', 8.50, 10.42, .5), ('s05', 10.42, 11.86, .7), ('s06', 11.86, 15.06, .5), ('s07', 15.06, 17.80, .5), ('s08', 17.80, 20.50, .5), ('s09', 20.50, 23.50, .5), ('s10', 23.50, 25.85, .5), ('s11', 25.85, 28.14, .5), ('s12', 28.14, 30.38, .5), ('s13', 30.38, 32.55, .5), ('s14', 32.55, 37.10, .5), ('s15', 37.10, 41.95, .5), ('s16', 41.95, 44.40, .5), ('s17', 44.40, 48.40, .5), ('s18', 48.40, 52.70, .5), ('s19', 52.70, 55.55, .5), ('s20', 55.55, 60.40, .5), ('s21', 60.40, 65.30, .5), ('s22', 65.30, 67.50, .5)]
 class St(Shot):
     haze = {}
+    def __init__(s):
+        super().__init__(); [D.objects.remove(o) for o in list(D.objects) if o.type == 'CURVES' and o.name.split('.0')[0].endswith('.strands') and o.hide_render]; [D.hair_curves.remove(c) for c in list(D.hair_curves) if c.users == 0]; K = {}          # ten people bring ten copies of the same teeth: keep one of each picture, small ones where nobody looks
+        for im in list(D.images):
+            if im.source != 'FILE' or im.is_float: continue
+            b = im.name[:-4] if len(im.name) > 4 and im.name[-4] == '.' and im.name[-3:].isdigit() else im.name; k = (b, im.colorspace_settings.name, tuple(im.size))
+            if k in K: im.user_remap(K[k]); D.images.remove(im)
+            else:
+                K[k] = im
+                if getattr(s, 'keep', None) and im.size[0] > 1024 and not b.startswith('env_') and not any(q in b for q in s.keep): im.scale(1024, 1024)
+                if any(q in b.lower() for q in ('teeth', 'tongue', 'sss', '_ao', 'spec')) and im.size[0] >= 1024: im.scale(512, 512)
 @shot
 class s01(St):
     """two hands meet on the letter; at that very moment the wind takes it, it flies up to us with the year on it, and is gone"""
