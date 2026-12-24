@@ -2,7 +2,7 @@
 import os, sys, math, json, re; D1 = os.path.dirname(os.path.abspath(__file__)); R1 = os.path.dirname(D1); sys.path[:0] = [R1 + '/pigeon']
 from film import *; import film as PF, kit; REG.clear(); PF.SHOTS.clear(); sys.path.insert(0, D1)
 from act import Arm
-import cast; cast.HAIR['dafw'].update(count=46000, steps=16, rad=(.00007, .00005)); cast.HAIR.update(hmil=dict(top=.046, side=.020, melanin=.90, mess=.12, lift=.22, clump=18, low=-.062), hgent=dict(top=.030, side=.016, melanin=.05, redness=0.0, grey=.2, recede=1.0, thin=.35, mess=.4), hcas=dict(top=.052, side=.020, melanin=.98, mess=.22, lift=.35, low=-.062))
+import cast; cast.HAIR['dman'].update(mess=.15, lift=.28, clump=18, low=-.062); cast.HAIR['dafw'].update(count=46000, steps=16, rad=(.00007, .00005)); cast.HAIR.update(hmil=dict(top=.046, side=.020, melanin=.90, mess=.12, lift=.22, clump=18, low=-.062), hgent=dict(top=.030, side=.016, melanin=.05, redness=0.0, grey=.2, recede=1.0, thin=.35, mess=.4), hcas=dict(top=.052, side=.020, melanin=.98, mess=.22, lift=.35, low=-.062))
 A1 = D1 + '/assets'; HEF, LAF = R1 + '/popcorn/rubik-he.ttf', R1 + '/popcorn/rubik-la.ttf'; WARM, COLD = (1.0, .74, .48), (.50, .72, 1.0); UP, DN = Vector((0, 0, 1)), Vector((0, 0, -1))
 def _img(name, nc=False):
     p = next(q for q in (f'{A1}/tex/{name}.jpg', f'{A1}/tex/{name}.png', f'{kit.AS}/tex/{name}.jpg') if os.path.exists(q)); k = name + ('_nc' if nc else ''); im = D.images.get(k)
@@ -57,15 +57,15 @@ class Guy(_Guy):
         if name in ('dafw', 'dred'): tuck(s, name == 'dafw')
         bob = next((o for o in s.rig.children_recursive if 'bob' in o.name and not o.name.endswith('strands')), None)
         if name in ('hlady', 'hasw'):          # nylon stockings of the time: legs less orange, a little even
-            o = next(q for q in s.rig.children_recursive if q.name.endswith('.body')); a = o.data.attributes.new('leg', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.array([float((o.matrix_world @ v.co).z - s.mw.translation.z < .52 * s.h) for v in o.data.vertices], np.float32))
+            o = next(q for q in s.rig.children_recursive if '.body' in q.name); a = o.data.attributes.new('leg', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.array([float((o.matrix_world @ v.co).z - s.mw.translation.z < .52 * s.h) for v in o.data.vertices], np.float32))
             for m in {q.material for q in o.material_slots if q.material}:
                 n = NT(m); b = next((q for q in m.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'), None)
                 if b and b.inputs['Base Color'].links: src = b.inputs['Base Color'].links[0].from_socket; n.link(n.mix(n.m('MULTIPLY', n.attr('leg'), .8), src, n.mix(1.0, hsv(n, src, .5, .55, 1.0), (.92, .84, .80), blend='MULTIPLY')), b.inputs['Base Color'])
         if bob and name in ('hlady', 'hasw', 'girl'):
-            import skin as SK; [setattr(o, 'hide_render', True) for o in s.rig.children_recursive if o.name.endswith('.strands')]; q = hair or {'hlady': (.20, .45, (.23, .125, .045)), 'hasw': (.97, .2, (.012, .009, .007)), 'girl': (.72, .45, (.050, .022, .011))}[name]; SK.longhair(s.rig, bob, name + '_h', n=24000, zcut=-.115 if name != 'girl' else -.105, melanin=q[0], redness=q[1]); SK.hhair.darken_card(bob, q[2])
+            import skin as SK; [setattr(o, 'hide_render', True) for o in s.rig.children_recursive if '.strands' in o.name]; q = hair or {'hlady': (.20, .45, (.23, .125, .045)), 'hasw': (.97, .2, (.012, .009, .007)), 'girl': (.72, .45, (.050, .022, .011))}[name]; SK.longhair(s.rig, bob, name + '_h', n=24000, zcut=-.115 if name != 'girl' else -.105, melanin=q[0], redness=q[1]); SK.hhair.darken_card(bob, q[2])
     def wrists(s, up=.075):
         """the skin under the clothes is masked away; give the wrist back, or a bent hand shows a hole in the cuff"""
-        o = next(q for q in s.rig.children_recursive if q.name.endswith('.body')); B = s.rig.data.bones; V_ = np.array([tuple(v.co) for v in (o.data.shape_keys.key_blocks[0].data if o.data.shape_keys else o.data.vertices)]); M_ = np.array(s.rig.matrix_world.inverted() @ o.matrix_world); V_ = V_ @ M_[:3, :3].T + M_[:3, 3]; ix = []
+        o = next(q for q in s.rig.children_recursive if '.body' in q.name); B = s.rig.data.bones; V_ = np.array([tuple(v.co) for v in (o.data.shape_keys.key_blocks[0].data if o.data.shape_keys else o.data.vertices)]); M_ = np.array(s.rig.matrix_world.inverted() @ o.matrix_world); V_ = V_ @ M_[:3, :3].T + M_[:3, 3]; ix = []
         for sd in 'lr': a, h = np.array(B['lowerarm_' + sd].head_local), np.array(B['hand_' + sd].head_local); d = (h - a) / np.linalg.norm(h - a); q = V_ - h; t = q @ d; r = np.linalg.norm(q - t[:, None] * d, axis=1); ix += [int(i) for i in np.nonzero((t > -up) & (t < .14) & (r < .075))[0]]
         for m in o.modifiers:
             if m.type == 'MASK' and m.vertex_group in o.vertex_groups and (m.vertex_group == 'covered' or 'suit' in m.vertex_group): o.vertex_groups[m.vertex_group].remove(ix)

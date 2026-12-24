@@ -5,7 +5,7 @@ SHOTS = [('s01', 0, 3.0, .12), ('s02', 3.0, 5.88, .6), ('s03', 5.88, 8.50, .6), 
 class St(Shot):
     haze = {}
     def __init__(s):
-        super().__init__(); [D.objects.remove(o) for o in list(D.objects) if o.type == 'CURVES' and o.name.split('.0')[0].endswith('.strands') and o.hide_render]; [D.hair_curves.remove(c) for c in list(D.hair_curves) if c.users == 0]; K = {}          # ten people bring ten copies of the same teeth: keep one of each picture, small ones where nobody looks
+        super().__init__(); [D.objects.remove(o) for o in list(D.objects) if o.type == 'CURVES' and '.strands' in o.name and o.hide_render]; [D.hair_curves.remove(c) for c in list(D.hair_curves) if c.users == 0]; K = {}          # ten people bring ten copies of the same teeth: keep one of each picture, small ones where nobody looks
         for im in list(D.images):
             if im.source != 'FILE' or im.is_float: continue
             b = im.name[:-4] if len(im.name) > 4 and im.name[-4] == '.' and im.name[-3:].isdigit() else im.name; k = (b, im.colorspace_settings.name, tuple(im.size))

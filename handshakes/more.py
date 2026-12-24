@@ -11,7 +11,7 @@ def glow(nm, col, es, al=1.0):
     m, n = look.new(nm); e = n('ShaderNodeEmission', i={'Color': (*col, 1), 'Strength': es}); tr = n('ShaderNodeBsdfTransparent'); lw = n('ShaderNodeLayerWeight', i={'Blend': .5}); x = n('ShaderNodeMixShader', i={0: al}); al < 1 and n.link(n.m('MULTIPLY', n.m('POWER', n.m('SUBTRACT', 1, lw.outputs['Facing']), 2.6), al), x.inputs[0]); n.link(tr.outputs[0], x.inputs[1]); n.link(e.outputs[0], x.inputs[2]); out(n, x.outputs[0], False)
 class Threads:
     """golden threads of light that run from person to person"""
-    def __init__(s, links, r=.0014): 'gold' in M or (glow('gold', (1.0, .56, .12), 9), glow('halo', (1.0, .50, .10), 2.2, .55), glow('spark', (1.0, .82, .45), 30)); s.L = links; s.r = r; s.fwd = V(0, 0, 0); s.T = [(poly('th', *tube(np.array([[0, 0, i * .01] for i in range(24)]), r, 8)[:2], 'gold'), poly('hl', *tube(np.array([[0, 0, i * .01] for i in range(24)]), r * 8, 16)[:2], 'halo')) for _ in links]; s.B = [poly('sp', *_ball(.007), 'spark') for _ in links]; s.N = [(poly('nd', *_ball(.008), 'gold'), poly('nh', *_ball(.034, 20), 'halo')) for _ in range(1 + max(q[1] for q in links))]
+    def __init__(s, links, r=.0014): 'gold' in M or (glow('gold', (1.0, .40, .045), 5.5), glow('halo', (1.0, .50, .10), 2.2, .55), glow('spark', (1.0, .66, .25), 16)); s.L = links; s.r = r; s.fwd = V(0, 0, 0); s.T = [(poly('th', *tube(np.array([[0, 0, i * .01] for i in range(24)]), r, 8)[:2], 'gold'), poly('hl', *tube(np.array([[0, 0, i * .01] for i in range(24)]), r * 8, 16)[:2], 'halo')) for _ in links]; s.B = [poly('sp', *_ball(.007), 'spark') for _ in links]; s.N = [(poly('nd', *_ball(.008), 'gold'), poly('nh', *_ball(.034, 20), 'halo')) for _ in range(1 + max(q[1] for q in links))]
     def go(s, P, t):
         """P: place of each person; every link = (a, b, start, duration)"""
         for (a, b, t0, du), (o, h), bl in zip(s.L, s.T, s.B):
@@ -124,4 +124,4 @@ class s05(St):
         else: c = Vector(s.p - s.dr * PIN * .72)
         if t >= s.t0: c = Vector(s.p - s.dr * PIN * .72)
         for o in s.pin: o.matrix_world = Matrix.Translation(c) @ R_
-        p = s.p; u = ease((t - .15) / .9); kcam([(0, p + V(-.22, -.56, .06), p + V(.02, 0, .0), 40), (s.t0 + .06, p + V(-.17, -.44, .05), p + V(.004, 0, .004), 40), (d + .10, p + V(-.24, -1.62, -.02), p + V(-.03, 0, .07), 40)], t, focus=tuple(p - V(0, .01, 0)), fstop=7, shake=.002)
+        p = s.p; u = ease((t - .15) / .9); kcam([(0, p + V(-.22, -.58, .06), p + V(-.02, 0, .0), 40), (s.t0 + .06, p + V(-.19, -.47, .05), p + V(-.044, 0, .004), 40), (d + .10, p + V(-.24, -1.62, -.02), p + V(-.03, 0, .07), 40)], t, focus=tuple(p - V(0, .01, 0)), fstop=7, shake=.002)

@@ -44,7 +44,7 @@ MW, MH = 4096, 2720; KM = 4700
 def mxy(lo, la): x, y = lcc(np.asarray(lo, float), np.asarray(la, float)); return MW * .47 + x * KM, MH * .515 - y * KM
 def usmap(src='/tmp/geo'):
     """school wall map: real state borders, muted 1960s printing colours, folds, stains"""
-    R = json.load(open(src + '/states.json')); im = Image.new('RGB', (MW, MH), (150, 180, 178)); d = ImageDraw.Draw(im)
+    R = json.load(open(src + '/states.json')); mxy = lambda lo, la: tuple(2 * np.asarray(q) for q in globals()['mxy'](lo, la)); im = Image.new('RGB', (2 * MW, 2 * MH), (150, 180, 178)); d = ImageDraw.Draw(im)
     def rings(gm): return [q for p in (gm['coordinates'] if gm['type'] == 'MultiPolygon' else [gm['coordinates']]) for q in p[:1]]
     for c in json.load(open(src + '/countries.json'))['features']:
         if c['properties']['ADM0_A3'] in ('CAN', 'MEX', 'CUB', 'BHS', 'GTM'):
@@ -56,7 +56,7 @@ def usmap(src='/tmp/geo'):
     for k, v in P.items(): [d.polygon(list(zip(*mxy(q[:, 0], q[:, 1]))), fill=(214, 74, 48) if k == 'NE' else PAL[C[k]]) for q in v]
     for c in json.load(open(src + '/lakes.json'))['features']:
         for q in rings(c['geometry']): q = np.array(q); (-125 < q[0][0] < -70 and 25 < q[0][1] < 50) and d.polygon(list(zip(*mxy(q[:, 0], q[:, 1]))), fill=(150, 180, 178))
-    m, dm = mask(MW, MH); [dm.line(list(zip(*mxy(q[:, 0], q[:, 1]))), fill=255, width=6, joint='curve') for v in P.values() for q in v]; im = ink(im, m, (92, 62, 44), .8)
+    m, dm = mask(2 * MW, 2 * MH); [dm.line(list(zip(*mxy(q[:, 0], q[:, 1]))), fill=255, width=12, joint='curve') for v in P.values() for q in v]; m = m.resize((MW, MH), Image.LANCZOS); im = im.resize((MW, MH), Image.LANCZOS); mxy = globals()['mxy']; im = ink(im, m, (92, 62, 44), .8)
     m, dm = mask(MW, MH)
     for t, (lo, la, z) in ST.items(): x, y = mxy(lo, la); dm.text((float(x), float(y)), t, font=ImageFont.truetype(HE, z), fill=255, anchor='mm')
     x, y = mxy(-71.06, 42.36); dm.ellipse((x - 17, y - 17, x + 17, y + 17), fill=255); im = ink(im, m, (58, 34, 26), .92); d = ImageDraw.Draw(im); [d.rectangle((k, k, MW - 1 - k, MH - 1 - k), outline=c, width=w) for k, c, w in ((0, (226, 212, 176), 74), (78, (70, 48, 36), 8), (96, (70, 48, 36), 3))]
