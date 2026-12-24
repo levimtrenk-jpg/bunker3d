@@ -30,7 +30,7 @@ class Shot:
     """d = seconds since the shot began, u = 0..1"""
     key = ((-60, 46, 42), 14, 52000, (1, .66, .34)); rim = ((52, 44, 26), 14, 26000, (.30, .66, 1)); fill = ((-8, -50, 60), 40, 5000, (.75, .95, 1)); st = .40; ex = 0.0; haze = A.HAZE; near, far = 38, 135; stiff = .10
     def __init__(s, W, SMP, a, b):
-        L.reset(); L.setup(W, SMP, .05 if SMP > 8 else .3, s.ex); L.camera(); s.a, s.b = a, b; s.lamps = [L.area(p, (0, 4, 0), sz, e, c) for p, sz, e, c in (s.key, s.rim, s.fill)]; A.world(s.st, 110, s.haze); s.mv = [L.S.camera]; s.motes = None; s.build(); s.dust()
+        L.reset(); L.setup(W, SMP, .05 if SMP > 8 else .3, s.ex); L.S.cycles.use_light_tree = False; L.camera(); s.a, s.b = a, b; s.lamps = [L.area(p, (0, 4, 0), sz, e, c) for p, sz, e, c in (s.key, s.rim, s.fill)]; A.world(s.st, 110, s.haze); s.mv = [L.S.camera]; s.motes = None; s.build(); s.dust()
     def ni(s, **k): return A.atom_mat('ni', near=s.near, far=s.far, **{**A.NI, **k})
     def floor(s, src=(), amp=.55, **k):
         P = A.lattice(**k); s.P = P; s.top = (P[:, 2] > -.1) * (P[:, 2] < .1); s.src = np.array(src, float).reshape(-1, 3); s.fl = A.cloud('ni', P, dict(wv=A.waves(P, s.src, amp=amp) * s.top), 1.0, s.ni(wave=True), 4); return s.fl
@@ -40,14 +40,14 @@ class Shot:
         """a few lone gas atoms drifting out of focus give the space depth"""
         r = np.random.default_rng(2); n = 46; s.gP = np.stack([r.uniform(-38, 38, n), r.uniform(-26, 60, n), r.uniform(6, 40, n)], -1); s.gV = r.normal(0, 1.0, (n, 3)); s.gas = A.cloud('gas', s.gP, dict(sc=r.uniform(.12, .34, n), glow=r.uniform(.1, .5, n)), 1.0, A.atom_mat('gasM', (.10, .22, .24), (.2, .34, .34), near=60, far=200, metal=.2), 2)
     def cam(s, K, t, fstop=2.0, focus=None, sh=.05):
-        v = keys(K, t); lo = V(v[:3]) + hand(t, sh); L.look(lo, V(v[3:6]) + hand(t + 9, sh * .5), v[6], focus, 60); c = L.S.camera.data; c.dof.use_dof = True; c.dof.aperture_fstop = v[6] / 1000 / (2 * fstop)          # fstop argument = blur radius of the lens in atoms
+        v = keys(K, t); lo = V(v[:3]) + hand(t, sh); L.look(lo, V(v[3:6]) + hand(t + 9, sh * .5), v[6], focus, 60); c = L.S.camera.data; c.dof.use_dof = True; c.dof.aperture_fstop = v[6] / 1000 / (2 * fstop * .70)          # fstop argument = blur radius of the lens in atoms
     def render(s, t, path, blur=True):
         d = t - s.a; dt = 1 / FPS
         if blur:
             for f, q in ((0, d - dt), (2, d + dt), (1, d)):
                 s.pose(q)
                 for o in s.mv: o.keyframe_insert('location', frame=f); o.keyframe_insert('rotation_euler', frame=f)
-            L.S.render.use_motion_blur = True; L.S.render.motion_blur_shutter = .45; L.S.frame_set(1)
+            L.S.render.use_motion_blur = True; L.S.render.motion_blur_shutter = .26; L.S.frame_set(1)
         else: s.pose(d); L.S.render.use_motion_blur = False
         A.setpts(s.gas, s.gP + s.gV * t + .5 * np.sin(s.gP * 3 + t)); s.extra(d); L.render(path)
         if blur: [o.animation_data_clear() for o in s.mv]
@@ -110,13 +110,13 @@ class Tweez(Shot):
         s.cam([(0, (5, -62, 34, 1, 4, 20, 30)), (1.2, (2, -46, 15, 1, 3, 13, 31)), (2.1, (-1, -36, 9.0, 1, 2, 9.5, 32))], d, .35, s.x0)
 class Etch(Shot):
     """a blunt needle loses atom after atom until a single one is left at the very end"""
-    near, far = 60, 210; key = ((-46, 20, 34), 12, 36000, (1, .66, .34))
+    near, far = 60, 210; key = ((-46, 20, 34), 12, 50000, (1, .66, .34)); fill = ((-14, -52, 40), 36, 15000, (.80, .93, 1))
     def build(s):
         XO = [(23, 33, XZ), (-17, 29, XZ)]; s.floor(XO, .5, holes=8, nx=60); s.xo = s.xe(XO, 'xo'); s.needle(h=52); r = np.random.default_rng(9); X = []
         for k in range(17):
             z = k * math.sqrt(2); R = 8.6 + .30 * z; o = k % 2; g = np.arange(-9, 10) * 2.0 + o; x, y = np.meshgrid(g, g); dd = np.hypot(x, y); inn = .05 + .62 * z ** .92 if k > 1 else (0 if k == 0 else 1.6); m = (dd <= R + .8 * np.sin(4 * np.arctan2(y, x) + k)) & (dd > inn + .9); X.append(np.stack([x[m], y[m], np.full(m.sum(), z)], -1))
         X = np.vstack(X); s.X = X; dd = np.hypot(X[:, 0], X[:, 1]); s.t0 = .02 + 2.95 * np.clip(1 - (dd - .5) / 14, 0, 1) ** .8 * .9 + r.uniform(0, .30, len(X)) - .014 * X[:, 2]; s.dir = np.stack([X[:, 0] / (dd + .1), X[:, 1] / (dd + .1), r.uniform(-.2, .9, len(X))], -1) + r.normal(0, .28, (len(X), 3)); s.sp = r.uniform(12, 30, len(X)); s.sh = A.cloud('shed', X, {}, 1.0, bpy.data.materials['w'], 4); s.base = V((1, 1, 9.5)); s.tp.location = s.base; s.sh.location = s.base; s.mv.append(s.sh); s.fl2 = L.area((0, 0, 0), (0, 0, 0), 1.0, 1, (1, .5, .2))
-    def pose(s, d): z = s.base + V((0, 0, 7 * (1 - ss(-.5, .7, d)) - 3.2 * ss(2.6, 3.8, d))); s.tp.location = z; s.sh.location = z; s.cam([(0, (24, -40, 14, 1, 1, 18, 31)), (2.2, (7, -36, 9.5, 1, 1, 14.5, 34)), (3.6, (-5, -24, 6.0, 1, 1, 9.0, 40)), (4.5, (-9, -19, 5.4, 1, 1, 8.0, 42))], d, .30, z + V((0, 0, 1)))
+    def pose(s, d): z = s.base + V((0, 0, 7 * (1 - ss(-.5, .7, d)) - 3.2 * ss(2.6, 3.8, d))); s.tp.location = z; s.sh.location = z; s.cam([(0, (24, -40, 14, 1, 1, 18, 31)), (2.2, (7, -36, 9.5, 1, 1, 14.5, 34)), (3.6, (-5, -24, 6.0, 1, 1, 9.0, 40)), (4.5, (-9, -19, 5.4, 1, 1, 8.0, 42))], d, .30, z + V((0, -9 * (1 - ss(1.6, 3.0, d)), 1 + 3 * (1 - ss(1.6, 3.0, d)))))
     def extra(s, d): q = np.clip(d - s.t0, 0, None)[:, None]; P = s.X + s.dir * s.sp[:, None] * (q * .5 + 1.6 * q * q); s.fl2.location = s.tp.location + V((.5, -2.2, -3.4)); L.aim(s.fl2, s.tp.location); s.fl2.data.energy = 420 * ss(3.30, 3.42, d) * (1 + .8 * math.exp(-4 * max(0, d - 3.4))); A.setpts(s.sh, P, sc=np.where(q[:, 0] > 0, np.clip(1 - q[:, 0] * 1.0, .0, 1), 1))
 CLS = dict(lift=Lift, name=Name, real=Real, tweez=Tweez, etch=Etch)
 def same(p, last):
