@@ -2,7 +2,7 @@
 import os, sys, math, json, re; D1 = os.path.dirname(os.path.abspath(__file__)); R1 = os.path.dirname(D1); sys.path[:0] = [R1 + '/pigeon']
 from film import *; import film as PF, kit; REG.clear(); PF.SHOTS.clear(); sys.path.insert(0, D1)
 from act import Arm
-import cast; cast.HAIR.update(hmil=dict(top=.044, side=.017, melanin=.90, mess=.35), hgent=dict(top=.030, side=.016, melanin=.05, redness=0.0, grey=.2, recede=1.0, thin=.35, mess=.4), hcas=dict(top=.050, side=.018, melanin=.98, mess=.4))
+import cast; cast.HAIR.update(hmil=dict(top=.046, side=.020, melanin=.90, mess=.12, lift=.22, clump=18, low=-.062), hgent=dict(top=.030, side=.016, melanin=.05, redness=0.0, grey=.2, recede=1.0, thin=.35, mess=.4), hcas=dict(top=.052, side=.020, melanin=.98, mess=.22, lift=.35, low=-.062))
 A1 = D1 + '/assets'; HEF, LAF = R1 + '/popcorn/rubik-he.ttf', R1 + '/popcorn/rubik-la.ttf'; WARM, COLD = (1.0, .74, .48), (.50, .72, 1.0); UP, DN = Vector((0, 0, 1)), Vector((0, 0, -1))
 def _img(name, nc=False):
     p = next(q for q in (f'{A1}/tex/{name}.jpg', f'{A1}/tex/{name}.png', f'{kit.AS}/tex/{name}.jpg') if os.path.exists(q)); k = name + ('_nc' if nc else ''); im = D.images.get(k)
@@ -44,8 +44,19 @@ def cyl(c, r, h, mat, k=24, axis=2, r2=None):
 FACE = lambda *k: {**{q: 0 for d_ in (hface.SCARED, hface.SURPRISE, hface.FOCUS, hface.SMILE, hface.BLINK) for q in d_}, **{a: b for d_ in k for a, b in d_.items()}}
 CALM = FACE(dict(eyeBlinkLeft=0, eyeBlinkRight=0, mouthSmileLeft=.25, mouthSmileRight=.25)); WARMF = FACE(dict(eyeBlinkLeft=.05, eyeBlinkRight=.05, mouthSmileLeft=.62, mouthSmileRight=.62, cheekSquintLeft=.3, cheekSquintRight=.3)); BLINK = lambda f: {**f, 'eyeBlinkLeft': 1, 'eyeBlinkRight': 1}
 
+_Guy = Guy
+class Guy(_Guy):
+    """people of 1967: woven cloth with creases, real strands of hair; wear = (top, bottom) colours"""
+    def __init__(s, name, loc, yaw, wear=None, hair=None, **k):
+        super().__init__(name, loc, yaw, **k); k0 = {'hmil': 'elegantsuit', 'hgent': 'elegantsuit', 'hlady': 'elegantsuit', 'hasw': 'elegantsuit', 'hcas': 'casualsuit', 'dold': 'worksuit', 'man': 'suit', 'dman': 'casualsuit'}.get(name); w = wear or {'hlady': ((.60, .33, .09), (.055, .075, .13)), 'hasw': ((.13, .30, .33), (.26, .060, .050)), 'hgent': (None, None), 'dman': ((.030, .115, .20), None)}.get(name, (None, None))
+        if k0 and name != 'dafm':
+            try: s.recolor(k0, .56, top=w[0], bottom=w[1], k=.9, cre=.30)
+            except Exception as e: print('cloth', name, e)
+        bob = next((o for o in s.rig.children_recursive if 'bob' in o.name and not o.name.endswith('strands')), None)
+        if bob and name in ('hlady', 'hasw'):
+            import skin as SK; [setattr(o, 'hide_render', True) for o in s.rig.children_recursive if o.name.endswith('.strands')]; q = hair or {'hlady': (.40, .55, (.10, .050, .018)), 'hasw': (.97, .2, (.012, .009, .007))}[name]; SK.longhair(s.rig, bob, name + '_h', n=30000, zcut=-.115, melanin=q[0], redness=q[1]); SK.hhair.darken_card(bob, q[2])
 # ---------- hands that really hold a letter
-GR = json.load(open(D1 + '/grip.json'))['0']; LL, LW = .215, .123; IN = .045          # letter size; how deep it sits in the fingers
+GR = json.load(open(D1 + '/grip.json'))['0']; LL, LW = .215, .123; IN = .045; OY = .030          # letter size; how deep it sits in the fingers
 def _mir(rig):
     """the solved grip belongs to the right hand; the left one is its mirror image in the rest pose"""
     S_ = Matrix.Diagonal((-1, 1, 1)); B = rig.data.bones; r = lambda n: B[n].matrix_local.to_3x3(); o = {}
@@ -53,18 +64,30 @@ def _mir(rig):
         for i in range(3):
             a = GR['fl'][f][i] if f != 'thumb' else 0; e = Euler((math.radians(GR['th'][i]), math.radians(GR['th'][3]) if i == 0 else 0, math.radians(GR['th'][4]) if i == 0 else 0)) if f == 'thumb' else Euler((math.radians(a), 0, 0)); n = f'{f}_0{i + 1}_'; M_ = r(n + 'r') @ e.to_matrix() @ r(n + 'r').inverted(); o[n + 'l'] = (r(n + 'l').inverted() @ (S_ @ M_ @ S_) @ r(n + 'l')).to_euler()
     h = r('hand_l').inverted() @ S_ @ r('hand_r'); return o, [h @ Vector(GR[k]) for k in ('c', 'n', 'd')]
+def _fit(g):
+    """every hand has its own size: where thumb and forefinger of this person really meet (metres along d and n of the solved hand)"""
+    if hasattr(g, '_go'): return g._go
+    L = [g.pb[f'{f}_0{i}_r'] for f in ('thumb', 'index') for i in (1, 2, 3)]; old = [(b.rotation_mode, b.matrix_basis.copy()) for b in L]
+    for b in L:
+        f, i = b.name[:-5], int(b.name[-3]) - 1; b.rotation_mode = 'XYZ'; b.rotation_euler = (math.radians(GR['th'][i]), math.radians(GR['th'][3]) if i == 0 else 0, math.radians(GR['th'][4]) if i == 0 else 0) if f == 'thumb' else (math.radians(GR['fl'][f][i]), 0, 0)
+    bpy.context.view_layer.update(); q = g.rig.evaluated_get(bpy.context.evaluated_depsgraph_get()); H = q.pose.bones['hand_r'].matrix.inverted(); c, n, d = [Vector(GR[k]) for k in ('c', 'n', 'd')]; t, x = [H @ q.pose.bones[f + '_03_r'].tail - c for f in ('thumb', 'index')]
+    for b, (m, M_) in zip(L, old): b.rotation_mode = m; b.matrix_basis = M_
+    bpy.context.view_layer.update(); g._go = (t.dot(d) + .0008, (t.dot(n) + x.dot(n)) / 2 - .00015); print(g.nm, 'grip', [round(1000 * v, 1) for v in g._go], flush=True); return g._go
 def grip_local(g, sd):
-    if sd == 'r': return [Vector(GR[k]) for k in ('c', 'n', 'd')]
-    if not hasattr(g, '_ml'): g._ml = _mir(g.rig)
-    return g._ml[1]
-def handmat(g, sd, C, d, n, inn=IN, L=LL):
+    o = _fit(g)
+    if sd == 'r': c, n, d = [Vector(GR[k]) for k in ('c', 'n', 'd')]
+    else:
+        if not hasattr(g, '_ml'): g._ml = _mir(g.rig)
+        c, n, d = g._ml[1]
+    return c + d * o[0] + n * o[1], n, d
+def handmat(g, sd, C, d, n, inn=IN, L=LL, oy=OY):
     """hand that holds a letter: C = middle of the letter, d = from the hand to the free end, n = the side of the thumb"""
-    c, nl, dl = grip_local(g, sd); d, n = Vector(d).normalized(), Vector(n); n = (n - d * n.dot(d)).normalized(); A = Matrix((dl, nl, dl.cross(nl))).transposed(); W = Matrix((d, n, d.cross(n))).transposed(); R = W @ A.inverted(); con = Vector(C) - d * (L / 2 - inn); return R, con - R @ c
-def arm_letter(g, sd, keys):
+    c, nl, dl = grip_local(g, sd); d, n = Vector(d).normalized(), Vector(n); n = (n - d * n.dot(d)).normalized(); A = Matrix((dl, nl, dl.cross(nl))).transposed(); W = Matrix((d, n, d.cross(n))).transposed(); R = W @ A.inverted(); con = Vector(C) - d * (L / 2 - inn) - n.cross(d) * (oy if sd == 'r' else -oy); return R, con - R @ c
+def arm_letter(g, sd, keys, inn=IN, L=LL, oy=OY):
     """keys: (t, C, d, n, elbow[, influence]): the arm brings the letter there"""
     a = g.arms.get(sd) or Arm(g.rig, sd); g.arms[sd] = a
     for t, C, d, n, e, *i in keys:
-        R, p = handmat(g, sd, C, d, n); q = R.to_quaternion(); fr = 1 + (t + g.t0) * 30; q.negate() if hasattr(a, 'lq') and a.lq.dot(q) < 0 else None; a.lq = q; a.t.location = p; a.t.rotation_quaternion = q; a.p.location = Vector(e)
+        R, p = handmat(g, sd, C, d, n, inn, L, oy); q = R.to_quaternion(); fr = 1 + (t + g.t0) * 30; q.negate() if hasattr(a, 'lq') and a.lq.dot(q) < 0 else None; a.lq = q; a.t.location = p; a.t.rotation_quaternion = q; a.p.location = Vector(e)
         for o, pth in ((a.t, 'location'), (a.t, 'rotation_quaternion'), (a.p, 'location')): o.keyframe_insert(pth, frame=fr)
         for c, b in ((a.ik, 0), (a.cr, 1)): c.influence = i[0] if i else 1.0; c.keyframe_insert('influence', frame=fr)
         if not a.cal: a.calibrate(fr, Vector(e))
@@ -79,9 +102,9 @@ def fingers_letter(g, sd, t, k=1.0, other=OPEN):
             if sd == 'l': e = g._ml[0][f'{f}_0{i + 1}_l']
             else: e = Euler((math.radians(GR['th'][i]), math.radians(GR['th'][3]) if i == 0 else 0, math.radians(GR['th'][4]) if i == 0 else 0)) if f == 'thumb' else Euler((math.radians(GR['fl'][f][i]), 0, 0))
             q = Euler((math.radians(other[f][i]), 0, 0)); b.rotation_euler = [x * k + y * (1 - k) for x, y in zip(e, q)]; b.keyframe_insert('rotation_euler', frame=1 + (t + g.t0) * 30)
-def held(g, sd, L=LL, inn=IN):
+def held(g, sd, L=LL, inn=IN, oy=OY):
     """where the letter is now: 4x4 with x = from the hand to the free end, z = thumb side"""
-    q = g.rig.evaluated_get(bpy.context.evaluated_depsgraph_get()); H = (g.rig.matrix_world @ q.pose.bones['hand_' + sd].matrix).normalized(); c, n, d = grip_local(g, sd); y = n.cross(d); M_ = Matrix((d, y, n)).transposed().to_4x4(); M_.translation = c + d * (L / 2 - inn); return H @ M_
+    q = g.rig.evaluated_get(bpy.context.evaluated_depsgraph_get()); H = (g.rig.matrix_world @ q.pose.bones['hand_' + sd].matrix).normalized(); c, n, d = grip_local(g, sd); y = n.cross(d); M_ = Matrix((d, y, n)).transposed().to_4x4(); M_.translation = c + d * (L / 2 - inn) + y * (oy if sd == 'r' else -oy); return H @ M_
 def frame_of(C, d, n): d, n = Vector(d).normalized(), Vector(n); n = (n - d * n.dot(d)).normalized(); M_ = Matrix((d, n.cross(d), n)).transposed().to_4x4(); M_.translation = Vector(C); return M_
 def lerpm(A, B, u): q = A.to_quaternion().slerp(B.to_quaternion(), u); M_ = q.to_matrix().to_4x4(); M_.translation = A.translation.lerp(B.translation, u); return M_
 class Letter:
@@ -109,7 +132,12 @@ def yawto(d): return math.degrees(math.atan2(d[0], -d[1]))
 def az(a): return V(math.cos(math.radians(a)), math.sin(math.radians(a)), 0)
 def street(light=1.0, view=1.0, expo=0, s=4.0, ground=None):
     """a small town, 1960s cars, low warm sun (photographed place; everything near the lens is modelled)"""
-    pano('pretville_street', 0, light, view, sat=1.12); w = look.S.world.node_tree; v = [q for q in w.nodes if q.type == 'BACKGROUND'][1]; t = w.nodes.new('ShaderNodeTexEnvironment'); t.image = D.images.load(A1 + '/hdr/pretville_street.exr', check_existing=True); src = next(q for q in w.nodes if q.type == 'TEX_ENVIRONMENT' and q != t); w.links.new(src.inputs[0].links[0].from_socket, t.inputs[0]); n = NT(look.S.world); c = hsv(n, t.outputs[0], .5, 1.15, 1.0); w.links.new(c, v.inputs[0]); a = [q for q in w.nodes if q.type == 'BACKGROUND'][0]; cl = n('ShaderNodeMix', data_type='RGBA', blend_type='DARKEN'); cl.inputs[0].default_value = 1; n.link(a.inputs[0].links[0].from_socket, cl.inputs[6]); cl.inputs[7].default_value = (6, 6, 6, 1); n.link(cl.outputs[2], a.inputs[0]); return sun(-36, 24, s, (1.0, .80, .58), 1.2)
+    pano('pretville_street', 0, light, view, sat=1.12); w = look.S.world.node_tree; v = [q for q in w.nodes if q.type == 'BACKGROUND'][1]; t = w.nodes.new('ShaderNodeTexEnvironment'); t.image = D.images.load(A1 + '/hdr/pretville_street.exr', check_existing=True); src = next(q for q in w.nodes if q.type == 'TEX_ENVIRONMENT' and q != t); w.links.new(src.inputs[0].links[0].from_socket, t.inputs[0]); n = NT(look.S.world); c = hsv(n, t.outputs[0], .5, 1.15, 1.0); w.links.new(c, v.inputs[0]); a = [q for q in w.nodes if q.type == 'BACKGROUND'][0]; cl = n('ShaderNodeMix', data_type='RGBA', blend_type='DARKEN'); cl.inputs[0].default_value = 1; n.link(a.inputs[0].links[0].from_socket, cl.inputs[6]); cl.inputs[7].default_value = (6, 6, 6, 1); n.link(cl.outputs[2], a.inputs[0]); ground and road(t.image, ground); return sun(-36, 24, s, (1.0, .80, .58), 1.2)
+def road(im, k=1.0, h=1.62, R=16.0):
+    """the photographed road laid flat on the ground: real perspective when the camera moves, and real shadows under the people"""
+    m, n = look.new('road'); g = n('ShaderNodeNewGeometry'); v = n('ShaderNodeVectorMath', operation='SUBTRACT'); n.link(g.outputs['Position'], v.inputs[0]); v.inputs[1].default_value = (0, 0, h); t = n('ShaderNodeTexEnvironment'); t.image = im; n.link(v.outputs[0], t.inputs[0]); c = n.mix(1.0, hsv(n, t.outputs[0], .5, 1.15, 1.0), (k, k, k), blend='MULTIPLY'); b = n('ShaderNodeBsdfDiffuse'); n.link(c, b.inputs[0]); q = n('ShaderNodeBump', i={'Strength': .5, 'Distance': .004}); n.link(n.noise(g.outputs['Position'], 90, 3, .6), q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal'])
+    ln = n('ShaderNodeVectorMath', operation='LENGTH'); n.link(g.outputs['Position'], ln.inputs[0]); f = n.ramp(n.m('DIVIDE', ln.outputs['Value'], R), .62, .95); tr = n('ShaderNodeBsdfTransparent'); x = n('ShaderNodeMixShader'); n.link(f, x.inputs[0]); n.link(b.outputs[0], x.inputs[1]); n.link(tr.outputs[0], x.inputs[2]); out(n, x.outputs[0], False)
+    a = np.linspace(0, 2 * np.pi, 97)[:-1]; P = np.vstack([[[0, 0, 0]]] + [np.stack([r * np.cos(a), r * np.sin(a), 0 * a], -1) for r in (2, 6, R)]); F = [(0, 1 + i, 1 + (i + 1) % 96) for i in range(96)] + [(1 + j * 96 + i, 1 + (j + 1) * 96 + i, 1 + (j + 1) * 96 + (i + 1) % 96, 1 + j * 96 + (i + 1) % 96) for j in range(2) for i in range(96)]; return poly('road', P, F, 'road')
 def leaves(n, seed=3):
     g = np.random.default_rng(seed); 'leafd' in M or plain('leafd', (.42, .20, .05), .85, (.25, .13, .04), 60, .6, .0008); R = []
     for i in range(n): a = np.linspace(-1, 1, 9); w = .011 * (1 - np.abs(a) ** 2.2); v = np.vstack([np.stack([a * .026, w * k, .006 * a * a + .004 * abs(k) + g.normal() * .001 * a], -1) for k in (-1, 0, 1)]); R.append((poly('leaf', v, grid(9, 3), 'leafd'), g.normal(size=3), g.uniform(3, 9), g.uniform(.6, 1.3)))
