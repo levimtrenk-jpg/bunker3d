@@ -10,9 +10,9 @@ class Align(Sit):
         yaw = rad(27) + rad(3) * math.sin(5 * (t - s.T0)) * math.exp(-3 * (t - s.T0)) if t < s.UP else rad(27) * (1 - ease((t - s.UP) / .55)); q = t - s.HIT; rk = rad(2.2) * math.sin(30 * q) * math.exp(-9 * q) if 0 < q < .5 else 0
         m = X4(0, 0, max(0, z)) @ RZ(yaw) @ RX(rk) @ RY(rk * .6); d = t - s.DROP
         if d > 0: a = rad(1.1) * math.exp(-10 * d); m = X4(0, 0, abs(math.sin(a * math.cos(26 * d))) * R * .5) @ RX(a * math.cos(26 * d)) @ m
-        s.put(s.lid, m); s.m = m; tp = m @ V((0, 0, .50)); s.top = V((tp.x * .8, tp.y * .8, m.translation.z + .50)); s.put(s.rg, X4(*s.top) @ RZ(yaw) @ RX(math.pi / 2)); s.hp = []
+        s.put(s.lid, m); s.m = m; tp = m @ V((0, 0, .50)); sw = ss(17.0, 17.6, t); s.top = V((tp.x * .8 + .030 * sw * math.sin(2.1 * (t - 17)), tp.y * .8 + .02 * sw * math.sin(1.7 * (t - 17)), m.translation.z + .50)); s.put(s.rg, X4(*s.top) @ RZ(yaw) @ RX(math.pi / 2)); s.hp = []
         for h, sg in zip(s.h, (1, -1)): p = m @ (V((.78 * R, 0, 0)) * sg); e_ = (s.top - p).normalized(); e = p + V((0, 0, .064)) + V((e_.x, e_.y, 0)) * .02; s.put(h, X4(*e) @ RZ(yaw + (0 if sg > 0 else math.pi)) @ RY(-.18)); s.hp.append(e)
-        s.cam([(15.5, (-.52, -1.02, .98, 0, 0, .06, 33)), (16.5, (-.34, -.98, 1.12, 0, 0, .02, 33)), (17.541, (-.12, -1.00, 1.14, 0, 0, 0, 34))], t, 5.0, (0, -.05, .03))
+        s.cam([(15.5, (-.52, -1.02, .98, 0, 0, .06, 33)), (16.5, (-.34, -.98, 1.12, 0, 0, .02, 33)), (17.541, (-.12, -1.00, 1.14, 0, 0, 0, 34)), (19.941, (.26, -.96, 1.20, 0, 0, 0, 35))], t, 5.0, (0, -.05, .03))
     def extra(s, t): [s.temp(street.chain([e + V((0, 0, .006)), s.top - V((0, 0, .03))], .026, .0034)) for e in s.hp]; s.temp(street.chain([s.top + V((0, 0, .035)), s.top + V((0, 0, 2.4))])); s.puff.pose(t - s.HIT, k=.45); s.puff2.pose(t - s.DROP, k=.8)
 def pt(loc, e, col, r=.07): l = bpy.data.lights.new('pt', 'POINT'); l.energy = e; l.color = col; l.shadow_soft_size = r; o = bpy.data.objects.new('pt', l); L.S.collection.objects.link(o); o.location = loc; o.visible_camera = o.visible_glossy = False; return o
 def boat(k=.17):

@@ -104,6 +104,7 @@ def scatter(name, tpl, mats4, mat, attrs=None):
     V, F = tpl; n = len(mats4); M = np.array([np.array(m) for m in mats4]); W = np.einsum('kij,vj->kvi', M[:, :3, :3], V) + M[:, None, :3, 3]
     return mesh(name, W.reshape(-1, 3), (F[None] + (np.arange(n) * len(V))[:, None, None]).reshape(-1, F.shape[1]), mat, attrs)
 # ---------- light, camera, render
+FS = 1.35                                                                  # a little more depth of field than the samples had: Levi wants the subject fully sharp
 def aim(o, t): o.rotation_euler = (Vector(t) - Vector(o.location)).to_track_quat('-Z', 'Y').to_euler(); return o
 def area(loc, to, size, p, col=(1, 1, 1), sy=None):
     l = D.lights.new('area', 'AREA'); l.energy = p; l.color = col; l.size = size
@@ -120,9 +121,10 @@ def camera(): c = D.cameras.new('cam'); o = D.objects.new('cam', c); S.collectio
 def look(loc, to, lens=35, focus=None, fstop=4.0, roll=0.0):
     o = S.camera; o.location = loc; q = (Vector(to) - Vector(loc)).to_track_quat('-Z', 'Y')
     if roll: q = q @ Euler((0, 0, math.radians(roll))).to_quaternion()
-    o.rotation_euler = q.to_euler(); c = o.data; c.lens = lens; c.dof.use_dof = fstop < 60; c.dof.focus_distance = (Vector(focus if focus is not None else to) - Vector(loc)).length; c.dof.aperture_fstop = fstop
+    o.rotation_euler = q.to_euler(); c = o.data; c.lens = lens; c.dof.use_dof = fstop < 60; c.dof.focus_distance = (Vector(focus if focus is not None else to) - Vector(loc)).length; c.dof.aperture_fstop = fstop * FS
 def setup(w=720, smp=32, thr=.05, exposure=0.0, contrast='AgX - Medium High Contrast'):
     r = S.render; r.engine = 'CYCLES'; r.resolution_x = w; r.resolution_y = w * 16 // 9; r.resolution_percentage = 100; r.use_persistent_data = True; r.image_settings.file_format = 'PNG'
     c = S.cycles; c.device = 'CPU'; c.samples = smp; c.use_adaptive_sampling = True; c.adaptive_threshold = thr; c.adaptive_min_samples = 8; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.max_bounces = 6; c.diffuse_bounces = 3; c.glossy_bounces = 3; c.transmission_bounces = 6; c.transparent_max_bounces = 48; c.sample_clamp_indirect = 6; c.blur_glossy = 1.0; c.caustics_reflective = False; c.caustics_refractive = False
+    if w >= 1000: c.adaptive_threshold = min(thr, .04); c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; c.denoising_prefilter = 'ACCURATE'; c.denoising_quality = 'HIGH'          # finals: full size, careful denoise; what still changes from frame to frame is averaged out along the motion in compose (common/stab.py)
     S.view_settings.view_transform = 'AgX'; S.view_settings.look = contrast; S.view_settings.exposure = exposure
 def render(path): S.render.filepath = path; bpy.ops.render.render(write_still=True)
