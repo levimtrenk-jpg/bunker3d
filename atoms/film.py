@@ -10,6 +10,11 @@ def frames(only=None):
         if n not in (only or SAMPLE): continue
         for i in range(round(a * FPS), round(b * FPS)): o.append((k, n, i / FPS)); k += 1
     return o
+def frames_full():
+    """the whole film on the tightened narration: (frame, shot, moment of the original choreography)"""
+    import warp; o = []; S = [(n, *TM[n]) for n in TM]
+    for k in range(round(warp.DUR * FPS)): t = warp.orig(k / FPS); o.append((k, next((n for n, a, b in S if a <= t < b), S[-1][0]), t))
+    return o
 def keys(K, t):
     if t <= K[0][0]: return K[0][1]
     if t >= K[-1][0]: return K[-1][1]
@@ -118,7 +123,7 @@ if __name__ == '__main__':
     sys.modules['film'] = sys.modules['__main__']; import scenes2, scenes3
     out = sys.argv[1]; kw = dict(a.split('=', 1) for a in sys.argv[2:] if '=' in a); pos = [a for a in sys.argv[2:] if '=' not in a]; W = int(pos[0]) if pos else 720; SMP = int(pos[1]) if len(pos) > 1 else 32; os.makedirs(out, exist_ok=True); AB = {n: (a, b) for n, a, b in SHOTS}
     if 't' in kw: job = [(f'{n}_{float(x):.2f}', n, AB[n][0] + float(x)) for n, x in (q.split(':') for q in kw['t'].split(','))]          # t= is counted from the start of the shot
-    else: fr = frames(kw['only'].split(',') if 'only' in kw else None)[:: int(kw.get('step', 1))]; i, n = map(int, (pos[2] if len(pos) > 2 else '0/1').split('/')); a, b = len(fr) * i // n, len(fr) * (i + 1) // n; job = [(f'f{k:05d}', q, t) for k, q, t in fr[a:b]]
+    else: fr = frames_full() if 'full' in kw else frames(kw['only'].split(',') if 'only' in kw else None); fr = [f for f in fr if ('full' not in kw or 'only' not in kw or f[1] in kw['only'].split(',')) and ('rng' not in kw or int(kw['rng'].split('-')[0]) <= f[0] <= int(kw['rng'].split('-')[1]))][:: int(kw.get('step', 1))]; i, n = map(int, (pos[2] if len(pos) > 2 else '0/1').split('/')); a, b = len(fr) * i // n, len(fr) * (i + 1) // n; job = [(f'f{k:05d}', q, t) for k, q, t in fr[a:b]]
     cur = None; last = None
     for name, q, t in job:
         p = f'{out}/{name}.png'
