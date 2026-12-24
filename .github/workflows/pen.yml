@@ -11,9 +11,11 @@ on:
       still: { default: '' }
       limit: { default: '999' }
       tag: { default: 'a' }
+      from_run: { default: '' }          # only gather the frames of an earlier run
+      os: { default: 'ubuntu-latest' }
 jobs:
   render:
-    if: ${{ inputs.only != 's17' }}
+    if: ${{ inputs.only != 's17' && inputs.from_run == '' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -37,7 +39,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: 'fr-${{ matrix.g }}', path: 'pen/out/*.png', retention-days: 2, if-no-files-found: warn }
   kid:
-    if: ${{ inputs.only == '' || contains(inputs.only, 's17') }}
+    if: ${{ inputs.from_run == '' && (inputs.only == '' || contains(inputs.only, 's17')) }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -64,11 +66,13 @@ jobs:
   collect:
     needs: [render, kid]
     if: always()
-    runs-on: ubuntu-latest
-    permissions: { contents: write }
+    runs-on: ${{ inputs.os }}
+    permissions: { contents: write, actions: read }
     steps:
       - uses: actions/download-artifact@v4
-        with: { path: fr, pattern: 'fr-*', merge-multiple: true }
+        with: { path: fr, pattern: 'fr-*', merge-multiple: true, run-id: "${{ inputs.from_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
       - run: |
           pip install -q pillow; python3 -c "
           from PIL import Image; import glob, os; from multiprocessing.pool import ThreadPool as Pool
