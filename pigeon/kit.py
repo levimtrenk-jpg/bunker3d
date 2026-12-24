@@ -145,24 +145,24 @@ def firepics(name):
     return FIRE[name]
 class Fire:
     """bonfire = a card that always faces the camera, showing the solver's flames, plus lights that follow their strength. h = flame box height in metres"""
-    def __init__(s, loc, h=3.4, name='fireA', power=900, seed=0, phase=0, smoke=.5, lights=3, gain=1.0, embers=0, spark_r=.0035):
+    def __init__(s, loc, h=3.4, name='fireA', power=900, seed=0, phase=0, smoke=.2, lights=3, gain=1.0, embers=0, spark_r=.0042):
         s.H, s.K = firepics(name); s.loc = np.array(loc, float); s.h = h; s.pw = power; s.ph = phase; s.lv = 1.0; N, a, b = s.H.shape; w = h * b / a; s.im = D.images.new(f'fi{id(s)}', b, a, alpha=False, float_buffer=True); s.im.colorspace_settings.name = 'Non-Color'
         m, n = look.new(f'fire{id(s)}'); t = n('ShaderNodeTexImage', image=s.im, extension='CLIP', interpolation='Cubic'); n.link(n('ShaderNodeTexCoord').outputs['UV'], t.inputs[0]); sp = n('ShaderNodeSeparateColor'); n.link(t.outputs[0], sp.inputs[0]); s.g = n('ShaderNodeValue'); s.g.outputs[0].default_value = gain
-        h_ = n.m('MULTIPLY', n.m('MULTIPLY', n.m('POWER', n.m('MAXIMUM', sp.outputs[0], 0), 1.0), 1.0), s.g.outputs[0]); cr = n('ShaderNodeValToRGB'); n.link(h_, cr.inputs[0]); el = cr.color_ramp.elements       # black-body like: deep red skirt, orange body, yellow core
-        for i, (p, c) in enumerate(((0, (0, 0, 0)), (.16, (.05, .004, .0)), (.34, (.42, .038, .001)), (.55, (1.45, .23, .006)), (.76, (2.7, .68, .030)), (1.0, (4.2, 1.65, .16)))):
+        h_ = n.m('MULTIPLY', n.m('MULTIPLY', n.m('POWER', n.m('MAXIMUM', sp.outputs[0], 0), 1.45), 1.12), s.g.outputs[0]); cr = n('ShaderNodeValToRGB'); n.link(h_, cr.inputs[0]); el = cr.color_ramp.elements       # black-body like: deep red skirt, orange body, yellow core
+        for i, (p, c) in enumerate(((0, (0, 0, 0)), (.16, (.05, .004, .0)), (.34, (.42, .038, .001)), (.55, (1.35, .26, .004)), (.76, (2.3, .82, .018)), (1.0, (3.2, 1.75, .07)))):
             e_ = el[i] if i < 2 else el.new(p); e_.position = p; e_.color = (*c, 1)
         e = n('ShaderNodeEmission', i={'Strength': 1.0}); n.link(cr.outputs[0], e.inputs[0]); tr = n('ShaderNodeBsdfTransparent'); sm = n.m('MULTIPLY', n.m('SUBTRACT', 1.0, n.m('MULTIPLY', n.ramp(sp.outputs[1], .10, .9), smoke)), n.ramp(h_, .20, .62, 1.0, .10)); cc = n('ShaderNodeCombineColor'); [n.link(sm, cc.inputs[i]) for i in range(3)]; n.link(cc.outputs[0], tr.inputs[0]); ad = n('ShaderNodeAddShader'); n.link(e.outputs[0], ad.inputs[0]); n.link(tr.outputs[0], ad.inputs[1]); out(n, ad.outputs[0], False)
         s.o = poly('fire', [(-w / 2, 0, 0), (w / 2, 0, 0), (w / 2, 0, h), (-w / 2, 0, h)], np.array([[0, 1, 2, 3]]), m, uv=[(0, 0), (1, 0), (1, 1), (0, 1)]); s.o.location = loc; s.o.visible_diffuse = s.o.visible_shadow = s.o.visible_glossy = False
         g = np.random.default_rng(seed + 3); s.L = [(point(tuple(s.loc + V(g.normal() * .10 * h * .3, g.normal() * .10 * h * .3, h * z)), .10 * h, power * k, c), k, V(0, 0, h * z)) for z, k, c in ((.16, .45, (1.0, .36, .09)), (.34, .40, (1.0, .42, .12)), (.55, .20, (1.0, .50, .18)))[:lights]] if power else []
         s.sp = None
         if embers:
-            s.em = [(g.uniform(0, 3), g.uniform(.9, 2.2), g.uniform(0, 6.3), g.uniform(.05, .5), g.uniform(1.4, 3.0), g.uniform(.5, 1.4), g.uniform(2, 7)) for _ in range(embers)]; s.r = spark_r; s.sp = None; s.sm = f'spark{id(s)}'; emit(s.sm, (1.0, .20, .02), 7)
+            s.em = [(g.uniform(0, 3), g.uniform(.9, 2.2), g.uniform(0, 6.3), g.uniform(.05, .5), g.uniform(1.4, 3.0), g.uniform(.5, 1.4), g.uniform(2, 7)) for _ in range(embers)]; s.r = spark_r; s.sp = None; s.sm = f'spark{id(s)}'; emit(s.sm, (1.0, .16, .012), 5)
     def rad(s, q):
         y, x = np.mgrid[0:q[0], 0:q[1]]; return (ss(np.abs(x / q[1] - .5), .46, .20) * ss(y / q[0], .02, .35)).astype(np.float32)
-    def frame(s, t, cam, level=1.0, wind=(0, 0)):
+    def frame(s, t, cam, level=1.0, grow=1.0):
         N = len(s.H); f = ((t + s.ph) * 30) % (2 * N - 2); f = f if f < N else 2 * N - 2 - f; i = int(f); i2 = min(N - 1, i + 1); u = f - i; mx = lambda A: ((A[i] * (1 - u) + A[i2] * u) / 255.0); a = mx(s.H).astype(np.float32); b = mx(s.K).astype(np.float32)
-        px = np.ones((*a.shape, 4), np.float32); edge = np.minimum(1, np.minimum(np.arange(a.shape[1]), np.arange(a.shape[1])[::-1]) / 9)[None] * np.minimum(1, np.arange(a.shape[0]) / 26)[:, None]; px[..., 0] = a * edge * level; px[..., 1] = b * edge * s.rad(a.shape); s.im.pixels.foreach_set(px[::-1].ravel()); s.im.update(); s.im.update_tag()
-        d = np.array(cam, float) - s.loc; s.o.rotation_euler = (0, 0, math.atan2(d[1], d[0]) + math.pi / 2); q = float((a ** 3).mean()) * 9
+        px = np.ones((*a.shape, 4), np.float32); edge = np.minimum(1, np.minimum(np.arange(a.shape[1]), np.arange(a.shape[1])[::-1]) / 9)[None] * np.clip((np.arange(a.shape[0])[::-1][:, None] - 90 * np.clip(np.abs(np.arange(a.shape[1]) / a.shape[1] - .5) - .06, 0, 1)[None] ** 1.0) / 22, 0, 1) * np.minimum(1, np.arange(a.shape[0]) / 26)[:, None]; px[..., 0] = a * edge * level; px[..., 1] = b * edge * s.rad(a.shape); s.im.pixels.foreach_set(px[::-1].ravel()); s.im.update(); s.im.update_tag()
+        s.o.scale = (.45 + .55 * min(1, grow * 1.4), 1, max(.02, grow)); d = np.array(cam, float) - s.loc; s.o.rotation_euler = (0, 0, math.atan2(d[1], d[0]) + math.pi / 2); q = float((a ** 3).mean()) * 9
         fl = .82 + .13 * math.sin(11.3 * t + s.ph * 5) + .09 * math.sin(23.1 * t + 2 + s.ph) + .07 * math.sin(37 * t + 1)
         for j, (l, k, p) in enumerate(s.L): l.data.energy = s.pw * k * level * fl * (1 + .10 * math.sin(17 * t + j * 2)); l.location = s.loc + p + V(math.sin(7 * t + j * 2) * .05, math.cos(8.3 * t + j) * .05, .06 * math.sin(9.7 * t + j)) * s.h * .4
         if getattr(s, 'sm', None): s.sparks(t + s.ph, level)
@@ -174,7 +174,7 @@ class Fire:
             u = ((t + t0) % life) / life
             if level <= 0 or t - u * life < getattr(s, 'born', -99): continue
             def P(x): z = v * x * life * (1 - .25 * x); return V(r * math.cos(a) * (1 + x * 1.4) + .22 * amp * x * math.sin(fr * x * 3 + a) + .5 * x * x, r * math.sin(a) * (1 + x) + .22 * amp * x * math.cos(fr * x * 2.6 + a), .35 * s.h * .3 + z) * (s.h / 3.4)
-            p, q = P(u), P(min(1, u + .020 / life)); k = s.r * (1 - u) ** .5 * (.6 + .6 * ((a * 7) % 1)); L.append(tube(np.linspace(p, q, 3), [k * .5, k, k * .4], 5))
+            p, q = P(u), P(min(1, u + .010 / life)); k = s.r * (1 - u) ** .5 * (.6 + .6 * ((a * 7) % 1)); L.append(tube(np.linspace(p, q, 3), [k * .6, k, k * .5], 6))
         if L: v, f = merge(L); s.sp = poly('sp', v + s.loc, f, s.sm, smooth=False); s.sp.visible_diffuse = s.sp.visible_shadow = False
 def cam(loc, tgt, lens=35, focus=None, fstop=4.0, roll=0.0): c = look.camera(tuple(loc), tuple(tgt), lens, focus, fstop, roll); c.data.clip_end = 20000; return c
 def begin(w=540, smp=32, thr=.04, expo=0.0, haze=None, look_='AgX - Medium High Contrast'):

@@ -53,8 +53,8 @@ class Guy:
             n = NT(m); b = next(q for q in m.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'); src = b.inputs['Base Color'].links[0].from_socket; g = hsv(n, src, .5, 0, 1); up = n.attr('up')
             for c, f in ((top, up), (bottom, n.m('SUBTRACT', 1, up))):
                 if c: src = n.mix(n.m('MULTIPLY', f, k), src, n.mix(1.0, n.mix(.55, g, (.5, .5, .5)), tuple(2 * x for x in c), blend='MULTIPLY'))
-            uv = n('ShaderNodeTexCoord').outputs['UV']; wv = tx(n, uv, 'Fabric086_disp', .055, True, flat=True); src = n.mix(1.0, src, n.mix(wv, (.62, .62, .64), (1.22, 1.2, 1.16)), blend='MULTIPLY'); ob = n('ShaderNodeTexCoord').outputs['Generated']; mp = n('ShaderNodeMapping', i={'Scale': (1, 1, .55)}); n.link(ob, mp.inputs[0]); fo = n.noise(mp.outputs[0], 7, 4, .55, 1.4)
-            n.link(src, b.inputs['Base Color']); b.inputs['Roughness'].default_value = .92; [n.l.remove(l) for l in list(b.inputs['Roughness'].links)]; old = b.inputs['Normal'].links[0].from_socket if b.inputs['Normal'].links else None; q1 = n('ShaderNodeBump', i={'Strength': .75, 'Distance': .035}); n.link(fo, q1.inputs['Height']); q2 = n('ShaderNodeBump', i={'Strength': .6, 'Distance': .0016}); n.link(wv, q2.inputs['Height']); n.link(q1.outputs[0], q2.inputs['Normal']); n.link(old, q1.inputs['Normal']) if old else None; n.link(q2.outputs[0], b.inputs['Normal'])
+            uv = n('ShaderNodeTexCoord').outputs['UV']; wv = tx(n, uv, 'Fabric086_disp', .055, True, flat=True); src = n.mix(1.0, src, n.mix(wv, (.62, .62, .64), (1.22, 1.2, 1.16)), blend='MULTIPLY'); ob = n('ShaderNodeTexCoord').outputs['Generated']; mp = n('ShaderNodeMapping', i={'Scale': (1, 1, 1)}); n.link(ob, mp.inputs[0]); fo = n.noise(mp.outputs[0], 4.2, 3, .5, .35)
+            n.link(src, b.inputs['Base Color']); b.inputs['Roughness'].default_value = .92; [n.l.remove(l) for l in list(b.inputs['Roughness'].links)]; old = b.inputs['Normal'].links[0].from_socket if b.inputs['Normal'].links else None; q1 = n('ShaderNodeBump', i={'Strength': .55, 'Distance': .05}); n.link(fo, q1.inputs['Height']); q2 = n('ShaderNodeBump', i={'Strength': .6, 'Distance': .0016}); n.link(wv, q2.inputs['Height']); n.link(q1.outputs[0], q2.inputs['Normal']); n.link(old, q1.inputs['Normal']) if old else None; n.link(q2.outputs[0], b.inputs['Normal'])
     def pt(s, bone, tail=False):
         q = s.rig.evaluated_get(bpy.context.evaluated_depsgraph_get()).pose.bones[bone]; return np.array(s.rig.matrix_world @ (q.tail if tail else q.head))
 def rest_points(rig):
@@ -106,9 +106,10 @@ def robe(g, mat, seed=1, hood=True, belt='rope', k=9, open_=58):
         q = o.modifiers.new('a', 'ARMATURE'); q.object = rig; q = o.modifiers.new('sub', 'SUBSURF'); q.levels = 0; q.render_levels = 1; R_.append(o)
     for o in rig.children_recursive:
         if any(q in o.name for q in ('suit', 'pants')): o.hide_render = True
+        if hood and any(q in o.name for q in ('hair', 'short02')): o.hide_render = True
         if 'shoes' in o.name: o.data.materials.clear(); o.data.materials.append(M['sandal'])
     return R_
-def robemats(): plain('sandal', (.10, .045, .02), .7, sc=40, kind='obj'); scan('wool', 'Fabric086', .16, 'rest', tint=(.50, .27, .14), sat=.6, bump=1.0, dist=.006, dirt=(.05, .032, .02), dk=.5, dsc=.8, sheen=.15); scan('linen', 'Fabric085', .18, 'rest', tint=(1.0, .82, .58), sat=.5, bump=1.0, dist=.004, dirt=(.16, .11, .07), dk=.5, dsc=.8); scan('rope', 'Fabric086', .03, 'rest', tint=(1.1, .8, .45), sat=.5, bump=1, dist=.002)
+def robemats(): plain('sandal', (.10, .045, .02), .7, sc=40, kind='obj'); scan('wool', 'Fabric085', .20, 'rest', tint=(.62, .40, .23), sat=.35, val=.9, bump=1.0, dist=.006, dirt=(.05, .032, .02), dk=.5, dsc=.8, sheen=.15); scan('linen', 'Fabric085', .16, 'rest', tint=(2.2, 1.9, 1.45), sat=.12, bump=1.0, dist=.004, dirt=(.16, .11, .07), dk=.5, dsc=.8); scan('rope', 'Fabric086', .03, 'rest', tint=(1.1, .8, .45), sat=.5, bump=1, dist=.002)
 def torch(L=.62, seed=3):
     """stick through the fist, head wrapped in pitch-soaked cloth; grip at the origin, +Z = burning end"""
     from world import log
