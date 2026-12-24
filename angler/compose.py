@@ -4,7 +4,7 @@ import json, subprocess, os, sys, re, math, glob
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path[:0] = [D, os.path.join(R, 'common')]
-FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; TMP = '/tmp/angc'; os.makedirs(TMP, exist_ok=True)
+FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; TMP = f'/tmp/angc_{int(bool(os.environ.get("EN")))}{int(bool(os.environ.get("TRIAL")))}'; os.makedirs(TMP, exist_ok=True)
 WD = json.load(open(f'{D}/words.json')); HEAD, INS, SPL = .10, 3.95, 28.55; EN, TRIAL = bool(os.environ.get('EN')), bool(os.environ.get('TRIAL')); OFF = 3.5 if TRIAL else 0.0          # the trial opens on the eye (shot s12) for OFF seconds, then the film runs from its first frame
 T = lambda v: v + HEAD + (INS if v > SPL else 0) + OFF; DUR = float(sys.argv[3]) if len(sys.argv) > 3 else T(51.6)
 import lines

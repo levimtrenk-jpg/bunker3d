@@ -26,6 +26,11 @@ def en_words(D):
         else:
             p = next((m[j][1] for j in range(i - 1, -1, -1) if j in m), 0); n = next((m[j][0] for j in range(i, len(toks)) if j in m), p + .3); g = [j for j in range(len(toks)) if j not in m and max([q for q in m if q < j], default=-1) == max([q for q in m if q < i], default=-1)]; u = g.index(i); a, b = p + (n - p) * u / len(g), p + (n - p) * (u + 1) / len(g)
         out.append((k, a, b, w))
+    e = subprocess.run(['ffmpeg', '-hide_banner', '-i', f'{D}/en/takeA.mp3', '-af', 'silencedetect=n=-38dB:d=0.12', '-f', 'null', '-'], capture_output=True, text=True).stderr; S = list(zip([float(x) for x in re.findall(r'silence_start: ([\d.]+)', e)], [float(x) for x in re.findall(r'silence_end: ([\d.]+)', e)]))          # line edges snap to the real pauses
+    for i, (k, a, b, w) in enumerate(out):
+        if i and out[i - 1][0] != k: a = next((q for p, q in S if p - .15 <= a < q), a)
+        if i + 1 == len(out) or out[i + 1][0] != k: b = next((p for p, q in S if p - .45 < b < q and p > a + .1), b)
+        out[i] = (k, a, max(b, a + .05), w)
     print('matched', len(m), 'of', len(toks)); return out
 def plan(D, en, trial, T, DUR, FOL, SPL):
     fast, clips, words = f'{D}/voice_fast.wav', [], []; O = T(0) - .10; LS = dict(hook=T(1.45), title=1.55, t1=.10, t2=.48)

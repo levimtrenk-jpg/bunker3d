@@ -87,3 +87,7 @@
 | ים עמוק: רקע, אובך לפי מרחק, שלג ימי | angler/look.py: sea, snow, out(fog) | v1 | 8 | אין זרם שמזיז את החלקיקים | anglerfish/סטילס |
 | פיסול אורגני מהיר (SDF ומארצ'ינג קיובס) | angler/sdf.py | v1 | 9 | בסיס לכל יצור או איבר | - |
 | רובוט מחקר תת ימי קטן | angler/film.py: rov | v1 | 7 | בלי בלאי וחלודה | anglerfish/סטילס |
+| תאי חיסון (תא עגול עם אצבעות, ותא זולל עם זרועות) | angler/creature.py: cell, cell2; תנועת נחיל והצמדה לעור: film.py s14 | v2 | 8 | התאים לא משתטחים כשהם נוחתים | anglerfish/סטילס |
+| עין שמתעכרת, מתמלאת כלי דם, והעור נסגר עליה | angler/look.py: eyemat (cloud, film); creature.male (eye) | v2 | 8 | אין עפעף אמיתי | anglerfish/סטילס |
+| מצלמה: מסלול רציף בלי עצירות, רעד יד, טשטוש תנועה במעבר מהיר | angler/film.py: fly, keys, hand, cam | v1 | 9 | - | - |
+| קריינות לכמה גרסאות (עברית, אנגלית, טרייל) מאותו סרטון | angler/lines.py + compose.py עם EN=1 / TRIAL=1 | v1 | 9 | זמני המילים באנגלית דורשים ריצת stt.yml | - |
