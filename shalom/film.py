@@ -73,7 +73,7 @@ class Family:
     def __init__(s):
         scan('oak3', 'wood_table_001', 3.4, (1.25, 1.35, 1.3), 1.7, .72, .5, .008, (.45, .7), .3, dirt=.6); Z = 4.42
         rb((0, 1.9, Z - .15), (7.3, 3.1, .30), 'oak3', .05, 4); [rb((x, 1.9, Z / 2 - .16), (.34, 2.8, Z - .32), 'oak3', .04, 4) for x in (-3.42, 3.42)]          # a shelf over the table
-        s.a = PC77((0, 1.35, 0), 0); s.b = PC84((-1.95, 1.95, Z), 5, kb=False); s.c = PC95((1.42, 1.85, Z), -5); s.p = Phone('07', (-2.32, -2.35, 1.38), (-9, 0, 9)); stand((-2.32, -2.30, 0), 9); s.q = Phone('26', (2.30, -2.45, 1.74), (-9, 0, -8)); stand((2.30, -2.40, 0), -8)
+        s.a = PC77((0, 1.35, 0), 0); s.b = PC84((-1.95, 1.95, Z), 5, kb=False); s.c = PC95((1.42, 1.85, Z), -5); s.p = Phone('07', (-2.08, -2.35, 1.38), (-9, 0, 9)); stand((-2.08, -2.30, 0), 9); s.q = Phone('26', (2.08, -2.45, 1.74), (-9, 0, -8)); stand((2.08, -2.40, 0), -8)
         s.k = null((-1.0, -3.0, .02), (0, 0, 12), .10); c = card(6, 77, .06, par=s.k); c.location.z = .30; floppy((1.05, -2.75, .01), (0, 0, -24), 'blue'); floppy((1.35, -2.35, .05), (2, 0, 14), 'grey'); disc((-3.35, -3.6, .01), (0, 0, 0)); pencil((3.2, -3.9, .04), (0, 0, 35))
     def show(s, L, w='שלום'):
         """L = brightness of the five screens"""
@@ -89,7 +89,7 @@ class Shot:
     def __init__(s): s.build()
 class s01(Shot):
     """dark room, only the cursor is on; the machines wait behind it as shapes. It blinks, gathers itself and shoots up"""
-    def build(s): s.st = studio((.05, .19, .12), (.10, .75, .42), 900, 150, 900, 55, .035, keycol=(1.0, .72, .42), wz=2.2); s.f = Family(); s.f.show([0] * 5); s.c = Cur(1.7, 150)
+    def build(s): s.st = studio((.05, .19, .12), (.10, .75, .42), 1500, 210, 900, 90, .05, keycol=(1.0, .72, .42), wz=3.4); s.f = Family(); s.f.show([0] * 5); s.c = Cur(1.7, 150)
     def frame(s, t, d):
         on = 0 if .50 < t < .72 else 1; pre = ease((t - 1.02) / .16) * (1 - ease((t - 1.18) / .07)); go = max(0, t - 1.20); z = CURHOME[2] - .10 * pre + 60 * go * go; s.c.frame(CURHOME + V(0, 0, z - CURHOME[2]), on, (1 - .34 * pre) * (1 + min(2.4, 14 * go)), (1 + .22 * pre) * (1 - min(.5, 3 * go)))
         a, b, l = HOMECAM; cam([(0, a, b, l), (1.0, a + V(0, .75, -.10), b + V(0, 0, -.06), l), (1.20, a + V(0, .80, -.10), b + V(0, 0, -.06), l), (d + .05, a + V(0, .5, .15), b + V(0, 0, 3.2), l)], t, CURHOME * (1 - .6) + V(0, 1.0, 1.4) * .6, 6.3)
@@ -268,10 +268,10 @@ class s12(Shot):
         s.l.data.energy = 14 + 40 * s.lvl(tv); K = [(0, V(0, -9.4, 2.7), V(0, -.2, 2.15), 45), (.5, V(-.9, -8.0, 2.5), V(0, -.2, 2.0), 46), (d, V(-1.5, -7.2, 2.7), V(0, -.2, 2.30), 46)]; p = keys(K, t)[0]; s.sun.location.x = p[0] + (0 - p[0]) * (7.9 - p[1]) / (-.2 - p[1]); cam(K, t, None, 6.3)
 class s13(Shot):
     """and this time it answers: every machine lights up with the word, then the room goes dark and the first picture is back"""
-    def build(s): s.st = studio((.42, .26, .15), (1.0, .50, .16), 950, 420, 460, 70, .10, rimcol=(1.0, .66, .36), wz=1.8); s.f = Family(); s.c = Cur(1.7, 150)
+    def build(s): s.st = studio((.42, .26, .15), (1.0, .50, .16), 950, 420, 460, 70, .10, rimcol=(1.0, .66, .36), wz=3.4); s.f = Family(); s.c = Cur(1.7, 150)
     def frame(s, t, d):
         t0 = SHOTS[12][1]; w = at('שלום', 3) - t0; H = [w - .42, w - .32, w - .22, w - .10, w]; o0 = d - .72; O = lambda i: 1 - ease((t - o0 - i * .035) / .10); fl = lambda u: 0 if u < 0 else (1.0 if u > .16 else (.9 if int(u * 60) % 3 else .15)); L = [fl(t - h) * O(i) * (1 + .7 * max(0, 1 - (t - w) / .35) * (t > w)) for i, h in enumerate(H)]; s.f.show(L); e = 1 - ease((t - o0) / .34); dk = e
-        s.st['wall'].data.energy = 900 + 50 * dk; s.st['wall'].data.color = tuple(np.array((.10, .75, .42)) * (1 - dk) + np.array((1.0, .50, .16)) * dk); s.st['key'].data.energy = 150 + 270 * dk; s.st['fill'].data.energy = 55 + 15 * dk; s.st['rim'].data.energy = 900 - 440 * dk; s.st['key'].data.color = tuple(np.array((1.0, .72, .42)) * (1 - dk) + np.array((1.0, .80, .58)) * dk); s.st['rim'].data.color = tuple(np.array((.55, .78, 1.0)) * (1 - dk) + np.array((1.0, .66, .36)) * dk); look.S.world.node_tree.nodes['Background'].inputs[1].default_value = .035 + .065 * dk
+        s.st['wall'].data.energy = 1500 - 550 * dk; s.st['wall'].data.color = tuple(np.array((.10, .75, .42)) * (1 - dk) + np.array((1.0, .50, .16)) * dk); s.st['key'].data.energy = 210 + 210 * dk; s.st['fill'].data.energy = 90 - 20 * dk; s.st['rim'].data.energy = 900 - 440 * dk; s.st['key'].data.color = tuple(np.array((1.0, .72, .42)) * (1 - dk) + np.array((1.0, .80, .58)) * dk); s.st['rim'].data.color = tuple(np.array((.55, .78, 1.0)) * (1 - dk) + np.array((1.0, .66, .36)) * dk); look.S.world.node_tree.nodes['Background'].inputs[1].default_value = .05 + .05 * dk
         on = 0 if d - .40 < t < d - .16 else 1; b = .20 * pulse(t, w, .08, .25); s.c.frame(CURHOME + V(0, 0, .10 * b * 5), on, 1 + b, 1); a, g, l = HOMECAM; cam([(0, V(-1.3, -10.2, 3.3), V(-.2, 0, 2.9), 40), (w, V(.35, -14.2, 4.5), V(0, .4, 4.05), 40), (d - .75, V(.25, -13.8, 4.3), V(0, .4, 3.95), 40), (d, a, g, l)], t, None if t < d - .5 else tuple(CURHOME * .4 + V(0, 1.0, 1.4) * .6), 6.3)
 # ---------- render ----------
 def begin(sh, w, smp): look.reset(); look.settings(w, w * 16 // 9, smp, float(os.environ.get('THR', .05))); look.S.render.threads_mode = 'AUTO'; look.S.cycles.use_light_tree = True; look.S.frame_set(1); return globals()[sh]()
