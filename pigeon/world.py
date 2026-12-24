@@ -143,6 +143,13 @@ def babel(at=(112, 1935), seed=5, s=1.0):
     emit('window2', (1.0, .50, .16), 6.0); x, y = at; z = h1(x, y); B = Blocks(); g = np.random.default_rng(seed); t = z - 4
     for i, (w, h) in enumerate(((120, 26), (96, 18), (74, 14), (54, 12), (36, 11), (20, 13))):
         B.box((x, y, t + h / 2), (w * s, w * s, h * s), .35); t += h * s
+        B.box((x, y, t - .8 * s), (w * s + 1.6 * s, w * s + 1.6 * s, 1.3 * s), .35)          # ledge under the parapet, ribs of brick between the windows, notched parapet: the walls are not bare boxes
+        nq = max(1, int(w / 12))
+        for k in range(4):
+            a = .35 + k * math.pi / 2; nx, ny = math.sin(a), -math.cos(a)
+            for sg in ((1,) if k < 2 else (-1,)):
+                for q in range(nq + 1): o = (q * w / nq - w / 2) * .97; B.box((x + math.cos(a) * o * s + nx * w * s / 2, y + math.sin(a) * o * s + ny * w * s / 2, t - h * s * .5 - .8 * s), (1.9 * s, 1.5 * s, h * s - 1.6 * s), a)
+                for q in range(nq * 3): o = ((q + .5) / (nq * 3) - .5) * w; B.box((x + math.cos(a) * o * s + nx * w * s / 2, y + math.sin(a) * o * s + ny * w * s / 2, t + .7 * s), (2.0 * s, .9 * s, 1.5 * s), a)
         for k in range(4):
             for q in range(max(1, int(w / 12))): a = .35 + k * math.pi / 2; o = (q + .5) * w / max(1, int(w / 12)) - w / 2; B.light((x + math.cos(a) * o * s, y + math.sin(a) * o * s, t - h * s * .45), (2.2 * s, 4.2 * s), a, w * s / 2 + .2)
     for i in range(170): a, r = g.uniform(0, 6.28), g.uniform(75, 210); house(B, x + r * math.cos(a), y + r * math.sin(a) * .7, g, 2.0, .85)

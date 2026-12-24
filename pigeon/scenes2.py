@@ -119,13 +119,13 @@ class s10(Day):
         for K__, sx, sd in ((K1, 1, 'l'), (K2, -1, 'r')): K__ += [(1.95, w((sx * .40, -.28, 1.20)), fw + lf * sx * .6, UP, w((sx * .7, .3, 1.0))), (2.6, w((sx * .42, -.26, 1.17)), fw + lf * sx * .7, UP, w((sx * .7, .3, 1.0)))]; g.arm(sd, K__); g.grip(sd, 10, 6, 0, 6)
         g.pose([(0, {'neck_01': (-8, 0, 0), 'head': (-12, 0, 0)}), (1.05, {'spine_03': (-6, 0, 0), 'neck_01': (-14, 0, 0), 'head': (-20, 0, 0)}), (1.65, {'spine_02': (0, 0, 22), 'spine_03': (0, 0, 26), 'neck_01': (-4, 0, 24), 'head': (-8, 0, 36)}), (2.6, {'spine_02': (0, 0, 26), 'spine_03': (0, 0, 28), 'neck_01': (0, 0, 24), 'head': (-4, 0, 36)})]); g.step('l', [(1.25, 0, 0, 0), (1.45, .03, .02, .05), (1.65, .05, .08, 0)]); g.face([(0, hface.SMILE), (1.3, hface.SMILE), (1.7, {**{k: 0 for k in hface.SMILE}, 'browInnerUp': 1, 'mouthFrownLeft': .7, 'mouthFrownRight': .7})])
     def frame(s, t, d):
-        s.set(t); z0 = h1(-.35, 0); u = (t - 1.28); y = 9.5 * u + 1.2 * u * abs(u); dz = s.b.fly(t, 6.5); p = V(.42, y, z0 + 2.12 + .10 * math.sin(2 * t) + dz); s.b.put(p, (.03, 1, .03 * math.cos(2 * t)), 5 * math.sin(2.2 * t)); e = ease((t - 1.05) / .85); c = kcam([(0, V(0, 0, 0), V(0, 0, 0), 35), (d, V(0, 0, 0), V(0, 0, 0), 35)], t, focus=p, fstop=9) if 0 else None; q = p + V(1.55, .55 - 1.5 * e, .02 - .25 * e); a = p * (1 - .55 * e) + V(-.35, .2, z0 + 1.55) * .55 * e; fr = V(-.35, 0, z0 + 1.45); q = (p + V(1.42, .28, .05)) * (1 - e) + (fr + V(2.5, -.9, .05)) * e; a = (p + V(-.1, .14, -.05)) * (1 - e) + fr * e; cam(q + hand(t, .01), a, 32, focus=p * (1 - e) + V(-.3, 0, z0 + 1.6) * e, fstop=8)
+        s.set(t); z0 = h1(-.35, 0); u = (t - 1.28); y = 9.5 * u + 1.2 * u * abs(u); dz = s.b.fly(t, 4.3); p = V(.42, y, z0 + 2.12 + .10 * math.sin(2 * t) + dz); s.b.put(p, (.03, 1, .03 * math.cos(2 * t)), 5 * math.sin(2.2 * t)); e = ease((t - 1.05) / .85); c = kcam([(0, V(0, 0, 0), V(0, 0, 0), 35), (d, V(0, 0, 0), V(0, 0, 0), 35)], t, focus=p, fstop=9) if 0 else None; q = p + V(1.55, .55 - 1.5 * e, .02 - .25 * e); a = p * (1 - .55 * e) + V(-.35, .2, z0 + 1.55) * .55 * e; fr = V(-.35, 0, z0 + 1.45); q = (p + V(1.42, .28, .05)) * (1 - e) + (fr + V(2.5, -.9, .05)) * e; a = (p + V(-.1, .14, -.05)) * (1 - e) + fr * e; cam(q + hand(t, .01), a, 32, focus=p * (1 - e) + V(-.3, 0, z0 + 1.6) * e, fstop=8)
 @shot
 class s00(s10):
     """opening of the trial version: we chase the pigeon low over the bushes toward the waving friend; it flies right past his face"""
     PASS = 1.62
     def frame(s, t, d):
-        s.set(min(2.55, max(0, t * 1.28 / s.PASS) if t < s.PASS else 1.28 + (t - s.PASS))); z0 = h1(-.35, 0); u = t - s.PASS; y = 8.6 * u; dz = s.b.fly(t, 6.8); lo = ease((u + 1.5) / 1.2); p = V(.40 + .45 * (1 - lo) * math.sin(2.4 * t), y, max(z0 + 1.72 + .28 * lo, h1(.40, y) + 1.0) + .07 * math.sin(3 * t) + dz); s.b.put(p, (.05 - .5 * (1 - lo) * math.cos(2.4 * t) * .3, 1, .06), 7 * math.sin(2.4 * t)); e = ease((u - .02) / .85); fr = V(-.35, 0, z0 + 1.47)
+        s.set(min(2.55, max(0, t * 1.28 / s.PASS) if t < s.PASS else 1.28 + (t - s.PASS))); z0 = h1(-.35, 0); u = t - s.PASS; y = 8.6 * u; dz = s.b.fly(t, 4.4); lo = ease((u + 1.5) / 1.2); p = V(.40 + .45 * (1 - lo) * math.sin(2.4 * t), y, max(z0 + 1.72 + .28 * lo, h1(.40, y) + 1.0) + .07 * math.sin(3 * t) + dz); s.b.put(p, (.05 - .5 * (1 - lo) * math.cos(2.4 * t) * .3, 1, .06), 7 * math.sin(2.4 * t)); e = ease((u - .02) / .85); fr = V(-.35, 0, z0 + 1.47)
         bk = p + V(-.20 + .1 * math.sin(1.3 * t), -1.05, .20); bk[2] = max(bk[2], h1(bk[0], bk[1]) + .55); q = bk * (1 - e) + (fr + V(1.15, -2.25, .02)) * e + V(.95, -.75, 0) * math.sin(math.pi * e); a = (p + V(-.12, 1.2, -.02)) * (1 - e) + (fr + V(.05, 0, -.02)) * e; cam(q + hand(t, .014), a, 27 + 7 * e, focus=p * (1 - e) + fr * e, fstop=9)
 @shot
 class s11(Day):
@@ -147,7 +147,7 @@ class s11(Day):
         s.b = Bird(); s.end = V(0, -.03, z - .176 + .110); nature(s.F, (-7, 7, .8, 9), [], None, far=False, dens=.6); scatter(s.tr, 700, (-300, 300, 20, 420), 54, (.9, 1.8), [], .1, tilt=.05, clump=50)
     def frame(s, t, d):
         s.set(t); u = min(1, t / .82); e = 1 - (1 - u) ** 2.2; a = s.end + V(.95, -1.75, .62); p = a * (1 - e) + s.end * e + V(0, 0, .16 * math.sin(math.pi * u) * (1 - u)); fl = ease((t - .25) / .3) * (1 - ease((t - .82) / .1))
-        if t < .98: s.b.fly(t, 8.5, neck=.35 + .6 * ease((t - .5) / .4), look_=(0, 0), legs='grab' if t > .3 and t < .8 else 'stand' if t >= .8 else 'tuck', amp=1.15); s.b.wings(**dict(up=(46 * math.cos(2 * math.pi * 8.5 * t) + 16), spread=1, sweep=0, wrist=-14 * math.sin(2 * math.pi * 8.5 * t), tail=.35 + .65 * fl, tz=-.35 * fl))
+        if t < .98: s.b.fly(t, 5.2, neck=.35 + .6 * ease((t - .5) / .4), look_=(0, 0), legs='grab' if t > .3 and t < .8 else 'stand' if t >= .8 else 'tuck', amp=1.15); s.b.wings(**dict(up=(46 * math.cos(2 * math.pi * 8.5 * t) + 16), spread=1, sweep=0, wrist=-14 * math.sin(2 * math.pi * 8.5 * t), tail=.35 + .65 * fl, tz=-.35 * fl))
         else: s.b.body(1.0, (30 * math.sin(6 * (t - .98)), 0), 'stand'); s.b.wings(fold=1, tail=0)
         pit = .85 * fl; s.b.put(p, V(-.30 * (1 - ease((t - .7) / .3)) - .10, .9, pit), 0)
         for i, (b, q, yw) in enumerate(s.mates): b.body(.9, (24 * math.sin(3.1 * t + i * 2), -8 + 8 * math.sin(5 * t + i)), 'stand'); a_ = math.radians(yw - 90); b.put(q, (math.cos(a_), math.sin(a_), 0))
@@ -196,7 +196,7 @@ class s14(Day):
     def frame(s, t, d):
         s.set(t); o = s.o; T = s.TH; P = lambda x: o + V(-3.4 + 3.7 * x, 0, .05 * math.sin(3 * x)); pb = P(min(t, T)) ; k = max(0, t - T); hit = P(T)
         if k: pb = hit + V(1.1 * k, .05 * k, -.75 * k - .55 * k * k)
-        dz = s.b.fly(t if not k else T + k * 1.6, 7.0 if not k else 9, legs='tuck'); s.b.put(pb + V(0, 0, dz), (1, 0, .05 - 1.2 * min(1, 2 * k)), 0 if not k else 160 * ease(k / .5)); u = min(1, t / T); st = hit + V(-1.5, .35, 2.7); ph = st * (1 - u ** 1.7) + (hit + V(-.02, 0, .15)) * u ** 1.7
+        dz = s.b.fly(t if not k else T + k * 1.6, 4.6 if not k else 6, legs='tuck'); s.b.put(pb + V(0, 0, dz), (1, 0, .05 - 1.2 * min(1, 2 * k)), 0 if not k else 160 * ease(k / .5)); u = min(1, t / T); st = hit + V(-1.5, .35, 2.7); ph = st * (1 - u ** 1.7) + (hit + V(-.02, 0, .15)) * u ** 1.7
         if k: ph = pb + V(-.02, 0, .15); 
         if u < .72: s.h.body(.1, (0, -10), 'tuck'); s.h.wings(up=24, spread=.55, sweep=.95, wrist=-10, tail=.05)
         else: fl = ease((u - .72) / .2); s.h.body(.2, (0, -30), 'grab'); s.h.wings(up=24 + 34 * fl + (20 * math.sin(22 * k) if k else 0), spread=.55 + .45 * fl, sweep=.95 * (1 - fl) + .1, wrist=-10 + 22 * fl, tail=.05 + .85 * fl, tz=-.3 * fl)
