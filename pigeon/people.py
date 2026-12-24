@@ -33,6 +33,15 @@ class Guy:
             z = np.array([(o.matrix_world @ v.co).z for v in o.data.vertices]); a = o.data.attributes.new('sole', 'FLOAT', 'POINT'); a.data.foreach_set('value', (z - z.min()).astype(np.float32))
             if 'shoe' not in M: m, n = look.new('shoe'); uv = n('ShaderNodeTexCoord').outputs['Object']; wv = n.noise(uv, 400, 3, .6); c = n.mix(n.ramp(n.attr('sole'), .024, .027), (.52, .50, .45), n.mix(n.ramp(n.noise(uv, 30, 4), .35, .65), (.055, .060, .070), (.095, .100, .110))); c = n.mix(n.m('MULTIPLY', n.ramp(n.noise(uv, 14, 5, .7), .5, .7), .35), c, (.26, .19, .11)); b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .85, 'Specular IOR Level': .2}); n.link(c, b.inputs['Base Color']); q = n('ShaderNodeBump', i={'Strength': .5, 'Distance': .001}); n.link(wv, q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal']); out(n, b.outputs[0], False)
             o.data.materials.clear(); o.data.materials.append(M['shoe'])
+    def pores(s, k):
+        """skin detail was tuned for faces; on a hand that fills the frame the same pores are far too big"""
+        for o in s.rig.children_recursive:
+            if o.type != 'MESH' or '.body' not in o.name: continue
+            for m in {q.material for q in o.material_slots if q.material}:
+                for t in [m.node_tree] + [q.node_tree for q in m.node_tree.nodes if q.type == 'GROUP']:
+                    for q in t.nodes:
+                        if q.type == 'BUMP' and abs(q.inputs['Distance'].default_value - .0009) < 2e-4 and not q.get('sf'): q.inputs['Strength'].default_value *= k; q['sf'] = 1
+                        if q.type == 'TEX_VORONOI' and not q.get('sf'): q.inputs['Scale'].default_value *= 2.4; q['sf'] = 1
     def cap(s, part, hi):
         """no glaring white patches in a clothes photo"""
         for o in s.rig.children_recursive:
