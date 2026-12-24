@@ -216,7 +216,7 @@ if __name__ == "__main__":
     if os.environ.get("ONE"): [frame(int(round(float(x) * FPS))).save(f"{TMP}/one_{float(x):06.2f}.png") for x in os.environ["ONE"].split(",")]; sys.exit()
     lost = [f"{s[0]}_{k:04d}" for s in plan.SHOTS + (TX if TRIAL else []) for k in range(plan.nf(s)) if not glob.glob(f"{FR}/{s[0]}_{k:04d}.*g")]; print("missing frames", len(lost), lost[:8], flush=True); assert not lost or os.environ.get("DRAFT")
     from multiprocessing import Pool
-    n = int(round(DUR * FPS)); pw = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "30", "-i", "-", "-i", f"{TMP}/mix.wav", "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-t", f"{DUR:.3f}", OUT], stdin=subprocess.PIPE)
+    n = int(round(DUR * FPS)); pw = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "30", "-i", "-", "-i", f"{TMP}/mix.wav", "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-maxrate", "14M", "-bufsize", "28M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-t", f"{DUR:.3f}", OUT], stdin=subprocess.PIPE)
     with Pool(4) as p:
         for f in p.imap(frame, range(n), chunksize=6): pw.stdin.write(f.tobytes())
     pw.stdin.close(); pw.wait(); print("frames", n)
