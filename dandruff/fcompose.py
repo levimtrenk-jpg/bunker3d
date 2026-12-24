@@ -189,7 +189,7 @@ def tagp(fr, nm, x, y, t, t0, t1=1e9):
     if a > 0 and t < t1: paste(fr, PILL[nm], min(max(x, PILL[nm].width / 2 + 40), W - 40 - PILL[nm].width / 2), y - 26 * (1 - ease(a / .2)), .8 + .2 * back(a / .22), ease(a / .12) * (1 - ease((t - t1 + .12) / .12)))
 def frame(i):
     t = i / FPS - OFF; s, u_ = shot(t); k = min(plan.nf(s) - 1, int(round(u_ * FPS))); im = rd(s[0], k); tg = s[0]
-    im = im.filter(ImageFilter.UnsharpMask(1.1, 45, 2))
+    im = im.filter(ImageFilter.UnsharpMask(1.0, 20, 2))
     d_ = ST["hook"][0] - t
     if tg == "head" and d_ < 5.5 / FPS: im = Image.blend(im, rd("hook", 0), 0.10 + 0.80 * (1 - d_ * FPS / 5.5))          # the last hairs melt into the trunks
     c_ = ST["headout"][0]
@@ -217,7 +217,7 @@ if __name__ == "__main__":
     if os.environ.get("ONE"): [frame(int(round(float(x) * FPS))).save(f"{TMP}/one_{float(x):06.2f}.png") for x in os.environ["ONE"].split(",")]; sys.exit()
     lost = [f"{s[0]}_{k:04d}" for s in plan.SHOTS + (TX if TRIAL else []) for k in range(plan.nf(s)) if not glob.glob(f"{FR}/{s[0]}_{k:04d}.*g")]; print("missing frames", len(lost), lost[:8], flush=True); assert not lost or os.environ.get("DRAFT")
     from multiprocessing import Pool
-    n = int(round(DUR * FPS)); pw = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "30", "-i", "-", "-i", f"{TMP}/mix.wav", "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-maxrate", "20M", "-bufsize", "40M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-t", f"{DUR:.3f}", OUT], stdin=subprocess.PIPE)
+    n = int(round(DUR * FPS)); pw = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "30", "-i", "-", "-i", f"{TMP}/mix.wav", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-maxrate", "20M", "-bufsize", "40M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-t", f"{DUR:.3f}", OUT], stdin=subprocess.PIPE)
     with Pool(4) as p:
         for f in p.imap(frame, range(n), chunksize=6): pw.stdin.write(f.tobytes())
     pw.stdin.close(); pw.wait(); print("frames", n)
