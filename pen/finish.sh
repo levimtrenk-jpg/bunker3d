@@ -2,7 +2,7 @@
 # everything after the render in one go:  finish.sh WORK   (frames branches -> calm -> 4 videos -> checks -> contact sheet -> viewing copies)
 set -e; W=$1; cd "$(dirname "$0")"; mkdir -p $W/fr $W/calm $W/out
 for t in ${TAGS:-full}; do [ -e $W/$t.ok ] || { git fetch -q --depth 1 origin pen-frames-$t; git archive FETCH_HEAD > $W/$t.tar; mkdir -p $W/$t; tar -xf $W/$t.tar -C $W/$t; touch $W/$t.ok; }; done
-rm -f $W/fr/f*.jpg; cp $W/full/f*.jpg $W/fr/; rm -f $W/fr/f07[0-9][0-9].jpg $W/fr/f080[0-9].jpg $W/fr/f081[01].jpg          # the old writing hand is replaced as a whole
+for f in $W/full/f*.jpg; do b=$(basename $f .jpg); n=$((10#${b#f})); [ $n -ge 700 ] && [ $n -le 811 ] || cp $f $W/fr/; done          # the old writing hand (700-811) is left out as a whole
 python3 - $W <<'P'
 import sys,glob,os,cv2; W=sys.argv[1]
 K='/mnt/project-files/click-pen/.work'
