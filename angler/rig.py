@@ -20,7 +20,7 @@ class Fish:
 class Female(Fish):
     def __init__(s, males=(c.MAIN,), h=.009, key='f1', lure=True):
         super().__init__(); s.males = males; v, f, T = cached(f'{key}_{h}', lambda: c.build_female(h, males)); n = c.vnormals(v, f)
-        s.body = s.add('body', (v, f), 'skin', T); U, L = c.teeth(); s.add('tu', U, 'tooth', along=tooth_along(U[0])); s.add('tl', L, 'tooth', along=tooth_along(L[0]))
+        s.body = s.add('body', (v, f), 'skin', T); look.split(s.body, T['pink']); U, L = c.teeth(); s.add('tu', U, 'tooth', along=tooth_along(U[0])); s.add('tl', L, 'tooth', along=tooth_along(L[0]))
         r, m = c.female_fins(); s.add('fr', r, 'ffin_ray', along=ring_along(r[0], 6, 9)); s.add('fm', m, 'ffin_mem', along=mem_along(m[0])); s.add('pore', c.pores(), 'pore'); q, b = c.barbel(); s.add('bs', q, 'barb'); s.add('bb', b, 'bead')
         L = c.lure(); s.lure = [s.add(k, L[k], mt) for k, mt in (('stalk', 'stalk'), ('cap', 'stalk'), ('bulb', 'esca'), ('fil', 'fil'), ('tips', 'tip'))]; s.glow = look.point((1.49, 0, 1.22), .10, 42.0, (.35, 1.0, .86))
         for i, m in enumerate(males): r, w = c.male_fins(m); s.add(f'mr{i}', r, 'mfin_ray', along=ring_along(r[0], 6, 9)); s.add(f'mm{i}', w, 'mfin_mem', along=mem_along(w[0]))

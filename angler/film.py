@@ -13,7 +13,8 @@ SHOTS = [('s01', 0, T(5.12), .33), ('s03', T(5.12), T(8.45), .55), ('s04', T(8.4
          ('s07', T(15.38), T(17.45), .5), ('s08', T(17.45), T(19.0), .5), ('s09', T(19.0), T(24.15), .75), ('s10', T(24.15), T(26.55), .8), ('s11', T(26.55), T(28.6), .075),
          ('s12', T(28.6), T(33.3), .37), ('s13', T(33.3), T(37.28), .22), ('s14', T(37.28), T(40.45), .6), ('s15', T(40.45), T(42.70), .6), ('s16', T(42.70), T(45.32), .6), ('s17', T(45.32), T(49.65), .3), ('s18', T(49.65), T(51.6), .9)]
 END = SHOTS[-1][2]
-COST = dict(s01=85, s03=13, s04=14, s05=18)          # measured seconds per frame on a runner (720 wide, 20 samples)
+COST = dict(s01=170, s03=45, s04=55, s05=70, s06=215, s07=110, s08=140, s09=240, s10=230, s11=135, s12=280, s13=220, s14=215, s15=165, s16=190, s17=165, s18=165)          # seconds per frame, 1080 wide
+SMPX = dict(s01=14, s07=12, s08=13, s11=13, s17=14, s18=14)          # shots of rough hide need fewer samples than his translucent skin (steady.py averages five frames anyway)
 def ease(u): u = min(1, max(0, u)); return u * u * u * (u * (u * 6 - 15) + 10)
 def keys(K, t):
     """K = [(time, loc, target, lens)]: smooth travel between the keys"""
@@ -41,7 +42,7 @@ def cam(K, t, focus=None, fstop=4.0, blur=False, shake=.006, roll=0.0):
 def lights(k=1.0, warm=440, rim=360, fill=60, under=130):
     look.area((2.6, -3.6, 3.4), (0, 0, 0), 1.6, warm * k, (1.0, .80, .60)); look.area((-3.0, 2.6, 3.0), (0, 0, .1), 1.8, rim * k, (.45, .78, 1.0)); look.area((-2.2, -3.2, -2.4), (0, 0, -.4), 2.6, fill * k, (.30, .62, .85)); look.area((2.4, 2.8, -1.6), (0, 0, -.5), 1.4, under * k, (.40, .75, 1.0))
 def join_light(p=16): look.area(tuple(J + A([1.0, -1.5, .1])), tuple(J + MD * .25), .55, p, (1.0, .78, .62))
-H = float(os.environ.get('H', .009)); GY = float(os.environ.get('GY', -35))
+H = float(os.environ.get('H', .007)); GY = float(os.environ.get('GY', -35))
 V_ = lambda *a: A(a, float)
 MC = J + MD * .30                                   # centre of the hanging male
 class Shot:
@@ -61,7 +62,7 @@ class s03(Shot):
     def frame(s, t, d):
         e = 1 - (1 - min(1, t / 1.5)) ** 3; x = -1.42 + 1.34 * e + .10 * max(0, t - 1.2); amp = 1.25 - .8 * ease((t - .5) / 1.0); look_ = ease((t - 1.05) / .50) - 1.75 * ease((t - 1.95) / .60)
         s.m.pose(t, loc=(x, 0, .02 * math.sin(2 * t)), fwd=(1, -.12 - .95 * look_, .08 + .10 * math.sin(1.4 * t) + .25 * ease((t - 2.3) / .8)), gaze=(30 * math.sin(4.5 * t), 14 * math.sin(3.1 * t)), amp=amp, freq=8.5, turn=.55 * (ease((t - 1.05) / .5) * (1 - ease((t - 1.45) / .4)) - ease((t - 1.95) / .5) * (1 - ease((t - 2.5) / .5))), roll=10 * look_)
-        cam([(0, V_(-.35, -3.4, .02), V_(-.42, 0, .03), 57), (1.5, V_(.55, -3.3, .08), V_(-.12, 0, .02), 57), (d, V_(1.45, -3.05, .16), V_(.04, 0, .05), 50)], t, focus=(x + .25, -.1, .03), fstop=4.0, shake=.004)
+        cam([(0, V_(-.35, -3.4, .02), V_(-.42, 0, .03), 57), (1.5, V_(.55, -3.3, .08), V_(-.12, 0, .02), 57), (d, V_(1.45, -3.05, .16), V_(.04, 0, .05), 50)], t, focus=(x + .25, -.1, .03), fstop=7, shake=.004)
 class s04(Shot):
     """over his shoulder: far above, a black shape with a tiny lamp"""
     def build(s):
@@ -73,7 +74,7 @@ class s04(Shot):
         see = ease((t - .55) / .35); go = ease((t - 2.15) / 1.2)
         s.root.location = (.70 + .10 * t, 13.5, 6.2 + .10 * math.sin(t)); s.f.pose(t, jaw=-6 * ease((t - 1.6) / .5) + 9 * ease((t - 2.4) / .5)); s.f.glow.data.energy = 200
         s.m.pose(t, loc=(.04 * math.sin(.9 * t) + .06 * go, .04 * t + .42 * go, -.10 + .03 * math.sin(1.7 * t) + .16 * go), fwd=(.62 - .42 * see + .10 * math.sin(1.5 * t), 1, -.10 + .42 * see), gaze=(24 * math.sin(6 * t) * (1 - see), 16 * see), amp=.55 + .35 * go, freq=5.0 + 0 * go, turn=.30 * math.sin(1.3 * t + .5) * (1 - .6 * go), roll=8 * math.sin(1.4 * t))
-        q, g, l = fly([(1.05, 1.62, -.02), (1.50, .95, -.10), (1.42, -.75, -.30), (.62, -2.35, -.52), (.10, -2.75, -.62)], [(.06, .20, -.06), (.02, .30, -.04), (.04, .36, .03), (.12, .56, .28), (.16, .66, .40)], [54, 50, 44, 43, 45], .04 * t / d + .96 * ease((t - .35) / (d - .75))); cam([(0, q, g, l)], t, focus=(.02, .16, -.05), fstop=5.6, shake=.005)
+        q, g, l = fly([(1.05, 1.62, -.02), (1.50, .95, -.10), (1.42, -.75, -.30), (.62, -2.35, -.52), (.10, -2.75, -.62)], [(.06, .20, -.06), (.02, .30, -.04), (.04, .36, .03), (.12, .56, .28), (.16, .66, .40)], [54, 50, 44, 43, 45], .04 * t / d + .96 * ease((t - .35) / (d - .75))); cam([(0, q, g, l)], t, focus=(.02, .16, -.05), fstop=9, shake=.005)
 class s05(Shot):
     """he shoots toward her"""
     def build(s):
@@ -87,13 +88,13 @@ class s05(Shot):
         for k, q in L: r.location = q; r.keyframe_insert('location', frame=10 + k)
         e = ease(u); o = V_(-.45, -2.55, -.30) * (1 - e) + V_(-.75, -2.55, -.75) * e; K = [(k, s.path(max(0, min(1.05, u + k / FPS / d - .05)))) for k in (-1, 0, 1)]
         lead = V_(.42, .10, .34) * (1 - e) + V_(.34, .20, .46) * e
-        cam([(t + k / FPS, q + o + V_(0, 0, 0), q + lead, 40 - 4 * e) for k, q in K], t, focus=tuple(p), fstop=5.6, blur=True)
+        cam([(t + k / FPS, q + o + V_(0, 0, 0), q + lead, 40 - 4 * e) for k, q in K], t, focus=tuple(p), fstop=9, blur=True)
 class s06(Shot):
     """the bite: his jaws sink into her belly, the eye rolls, the camera circles"""
     def build(s): s.f = rig.Female(males=(c.main_at(.10),), h=H, key='bite10'); lights(); join_light(18); look.snow(J + V_(.8, -2.2, -.3), J, 200, 3, .6, 6)
     def frame(s, t, d):
         tug = math.exp(-3.5 * t) * math.sin(22 * t) * 2.2; s.f.pose(t * 1.3 + 1, gaze=(0, 0), mgaze=(17 * math.sin(4.2 * t + 1.2), 12 * math.sin(3.1 * t)), mal=1.5 + tug); q = J + MD * .20
-        cam([(0, J + V_(-.55, -1.60, -.40), q, 50), (.22, J + V_(-.35, -1.30, -.30), q, 58), (d, J + V_(.75, -1.25, -.12), q, 62)], t, focus=J + MD * .15 + V_(0, -.1, 0), fstop=6.3, shake=.008)
+        cam([(0, J + V_(-.55, -1.60, -.40), q, 50), (.22, J + V_(-.35, -1.30, -.30), q, 58), (d, J + V_(.75, -1.25, -.12), q, 62)], t, focus=J + MD * .15 + V_(0, -.1, 0), fstop=9, shake=.008)
 class s07(Shot):
     """how big she is next to him"""
     def build(s): s.f = rig.Female(males=(c.main_at(.10),), h=H, key='bite10'); lights(); look.snow((2.2, -7.2, .2), (0, 0, 0), 520, 8, 1.0)
@@ -106,7 +107,8 @@ class Melt(Shot):
     """per frame rebuild of the skin around the join, so the two bodies really run together"""
     n = int(os.environ.get('MELTN', 42))
     def body(s, m, eye=0.0, key='melt'):
-        k = round(m * s.n) / s.n; e = round(eye * 40) / 40
+        k = round(m, 3); e = round(eye, 3)          # a new skin for every frame: steps would show as small jumps
+       
         for o in list(look.S.collection.objects):
             if o.get('fish'): bpy.data.objects.remove(o)
         f = rig.Female(males=(c.main_at(k, e),), h=H, key=f'{key}{k:.3f}_{e:.3f}')
@@ -116,7 +118,7 @@ class s09(Melt):
     def build(s): lights(); join_light(18); look.snow(J + V_(.8, -2.2, -.3), J, 200, 3, .6, 6)
     def frame(s, t, d):
         m = .10 + .90 * ease((t - .55) / (d - 1.7)); f = s.body(m); b = lambda a, c: ease((t - a) / .15) * (1 - ease((t - c + .3) / .3)); tug = b(2.95, 3.75) + .8 * b(4.05, 4.75); f.pose(t + 1, mgaze=(26 * math.sin(3 * t) * (1 - ease((t - 2.6) / .6)) + GY * (ease((t - 2.6) / 1.0) - ease((t - d + .45) / .4)) + 9 * math.sin(9 * t) * tug, 18 * math.sin(2.2 * t) * (1 - .5 * tug)), mal=1.3 - .5 * m, tug=tug); q = J + MD * .14
-        cam([(0, V_(2.4, -4.6, -1.0), J, 46), (.7, J + V_(.95, -1.35, -.25), q, 60), (3.0, J + V_(.10, -1.38, -.20), q, 60), (d, J + V_(-.60, -1.75, -.12), J + MD * .20, 55)], t, focus=J + MD * .10 + V_(0, -.12, 0), fstop=6.3, blur=t < .7)
+        cam([(0, V_(2.4, -4.6, -1.0), J, 46), (.7, J + V_(.95, -1.35, -.25), q, 60), (3.0, J + V_(.10, -1.38, -.20), q, 60), (d, J + V_(-.60, -1.75, -.12), J + MD * .20, 55)], t, focus=J + MD * .10 + V_(0, -.12, 0), fstop=9, blur=t < .7)
 class s10(Shot):
     """skin turns to glass: her arteries grow into him"""
     def build(s): s.f = rig.Female(h=H); look.xray_faces(s.f.body, J + MD * .22, 1.02); s.v = s.vess(); lights(.75); join_light(12); look.snow(J + V_(.8, -2.2, -.3), J, 200, 3, .6, 6)
@@ -139,7 +141,7 @@ class s12(Melt):
     def build(s): lights(.9); join_light(16)
     def frame(s, t, d):
         e = .42 * ease((t - 2.25) / 1.85) + .58 * ease((t - 3.95) / .6); f = s.body(1.0, e, 'eye'); look.val('eyeM', 'cloud', ease((t - 1.05) / 1.5)); look.val('eyeM', 'film', ease((t - 2.2) / 1.75)); f.pose(t * .8 + 1, mal=.5, mgaze=(17 * math.sin(3.2 * t) * (1 - .8 * ease((t - 1.0) / .8)) + 4 * math.sin(7 * t) * (t < 3), 9 * math.sin(2.3 * t))); p = c.MAIN.wor(c.EYE_M * A([1, -1, 1])); p = A(p, float); n = -MR[:, 1] if (-MR[:, 1])[1] < 0 else MR[:, 1]
-        cam([(0, p + V_(.35, -1.45, .02), p + MD * .16, 60), (1.3, p + V_(.10, -.90, .05), p + MD * .03, 72), (d, p + V_(-.18, -.72, .03), p, 80)], t, focus=p + V_(0, -.04, 0), fstop=8, shake=.003)
+        cam([(0, p + V_(.35, -1.45, .02), p + MD * .16, 60), (1.3, p + V_(.10, -.90, .05), p + MD * .03, 72), (d, p + V_(-.18, -.72, .03), p, 80)], t, focus=p + V_(0, -.04, 0), fstop=11, shake=.003)
 class s13(Shot):
     """inside him: the gut withers, the big testis stays, the heart keeps beating"""
     def build(s):
@@ -229,6 +231,7 @@ if __name__ == '__main__':
     else:          # equal work per machine, not equal frame counts: a skin close-up costs up to 7 times a wide water shot
         cw = np.cumsum([COST.get(x[0], 60) for x in todo]); todo = [x for x, w in zip(todo, cw) if min(n - 1, int((w - .5) / cw[-1] * n)) == k]
     cur = None
+    todo = [q for q in todo if not os.path.exists(f'{O}/{q[2]}') and not os.path.exists(f'{O}/{q[2][:-3]}jpg')]          # what is already there is kept
     for nm, f, fn in todo:
-        if nm != cur: SH = begin(nm, WD, SMP); cur = nm
-        s = shot(nm); t0 = time.time(); look.S.render.use_motion_blur = False; SH.frame(f / FPS - s[1], s[2] - s[1]); look.render(f'{O}/{fn}'); print(nm, f, f'{time.time() - t0:.1f}s', flush=True)
+        if nm != cur: SH = begin(nm, WD, min(SMP, SMPX.get(nm, SMP)) if WD > 1000 else SMP); cur = nm
+        s = shot(nm); t0 = time.time(); look.S.render.use_motion_blur = False; look.S.cycles.seed = f; SH.frame(f / FPS - s[1], s[2] - s[1]); look.render(f'{O}/{fn}'); print(nm, f, f'{time.time() - t0:.1f}s', flush=True)

@@ -1,0 +1,41 @@
+name: angler-hd
+# full 1080 render. every machine pushes its own frames (branch angler-TAG-G) every 12 minutes, so nothing waits for a collect job
+on:
+  workflow_dispatch:
+    inputs:
+      only: { default: '' }
+      smp: { default: '16' }
+      tag: { default: 'hd' }
+      n: { default: '40' }
+      jobs: { default: '[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]' }
+permissions: { contents: write }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: { g: "${{ fromJSON(inputs.jobs) }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/pip, key: pip-bpy-5.3.0-py313-ski }
+      - run: |
+          for i in 1 2 3 4 5; do sudo apt-get update -qq && break || sleep 20; done
+          sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0
+          for i in 1 2 3; do pip install -q bpy==5.3.0 pillow numpy scipy scikit-image && break || sleep 15; done
+      - env: { BR: 'angler-${{ inputs.tag }}-${{ matrix.g }}', TOK: '${{ github.token }}' }
+        run: |
+          URL="https://x-access-token:$TOK@github.com/${{ github.repository }}.git"; O=$PWD/angler/out; mkdir -p $O
+          git config --global user.name film-bot; git config --global user.email bot@users.noreply.github.com
+          git clone -q --depth 1 --single-branch --branch $BR "$URL" /tmp/old 2>/dev/null && cp /tmp/old/f*.jpg $O/ || true
+          push() { cd $O; python3 -c "
+          from PIL import Image; import glob, os
+          for f in glob.glob('f*.png'):
+              try: Image.open(f).convert('RGB').save(f[:-3] + 'jpg', quality=97, subsampling=0); os.remove(f)
+              except Exception: pass"; rm -rf .git; git init -q -b $BR; git add f*.jpg 2>/dev/null; git commit -qm frames && git push -q -f "$URL" $BR; rm -rf .git; cd - >/dev/null; }
+          cd angler; python3 film.py $O 1080 ${{ inputs.smp }} ${{ matrix.g }}/${{ inputs.n }} "${{ inputs.only }}" > /tmp/log 2>&1 & P=$!; k=0
+          while kill -0 $P 2>/dev/null; do sleep 20; k=$((k+1)); if [ $((k%36)) = 0 ]; then push || true; grep "^s[01]" /tmp/log | tail -1; fi; done
+          push; grep "^s[01]\|rror" /tmp/log | tail -5; ls $O | wc -l

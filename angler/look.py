@@ -42,9 +42,10 @@ def out(n, sh, fog=True, near=7.0, far=30.0):
     if not fog: n.link(sh, o.inputs[0]); return o
     lp = n('ShaderNodeLightPath'); cd = n('ShaderNodeCameraData'); f = n.m('MULTIPLY', n.ramp(cd.outputs['View Distance'], near, far, 0, .97), lp.outputs['Is Camera Ray'])
     e = n('ShaderNodeEmission', i={'Color': (*FOG, 1), 'Strength': 1.0}); q = n('ShaderNodeMixShader'); n.link(f, q.inputs[0]); n.link(sh, q.inputs[1]); n.link(e.outputs[0], q.inputs[2]); n.link(q.outputs[0], o.inputs[0]); return o
-def skin(name='skin', free=False, veins=1.0, xr_=False):
+def skin(name='skin', free=False, veins=1.0, xr_=False, only=None):
     """one shader for both fish: brown-black hide for her, thin pink veined skin for him, an inflamed red band where they meet"""
     m, n = new(name); v = n.attr('rest', True); pk, rd, mo = n.attr('pink'), n.attr('red'), n.attr('mouth')
+    if only is not None: q = n('ShaderNodeValue'); q.outputs[0].default_value = only; pk = q.outputs[0]          # all hide (0) or all his skin (1): Cycles drops the other half, twice as fast and the same picture
     # --- her hide
     a = n.attr('na'); b = n.attr('nb'); c = n.noise(v, 34, 3, .6)
     hide = n.mix(n.ramp(a, .38, .64), (.0100, .0050, .0048), (.050, .0165, .0110)); hide = n.mix(n.ramp(b, .48, .72), hide, (.092, .032, .019)); hide = n.mix(n.m('MULTIPLY', n.ramp(n.attr('nc'), .56, .74), .55), hide, (.026, .032, .036))
@@ -70,10 +71,13 @@ def skin(name='skin', free=False, veins=1.0, xr_=False):
     inm = n.mix(n.ramp(n.attr('nb'), .35, .7), (.030, .003, .004), (.115, .012, .012)); col = n.mix(mo, col, inm)
     # --- relief: folds, grain, pores, veins that stand out
     pore = n('ShaderNodeTexVoronoi', feature='F1', i={'Scale': 78.0}); n.link(v, pore.inputs['Vector']); g1 = n.noise(v, 21 if not free else 16, 4, .62)
-    hf = n.m('ADD', n.m('MULTIPLY', g1, .62), n.m('MULTIPLY', n.ramp(pore.outputs['Distance'], .05, .45), .13)); hp = n.m('ADD', n.m('ADD', n.m('MULTIPLY', g1, .42), n.m('MULTIPLY', vein, .12)), n.m('MULTIPLY', n.ramp(pore.outputs['Distance'], .05, .5), .075))
+    cd = n('ShaderNodeCameraData'); vd = cd.outputs['View Distance']; near = n.ramp(vd, 2.7, 1.2); far = n.ramp(vd, 7.0, 3.4, .30, 1.0)          # detail by distance: grain under a pixel in size only flickers, and a macro shot needs more than the wide one
+    mg = n.m('MULTIPLY', n.m('SUBTRACT', n.noise(v, 105, 3, .62), .5), near)
+    hf = n.m('ADD', n.m('ADD', n.m('MULTIPLY', g1, .62), n.m('MULTIPLY', mg, .16)), n.m('MULTIPLY', n.ramp(pore.outputs['Distance'], .05, .45), n.m('MULTIPLY', far, .13))); hp = n.m('ADD', n.m('ADD', n.m('ADD', n.m('MULTIPLY', g1, .42), n.m('MULTIPLY', mg, .15)), n.m('MULTIPLY', vein, .12)), n.m('MULTIPLY', n.ramp(pore.outputs['Distance'], .05, .5), .075))
+    col = n.mix(n.ramp(mg, .04, .22, 0, .30), col, n.mix(.5, col, (.95, .62, .50))); col = n.mix(n.ramp(mg, -.04, -.20, 0, .34), col, n.mix(.55, col, (.10, .012, .012)))
     h = n.mix(pk, hf, hp, 'FLOAT'); bp = n('ShaderNodeBump', i={'Strength': .85, 'Distance': .026 if not free else .020}); n.link(h, bp.inputs['Height'])
-    ro = n.mix(pk, n.ramp(b, .32, .68, .33, .60), n.ramp(p1, .3, .7, .40, .60), 'FLOAT')
-    b = n('ShaderNodeBsdfPrincipled', i={'Specular IOR Level': .42, 'Subsurface Radius': (1.0, .30, .18), 'Subsurface Scale': .035 if not free else .030}); n.link(col, b.inputs['Base Color']); n.link(ro, b.inputs['Roughness']); n.link(bp.outputs[0], b.inputs['Normal']); n.link(n.m('ADD', n.m('MULTIPLY', pk, .55), .03), b.inputs['Subsurface Weight'])
+    ro = n.mix(pk, n.ramp(b, .32, .68, .50, .70), n.ramp(p1, .3, .7, .50, .66), 'FLOAT')
+    b = n('ShaderNodeBsdfPrincipled', i={'Specular IOR Level': .38, 'Subsurface Radius': (1.0, .30, .18), 'Subsurface Scale': .035 if not free else .030}); n.link(col, b.inputs['Base Color']); n.link(ro, b.inputs['Roughness']); n.link(bp.outputs[0], b.inputs['Normal']); n.link(n.m('ADD', n.m('MULTIPLY', pk, .55), .03), b.inputs['Subsurface Weight'])
     if not xr_: out(n, b.outputs[0]); return m           # plain skin has no transparency: shadows stay cheap
     xr = n('ShaderNodeValue'); xr.name = 'xr'; xr.outputs[0].default_value = 0; xc = n('ShaderNodeCombineXYZ'); xc.name = 'xc'; rad = n('ShaderNodeValue'); rad.name = 'xrad'; rad.outputs[0].default_value = .8
     ds = n('ShaderNodeVectorMath', operation='DISTANCE'); n.link(v, ds.inputs[0]); n.link(xc.outputs[0], ds.inputs[1]); dd = n.m('ADD', n.m('DIVIDE', ds.outputs['Value'], rad.outputs[0]), n.m('MULTIPLY', n.m('SUBTRACT', n.noise(v, 5, 3), .5), .35))
@@ -119,12 +123,16 @@ def vessel(name='vessel', col=(.55, .010, .012), hot=(1.0, .10, .05)):
     b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .36, 'Specular IOR Level': .5, 'Subsurface Weight': .5, 'Subsurface Scale': .02, 'Subsurface Radius': (1, .2, .1)}); n.link(n.mix(n.ramp(n.noise(v, 30, 4), .35, .7), col, tuple(x * .6 for x in col)), b.inputs['Base Color']); b.inputs['Emission Color'].default_value = (*hot, 1); n.link(n.m('ADD', n.m('MULTIPLY', pu, .55), .025), b.inputs['Emission Strength'])
     q = n('ShaderNodeBump', i={'Strength': .4, 'Distance': .006}); n.link(n.noise(v, 45, 4), q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal']); t = n('ShaderNodeBsdfTransparent'); x = n('ShaderNodeMixShader'); n.link(n.m('GREATER_THAN', al, g.outputs[0]), x.inputs[0]); n.link(b.outputs[0], x.inputs[1]); n.link(t.outputs[0], x.inputs[2]); out(n, x.outputs[0]); return m
 def val(mat, node, x): M[mat].node_tree.nodes[node].outputs[0].default_value = x
+def split(o, pink):
+    """faces that are only her hide or only his skin get the short shader"""
+    me = o.data; [me.materials.append(M[k]) for k in ('skinx', 'skin0', 'skin1')]; p = np.asarray(pink, np.float32); li = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', li); q = p[li].reshape(-1, 3); lo, hi = q.min(1), q.max(1)
+    me.polygons.foreach_set('material_index', np.where(hi < .002, 2, np.where(lo > .998, 3, 0)).astype(np.int32)); me.update()
 def xray_faces(o, c, r):
     """only the faces inside the window get the see-through material"""
     me = o.data
     if len(me.materials) == 1: me.materials.append(M['skinx'])
     v = np.empty(len(me.vertices) * 3, np.float32); me.attributes['rest'].data.foreach_get('vector', v); v = v.reshape(-1, 3); i = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_start', i); li = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', li)
-    me.polygons.foreach_set('material_index', (np.linalg.norm(v[li[i]] - np.asarray(c, np.float32), axis=1) < r * 1.2).astype(np.int32)); me.update()
+    mi = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('material_index', mi); mi[np.linalg.norm(v[li[i]] - np.asarray(c, np.float32), axis=1) < r * 1.2] = 1; me.polygons.foreach_set('material_index', mi); me.update()
 def xray(x, c=(0, 0, 0), r=.8, mat='skinx'):
     nd = M[mat].node_tree.nodes; nd['xr'].outputs[0].default_value = x; nd['xrad'].outputs[0].default_value = r
     for i in range(3): nd['xc'].inputs[i].default_value = float(c[i])
@@ -133,7 +141,7 @@ def esca():
     m, n = new('esca'); v = n.attr('rest', True); lw = n('ShaderNodeLayerWeight', i={'Blend': .35}); f = n.ramp(lw.outputs['Facing'], .05, .85, 1.0, .25); c = n.mix(n.ramp(n.noise(v, 14, 5, .6, .5), .35, .7), (.05, .55, .47), (.30, .95, .78)); fk = n.m('MAXIMUM', n.ramp(n.noise(v, 55, 3, .6), .57, .66), n.ramp(n.noise(v, 22, 4, .7, 2.0), .60, .66)); c = n.mix(n.m('MULTIPLY', fk, .75), c, (.03, .10, .08)); st = n.m('MULTIPLY', n.m('MULTIPLY', f, n.ramp(n.noise(v, 10, 4), .3, .7, .35, 1.15)), 1.7)
     b = n('ShaderNodeBsdfPrincipled', i={'Base Color': (.22, .33, .30, 1), 'Roughness': .30, 'Subsurface Weight': .6, 'Subsurface Scale': .05}); q = n('ShaderNodeBump', i={'Strength': .6, 'Distance': .006}); n.link(n.noise(v, 40, 4), q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal']); n.link(n.mix(n.m('MULTIPLY', fk, .7), (.24, .36, .33), (.05, .035, .025)), b.inputs['Base Color']); n.link(c, b.inputs['Emission Color']); n.link(st, b.inputs['Emission Strength']); out(n, b.outputs[0])
 def materials():
-    skin(); skin('skinx', xr_=True); skin('skinfree', True, .8); toothmat(); esca()
+    skin(); skin('skinx', xr_=True); skin('skin0', only=0.0); skin('skin1', only=1.0); skin('skinfree', True, .8); toothmat(); esca()
     finmat('ffin', (.36, .17, .10), (.16, .055, .035), (.035, .018, .016), .50); finmat('mfin', (.66, .37, .27), (.42, .20, .16), (.40, .10, .07), .42)
     eyemat('eyeF', (.030, .045, .040), (.24, .22, .11), .60, iris_r=.84, sclera=(.03, .02, .015)); eyemat('eyeM', (.20, .25, .11), (.46, .44, .20), .50, iris_r=.86, sclera=(.26, .13, .09))
     simple('stalk', (.15, .050, .030), .5, .15, bump=1.0, bs=46, var=(.022, .010, .009)); simple('pore', (.62, .56, .47), .5, .4, var=(.40, .30, .22)); simple('fil', (.26, .40, .38), .35, .4, (.10, .80, .70), .40); simple('tip', (.5, .7, .66), .3, 0, (.25, 1.0, .85), 2.2)
@@ -171,6 +179,6 @@ def camera(loc, tgt, lens=50, focus=None, fstop=2.8, roll=0.0):
     if roll: from mathutils import Matrix; e = e @ Matrix.Rotation(math.radians(roll), 4, 'Z')
     c.rotation_euler = e.to_euler(); c.data.dof.use_dof = fstop > 0; c.data.dof.focus_distance = (Vector(tgt if focus is None else focus) - Vector(loc)).length; c.data.dof.aperture_fstop = max(fstop, .1); return c
 def settings(w=540, h=960, smp=32, thr=.04, mb=False):
-    S.render.engine = 'CYCLES'; c = S.cycles; c.device = 'CPU'; c.samples = smp; c.use_adaptive_sampling = True; c.adaptive_threshold = thr; c.adaptive_min_samples = 8; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.max_bounces = 7; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.transparent_max_bounces = 14; c.transmission_bounces = 4; c.sample_clamp_indirect = 4; c.sample_clamp_direct = 12
-    S.render.resolution_x, S.render.resolution_y = w, h; S.render.resolution_percentage = 100; S.render.use_persistent_data = True; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = float(os.environ.get('EXPO', 0)); S.render.use_motion_blur = mb; S.render.motion_blur_shutter = .5; S.render.image_settings.file_format = 'PNG'
+    S.render.engine = 'CYCLES'; c = S.cycles; c.device = 'CPU'; c.samples = smp; c.use_adaptive_sampling = True; c.adaptive_threshold = thr; c.adaptive_min_samples = 8; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_prefilter = 'NONE'; c.max_bounces = 7; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.transparent_max_bounces = 14; c.transmission_bounces = 4; c.sample_clamp_indirect = 4; c.sample_clamp_direct = 12
+    S.render.resolution_x, S.render.resolution_y = w, h; S.render.resolution_percentage = 100; S.render.use_persistent_data = True; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = float(os.environ.get('EXPO', 0)); S.render.use_motion_blur = mb; S.render.motion_blur_shutter = .32; S.render.image_settings.file_format = 'PNG'
 def render(path): S.render.filepath = path; bpy.ops.render.render(write_still=True)
