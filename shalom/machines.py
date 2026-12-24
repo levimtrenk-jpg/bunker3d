@@ -1,8 +1,9 @@
 # the machines: punched card + punch (1956), home computer (1977), little beige computer + mouse (1984), nineties monitor, glass phone (2007), phone of today
 from sets import *
+from tim import WORD, NL
 # ================= 1956: card (1 unit = 1 cm here) =================
-CW, CH = 18.73, 8.26; PX, PY = .221, .635; WORD = 'SHALOM'; C0, CS = 27, 3          # first column, columns between letters
-CODE = dict(S='02', H='&8', A='&1', L='-3', O='-6', M='-4'); ROW = {'&': 0, '-': 1, **{str(i): i + 2 for i in range(10)}}
+CW, CH = 18.73, 8.26; PX, PY = .221, .635; C0, CS = 27, 3          # first column, columns between letters
+CODE = dict(E='&5', S='02', H='&8', A='&1', L='-3', O='-6', M='-4'); ROW = {'&': 0, '-': 1, **{str(i): i + 2 for i in range(10)}}
 colx = lambda c: -CW / 2 + .635 + (c - .5) * PX
 rowy = lambda r: CH / 2 - .635 - r * PY
 HOLES = [[(colx(C0 + i * CS), rowy(ROW[q])) for q in CODE[ch]] for i, ch in enumerate(WORD)]
@@ -19,7 +20,7 @@ def cardtex(k):
     for i in range(k): x, y = P(colx(C0 + i * CS), CH / 2 - .27); d.text((x, y), WORD[i], font=fl, fill=(38, 30, 52), anchor='mm')
     e = Image.new('L', (W, H), 0); ImageDraw.Draw(e).rectangle((0, 0, W - 1, H - 1), outline=255, width=int(.10 * s)); im = Image.composite(Image.new('RGB', (W, H), (172, 142, 92)), im, e.filter(ImageFilter.GaussianBlur(.06 * s)).point(lambda v: v * .55)); return im
 def cardmat(i, k):
-    m, n = look.new(f'card{i}_{k}'); p = f'/tmp/shalom_card{k}.png'
+    m, n = look.new(f'card{i}_{k}'); p = f'/tmp/shalom_card{WORD}{k}.png'
     if not os.path.exists(p): cardtex(k).save(p[:-4] + f'_{os.getpid()}.png'); os.replace(p[:-4] + f'_{os.getpid()}.png', p)
     t = n('ShaderNodeTexImage', image=img(p), interpolation='Cubic'); n.link(n('ShaderNodeTexCoord').outputs['UV'], t.inputs[0]); v = oc(n, False); h = n.m('ADD', n.noise(v, 46, 5, .7), n.m('MULTIPLY', n.noise(v, 7, 4), .8)); b = bsdf(n, t.outputs[0], n.ramp(n.noise(v, 5, 5), .3, .7, .62, .84), h, .30, .008, Specular_IOR_Level=.25)
     tl = n('ShaderNodeBsdfTranslucent'); n.link(n.mix(1.0, t.outputs[0], (1.0, .72, .42), blend='MULTIPLY'), tl.inputs[0]); q = n('ShaderNodeMixShader', i={0: .10}); n.link(b.outputs[0], q.inputs[1]); n.link(tl.outputs[0], q.inputs[2]); out(n, q.outputs[0]); return m

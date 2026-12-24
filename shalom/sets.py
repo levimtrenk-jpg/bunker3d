@@ -130,6 +130,7 @@ def F(sz, mono=False, he=False):
     return _f[k]
 def he(d, xy, s, sz, fill, anchor='mm', stroke=0):
     """Hebrew line drawn right to left, letter by letter; marks missing from the Hebrew font come from the Latin one"""
+    if len(s) > 1 and not any('\u0590' <= c <= '\u05ff' for c in s): d.text(xy, s, font=F(sz), fill=fill, anchor=anchor, stroke_width=stroke, stroke_fill=fill); return
     q = [(c, F(sz, he='\u0590' <= c <= '\u05ff')) for c in s[::-1]]; w = [f.getlength(c) for c, f in q]; x = xy[0] - (sum(w) / 2 if anchor[0] == 'm' else sum(w) if anchor[0] == 'r' else 0); f0 = F(sz, he=True); bb = f0.getbbox('\u05dd'); y = xy[1] - (bb[1] + bb[3]) / 2
     for (c, f), a in zip(q, w): d.text((x, y), c, font=f, fill=fill, stroke_width=stroke, stroke_fill=fill); x += a
 def screenmat(name, pic, st=2.0, lines=200, mask=True, rough=.10, off=(.012, .014, .013), spec=.5, bleed=.02, finger=None):
