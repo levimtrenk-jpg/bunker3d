@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path[:0] = [D, R + '/common']
 import sound; from sound import T, CIN, CTAP, SPL, S_, at, A0
 FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; END = T(sound.W_[-1][1]) + .55; DUR = float(sys.argv[3]) if len(sys.argv) > 3 else END; FULL = DUR > T(22); TMP = f"/tmp/qrc{'_en' if os.environ.get('EN') else ''}{'_tr' if os.environ.get('TRIAL') else ''}"; os.makedirs(TMP, exist_ok=True)
-import follow_card11 as FC
+import follow_card12 as FC
 EN, TRIAL = sound.EN, bool(os.environ.get('TRIAL')); D_ = sound.LD; WT = json.load(open(D_ + '/words_en.json')) if EN else sound.W_          # words for the captions
 if EN: FC.english()
 if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TMP + '/mix.wav', FULL)
@@ -81,7 +81,7 @@ NF = round(DUR * FPS) + NO; at_ = lambda i: I0 + i if i < NO else i - NO; miss =
 def one(j):
     i = at_(j); k = i if i in idx else max((q for q in idx if q <= i), default=min(idx)); im = Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS)
     if os.environ.get('SHARP', '1') == '1': im = im.filter(ImageFilter.UnsharpMask(2.0, 50, 2))
-    if FULL and CIN <= i / FPS < CTAP + FC.HOLD: a = ease((i / FPS - CIN) / .3) * (1 - ease((i / FPS - CTAP - FC.HOLD + .28) / .28)); im = im.filter(ImageFilter.GaussianBlur(7 * a)) if a > .02 else im
+    if FULL and CIN <= i / FPS < CTAP + FC.HOLD: a = ease((i / FPS - CIN) / FC.IN) * (1 - ease((i / FPS - CTAP - FC.HOLD + FC.OUT) / FC.OUT)); im = im.filter(ImageFilter.GaussianBlur(7 * a)) if a > .02 else im
     return (opening(im.convert('RGBA'), j / FPS) if j < NO else overlay(im.convert('RGBA'), i / FPS)).convert('RGB').tobytes()
 from multiprocessing import get_context
 step = int(os.environ.get('PV', 0))

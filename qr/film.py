@@ -1,7 +1,7 @@
 # "how does a QR code work": all shots.   python3 film.py OUTDIR WIDTH SAMPLES JOB/NJOBS "shots" [still]
 # still = one key frame per shot (name@share for others); otherwise every frame at 30 fps, frames split over the jobs by cost
 from base import *; import time
-EN = ui.EN; LD = D0 + ('/en' if EN else ''); W_ = json.load(open(LD + ('/keys.json' if EN else '/words.json'))); HEAD, INS = .10, 3.65 if EN else 3.95; _w = [x[2].strip('.,?!') for x in W_]; SPL = W_[_w.index('וכל')][0] - .06          # English: the same key words, at the English times
+EN = ui.EN; LD = D0 + ('/en' if EN else ''); W_ = json.load(open(LD + ('/keys.json' if EN else '/words.json'))); HEAD, INS = .10, 2.04 if EN else 2.27; _w = [x[2].strip('.,?!') for x in W_]; SPL = W_[_w.index('וכל')][0] - .06          # English: the same key words, at the English times
 T = lambda v: v + HEAD + (INS if v > SPL else 0)
 def at(w, k=0, end=False): i = [i for i, x in enumerate(_w) if x == w][k]; return T(W_[i][1 if end else 0])
 A0 = lambda w, k=0: at(w, k) - .07
