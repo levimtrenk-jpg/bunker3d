@@ -1,0 +1,2 @@
+"Writing a name with atoms". world.py = crystal, xenon, needle (atoms as geometry-node instances with per-atom values), film.py = sample shots, scenes2.py = the rest. Times: times.json + words.json (from full-take1.mp3, EILAI eleven_v4).
+Needs manhole/assets/hdri (branch manhole-assets) and manhole/lib.py. Stills: `python3 film.py OUT 540 24 t=lift:2.3,cryo:3`. Render: workflow manhole.yml with film=atoms -> branch atoms-frames-TAG.
