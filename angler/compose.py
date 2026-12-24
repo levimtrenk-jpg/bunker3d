@@ -119,10 +119,8 @@ def overlay(fr, t):
         if a <= t < b: k = ease((t - a) / .09); paste(fr, text(w), 540, CAPY, .90 + .10 * k, min(1, .4 + .6 * k)); break
     return fr
 fs = sorted(glob.glob(f'{FR}/f[0-9]*.png')); idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in fs}; NF = round(DUR * FPS); miss = [i for i in range(round((DUR - OFF) * FPS)) if i not in idx]; print('missing frames', len(miss), miss[:10])
-pw = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-i', f'{TMP}/mix.wav', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{DUR:.3f}', OUTF], stdin=subprocess.PIPE)
-last = None
 NO = round(OFF * FPS); E0 = round(28.6 * FPS + (HEAD + INS) * FPS) + 1          # first frame of the eye shot
-for i in range(NF):
+def one(i):
     i0, i = i, (E0 + i if i < NO else i - NO)
     k = i if i in idx else max((q for q in idx if q <= i), default=min(idx))
     im = Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS)
@@ -131,5 +129,13 @@ for i in range(NF):
     if im.size and os.environ.get('SHARP', '1') == '1': im = im.filter(ImageFilter.UnsharpMask(2.2, 55, 2))
     a = np.asarray(im.resize((W // 4, H // 4), Image.BILINEAR), np.float32) / 255; lum = a.max(2); teal = np.clip((np.minimum(a[..., 1], a[..., 2]) - .62) / .3, 0, 1) * (a[..., 1] >= a[..., 0] - .02)          # soft halo in the water around the glowing lamp
     if teal.max() > .1: b = Image.fromarray((np.clip(a * teal[..., None], 0, 1) * 255).astype(np.uint8)); h1, h2 = [np.asarray(b.filter(ImageFilter.GaussianBlur(r)).resize((W, H), Image.BILINEAR), np.float32) for r in (5, 18)]; x = np.asarray(im, np.float32); im = Image.fromarray(np.clip(255 - (255 - x) * (1 - np.clip(h1 * np.array([.35, .60, .55]) + h2 * np.array([.5, 1.3, 1.2]), 0, 255) / 255), 0, 255).astype(np.uint8))
-    pw.stdin.write(overlay(im.convert('RGBA'), i0 / FPS).convert('RGB').tobytes())
+    return (overlay(im.convert('RGBA'), i0 / FPS).convert('RGB').tobytes())
+step = int(os.environ.get('PV', 0)); from multiprocessing import get_context
+if step:          # PV=30: a contact sheet of the finished picture (one tile a second) instead of the video
+    q = list(range(0, NF, step)); q += [NF - 1] * (-len(q) % 11)
+    with get_context('fork').Pool(3) as pool: t = [np.asarray(Image.frombytes('RGB', (W, H), x).resize((180, 320))) for x in pool.imap(one, q)]
+    Image.fromarray(np.concatenate([np.concatenate(t[k:k + 11], 1) for k in range(0, len(q), 11)])).save(OUTF + '.jpg'); sys.exit()
+pw = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-i', f'{TMP}/mix.wav', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{DUR:.3f}', OUTF], stdin=subprocess.PIPE)
+with get_context('fork').Pool(4) as pool:
+    for b in pool.imap(one, range(NF), chunksize=6): pw.stdin.write(b)
 pw.stdin.close(); pw.wait(); print('done', OUTF)
