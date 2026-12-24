@@ -59,7 +59,7 @@ def tip(h=46, seed=5, blunt=0.0, prof=None):
     for k in range(int(h / math.sqrt(2))):
         z = k * math.sqrt(2); R = prof(z); o = k % 2; m = int(R / 2) + 2; g = np.arange(-m, m + 1) * 2.0 + o; x, y = np.meshgrid(g, g); d = np.hypot(x, y); lim = R + .9 * (np.sin(3 * np.arctan2(y, x) + z * .25) + r.normal(0, .5, x.shape)) * min(1, z / 8); s = (d <= np.maximum(lim, 0)) & (d > R - 6.5); q = np.stack([x[s], y[s], np.full(s.sum(), z)], -1); P.append(q); K.append(np.full(len(q), k))
     P[0] = np.array([[0, 0, 0.0]]); K[0] = np.array([0]); P[1] = np.array([[a, b, math.sqrt(2)] for a in (-1, 1) for b in (-1, 1)]); K[1] = np.ones(4); return np.vstack(P), np.concatenate(K)
-GLY = {'ד': ['1111', '0001', '0001', '0001', '0001'], 'נ': ['011', '001', '001', '001', '111'], 'י': ['1', '1', '0', '0', '0'], 'I': ['111', '010', '010', '010', '111'], 'B': ['1110', '1001', '1110', '1001', '1110'], 'M': ['10001', '11011', '10101', '10001', '10001']}
+GLY = {'ד': ['11111', '00010', '00010', '00010', '00010'], 'נ': ['011', '001', '001', '001', '111'], 'י': ['1', '1', '0', '0', '0'], 'I': ['111', '010', '010', '010', '111'], 'B': ['1110', '1001', '1110', '1001', '1110'], 'M': ['10001', '11011', '10101', '10001', '10001']}
 def word(w, pitch=4.0, rtl=True, gap=1):
     """atom sites (odd,odd hollows) that spell a word, centred on the origin, readable from -y"""
     c = 0; P = []; seq = w[::-1] if rtl else w

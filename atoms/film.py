@@ -3,7 +3,7 @@ import sys, os, json, math, random; HERE = os.path.dirname(os.path.abspath(__fil
 import numpy as np, bpy, lib as L, world as A
 from mathutils import Vector as V, Matrix as M
 FPS = 30; ss, ease = L.ss, L.ease; XR, XZ = A.XR, A.XZ; TJ = os.path.join(HERE, 'times.json'); TM = json.load(open(TJ)) if os.path.exists(TJ) else {}
-SHOTS = [(n, *TM.get(n, d)) for n, d in [('lift', (0.0, 2.6)), ('name', (2.6, 5.2)), ('real', (5.2, 7)), ('tweez', (5.2, 8.0)), ('etch', (8.0, 11.0)), ('warm', (0, 3)), ('cryo', (0, 4)), ('chamber', (0, 4)), ('map', (0, 4)), ('drag', (0, 3)), ('ibm', (0, 4)), ('salt', (0, 4)), ('sneeze', (0, 3))]]; SAMPLE = ('lift', 'name', 'real', 'tweez', 'etch')
+SHOTS = [(n, *ab) for n, ab in TM.items()] + [(n, 0.0, 4.0) for n in ('cryo', 'chamber', 'drag', 'ibm', 'sneeze')]          # the last five are the first versions, kept for stills; SAMPLE = ('lift', 'name', 'real', 'tweez', 'etch')
 def frames(only=None):
     o = []; k = 0
     for n, a, b in SHOTS:
@@ -52,7 +52,7 @@ class Lift(Shot):
         z = keys([(0, (24.0,)), (.55, (5.6,)), (1.3, (3.4,)), (2.15, (1.05,)), (2.55, (.75,)), (2.80, (1.1,)), (3.9, (14.0,))], d)[0]; return V((s.x0.x + .25 * math.sin(3 * d) * min(1, z / 5) + 4.0 * ss(2.7, 4.0, d) ** 2, s.x0.y, s.x0.z + XR + 1 + z - .75))
     def pose(s, d):
         p = s.apex(d); s.tp.location = p; g = 2.36; k = ss(g, g + .10, d); stuck = p - V((0, 0, XR + 1.0)); s.x.location = s.x0.lerp(stuck, k) + V((math.sin(60 * d), math.cos(53 * d), 0)) * .05 * math.exp(-4 * max(0, d - g)) * (d > g); s.gl.location = s.x.location - V((0, 0, XR + .1))
-        s.cam([(0, (24, -34, 5.5, 1, 1, 9.0, 33)), (.7, (18, -27, 7.5, 1, 1, 7.2, 34)), (1.5, (14, -23, 7.5, 1, 1, 6.2, 36)), (2.5, (11, -20, 6.0, 1, 1, 5.6, 37)), (4.0, (6, -25, 7.5, 3.5, 1, 11.5, 34))], d, .32, s.x.location)
+        s.cam([(0, (24, -34, 5.5, 1, 1, 9.0, 33)), (.7, (18, -27, 7.5, 1, 1, 7.2, 34)), (1.5, (14, -23, 7.5, 1, 1, 6.2, 36)), (2.5, (11, -20, 6.0, 1, 1, 5.6, 37)), (4.0, (6, -25, 7.5, 3.5, 1, 11.5, 34))], d, .32, s.x.location); L.S.camera.data.shift_y = -.085 * (1 - ss(1.75, 2.9, d))          # the opening title sits under the atom, so nothing covers the needle
     def extra(s, d): h = max(0, s.x.location.z - XZ); w = A.waves(s.P, np.vstack([s.src[1:], [s.x0[:]]]), amp=.6 * math.exp(-.25 * h) + .0); w2 = A.waves(s.P, s.src[1:], amp=.6); A.setpts(s.fl, s.P, wv=np.maximum(w, w2) * s.top)
 class Name(Shot):
     """from above: the needle sets the last atom of a name, the whole word lights up and rings run across the crystal"""
@@ -61,7 +61,7 @@ class Name(Shot):
         s.wd = A.word(s.W); i = int(np.argmin(s.wd[:, 0] * 1.0 + s.wd[:, 1] * .5)); s.last = V(s.wd[i]); s.rest = np.delete(s.wd, i, 0); s.floor(s.wd, .55, nx=60 + 20 * (s.W == 'IBM'), ny0=-50 - 40 * (s.W == 'IBM'), ny1=110, holes=14, keep=lambda x, y: abs(x) < 28 and abs(y) < 14); s.xw = s.xe(s.rest, 'xw'); s.x = s.xe([(0, 0, 0)], 'x1'); s.mv.append(s.x); s.needle(h=60); s.pool = L.area((0, 0, 11), (0, 0, 0), 24, 200, (1, .36, .08), 14)
     def pose(s, d):
         z = keys([(0, (9.0,)), (1.18, (.0,)), (1.40, (.0,)), (2.4, (22.0,))], d)[0]; off = V((-9, -3, 0)) * (1 - ss(-.2, 1.1, d)) + V((-26, 12, 0)) * ss(1.45, 2.5, d); p = s.last + off + V((0, 0, XR + 1 + z)); s.tp.location = p; s.x.location = p - V((0, 0, XR + 1)) if d < 1.22 else s.last
-        s.cam([(0, (-20, -52, 28, -7.5, 0, 4, 33)), (1.15, (-9, -68, 44, -1.5, 1, 1, 33)), (2.3, (3, -74, 54, .5, 1, 0, 33))], d, .25, (0, 0, 2))
+        s.cam([(0, (-19, -55, 30, -5.5, 0, 4, 33)), (1.15, (-9, -68, 44, -1.5, 1, 1, 33)), (2.3, (3, -74, 54, .5, 1, 0, 33))], d, .25, (0, 0, 2))
     def extra(s, d): q = d - 1.22; f = ss(0, .12, q) * (1 + 1.1 * math.exp(-3.5 * max(0, q))); n = len(s.rest); A.setpts(s.xw, s.rest, glow=np.full(n, .75 + .45 * f)); s.pool.data.energy = 200 + 5200 * f; A.setpts(s.x, [(0, 0, 0)], glow=[.85 + .4 * f]); r = np.hypot(s.P[:, 0], s.P[:, 1]); A.setpts(s.fl, s.P, wv=(A.waves(s.P, s.wd, amp=.26 + .16 * f) + (.75 * np.exp(-((r - 58 * q) / 3.2) ** 2) * math.exp(-1.2 * q) if q > 0 else 0)) * s.top)
 class Real(Shot):
     """our own scale, for once: real fine-point tweezers close on a polished nickel crystal. units = 0.1 mm"""
@@ -115,7 +115,7 @@ def same(p, last):
     from PIL import Image
     a = np.asarray(Image.open(p).convert('L').resize((9, 16), Image.BOX), float); return a, (0.0 if last is None else float(np.percentile(abs(a - last), 80)))
 if __name__ == '__main__':
-    sys.modules['film'] = sys.modules['__main__']; import scenes2
+    sys.modules['film'] = sys.modules['__main__']; import scenes2, scenes3
     out = sys.argv[1]; kw = dict(a.split('=', 1) for a in sys.argv[2:] if '=' in a); pos = [a for a in sys.argv[2:] if '=' not in a]; W = int(pos[0]) if pos else 720; SMP = int(pos[1]) if len(pos) > 1 else 32; os.makedirs(out, exist_ok=True); AB = {n: (a, b) for n, a, b in SHOTS}
     if 't' in kw: job = [(f'{n}_{float(x):.2f}', n, AB[n][0] + float(x)) for n, x in (q.split(':') for q in kw['t'].split(','))]          # t= is counted from the start of the shot
     else: fr = frames(kw['only'].split(',') if 'only' in kw else None)[:: int(kw.get('step', 1))]; i, n = map(int, (pos[2] if len(pos) > 2 else '0/1').split('/')); a, b = len(fr) * i // n, len(fr) * (i + 1) // n; job = [(f'f{k:05d}', q, t) for k, q, t in fr[a:b]]
