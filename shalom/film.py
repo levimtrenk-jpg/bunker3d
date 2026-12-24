@@ -25,7 +25,7 @@ def tex_slab(name, im, w, h, d=.05, r=.03, em=.55, rough=.35):
 def pic77(lines, cur=None, glow=True, he_=None):
     im = Image.new('RGB', (1024, 800), (1, 6, 3)); d = ImageDraw.Draw(im); f = F(92, True)
     for i, t in enumerate(lines): d.text((78, 74 + i * 104), t, font=f, fill=GREEN, stroke_width=2, stroke_fill=GREEN)
-    if he_: he(d, (512, 400), he_, 300, GREEN)
+    if he_: he(d, (512, 400), he_, 560 if he_ == '?' else 300, GREEN)
     if cur: x = 78 + f.getlength('M') * cur[1]; d.rectangle((x + 4, 84 + cur[0] * 104, x + 54, 84 + cur[0] * 104 + 80), fill=AMBC)
     if glow: g = im.filter(ImageFilter.GaussianBlur(16)); im = Image.fromarray(np.clip(np.asarray(im, float) + np.asarray(g, float) * .9, 0, 255).astype(np.uint8))
     return im
@@ -39,7 +39,7 @@ def pic84(q=None, ptr=None, press=0, he_=None):
     im = dither(1024, 768); d = ImageDraw.Draw(im); d.rectangle((0, 0, 1024, 56), fill=BW); d.line((0, 57, 1024, 57), fill=BK, width=4)
     for x, t in ((960, 'קובץ'), (820, 'עריכה'), (660, 'תצוגה')): he(d, (x, 28), t, 34, BK)
     for i, y in enumerate((130, 270)): d.rectangle((900, y, 968, y + 70), fill=BW, outline=BK, width=5); d.rectangle((914, y + 14, 954, y + 40), outline=BK, width=4)
-    if he_: d.rectangle((90, 170, 934, 660), fill=BW, outline=BK, width=8); he(d, (512, 415), he_, 300, BK)
+    if he_: d.rectangle((90, 170, 934, 660), fill=BW, outline=BK, width=8); he(d, (512, 415), he_, 400 if he_ == '?' else 300, BK)
     if q: dialog(d, (150, 210, 850, 600), q, 92, press)
     if ptr: arrow(d, *ptr, 1.25)
     return im
@@ -47,11 +47,11 @@ def pic95(load=1.0, letters=True, he_=None, wait=0):
     im = Image.new('RGB', (1280, 960), (186, 184, 176)); d = ImageDraw.Draw(im); L_ = lambda a, b, w=4: (d.line((a[0], a[3], a[0], a[1], a[2], a[1]), fill=(250, 250, 246), width=w), d.line((a[2], a[1], a[2], a[3], a[0], a[3]), fill=(96, 94, 90), width=w))
     d.rectangle((14, 12, 1266, 66), fill=(22, 30, 132)); he(d, (1180, 39), 'דף הבית שלי', 36, (255, 255, 255), 'rm'); [(d.rectangle((84 + i * 48, 20, 124 + i * 48, 58), fill=(192, 190, 182)), L_((84 + i * 48, 20, 124 + i * 48, 58), 0, 3)) for i in range(3)]
     for i, t in enumerate(('חזור', 'קדימה', 'עצור', 'רענן')): a = (1120 - i * 160, 80, 1262 - i * 160, 132); L_(a, 0); he(d, ((a[0] + a[2]) / 2, 106), t, 32, (20, 20, 20))
-    d.rectangle((20, 146, 1262, 192), fill=(255, 255, 255)); L_((20, 146, 1262, 192), 0); d.text((36, 169), 'http://www.shalom', font=F(32, True), fill=(20, 20, 20), anchor='lm'); d.rectangle((20, 204, 1262, 900), fill=(250, 250, 244)); d.rectangle((20, 908, 1262, 948), fill=(186, 184, 176)); L_((20, 908, 1262, 948), 0); d.rectangle((30, 916, 30 + 400 * load, 940), fill=(24, 40, 170))
+    d.rectangle((20, 146, 1262, 192), fill=(255, 255, 255)); L_((20, 146, 1262, 192), 0); d.text((36, 169), 'C:/shalom.htm', font=F(32, True), fill=(20, 20, 20), anchor='lm'); d.rectangle((20, 204, 1262, 900), fill=(250, 250, 244)); d.rectangle((20, 908, 1262, 948), fill=(186, 184, 176)); L_((20, 908, 1262, 948), 0); d.rectangle((30, 916, 30 + 400 * load, 940), fill=(24, 40, 170))
     if load > .25: d.rectangle((60, 226, 1222, 316), fill=(255, 214, 40)); he(d, (641, 271), 'ברוכים הבאים לאתר שלי', 56, (190, 20, 40))
     if load > .8:
         for i, x in enumerate((330, 950)): d.rectangle((x - 150, 800, x + 150, 876), fill=(40, 40, 46)); d.text((x, 838), ('0000142', 'e-mail')[i], font=F(44, True), fill=((60, 255, 90), (120, 190, 255))[i], anchor='mm')
-    if he_: he(d, (641, 560), he_, 330, (24, 40, 170))
+    if he_: he(d, (641, 560), he_, 440 if he_ == '?' else 330, (24, 40, 170))
     return im
 HK = ['קראטוןםפ', 'שדגכעיחלךף', 'זסבהנמצתץ']
 def pic07(txt='', hot=None, he_=None):
@@ -62,11 +62,12 @@ def pic07(txt='', hot=None, he_=None):
         n = len(r); w = 61; g = 7; x0 = 360 - (n * (w + g) - g) / 2
         for i, c in enumerate(r): x = x0 + i * (w + g); y = 668 + j * 102; on = hot == c; d.rounded_rectangle((x, y + 4, x + w, y + 88), 12, fill=(92, 102, 116)); d.rounded_rectangle((x, y, x + w, y + 83), 12, fill=(255, 176, 60) if on else (250, 251, 253)); he(d, (x + w / 2, y + 42), c, 48, (18, 20, 24)); pos[c] = ((x + w / 2) / 720, 1 - (y + 42) / 1080)
     d.rounded_rectangle((180, 980, 540, 1060), 12, fill=(250, 251, 253)); he(d, (360, 1020), 'רווח', 36, (60, 64, 70)); return im, pos
-def pic26(txt='', mic=0.0, he_=None, dim=1.0):
+def pic26(txt='', mic=0.0, he_=None, dim=1.0, hint=0):
     y = np.linspace(0, 1, 1560)[:, None, None]; a = np.array((22, 104, 78)) * (1 - y) + np.array((4, 26, 24)) * y; im = Image.fromarray(np.broadcast_to(a * dim, (1560, 720, 3)).clip(0, 255).astype(np.uint8).copy()); d = ImageDraw.Draw(im)
     d.text((92, 78), '9:41', font=F(38), fill=(255, 250, 240), anchor='mm'); d.rounded_rectangle((604, 62, 660, 92), 9, outline=(255, 250, 240), width=4); d.rectangle((610, 68, 646, 86), fill=(255, 250, 240))
+    if hint: he(d, (360, 1210), 'אני מקשיב', 72, tuple(int(q * hint + 40 * (1 - hint)) for q in (236, 246, 238)))
     if txt: he(d, (360, 520), txt, 230, (255, 252, 244))
-    if he_: he(d, (360, 700), he_, 250, (255, 252, 244))
+    if he_: he(d, (360, 700), he_, 520 if he_ == '?' else 250, (255, 252, 244))
     d.rounded_rectangle((60, 1290, 660, 1440), 75, fill=(8, 14, 14), outline=(60, 130, 104), width=4); d.rounded_rectangle((250, 1520, 470, 1530), 5, fill=(255, 250, 240)); return im
 # ---------- the family of machines (first and last picture) ----------
 class Family:
@@ -78,20 +79,22 @@ class Family:
     def show(s, L, w='שלום'):
         """L = brightness of the five screens"""
         a = L[0]; s.a.frame(pic77([], he_=w), light=16 * a); val('scr77', 2.6 * a); s.b.frame(pic84(he_=w), light=10 * L[1]); val('scr84', 1.7 * L[1]); s.c.frame(pic95(he_=w), light=16 * L[2]); val('scr95', 1.6 * L[2]); s.p.frame(pic07('', he_=w)[0], light=6 * L[3]); val('scr07', 1.7 * L[3]); s.q.frame(pic26(he_=w), light=8 * L[4]); val('scr26', 1.7 * L[4])
+def _light(s, L): [val(k, v * a) for k, v, a in zip(('scr77', 'scr84', 'scr95', 'scr07', 'scr26'), (2.6, 1.7, 1.6, 1.7, 1.7), L)]; [setattr(m.glow.data, 'energy', e * a) for m, e, a in zip((s.a, s.b, s.c, s.p, s.q), (16, 10, 16, 6, 8), L)]
+Family.light = _light
 def val(m, x): M[m].node_tree.nodes['g'].outputs[0].default_value = x
 class Cur:
     """the cursor with its own light"""
     def __init__(s, sc=1.0, power=40, loc=(0, 0, 0)): s.r = null(loc, sc=sc); s.o = bar(par=s.r); s.l = point(loc, .22 * sc, power, AMB); s.p = power; s.sc = sc
     def frame(s, loc, on=1.0, stretch=1.0, squash=1.0, rot=0, sc=1.0): s.r.location = loc; s.r.scale = (s.sc * squash * sc, s.sc * squash * sc, s.sc * stretch * sc); s.r.rotation_euler = (0, 0, rot); s.o.hide_render = on < .03 or sc < .01; s.l.location = (loc[0], loc[1] - .25 * s.sc, loc[2]); s.l.data.energy = s.p * on * sc; setem('cur', 1.0 * on) if 0 < on else None
 CURHOME = V(0, -3.55, .60)
-HOMECAM = (V(.0, -12.6, 2.45), V(.0, -.6, 3.05), 38)
+HOMECAM = (V(.0, -14.9, 3.1), V(.0, -.6, 3.95), 39)
 class Shot:
     def __init__(s): s.build()
 class s01(Shot):
     """dark room, only the cursor is on; the machines wait behind it as shapes. It blinks, gathers itself and shoots up"""
-    def build(s): s.st = studio((.05, .19, .12), (.10, .75, .42), 1500, 210, 900, 90, .05, keycol=(1.0, .72, .42), wz=3.4); s.f = Family(); s.f.show([0] * 5); s.c = Cur(1.7, 150)
+    def build(s): s.st = studio((.05, .19, .12), (.10, .75, .42), 1500, 210, 900, 90, .05, keycol=(1.0, .72, .42), wz=3.4); s.f = Family(); s.f.show([.55] * 5, '?'); s.c = Cur(1.7, 150)
     def frame(s, t, d):
-        on = 0 if .50 < t < .72 else 1; pre = ease((t - 1.02) / .16) * (1 - ease((t - 1.18) / .07)); go = max(0, t - 1.20); z = CURHOME[2] - .10 * pre + 60 * go * go; s.c.frame(CURHOME + V(0, 0, z - CURHOME[2]), on, (1 - .34 * pre) * (1 + min(2.4, 14 * go)), (1 + .22 * pre) * (1 - min(.5, 3 * go)))
+        on = 0 if .50 < t < .72 else 1; s.f.light([.55 * (1 - ease((t - 1.16 - i * .03) / .10)) for i in range(5)]); pre = ease((t - 1.02) / .16) * (1 - ease((t - 1.18) / .07)); go = max(0, t - 1.20); z = CURHOME[2] - .10 * pre + 60 * go * go; s.c.frame(CURHOME + V(0, 0, z - CURHOME[2]), on, (1 - .34 * pre) * (1 + min(2.4, 14 * go)), (1 + .22 * pre) * (1 - min(.5, 3 * go)))
         a, b, l = HOMECAM; cam([(0, a, b, l), (1.0, a + V(0, .75, -.10), b + V(0, 0, -.06), l), (1.20, a + V(0, .80, -.10), b + V(0, 0, -.06), l), (d + .05, a + V(0, .5, .15), b + V(0, 0, 3.2), l)], t, CURHOME * (1 - .6) + V(0, 1.0, 1.4) * .6, 6.3)
 def cardworld():
     st = studio((.80, .50, .10), (1.0, .60, .11), 3000, 2700, 1700, 300, .10, wz=4, table=False, keyloc=(-9, -9, 14), rimloc=(10, 9, 10)); tabletop(0, 64, -16, 20, 8); w = D.objects['wall']; w.location.y = 11; w.scale.z = 2.4; st['wall'].location.y = 12; return st
@@ -198,7 +201,7 @@ class s07(Shot):
 class s08(Shot):
     """2007: four touches on glass and a bubble jumps out"""
     def build(s):
-        s.st = studio((.04, .17, .38), (.22, .58, 1.0), 950, 430, 430, 80); s.m = Phone('07', (0, -.3, 2.05), (-14, 0, -4), 1.62); stand((0, -.18, 0), -4); s.y = digits('2007', .80, 'chrome', (0, 1.55, 3.42), 0); s.g = [null() for _ in range(3)]; s.R = [ring([(1, 1, .5, 0), (1, 1, .5, .02), (.84, .84, .42, .02), (.84, .84, .42, 0)], 'cur', n=16) for _ in range(4)]; flat('bub', (.05, .55, .16), .30, .15, 8, .08, Subsurface_Weight=.2, Subsurface_Scale=.05); s.b = null(); q = slab(2.15, 1.02, .44, .30, 'bub', .12, 6, par=s.b, n=14); tl = hexa([(-.05, -.75, .06), (.18, -.75, .06), (.42, -.40, .06), (.02, -.40, .06), (-.05, -.75, .22), (.18, -.75, .22), (.42, -.40, .22), (.02, -.40, .22)], 'bub', .05, 4, par=s.b); flat('wht', (.80, .80, .78), .4, .1, 10, .1); text('שלום', .72, 'wht', (0, -.23, .32), (0, 0, 0), .08, .014, par=s.b); s.f = cursor_finger(); flat('wire', (.72, .72, .70), .45, .1, 10, .1); tube([(-2.6, -1.1, .05), (-1.9, -1.9, .05), (-.8, -1.75, .05), (.2, -2.3, .05), (1.3, -1.9, .05), (1.5, -1.2, .05), (2.1, -1.0, .05), (2.6, -1.6, .05)], .028, 'wire')
+        s.st = studio((.04, .17, .38), (.22, .58, 1.0), 950, 430, 430, 80); s.m = Phone('07', (0, -.3, 2.05), (-14, 0, -4), 1.62); stand((0, -.18, 0), -4); s.y = digits('2007', .74, 'chrome', (0, .14, 3.88), -4); s.g = [null() for _ in range(3)]; s.R = [ring([(1, 1, .5, 0), (1, 1, .5, .02), (.84, .84, .42, .02), (.84, .84, .42, 0)], 'cur', n=16) for _ in range(4)]; flat('bub', (.05, .55, .16), .30, .15, 8, .08, Subsurface_Weight=.2, Subsurface_Scale=.05); s.b = null(); q = slab(2.15, 1.02, .44, .30, 'bub', .12, 6, par=s.b, n=14); tl = hexa([(-.05, -.75, .06), (.18, -.75, .06), (.42, -.40, .06), (.02, -.40, .06), (-.05, -.75, .22), (.18, -.75, .22), (.42, -.40, .22), (.02, -.40, .22)], 'bub', .05, 4, par=s.b); flat('wht', (.80, .80, .78), .4, .1, 10, .1); text('שלום', .72, 'wht', (0, -.23, .32), (0, 0, 0), .08, .014, par=s.b); s.f = cursor_finger(); flat('wire', (.72, .72, .70), .45, .1, 10, .1); tube([(-2.6, -1.1, .05), (-1.9, -1.9, .05), (-.8, -1.75, .05), (.2, -2.3, .05), (1.3, -1.9, .05), (1.5, -1.2, .05), (2.1, -1.0, .05), (2.6, -1.6, .05)], .028, 'wire')
     def frame(s, t, d):
         t0 = SHOTS[7][1]; h = at('נגעתם') - .10 - t0; K = [h + i * .145 for i in range(4)]; n = sum(t >= k for k in K); popup(s.y, t, .08, .07, .40); hot = 'שלום'[n - 1] if n and t - K[n - 1] < .11 else None; im, pos = pic07('שלום'[:n], hot); b0 = K[3] + .20; s.m.frame(im if t < b0 else pic07('', None)[0], 6); bpy.context.view_layer.update(); mw = s.m.face.matrix_world; P = [s.m.at(*pos[c], .02) for c in 'שלום']
         for i, r in enumerate(s.R): u = (t - K[i]) / .34; hold(r, 0 < u < 1); r.matrix_world = mw @ Matrix.Translation(P[i]) @ Matrix.Diagonal((.10 + .34 * outc(u),) * 2 + (max(.02, 1 - u), 1)) if 0 < u < 1 else Matrix.Translation((0, 0, -9))
@@ -227,7 +230,7 @@ class s10(Shot):
         s.st = studio((.05, .19, .12), (.20, .80, .45), 700, 500, 430, 80); s.B = []; W = .98; X = [1.56, .52, -.52, -1.56]; plastic('blk77', (.020, .020, .022), .46, .1, 160, .3); plastic('beige', (.56, .485, .365), .52, .45, 150, .75); metal('chrome', (.72, .72, .74), .14, wear=.25)
         for i, (c, x) in enumerate(zip('שלום', X)):
             r = null((x, -1.2, 1.72)); rb((0, 0, 0), (W, W, 2.72), ('gray2', 'blk77', 'beige', 'chrome')[i] if i else 'oak2', .05, 5, par=r) if (scan('oak2', 'wood_table_001', 2.2, (1.25, 1.35, 1.3), 1.9, .72, .5, .006, (.45, .7), .3, dirt=.6) or 1) else 0
-            for k in range(4): im = glyph(c, k); o = tex_slab(f'g{i}{k}', im, W * .86, 2.52, .03, .03, (0.0, .9, .35, .55)[k], (.75, .3, .35, .15)[k]); o.parent = r; a = rad(90 * k); o.rotation_euler = (rad(90), 0, a); o.location = (math.sin(a) * W / 2, -math.cos(a) * W / 2, 0)
+            for k in range(4): im = glyph(c, k); o = tex_slab(f'g{i}{k}', im, W * .86, 2.52, .03, .03, (.10, .9, .35, .55)[k], (.75, .3, .35, .15)[k]); o.parent = r; a = rad(90 * k); o.rotation_euler = (rad(90), 0, a); o.location = (math.sin(a) * W / 2, -math.cos(a) * W / 2, 0)
             cyl((x, -1.2, .16), .34, .32, 'dsteel', w=.03); s.B.append(r)
         s.c = Cur(.9, 30); k = null((-1.25, -4.0, .02), (0, 0, 14), .11); c = card(6, 77, .06, par=k); c.location.z = .30; floppy((1.55, -3.75, .01), (0, 0, -24), 'blue'); floppy((1.80, -3.35, .05), (2, 0, 14), 'grey'); disc((.55, -4.35, .01), (0, 0, 0)); pencil((2.9, -4.5, .04), (0, 0, 35))
     def frame(s, t, d):
@@ -239,11 +242,11 @@ def glyph(c, k):
     """one letter in the four languages: punched holes, phosphor, black and white dialog, touch key"""
     W, H = 336, 1006; m = Image.new('L', (W, H), 0); he(ImageDraw.Draw(m), (W / 2, H / 2), c, 380, 255); bb = m.getbbox(); q = m.crop(bb); k_ = 262 / 230; w_ = int(min(270, (bb[2] - bb[0]) * 1.25)); q = q.resize((w_, 690 if c != 'ל' else 770), Image.LANCZOS); m = Image.new('L', (W, H), 0); m.paste(q, ((W - w_) // 2, (H - q.height) // 2 + (0 if c != 'ל' else -30)))
     if k == 0:
-        im = Image.new('RGB', (W, H), (214, 188, 134)); d = ImageDraw.Draw(im); a = np.asarray(m); f = F(22, True)
+        im = Image.new('RGB', (W, H), (232, 210, 160)); d = ImageDraw.Draw(im); a = np.asarray(m); f = F(22, True)
         for j, y in enumerate(range(16, H, 26)):
             for x in range(14, W, 22):
-                if a[min(H - 1, y), min(W - 1, x)] > 120: d.rectangle((x - 7, y - 11, x + 7, y + 11), fill=(24, 14, 6))
-                else: d.text((x, y), str(j % 10), font=f, fill=(150, 124, 82), anchor='mm')
+                if a[min(H - 1, y), min(W - 1, x)] > 120: d.rectangle((x - 9, y - 12, x + 9, y + 12), fill=(10, 5, 2))
+                else: d.text((x, y), str(j % 10), font=f, fill=(196, 172, 122), anchor='mm')
     elif k == 1:
         q = np.asarray(m.resize((W // 24, H // 24), Image.BOX)) > 110; im = Image.new('RGB', (W, H), (2, 8, 4)); d = ImageDraw.Draw(im); [d.rectangle((x * 24 + 2, y * 24 + 2, x * 24 + 21, y * 24 + 20), fill=GREEN) for y, x in zip(*np.nonzero(q))]
     elif k == 2: im = dither(W, H); d = ImageDraw.Draw(im); d.rectangle((14, 14, W - 14, H - 14), fill=BW, outline=BK, width=7); d.rectangle((14, 14, W - 14, 54), fill=BK); im.paste(Image.new('RGB', (W, H), BK), (0, 22), m)
@@ -254,7 +257,7 @@ class s11(Shot):
     def build(s): s.st = studio((.70, .36, .16), (1.0, .47, .12), 0, 0, 0, 0, .012, wz=1.2); s.m = Phone('26', (0, -.2, 2.25), (-9, 0, 0), 1.35); stand((0, -.12, 0)); s.c = Cur(1, 50); emit('sun', (1.0, .24, .018), 0); bm = bmesh.new(); bmesh.ops.create_circle(bm, cap_ends=True, segments=96, radius=2.6); s.sun = fin(bm, 'sun', 'sun', (0, 7.9, -3), (90, 0, 0), False); s.sun.visible_diffuse = False
     def frame(s, t, d):
         t0 = SHOTS[10][1]; h = at('הוא') - .12 - t0; e = ease((t - h) / .95); bl = 0 if .55 < t < .78 else 1; s.st['wall'].data.energy = 60 + 1440 * e; s.st['key'].data.energy = 380 * e; s.st['rim'].data.energy = 170 + 330 * e; s.st['rim'].data.color = (.55 + .45 * e, .78 - .16 * e, 1.0 - .7 * e); s.st['fill'].data.energy = 80 * e; setem('sun', .95 * e); s.sun.location.z = -3.0 + 6.1 * ease((t - h) / 1.25); look.S.world.node_tree.nodes['Background'].inputs[1].default_value = .012 + .09 * e
-        s.m.frame(pic26(dim=e), 6 * e); val('scr26', 1.5 * e); bpy.context.view_layer.update(); g = ease((t - h - .25) / .6); p = s.m.face.matrix_world @ Vector((.0, -1.10, .16)); q = CURHOME * V(1, 1, 1); q = q * (1 - g) + np.array(p) * g + V(0, 0, .9 * math.sin(math.pi * g)); s.c.frame(tuple(q), bl, 1 - .30 * g, 1 - .30 * g)
+        s.m.frame(pic26(dim=e, hint=ease((t - h - .75) / .2)), 6 * e); val('scr26', 1.5 * e); bpy.context.view_layer.update(); g = ease((t - h - .25) / .6); p = s.m.face.matrix_world @ Vector((.0, -1.10, .16)); q = CURHOME * V(1, 1, 1); q = q * (1 - g) + np.array(p) * g + V(0, 0, .9 * math.sin(math.pi * g)); s.c.frame(tuple(q), bl, 1 - .30 * g, 1 - .30 * g)
         a, b, l = V(0, -8.4, 1.5), V(0, -2.0, 1.75), 38; cam([(0, a, b, l), (h, a + V(0, .3, 0), b, l), (d, V(.0, -9.4, 2.7), V(0, -.2, 2.15), 45)], t, tuple(q), 4.5)
 class s12(Shot):
     """now you just say it: the cursor becomes a voice"""
@@ -263,14 +266,14 @@ class s12(Shot):
         if s.V is None: return .5 + .5 * math.sin(20 * t)
         i = int(max(0, t) * 100); return float(s.V[min(len(s.V) - 1, i)])
     def frame(s, t, d):
-        t0 = SHOTS[11][1]; tv = t + t0 - HEAD - INS; w = at('שלום', 2) - t0; g = back((t - .10) / .40, 1.2) if t > .10 else 0; n = 0 if t < w - .05 else min(4, 1 + int((t - w + .05) / .08)); s.m.frame(pic26('שלום'[:n]), 7); val('scr26', 1.5); bpy.context.view_layer.update(); mw = s.m.face.matrix_world; R = mw.to_3x3().normalized()
+        t0 = SHOTS[11][1]; tv = t + t0 - HEAD - INS; w = at('שלום', 2) - t0; g = back((t - .10) / .40, 1.2) if t > .10 else 0; n = 0 if t < w - .05 else min(4, 1 + int((t - w + .05) / .08)); s.m.frame(pic26('שלום'[:n], hint=1 if n == 0 else 0), 7); val('scr26', 1.5); bpy.context.view_layer.update(); mw = s.m.face.matrix_world; R = mw.to_3x3().normalized()
         for i, o in enumerate(s.B): k = i - 5; a = s.lvl(tv - abs(k) * .028) * (1 - abs(k) / 7.5) * (.75 + .25 * math.sin(i * 2.1 + 17 * t)); h = .20 + 2.3 * a ** 1.4 if g > 0 else .60; p = mw @ Vector((k * .086 * g, -1.085, .14)); o.matrix_world = Matrix.Translation(p) @ R.to_4x4() @ Matrix.Rotation(rad(-90), 4, 'X') @ Matrix.Diagonal((1, 1, h * 1.5, 1))
         s.l.data.energy = 14 + 40 * s.lvl(tv); K = [(0, V(0, -9.4, 2.7), V(0, -.2, 2.15), 45), (.5, V(-.9, -8.0, 2.5), V(0, -.2, 2.0), 46), (d, V(-1.5, -7.2, 2.7), V(0, -.2, 2.30), 46)]; p = keys(K, t)[0]; s.sun.location.x = p[0] + (0 - p[0]) * (7.9 - p[1]) / (-.2 - p[1]); cam(K, t, None, 6.3)
 class s13(Shot):
     """and this time it answers: every machine lights up with the word, then the room goes dark and the first picture is back"""
     def build(s): s.st = studio((.42, .26, .15), (1.0, .50, .16), 950, 420, 460, 70, .10, rimcol=(1.0, .66, .36), wz=3.4); s.f = Family(); s.c = Cur(1.7, 150)
     def frame(s, t, d):
-        t0 = SHOTS[12][1]; w = at('שלום', 3) - t0; H = [w - .42, w - .32, w - .22, w - .10, w]; o0 = d - .72; O = lambda i: 1 - ease((t - o0 - i * .035) / .10); fl = lambda u: 0 if u < 0 else (1.0 if u > .16 else (.9 if int(u * 60) % 3 else .15)); L = [fl(t - h) * O(i) * (1 + .7 * max(0, 1 - (t - w) / .35) * (t > w)) for i, h in enumerate(H)]; s.f.show(L); e = 1 - ease((t - o0) / .34); dk = e
+        t0 = SHOTS[12][1]; w = at('שלום', 3) - t0; H = [w - .42, w - .32, w - .22, w - .10, w]; o0 = d - .72; O = lambda i: 1 - ease((t - o0 - i * .035) / .10); fl = lambda u: 0 if u < 0 else (1.0 if u > .16 else (.9 if int(u * 60) % 3 else .15)); L = [fl(t - h) * O(i) * (1 + .7 * max(0, 1 - (t - w) / .35) * (t > w)) for i, h in enumerate(H)]; s.f.show(L) if t < d - .36 else s.f.show([.55 * ease((t - d + .36 - i * .03) / .10) for i in range(5)], '?'); e = 1 - ease((t - o0) / .34); dk = e
         s.st['wall'].data.energy = 1500 - 550 * dk; s.st['wall'].data.color = tuple(np.array((.10, .75, .42)) * (1 - dk) + np.array((1.0, .50, .16)) * dk); s.st['key'].data.energy = 210 + 210 * dk; s.st['fill'].data.energy = 90 - 20 * dk; s.st['rim'].data.energy = 900 - 440 * dk; s.st['key'].data.color = tuple(np.array((1.0, .72, .42)) * (1 - dk) + np.array((1.0, .80, .58)) * dk); s.st['rim'].data.color = tuple(np.array((.55, .78, 1.0)) * (1 - dk) + np.array((1.0, .66, .36)) * dk); look.S.world.node_tree.nodes['Background'].inputs[1].default_value = .05 + .05 * dk
         on = 0 if d - .40 < t < d - .16 else 1; b = .20 * pulse(t, w, .08, .25); s.c.frame(CURHOME + V(0, 0, .10 * b * 5), on, 1 + b, 1); a, g, l = HOMECAM; cam([(0, V(-1.3, -10.2, 3.3), V(-.2, 0, 2.9), 40), (w, V(.35, -14.2, 4.5), V(0, .4, 4.05), 40), (d - .75, V(.25, -13.8, 4.3), V(0, .4, 3.95), 40), (d, a, g, l)], t, None if t < d - .5 else tuple(CURHOME * .4 + V(0, 1.0, 1.4) * .6), 6.3)
 # ---------- render ----------

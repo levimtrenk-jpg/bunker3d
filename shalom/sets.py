@@ -155,7 +155,7 @@ def floppy(loc, rot, col='blue'):
 def disc(loc, rot):
     """compact disc with real thin-film colours"""
     if 'cd' not in M:
-        m, n = look.new('cd'); b = bsdf(n, (.80, .80, .82), .16, None, Metallic=1.0, Anisotropic=.9); b.inputs['Thin Film Thickness'].default_value = 480; b.inputs['Thin Film IOR'].default_value = 1.7; out(n, b.outputs[0])
+        m, n = look.new('cd'); b = bsdf(n, (.80, .80, .82), .20, None, Metallic=1.0, Anisotropic=.45); b.inputs['Thin Film Thickness'].default_value = 480; b.inputs['Thin Film IOR'].default_value = 1.7; out(n, b.outputs[0])
     q = null(loc, rot); ring([(.15, .15, .075, 0), (1.2, 1.2, .6, 0), (1.2, 1.2, .6, .013), (.15, .15, .075, .013), (.15, .15, .075, 0)], 'cd', par=q, n=20); return q
 def pencil(loc, rot, L=1.75):
     if 'pcl' not in M: flat('pcl', (.72, .40, .03), .42, .2, 9, .2); flat('pwood', (.62, .42, .24), .7, .3, 30, .4); flat('lead', (.03, .03, .035), .4); flat('eras', (.62, .22, .22), .8)

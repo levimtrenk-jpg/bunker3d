@@ -33,6 +33,7 @@ def build(DUR, FULL):
     # ---- 1: a dark room, the cursor blinks, gathers itself and goes
     add(0, env(noise(1.6, 180) * 1.0, .02, .3), .16); add(0, tone(1.3, 118, h=((2, .3), (3, .15))) * .3, .035)
     for t in (.50, .72): add(t, fx('sfx100v2_switch_02', 1.35), .20)
+    [add(1.16 + i * .03, fx('sfx100v2_switch_02', .8 + .1 * i), .12) for i in range(5)]
     add(1.00, env(tone(.22, 180, 420), .05, .05), .06); add(1.18, swoosh(.42, 1500), .34); add(1.20, tone(.30, 420, 1500, 5), .06)
     # ---- 2: the press
     s = 1.62; add(s + .06, env(tone(.36, 1400, 380), .05, .04), .045); add(s + .42, clunk, .34); add(s + .42, tone(.35, 62, 48, 9), .35); add(s + .45, fx('spring_02', .9, dur=.5), .06)
@@ -87,7 +88,7 @@ def build(DUR, FULL):
         w = at('שלום', 3); s = T(31.28); add(s - .06, swoosh(.45, 700), .13); H = [w - .42, w - .32, w - .22, w - .10, w]
         for h, q in zip(H, (fx('sfx100v2_switch_02', .8), fx('click', .9), fx('pop', .8), fx('glass_01', 1.3, dur=.2), fx('sparkle', 1.0))): add(h, q, .24)
         [add(h, tone(.8, f, k=3.2), .055) for h, f in zip(H, (261.6, 329.6, 392, 523.2, 659.2))]; add(w, tone(.5, 65, 50, 6), .30); add(H[0], env(hum(.9), .1, .3), .05)
-        o = T(33.67) + .75 - .72; [add(o + i * .035, fx('sfx100v2_switch_02', .8 + .1 * i), .16) for i in range(5)]; add(o, tone(.45, 220, 48, 6), .14); [add(T(33.67) + .75 - x, fx('sfx100v2_switch_02', 1.35), .18) for x in (.40, .16)]
+        o = T(33.67) + .75 - .72; [add(o + i * .035, fx('sfx100v2_switch_02', .8 + .1 * i), .16) for i in range(5)]; add(o, tone(.45, 220, 48, 6), .14); [add(T(33.67) + .75 - x, fx('sfx100v2_switch_02', 1.35), .18) for x in (.40, .16)]; [add(T(33.67) + .75 - .34 + i * .03, fx('pop', 1.1 + .08 * i), .08) for i in range(5)]
     return mix[:int(DUR * SR)]
 CIN = T(SPL) + .10; CTAP = CIN + 2.36; FOL = R + '/common/follow3s_v4.mp3'
 def voice(DUR, trial=None):
