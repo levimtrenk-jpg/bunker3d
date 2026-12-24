@@ -118,7 +118,7 @@ def overlay(fr, t):
     for a, b, w in caps:
         if a <= t < b: k = ease((t - a) / .09); paste(fr, text(w), 540, CAPY, .90 + .10 * k, min(1, .4 + .6 * k)); break
     return fr
-fs = sorted(glob.glob(f'{FR}/f[0-9]*.png')); idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in fs}; NF = round(DUR * FPS); miss = [i for i in range(round((DUR - OFF) * FPS)) if i not in idx]; print('missing frames', len(miss), miss[:10])
+fs = sorted(glob.glob(f'{FR}/f[0-9]*.*')); idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in fs}; NF = round(DUR * FPS); miss = [i for i in range(round((DUR - OFF) * FPS)) if i not in idx]; print('missing frames', len(miss), miss[:10])
 NO = round(OFF * FPS); E0 = round(28.6 * FPS + (HEAD + INS) * FPS) + 1          # first frame of the eye shot
 def one(i):
     i0, i = i, (E0 + i if i < NO else i - NO)

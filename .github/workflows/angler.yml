@@ -39,6 +39,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: fr, pattern: 'fr-*', merge-multiple: true }
       - run: |
+          pip install -q pillow; python3 -c "
+          from PIL import Image; import glob, os; from multiprocessing import Pool
+          def c(f): Image.open(f).convert('RGB').save(f[:-3] + 'jpg', quality=97, subsampling=0); os.remove(f)
+          Pool(4).map(c, glob.glob('fr/f*.png'))"
           cd fr && ls | wc -l
           git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
           git init -q -b angler-frames-${{ inputs.tag }} && git add . && git commit -qm frames
