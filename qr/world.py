@@ -83,7 +83,7 @@ def logo(z=9.6, r=.549, size=.50):
     for v in b.verts: x, y = v.co.x, v.co.y; a = math.radians(270) + y / r; rr = float(np.interp(z - x, [q[1] for q in parts.OUT], [q[0] for q in parts.OUT])) + .0035; v.co = (rr * math.cos(a), rr * math.sin(a), z - x)
     b.to_mesh(me); b.free(); v = [tuple(q.co) for q in me.vertices]; fc = [tuple(p.vertices) for p in me.polygons]; return mesh('logo', v, fc, 'print', smooth=True)
 # ---------- hand
-NS, NT_, DBG = float(os.environ.get('NS', -1)), float(os.environ.get('NM', .6)), os.environ.get('NDBG')
+NS, NT_, DBG = float(os.environ.get('NS', -1)), float(os.environ.get('NM', .85)), os.environ.get('NDBG')
 V3 = lambda a: Vector((a, a, a))
 LIB = os.environ.get('HLIB', '/tmp/hlib')
 class Hand:
@@ -130,7 +130,7 @@ class Hand:
                         h = n.m('SUBTRACT', n.m('ADD', n.m('ADD', n.m('MULTIPLY', L, .34), n.m('MULTIPLY', ri, .95)), n.m('MULTIPLY', nz, .6)), n.m('MULTIPLY', cr, 1.5)); bp = n('ShaderNodeBump', i={'Strength': .8, 'Distance': .018}); n.link(h, bp.inputs['Height'])
                         if b.inputs['Normal'].links: n.link(b.inputs['Normal'].links[0].from_socket, bp.inputs['Normal'])
                         n.link(bp.outputs[0], b.inputs['Normal']); bc = b.inputs['Base Color']
-                        if bc.links: src = bc.links[0].from_socket; mo = n.ramp(n.noise(v, 1.6, 4, .65), .34, .68); c = n.mix(1.0, src, n.mix(mo, (1.0, .74, .66), (1.0, .98, .93)), blend='MULTIPLY'); c = n.mix(n.m('MULTIPLY', red, .55), c, n.mix(1.0, c, (1.0, .66, .58), blend='MULTIPLY')); c = n.mix(n.m('MULTIPLY', n.m('SUBTRACT', 1.0, L), .16), c, (.34, .12, .07)); c = n.mix(n.m('MULTIPLY', cr, .24), c, (.30, .09, .05)); c = n.mix(n.m('MULTIPLY', nail, NT_), c, (.0, .0, 1.0) if DBG else (.86, .53, .43)); n.link(c, bc)
+                        if bc.links: src = bc.links[0].from_socket; mo = n.ramp(n.noise(v, 1.6, 4, .65), .34, .68); c = n.mix(1.0, src, n.mix(mo, (1.0, .74, .66), (1.0, .98, .93)), blend='MULTIPLY'); c = n.mix(n.m('MULTIPLY', red, .55), c, n.mix(1.0, c, (1.0, .66, .58), blend='MULTIPLY')); c = n.mix(n.m('MULTIPLY', n.m('SUBTRACT', 1.0, L), .16), c, (.34, .12, .07)); c = n.mix(n.m('MULTIPLY', cr, .24), c, (.30, .09, .05)); c = n.mix(n.m('MULTIPLY', nail, NT_), c, (.0, .0, 1.0) if DBG else (.92, .57, .46)); n.link(c, bc)
     def bone(s, n, tail=False): b = s.rig.pose.bones[f'{n}_{s.sd}']; return s.rig.matrix_world @ (b.tail if tail else b.head)
     def aim(s, d, n):
         s.root.matrix_world = Matrix(); bpy.context.view_layer.update(); a, b, c = s.bone('index_01'), s.bone('index_03', True), s.bone('pinky_01'); u = (b - a).normalized(); w = (c - a); w = (w - u * w.dot(u)).normalized(); k = u.cross(w) * (1 if s.sd == 'r' else -1)

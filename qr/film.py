@@ -56,7 +56,7 @@ class s02(Desk):
         tw = ease((t - at('למה') + S('s02')) / .4)
         def fn(p, uv): b = np.clip((.95 - uv[:, 1]) / .95, 0, 1); q = p.copy(); q[:, 2] = .10 + b ** 2 * (2.1 * lift + .42 + .10 * math.sin(4.2 * t)) + .02 * np.sin(p[:, 0] * 2); q[:, 1] += b ** 2 * (.7 * lift + .06); q[:, :2] += c[:2]; q += np.array([-3.5 * w, 4.5 * w, 8.5 * w]); return q
         s.nt.shape(fn); s.nt.o.matrix_world = s.LM; pr = s.LM @ Vector(tuple(c + V(-.2, 1.35 - .8 * ease((t - k) / .35) * (1 - off), .16) + V(-3.5 * w - 7 * off, 4.5 * w + 6 * off, 8.5 * w + 7 * off))); s.h.put(pr)
-        b = at('לא') - S('s02') + .02; s.sweep(t, k + .30, b); phone_ui(code_pic(True, u), t + 3, t + .8 if t < k + .02 else -1, t - b)
+        b = at('לא') - S('s02') + .02; s.sweep(t, k + .18, b); phone_ui(code_pic(True, u), t + 3, t + .8 if t < k - .34 else -1, t - b)
         cam([(0, V(-1.6, -44.0, 21.4), V(0, -2, 7.6), 47), (k, V(-3.4, -42.5, 22), V(-.4, -2, 7.9), 47), (at('כלום') - S('s02') + .2, V(-2.6, -42, 20.5), V(-.1, -2, 7.5), 47), (d, V(-6.5, -25, 21), V(-3.0, 0, 15.2), 47)], t, focus=V(-2, -1, 13), sh=.02)
 class Board:
     """the code as wooden cubes on its sheet, on the table"""
