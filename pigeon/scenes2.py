@@ -91,7 +91,7 @@ DAYL = dict(sun=(-.6, .8, .3), far=5200, near=120, warm=(.86, .66, .44), cool=(.
 class Day(Shot):
     """the same hills in clear morning light"""
     haze = DAYL; saz, sel = 205, 34
-    def day(s, view=1.12, light=.56): W_.CLOUDS[0] = True; sky(hdr='kloofendal_48d_partly_cloudy_puresky_2k', topk=0, light=light, view=view, sat=.95, tint=(.86, 1.0, .98), sun_az=s.saz, src_az=-34, lift=2.3, gold=1.0); sun(s.saz, s.sel * .62, 5.4, (1.0, .76, .50), .8); landmat(); W_.CLOUDS[0] = False; s.F = flora(); s.tr = trees('ab')
+    def day(s, view=1.45, light=.58): W_.CLOUDS[0] = True; sky(hdr='kloofendal_48d_partly_cloudy_puresky_2k', topk=0, light=light, view=view, sat=1.0, tint=(.98, 1.10, 1.02), sun_az=s.saz, src_az=-34, lift=1.75, gold=1.0); sun(s.saz, s.sel * .62, 5.4, (1.0, .76, .50), .8); landmat(); W_.CLOUDS[0] = False; s.F = flora(); s.tr = trees('ab')
     def friend(s, loc, yaw, **k): g = Guy('dafm', loc, yaw, **k); return g
 @shot
 class s10(Day):
