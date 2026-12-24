@@ -7,11 +7,11 @@ FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; END = T(33.67) 
 import follow_card11 as FC
 if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TMP + '/mix.wav', FULL)
 if os.environ.get('AUDIO'): sys.exit()
-B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = dict(s01=1430, s02=1430, s03=1300, s04=1205, s05=1465, s06=1335, s07=1430, s08=1480, s09=1330, s10=1400, s11=1140, s12=1150, s13=1395); SH = sound.SHOTS; FORCE = {'חמישים', 'מה', 'לא', 'פשוט', 'השלום', 'בעברית', 'את', 'לו', 'בכרטיס'}          # caption height per shot: never on the action
+B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = dict(s01=1430, s02=1430, s03=1300, s04=1205, s05=1500, s06=1335, s07=1430, s08=1480, s09=1330, s10=1400, s11=1140, s12=1150, s13=1395); SH = sound.SHOTS; FORCE = {'חמישים', 'מה', 'לא', 'פשוט', 'השלום', 'בעברית', 'את', 'לו', 'בכרטיס', 'הקלדתם'}          # caption height per shot: never on the action
 KEY = set('בכרטיס חור הקלדתם לא רוצים לחצתם ולחצתם הפוך נגעתם שנה שלום השפה למד שלנו אומרים בחזרה בעברית'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
 WA = [[T(a), T(b), w] for a, b, w in sound.W_]; pages, cur = [], []
 for a, b, w in WA:
-    if cur and ((clean(w) in FORCE and not (w == 'את' and clean(cur[-1][2]) == 'לו') and not (w == 'לו' and clean(cur[-1][2]) == 'הקלדתם')) or len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > 13 or len(cur) == 3 or re.search(r'[.,?!]$', cur[-1][2]) or a - cur[-1][1] > .30): pages.append(cur); cur = []
+    if cur and ((clean(w) in FORCE and not (w == 'את' and clean(cur[-1][2]) == 'לו') and not (w == 'לו' and clean(cur[-1][2]) == 'הקלדתם')) or len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > 13 or len(cur) == 3 or re.search(r'[.,?!]$', cur[-1][2]) or (a - cur[-1][1] > .30 and clean(w) != 'לו')): pages.append(cur); cur = []
     cur.append((a, b, w))
 pages.append(cur); caps = [[p[0][0], p[-1][1], [clean(x[2]) for x in p]] for p in pages if p[0][0] > 1.5]
 for i, c in enumerate(caps): n = caps[i + 1][0] if i + 1 < len(caps) else c[1] + .5; c[1] = min(n, c[1] + .40)
