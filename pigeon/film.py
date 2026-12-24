@@ -2,7 +2,7 @@
 # still = one key frame per shot (name@share picks another moment); otherwise every frame at 30 fps, split over the jobs
 import sys, os, time, json, math
 from kit import *; import world as W_; from world import *; from people import *; from beacon import Beacon; from town import town
-FPS = 30; INS, SPL = 3.95, 35.95
+FPS = 30; INS, SPL = 2.20, 35.95
 T = lambda v: v + (INS if v > SPL else 0)
 SHOTS = [('s00', -3.0, 0, .3), ('s01', 0, 2.34, .62), ('s02', 2.34, 4.98, .75), ('s03', 4.98, 6.28, .5), ('s04', 6.28, 7.84, .6), ('s05', 7.84, 9.86, .7), ('s06', 9.86, 12.58, .75), ('s07', 12.58, 14.83, .75), ('s08', 14.83, 16.62, .7), ('s09', 16.62, 17.78, .6), ('s10', 17.78, 20.33, .5), ('s11', 20.33, 21.77, .6),
          ('s12', 21.77, 24.88, .5), ('s13', 24.88, 26.22, .5), ('s14', 26.22, 28.27, .5), ('s15', 28.27, 31.08, .5), ('s16', 31.08, 33.52, .5), ('s17', 33.52, 35.95 + INS + .06, .3), ('s18', 36.01 + INS, 37.74 + INS, .5), ('s19', 37.74 + INS, 40.44 + INS, .6), ('s20', 40.44 + INS, 42.76 + INS, .6), ('s21', 42.76 + INS, 46.80 + INS, .6), ('s22', 46.80 + INS, 50.27 + INS, .5), ('s23', 50.27 + INS, 52.12 + INS, .5), ('s24', 52.12 + INS, 53.45 + INS, .8), ('s25', 53.45 + INS, 56.82 + INS, .6), ('s26', 56.82 + INS, 58.3 + INS, .5)]

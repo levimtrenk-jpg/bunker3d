@@ -1,13 +1,13 @@
 # frames (fNNNN.png, 30 fps) -> video: narration, captions of 1-3 words, hook title, place labels, fire glow, action sound (no music), -14 LUFS / -1 dBTP
-# python3 compose.py FRAMES OUT.mp4 DUR      DUR = film clock (12.58 sample, 62.26 whole film)
+# python3 compose.py FRAMES OUT.mp4 DUR      DUR = film clock (12.58 sample, 60.52 whole film)
 # env: EN=1 English (voice, captions, labels, card; frames of s08 s20 s21 s25 rendered with EN=1)   TRIAL=1 other opening (s00 replaces s01)   NPROF=88 last-second profile line   DRAFT=1 holds the nearest frame before a missing one
 import json, subprocess, os, sys, re, math, glob, numpy as np, wave
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path[:0] = [D, R + '/common']; import sound
-FR, OUTF, DUR = sys.argv[1], sys.argv[2], float(sys.argv[3]); W, H, FPS = 1080, 1920, 30; TMP = '/tmp/pgc' + ('_en' if os.environ.get('EN') else '') + ('_tr' if os.environ.get('TRIAL') else ''); os.makedirs(TMP, exist_ok=True); INS, SPL = 3.95, 35.95; T = lambda v: v + (INS if v > SPL else 0); EN, TRIAL, NPROF = bool(os.environ.get('EN')), bool(os.environ.get('TRIAL')), os.environ.get('NPROF', '')
-import follow_card11 as FC; EN and FC.english(); CIN = SPL + .12; CTAP = CIN + 2.36; OPEN, CUT0 = (3.0, 2.34) if TRIAL else (0.0, 0.0); SH = OPEN - CUT0          # film clock -> video clock: +SH
+FR, OUTF, DUR = sys.argv[1], sys.argv[2], float(sys.argv[3]); W, H, FPS = 1080, 1920, 30; TMP = '/tmp/pgc' + ('_en' if os.environ.get('EN') else '') + ('_tr' if os.environ.get('TRIAL') else ''); os.makedirs(TMP, exist_ok=True); INS, SPL = 2.20, 35.95; T = lambda v: v + (INS if v > SPL else 0); EN, TRIAL, NPROF = bool(os.environ.get('EN')), bool(os.environ.get('TRIAL')), os.environ.get('NPROF', '')
+import follow_card12 as FC; EN and FC.english(); CIN = SPL + .04; CTAP = CIN + FC.TAP; OPEN, CUT0 = (3.0, 2.34) if TRIAL else (0.0, 0.0); SH = OPEN - CUT0          # film clock -> video clock: +SH
 TW = [[.02, .31, 'יונת'], [.36, .57, 'דואר'], [.68, .82, 'לא'], [.87, 1.15, 'באמת'], [1.19, 1.43, 'יודעת'], [1.47, 1.68, 'למצוא'], [1.72, 1.77, 'את'], [1.81, 2.11, 'החבר'], [2.14, 2.56, 'שלכם.']]
-if EN: _w = json.load(open(D + '/words_en.json')); WD = [(a, b, w) for a, b, w, f in _w['words'] if not f]; CTAP = next(a for a, b, w, f in _w['words'] if w == 'Follow!') + .12; TW = _w['trial']
+if EN: _w = json.load(open(D + '/words_en.json')); WD = [(a, b, w) for a, b, w, f in _w['words'] if not f]; CTAP = next(a for a, b, w, f in _w['words'] if w == 'Follow!') + .06; TW = _w['trial']
 else: WD = [(T(a), T(b), w) for a, b, w in json.load(open(D + '/words.json'))]
 FNT = R + ('/popcorn/rubik-la.ttf' if EN else '/popcorn/rubik-he.ttf'); CAPY = 1190; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255)
 def rd(p): x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'], capture_output=True).stdout, np.float32).astype(float); return x
@@ -16,7 +16,7 @@ if not os.environ.get('NOAUDIO'):
     if EN: a = rd(D + '/voice_en.wav')[:n]; vo[:len(a)] += a
     else:
         v = rd(D + '/voice_fast.wav'); a = v[:s]; vo[:min(n, len(a))] += a[:n]; rms = lambda q: np.sqrt((q[np.abs(q) > .02] ** 2).mean())
-        if DUR > T(SPL + .1): b = v[s:]; o = int((SPL + INS) * 48000); m_ = min(len(b), n - o); vo[o:o + m_] += b[:m_]; f_ = rd(R + '/common/follow3s_v4.mp3'); f_ = f_ * rms(v) / rms(f_); o = int(CIN * 48000); vo[o:o + len(f_)] += f_
+        if DUR > T(SPL + .1): b = v[s:]; o = int((SPL + INS) * 48000); m_ = min(len(b), n - o); vo[o:o + m_] += b[:m_]; f_ = rd(FC.VOICE); f_ = f_ * rms(v) / rms(f_); o = int(CIN * 48000); vo[o:o + len(f_)] += f_
     vo = vo * .9 / np.abs(vo).max(); fx = sound.track(DUR, T)
     if DUR > CTAP:
         for t_, p_, v_ in FC.sfx(CIN, CTAP): x_ = rd(p_); x_ = x_ / np.abs(x_).max() * v_ * .20; o = int(t_ * 48000); fx[o:o + len(x_)] += x_[:n - o]
@@ -99,9 +99,9 @@ def glow(im, gk=1.0):
     """halo of the fires in the evening air: only bright warm light spreads"""
     a = np.asarray(im.resize((W // 4, H // 4), Image.BILINEAR), np.float32) / 255; m = np.clip((a[..., 0] - .80) / .2, 0, 1) * np.clip((a[..., 0] - a[..., 2] - .22) / .3, 0, 1); b = Image.fromarray((np.clip(a * m[..., None], 0, 1) * 255).astype(np.uint8)); h1, h2, h3 = [np.asarray(b.filter(ImageFilter.GaussianBlur(r)).resize((W, H), Image.BILINEAR), np.float32) for r in (3, 10, 34)]; x = np.asarray(im, np.float32); add = h1 * np.array([.18, .10, .03]) + h2 * np.array([.42, .20, .05]) + h3 * np.array([.55, .22, .05]); x = 255 - (255 - x) * (1 - np.clip(add * gk, 0, 235) / 255); l = x.mean(-1, keepdims=True); x = l + (x - l) * 1.06; return Image.fromarray(np.clip(x, 0, 255).astype(np.uint8))
 def one(i):
-    j = FI(i); k = j if j in idx else max((q for q in idx if q <= j), default=min(idx)); im = Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.6, 45, 2)); t = j / FPS
-    if DUR > CTAP and CIN <= t < CTAP + FC.HOLD: a = ease((t - CIN) / .3) * (1 - ease((t - CTAP - FC.HOLD + .28) / .28)); im = im.filter(ImageFilter.GaussianBlur(7 * a)) if a > .02 else im
-    gk = .30 if 70 <= j < 92 or j > 89000 else 1.0 if j < 445 or 1332 <= j < 1402 or j >= 1682 and j < 1723 or j >= 1823 else .22 if j < 1200 else .55          # only the evening shots with fires get the full halo
+    j = FI(i); k = j if j in idx else max((q for q in idx if q <= j), default=min(idx)); im = Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.1, 30, 2)); t = j / FPS
+    if DUR > CTAP and CIN <= t < CTAP + FC.HOLD: a = ease((t - CIN) / FC.IN) * (1 - ease((t - CTAP - FC.HOLD + FC.OUT) / FC.OUT)); im = im.filter(ImageFilter.GaussianBlur(4 * a)) if a > .02 else im
+    t0 = t + 1e-4; gk = .30 if 70 <= j < 92 or j > 89000 else 1.0 if t0 < 14.83 or T(40.44) <= t0 < T(42.76) or T(52.12) <= t0 < T(53.45) or t0 >= T(56.82) else .22 if t0 < T(37.74) else .55          # only the evening shots with fires get the full halo
     return overlay(glow(im, gk).convert('RGBA')          # no fire in that shot: the sunset alone must not veil the city
                    , i / FPS).convert('RGB').tobytes()
 from multiprocessing import get_context
@@ -109,7 +109,7 @@ if os.environ.get('PV'):
     q = list(range(0, NF, int(os.environ['PV']))); c = 10; q += [NF - 1] * (-len(q) % c)
     with get_context('fork').Pool(4) as p: t = [np.asarray(Image.frombytes('RGB', (W, H), x).resize((216, 384))) for x in p.imap(one, q)]
     Image.fromarray(np.concatenate([np.concatenate(t[k:k + c], 1) for k in range(0, len(q), c)])).save(OUTF + '.jpg'); sys.exit()
-pw = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-i', TMP + '/mix.wav', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{DUR + SH:.3f}', OUTF], stdin=subprocess.PIPE)
+pw = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-i', TMP + '/mix.wav', '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{DUR + SH:.3f}', OUTF], stdin=subprocess.PIPE)
 with get_context('fork').Pool(4) as p:
     for b in p.imap(one, range(NF), chunksize=4): pw.stdin.write(b)
 pw.stdin.close(); pw.wait(); print('done', OUTF)
