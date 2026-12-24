@@ -1,0 +1,26 @@
+0.00-1.66  How do you say hello to a computer?
+    How@0.00-0.20  do@0.20-0.34  you@0.34-0.46  say@0.46-0.64  hello@0.64-1.02  to@1.02-1.22  a@1.22-1.46  computer?@1.46-1.66
+1.86-6.52  In 1956, you punched it into a card, hole after hole after hole.
+    In@1.86-1.98  1956,@1.98-2.78  you@3.08-3.34  punched@3.34-3.58  it@3.58-3.68  into@3.68-3.90  a@3.90-4.16  card,@4.16-4.40  hole@4.66-5.04  after@5.04-5.42  hole@5.42-5.88  after@5.88-6.18  hole.@6.18-6.52
+6.66-10.18  In 77, you typed it, but the computer had no idea what you wanted.
+    In@6.66-6.80  77,@6.80-7.32  you@7.50-7.72  typed@7.72-7.96  it,@7.96-8.12  but@8.14-8.26  the@8.26-8.48  computer@8.48-8.74  had@8.74-9.02  no@9.02-9.26  idea@9.26-9.56  what@9.56-9.70  you@9.70-9.92  wanted.@9.92-10.18
+10.40-13.16  In 84, you clicked it, and clicked and clicked.
+    In@10.40-10.52  84,@10.52-10.98  you@11.24-11.42  clicked@11.42-11.60  it,@11.60-11.84  and@11.88-12.16  clicked@12.16-12.38  and@12.38-12.92  clicked.@12.92-13.16
+13.28-17.02  And on the early web, you waited for it, letter by letter by letter.
+    And@13.28-13.40  on@13.40-13.52  the@13.52-13.68  early@13.68-13.92  web,@13.92-14.16  you@14.34-14.46  waited@14.46-14.72  for@14.72-15.00  it,@15.00-15.22  letter@15.34-15.66  by@15.66-16.04  letter@16.04-16.42  by@16.42-16.72  letter.@16.72-17.02
+17.16-19.16  In 2007, you just touched it.
+    In@17.16-17.32  2007,@17.32-17.98  you@18.22-18.36  just@18.36-18.64  touched@18.64-18.82  it.@18.82-19.16
+19.18-20.02  70 years.
+    70@19.18-19.56  years.@19.56-20.02
+20.28-20.78  Same hello.
+    Same@20.28-20.44  hello.@20.44-20.78
+21.04-25.72  And every single time, we had to learn its language, until it learned ours.
+    And@21.04-21.32  every@21.32-21.62  single@21.62-21.92  time,@21.92-22.20  we@22.30-22.52  had@22.52-22.68  to@22.68-22.90  learn@22.90-23.02  its@23.02-23.24  language,@23.24-23.72  until@23.84-24.34  it@24.34-25.12  learned@25.12-25.38  ours.@25.38-25.72
+26.08-29.58  So today, you just say hello, and this time, it says hello back.
+    So@26.08-26.30  today,@26.30-26.62  you@26.72-26.86  just@26.86-27.04  say@27.04-27.20  hello,@27.20-27.60  and@27.84-28.06  this@28.06-28.30  time,@28.30-28.56  it@28.66-28.80  says@28.80-28.98  hello@28.98-29.28  back.@29.28-29.58
+29.58-31.96  One, we explain something new every day.
+    One,@29.58-29.88  we@30.34-30.62  explain@30.62-30.84  something@30.84-31.12  new@31.12-31.42  every@31.42-31.74  day.@31.74-31.96
+32.08-32.38  Follow.
+    Follow.@32.08-32.38
+33.00-35.82  Once, to say hello to a computer, you had to punch holes.
+    Once,@33.00-33.20  to@33.44-33.58  say@33.58-33.72  hello@33.72-33.90  to@33.90-34.10  a@34.10-34.32  computer,@34.32-34.58  you@34.82-34.92  had@34.92-35.08  to@35.08-35.30  punch@35.30-35.48  holes.@35.48-35.82
