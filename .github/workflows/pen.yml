@@ -3,7 +3,10 @@ on:
   workflow_dispatch:
     inputs:
       res: { default: '1080' }
-      smp: { default: '6' }
+      smp: { default: '24' }
+      thr: { default: '.03' }
+      ksmp: { default: '16' }
+      kr: { default: '' }
       only: { default: '' }
       still: { default: '' }
       limit: { default: '999' }
@@ -29,7 +32,7 @@ jobs:
           mkdir -p /tmp/hlib && git fetch -q --depth 1 origin humans-lib && git archive FETCH_HEAD | tar -x -C /tmp/hlib; f=$(find /tmp/hlib -name man.blend | head -1); echo "HLIB=$(dirname $f)" >> $GITHUB_ENV
       - run: |
           cd pen
-          THR=.1 LIMIT=${{ inputs.limit }} python3 film.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/16 "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true          # a missing frame shows in the count below
+          THR=${{ inputs.thr }} LIMIT=${{ inputs.limit }} python3 film.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/16 "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true          # a missing frame shows in the count below
           ls out | wc -l
       - uses: actions/upload-artifact@v4
         with: { name: 'fr-${{ matrix.g }}', path: 'pen/out/*.png', retention-days: 2, if-no-files-found: warn }
@@ -52,9 +55,9 @@ jobs:
       - run: |
           mkdir -p /tmp/hlib && git fetch -q --depth 1 origin humans-lib && git archive FETCH_HEAD | tar -x -C /tmp/hlib
           git fetch -q --depth 1 origin pigeon-assets && git archive FETCH_HEAD | tar -x -C pigeon
-          cd pen; export HLIB=$(dirname $(find /tmp/hlib -name boy.blend | head -1)) THR=.08
-          python3 kid.py $PWD/out ${{ inputs.res }} 8 ${{ matrix.g }}/4 ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true
-          TRIAL=1 python3 kid.py $PWD/out ${{ inputs.res }} 8 ${{ matrix.g }}/4 ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true          # the other opening, f90000+
+          cd pen; export HLIB=$(dirname $(find /tmp/hlib -name boy.blend | head -1)) THR=${{ inputs.thr }} KR=${{ inputs.kr }}
+          python3 kid.py $PWD/out ${{ inputs.res }} ${{ inputs.ksmp }} ${{ matrix.g }}/4 ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true
+          TRIAL=1 python3 kid.py $PWD/out ${{ inputs.res }} ${{ inputs.ksmp }} ${{ matrix.g }}/4 ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true          # the other opening, f90000+
           ls out | wc -l
       - uses: actions/upload-artifact@v4
         with: { name: 'fr-kid${{ matrix.g }}', path: 'pen/out/*.png', retention-days: 2, if-no-files-found: warn }

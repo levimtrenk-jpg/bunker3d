@@ -3,7 +3,7 @@ import os, sys, json, importlib.util, numpy as np
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D)
 _s = importlib.util.spec_from_file_location('ssound', R + '/shalom/sound.py'); B = importlib.util.module_from_spec(_s); _s.loader.exec_module(B)
 B.D = D; B.W_ = W_ = json.load(open(D + '/words.json')); B.HEAD, B.INS, B.SPL = HEAD, INS, SPL = .10, 3.95, 24.55
-T = lambda v: v + HEAD + (INS if v > SPL else 0); B.T = T; B.at = at = lambda w, k=0: T([x for x in W_ if x[2].strip('.,?!') == w][k][0]); CIN = B.CIN = T(SPL) + .10; CTAP = B.CTAP = CIN + 2.36; EN, TRIAL = bool(os.environ.get('EN')), bool(os.environ.get('TRIAL')); OPEN, CUT0 = 4.5, 170 / 30
+T = lambda v: v + HEAD + (INS if v > SPL else 0); B.T = T; B.at = at = lambda w, k=0: T([x for x in W_ if x[2].strip('.,?!') == w][k][0]); CIN = B.CIN = T(SPL) + .10; sys.path.insert(0, D); import follow12; CTAP = B.CTAP = CIN + follow12.TAP + .04; B.FOL = D + '/follow12.wav'; DROP = (812 / 30, 860 / 30); EN, TRIAL = bool(os.environ.get('EN')), bool(os.environ.get('TRIAL')); OPEN, CUT0 = 4.5, 170 / 30
 if EN: CTAP = B.CTAP = next(a for a, b, w, f in json.load(open(D + '/words_en.json'))['words'] if w == 'Follow!') + .12
 fx, tone, noise, swoosh, env, filt, SR = B.fx, B.tone, B.noise, B.swoosh, B.env, B.filt, B.SR
 SHOTS = [('s01', 0, 3.25), ('s03', 3.25, 5.66), ('s04', 5.66, 6.62), ('s05', 6.62, 10.55), ('s06', 10.55, 13.45), ('s07', 13.45, 15.90), ('s08', 15.90, 18.0), ('s09', 18.0, 20.75), ('s10', 20.75, 23.38), ('s11', 23.38, T(24.60)), ('s12', T(24.60), T(26.80)), ('s13', T(26.80), T(29.35)), ('s14', T(29.35), T(32.45)), ('s15', T(32.45), T(34.95)), ('s16', T(34.95), T(39.08)), ('s17', T(39.08), T(41.1)), ('s18', T(41.1), T(44.41) + .5)]
@@ -66,7 +66,7 @@ def build(DUR, FULL):
     return mix[:int(DUR * SR)]
 _b0 = build
 def cardfx(mix):          # the follow card's own little sounds
-    sys.path.insert(0, R + '/common'); import follow_card11 as FC
+    sys.path.insert(0, R + '/common'); from follow12 import FC
     for t_, p_, v_ in FC.sfx(CIN, CTAP): x = B.load(p_); x = x / np.abs(x).max() * v_ * .20; o = int(t_ * SR); mix[o:o + len(x)] += x[:len(mix) - o]
     return mix
 def opening(d):          # the trial: classroom, a pen that never rests
@@ -80,12 +80,21 @@ def opening(d):          # the trial: classroom, a pen that never rests
 def build(DUR, FULL):
     if TRIAL: return np.concatenate([opening(OPEN), cardfx(_b0(DUR - OPEN + CUT0, FULL))[int(CUT0 * SR):]])
     m = _b0(DUR, FULL); return cardfx(m) if FULL else m
+_b1 = build
+def snip(a, off, DUR, pre):          # the film clock keeps the old long card; the video skips DROP
+    p, q = (int((x + off) * SR) for x in DROP); a = a.copy()
+    if len(a) <= q: return a[:int(DUR * SR)]
+    f = int(.03 * SR); m = np.concatenate([a[:p], a[q:]])
+    if pre: r = np.linspace(0, 1, f); m[p - f:p] = a[p - f:p] * (1 - r) + a[q - f:q] * r
+    return m[:int(DUR * SR)]
+OFF = OPEN - CUT0 if TRIAL else 0.0; X = DROP[1] - DROP[0]
+def build(DUR, FULL): return snip(_b1(DUR + X if FULL else DUR, FULL), OFF, DUR, True)
 def trial_words(): return [[a, b, w] for a, b, w in json.load(open(D + '/words_en.json'))['trial']] if EN else [[.02 + (a - .08) / 1.12, .02 + (b - .08) / 1.12, w] for a, b, w in json.load(open(D + '/words_trial.json'))]
 _v = B.voice
 def voice(DUR, trial=None):
     v = B.load(D + '/voice_en.wav').copy() if EN else _v(50); v = np.concatenate([v, np.zeros(5 * SR, np.float32)])
     if TRIAL: a = B.load(D + ('/voice_en_trial.wav' if EN else '/voice_trial.wav')); q = np.zeros(int(OPEN * SR), np.float32); o = 0 if EN else int(.02 * SR); a = a[:len(q) - o]; q[o:o + len(a)] = a * np.sqrt(np.mean(v[np.abs(v) > .02] ** 2)) / np.sqrt(np.mean(a[np.abs(a) > .02] ** 2)); v = np.concatenate([q, v[int(CUT0 * SR):]])
-    return v[:int(DUR * SR)]
+    return snip(v, OFF, DUR, False)
 B.voice = voice; B.build = build; 
 def master(DUR, out, FULL, sv=1.0):
     """same master, then a last ceiling so that the encoded file stays under -1 dBTP"""

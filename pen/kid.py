@@ -93,5 +93,6 @@ def frame(t, hd):
 if __name__ == '__main__':
     O, W_, SMP, job = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]; md = sys.argv[5] if len(sys.argv) > 5 else ''; os.makedirs(O, exist_ok=True); k, n = map(int, job.split('/')); t0 = time.time(); b, g, hd = build(W_, SMP); print('built', round(time.time() - t0)); F0 = round((39.08 + .10 + 3.95) * FPS)
     todo = ([(.95, 'tr0.png'), (3.3, 'tr1.png')] if TRIAL else [(1.22, 's17.png')]) if md == 'still' else [(i / FPS, f'f{90000 + i if TRIAL else F0 + i:04d}.png') for i in range(round(DUR * FPS)) if (F0 + i) % int(md or 1) == 0][k::n]
+    if os.environ.get('KR'): a_, b_ = map(int, os.environ['KR'].split('-')); todo = [(i / FPS, f'f{(90000 if TRIAL else F0) + i:04d}.png') for i in range(a_, b_ + 1)][k::n]
     if md == 'still' and k: todo = []          # two machines must never write the same file name
-    for t, fn in todo: t0 = time.time(); frame(t, hd); render(f'{O}/{fn}'); print('s17', fn, f'{time.time() - t0:.1f}s', flush=True)
+    for t, fn in todo: t0 = time.time(); bpy.context.scene.cycles.seed = int(t * FPS + .5) + 7; frame(t, hd); render(f'{O}/{fn}'); print('s17', fn, f'{time.time() - t0:.1f}s', flush=True)

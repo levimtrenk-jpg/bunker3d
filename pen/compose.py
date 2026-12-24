@@ -3,8 +3,8 @@ import json, subprocess, os, sys, re, glob, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path[:0] = [D, R + '/common']
 import sound; from sound import T, CIN, CTAP, SPL, EN, TRIAL, OPEN, CUT0          # EN=1 English, TRIAL=1 the other opening, NPROF=66 last-second profile line
-FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; END = T(44.41) + .5; DUR = float(sys.argv[3]) if len(sys.argv) > 3 else END; FULL = DUR > T(25); SHF = (OPEN - CUT0) if TRIAL else 0.0; DUR += SHF; NPROF = os.environ.get('NPROF', ''); TMP = '/tmp/pnc' + '_en' * EN + '_tr' * TRIAL; os.makedirs(TMP, exist_ok=True)
-import follow_card11 as FC
+FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; END = T(44.41) + .5; DUR = float(sys.argv[3]) if len(sys.argv) > 3 else END; FULL = DUR > T(25); X = sound.X if FULL else 0.0; SHF = (OPEN - CUT0) if TRIAL else 0.0; DUR += SHF - X; NPROF = os.environ.get('NPROF', ''); TMP = '/tmp/pnc' + '_en' * EN + '_tr' * TRIAL; os.makedirs(TMP, exist_ok=True)
+from follow12 import FC
 if EN: FC.english()
 if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TMP + '/mix.wav', FULL)
 if os.environ.get('AUDIO'): sys.exit()
@@ -106,12 +106,12 @@ def overlay(fr, t):
     for a, b, w in caps:
         if a <= t < b: k = ease((t - a) / .09); paste(fr, text(w), 540, next(CAPS[n] for n, s0, s1 in SH if (a + b) / 2 < s1 or n == 's18'), .90 + .10 * k, min(1, .4 + .6 * k)); break
     return fr
-idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(f'{FR}/f[0-9]*.*')}; NF = round(DUR * FPS); FI = lambda i: 90000 + i if TRIAL and i < round(OPEN * FPS) else i - round(SHF * FPS); miss = [i for i in range(NF) if FI(i) not in idx]; print('missing frames', len(miss), miss[:10])
+idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(f'{FR}/f[0-9]*.*')}; NF = round(DUR * FPS); FI = lambda i: 90000 + i if TRIAL and i < round(OPEN * FPS) else (lambda j: j + 48 if FULL and j >= 812 else j)(i - round(SHF * FPS)); miss = [i for i in range(NF) if FI(i) not in idx]; print('missing frames', len(miss), miss[:10])
 def one(i):
     j = FI(i); k = j if j in idx else max((q for q in idx if q <= j), default=min(idx)); im = Image.open(idx[k]).convert('RGB'); up = im.width < W; im = im.resize((W, H), Image.LANCZOS) if im.width != W else im; t = j / FPS
     if os.environ.get('SHARP', '1') == '1': im = im.filter(ImageFilter.UnsharpMask(2.0, 50, 2) if up else ImageFilter.UnsharpMask(1.2, 30, 2))
     if j >= 90000: return overlay_open(im.convert('RGBA'), i / FPS).convert('RGB').tobytes()
-    if FULL and CIN <= t < CTAP + FC.HOLD: a = ease((t - CIN) / .3) * (1 - ease((t - CTAP - FC.HOLD + .28) / .28)); im = im.filter(ImageFilter.GaussianBlur(7 * a)) if a > .02 else im
+    if FULL and CIN <= t < CTAP + FC.HOLD: a = ease((t - CIN) / .12) * (1 - ease((t - CTAP - FC.HOLD + .12) / .12)); im = im.filter(ImageFilter.GaussianBlur(7 * a)) if a > .02 else im
     return overlay(im.convert('RGBA'), t).convert('RGB').tobytes()
 from multiprocessing import get_context
 step = int(os.environ.get('PV', 0))
