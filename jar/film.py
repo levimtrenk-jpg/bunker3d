@@ -117,8 +117,10 @@ if __name__ == '__main__':
     if still: todo = todo[k::n]
     else: q = -(-len(todo) // n); todo = todo[k * q:(k + 1) * q]
     cur = None
+    def quick():          # env FAST=1: cheaper light sampling and short glass paths, same look
+        c = look.S.cycles; c.use_light_tree = os.environ.get('LT', '0') == '1'; c.max_bounces = 6; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.transmission_bounces = 5; look.S.render.use_persistent_data = True
     for nm, f, fn in todo:
         if os.path.exists(f'{O}/{fn}') and os.environ.get('SKIP'): continue
         t0 = time.time()
-        if nm != cur: SH = REG[nm](); cur = nm; print(nm, 'built', f'{time.time() - t0:.1f}s', flush=True); t0 = time.time()
+        if nm != cur: SH = REG[nm](); cur = nm; quick() if os.environ.get('FAST') else 0; print(nm, 'built', f'{time.time() - t0:.1f}s', flush=True); t0 = time.time()
         q = next(x for x in TIMES if x[0] == nm); look.S.render.use_motion_blur = False; SH.frame(f / FPS - q[1], q[2] - q[1]); render(f'{O}/{fn}'); print(nm, f, f'{time.time() - t0:.1f}s', flush=True)

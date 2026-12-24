@@ -29,7 +29,7 @@ jobs:
           mkdir -p dandruff/people && git fetch -q --depth 1 origin dandruff-people && git archive FETCH_HEAD | tar -x -C dandruff/people
           git fetch -q --depth 1 origin pigeon-assets && git archive FETCH_HEAD | tar -x -C pigeon
           cd jar; mkdir -p out
-          LIMIT=${{ inputs.limit }} THR=${{ inputs.thr }} python3 film.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/20 "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true
+          FAST=1 LIMIT=${{ inputs.limit }} THR=${{ inputs.thr }} python3 film.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/20 "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true
           python3 -c "
           from PIL import Image; import glob, os
           for f in glob.glob('out/*.png'): Image.open(f).convert('RGB').save(f[:-3] + 'jpg', quality=96, subsampling=0); os.remove(f)"
