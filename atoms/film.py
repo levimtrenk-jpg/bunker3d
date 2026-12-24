@@ -103,12 +103,12 @@ class Etch(Shot):
     """a blunt needle loses atom after atom until a single one is left at the very end"""
     near, far = 60, 210; key = ((-46, 20, 34), 12, 36000, (1, .66, .34))
     def build(s):
-        s.floor([(9, 13, XZ), (-15, 25, XZ)], .5, holes=8, nx=60); s.xo = s.xe([(9, 13, XZ), (-15, 25, XZ)], 'xo'); s.needle(h=52); r = np.random.default_rng(9); X = []
+        XO = [(23, 33, XZ), (-17, 29, XZ)]; s.floor(XO, .5, holes=8, nx=60); s.xo = s.xe(XO, 'xo'); s.needle(h=52); r = np.random.default_rng(9); X = []
         for k in range(17):
             z = k * math.sqrt(2); R = 8.6 + .30 * z; o = k % 2; g = np.arange(-9, 10) * 2.0 + o; x, y = np.meshgrid(g, g); dd = np.hypot(x, y); inn = .05 + .62 * z ** .92 if k > 1 else (0 if k == 0 else 1.6); m = (dd <= R + .8 * np.sin(4 * np.arctan2(y, x) + k)) & (dd > inn + .9); X.append(np.stack([x[m], y[m], np.full(m.sum(), z)], -1))
         X = np.vstack(X); s.X = X; dd = np.hypot(X[:, 0], X[:, 1]); s.t0 = .02 + 2.95 * np.clip(1 - (dd - .5) / 14, 0, 1) ** .8 * .9 + r.uniform(0, .30, len(X)) - .014 * X[:, 2]; s.dir = np.stack([X[:, 0] / (dd + .1), X[:, 1] / (dd + .1), r.uniform(-.2, .9, len(X))], -1) + r.normal(0, .28, (len(X), 3)); s.sp = r.uniform(12, 30, len(X)); s.sh = A.cloud('shed', X, {}, 1.0, bpy.data.materials['w'], 4); s.base = V((1, 1, 9.5)); s.tp.location = s.base; s.sh.location = s.base; s.mv.append(s.sh); s.fl2 = L.area((0, 0, 0), (0, 0, 0), 1.0, 1, (1, .5, .2))
     def pose(s, d): z = s.base + V((0, 0, 7 * (1 - ss(-.5, .7, d)) - 3.2 * ss(2.6, 3.8, d))); s.tp.location = z; s.sh.location = z; s.cam([(0, (24, -40, 14, 1, 1, 18, 31)), (2.2, (7, -36, 9.5, 1, 1, 14.5, 34)), (3.6, (-5, -24, 6.0, 1, 1, 9.0, 40)), (4.5, (-9, -19, 5.4, 1, 1, 8.0, 42))], d, .30, z + V((0, 0, 1)))
-    def extra(s, d): q = np.clip(d - s.t0, 0, None)[:, None]; P = s.X + s.dir * s.sp[:, None] * (q * .5 + 1.6 * q * q); A.setpts(s.sh, P, sc=np.where(q[:, 0] > 0, np.clip(1 - q[:, 0] * 1.0, .0, 1), 1))
+    def extra(s, d): q = np.clip(d - s.t0, 0, None)[:, None]; P = s.X + s.dir * s.sp[:, None] * (q * .5 + 1.6 * q * q); s.fl2.location = s.tp.location + V((.5, -2.2, -3.4)); L.aim(s.fl2, s.tp.location); s.fl2.data.energy = 420 * ss(3.30, 3.42, d) * (1 + .8 * math.exp(-4 * max(0, d - 3.4))); A.setpts(s.sh, P, sc=np.where(q[:, 0] > 0, np.clip(1 - q[:, 0] * 1.0, .0, 1), 1))
 CLS = dict(lift=Lift, name=Name, real=Real, tweez=Tweez, etch=Etch)
 if __name__ == '__main__':
     sys.modules['film'] = sys.modules['__main__']; import scenes2

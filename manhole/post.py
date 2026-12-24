@@ -69,22 +69,27 @@ def master(voice, ev, dur, out, tmp='/tmp/post', target=-14.0):
         g += d
     print('LUFS', q['input_i'], 'TP', q['input_tp']); return out
 # ---------------- captions ----------------
-FHE = f'{ROOT}/popcorn/rubik-he.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); clean = lambda w: re.sub(r'[.,?!:]+$', '', w); _c = {}
+FHE = f'{ROOT}/popcorn/rubik-he.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); clean = lambda w: re.sub(r'[.,?!:]+$', '', w); _c = {}; LEAD = {'על', 'דרך', 'את', 'של', 'עד', 'לא', 'עשרות'}
 def pages(words, start=0, nmax=3, cmax=13, solo=()):
     p, cur = [], []
     for a, b, w in words:
         if cur and (len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > cmax or len(cur) == nmax or re.search(r'[.,?!:]$', cur[-1][2]) or a - cur[-1][1] > .3 or clean(w) in solo): p.append(cur); cur = []
         cur.append((a, b, w))
-    p.append(cur); c = [[q[0][0], q[-1][1], [clean(x[2]) if not x[2].endswith('?') else x[2] for x in q]] for q in p if q[0][0] >= start]
+    p.append(cur)
+    for i in range(len(p) - 1):
+        if len(p[i]) > 1 and p[i][-1][2] in LEAD: p[i + 1].insert(0, p[i].pop())
+    c = [[q[0][0], q[-1][1], [clean(x[2]) if not x[2].endswith('?') else x[2] for x in q]] for q in p if q[0][0] >= start]
     for i, q in enumerate(c): nx = c[i + 1][0] if i + 1 < len(c) else q[1] + .4; q[1] = min(nx, q[1] + .35)
     return c
 def text(words, size=112, stroke=12, key=()):
     k = (tuple(words), size, stroke)
     if k in _c: return _c[k]
-    f = ImageFont.truetype(FHE, size); d = ImageDraw.Draw(Image.new('RGBA', (8, 8))); bb = [d.textbbox((0, 0), w, font=f) for w in words]; sp = int(size * .27); ws = [b[2] - b[0] for b in bb]; top = min(b[1] for b in bb); bot = max(b[3] for b in bb); w_ = sum(ws) + sp * (len(words) - 1) + 90; h_ = bot - top + 90
+    kw_ = [clean(w) in key for w in words]; q = [(w[:-1], c, 1) if w.endswith('?') else (w, c, 0) for w, c in zip(words, kw_)]; parts = []
+    for w, c, m in q: parts.append((w, c, 0)); m and parts.append(('?', c, 1))
+    f0, f1 = ImageFont.truetype(FHE, size), ImageFont.truetype(FHE.replace('-he', '-la'), size); d = ImageDraw.Draw(Image.new('RGBA', (8, 8))); fs = [f1 if m else f0 for _, _, m in parts]; bb = [d.textbbox((0, 0), w, font=f) for (w, _, _), f in zip(parts, fs)]; ws = [b[2] - b[0] for b in bb]; sps = [int(size * (.07 if m else .27)) for _, _, m in parts]; top = min(b[1] for b in bb); bot = max(b[3] for b in bb); w_ = sum(ws) + sum(sps[1:]) + 90; h_ = bot - top + 90
     def layer(fill, sc):
         im = Image.new('RGBA', (w_, h_), (0, 0, 0, 0)); dd = ImageDraw.Draw(im); x = w_ - 45
-        for w, b, ww in zip(words, bb, ws): x -= ww; dd.text((x - b[0], 45 - top), w, font=f, fill=fill or (YEL if clean(w) in key else WH), stroke_width=stroke, stroke_fill=sc); x -= sp
+        for i, ((w, c, m), b, ww, f) in enumerate(zip(parts, bb, ws, fs)): x -= ww + (sps[i] if i else 0); dd.text((x - b[0], 45 - top), w, font=f, fill=fill or (YEL if c else WH), stroke_width=stroke, stroke_fill=sc)
         return im
     im = Image.new('RGBA', (w_, h_), (0, 0, 0, 0)); im.alpha_composite(layer((0, 0, 0, 170), (0, 0, 0, 170)).filter(ImageFilter.GaussianBlur(9)), (0, 6)); im.alpha_composite(layer(None, (10, 10, 12, 255)))
     if im.width > 860: im = im.resize((860, int(im.height * 860 / im.width)), Image.LANCZOS)

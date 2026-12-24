@@ -1,0 +1,35 @@
+# atoms sample: frames of film.py -> finished clip. python3 compose.py FRAMES OUT.mp4 [sheet=N]
+import sys, os, json; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '..', 'manhole')]
+import numpy as np, post as P
+kw = dict(a.split('=') for a in sys.argv if '=' in a); TM = json.load(open(f'{HERE}/times.json')); END = max(b for a, b in TM.values()); NF = round(END * 30); DUR = NF / 30; voice = P.load(f'{HERE}/full-take1.mp3')[:int((END + .02) * P.SR)]
+SR = P.SR; t_ = P.tt; ev = []; add = lambda t, x, g: ev.append((t, x, g)); r = np.random.default_rng(7)
+def drone(d, f=46):
+    """the empty hum of a vacuum chamber: low beating tones and a breath of air far away"""
+    t = t_(d); return P.norm(np.sin(2 * np.pi * f * t) + .7 * np.sin(2 * np.pi * (f + .7) * t) + .35 * np.sin(2 * np.pi * f * 1.5 * t + np.sin(.6 * t)) + .5 * P.lp(P.noise(d), 160) * (.4 + P.smooth(d, .5)) * 4 + .06 * P.bp(P.noise(d), 900, 2600) * P.smooth(d, .8))
+def glass(f, d=1.2, a=5): t = t_(d); return P.norm(sum(np.sin(2 * np.pi * f * k * t + i) * np.exp(-t * a * (1 + .5 * i)) / (1 + i) for i, k in enumerate((1, 2.76, 5.40, 8.93)))) * np.clip(t / .002, 0, 1)
+def bead(seed, f=900):
+    """one hard little ball knocking on others"""
+    q = np.random.default_rng(seed); t = t_(.16); fr = f * q.uniform(.8, 1.35); return P.norm(np.sin(2 * np.pi * fr * t) * np.exp(-t * 60) + .6 * np.sin(2 * np.pi * fr * 2.4 * t) * np.exp(-t * 90) + .5 * P.bp(P.noise(.16), 1500, 7000) * np.exp(-t * 300))
+def rumble(d, lo=30, hi=140): return P.norm(P.bp(P.noise(d), lo, hi) * (.5 + P.smooth(d, 14)))
+def steel(d=1.4, f=1650): t = t_(d); return P.norm(sum(np.sin(2 * np.pi * f * k * t) * np.exp(-t * (3.4 + 2.2 * i)) / (1 + .6 * i) for i, k in enumerate((1, 1.52, 2.71, 4.13, 5.8)))) * np.clip(t / .001, 0, 1)
+add(0, drone(DUR), .10)
+b = TM['lift'][0]; add(b, P.swish(.62, 120, 900), .26); add(b + .42, P.thud(.7, 44), .30); add(b + .6, rumble(1.8) * P.env(1.8, .3, .4), .10)                      # a mountain of atoms falls into frame, brakes, creeps down
+add(b + 2.33, bead(1, 1100), .34); add(b + 2.36, glass(1240, .9, 6), .16); add(b + 2.36, P.pulse(74, .5), .26); add(b + 2.72, P.hum(1.1, 150, 420) * P.env(1.1, .2, .5), .055); add(b + 2.75, P.swish(.9, 260, 1500), .07)          # contact: it jumps to the tip and rises
+b = TM['name'][0]; add(b - .06, P.swish(.4, 200, 1100), .09); add(b + .1, rumble(1.0) * P.env(1.0, .2, .3), .08); add(b + 1.20, bead(2, 950), .36); add(b + 1.22, P.pulse(58, .9), .46)
+[add(b + 1.22 + .05 * i, glass(f, 1.6, 2.6), .085) for i, f in enumerate((523, 659, 784, 1047))]; add(b + 1.26, P.swish(1.0, 500, 3200), .07)                                             # the last atom drops in, the word lights, a ring runs over the crystal
+b = TM['real'][0]; room = P.lp(P.noise(2.13), 420) * P.env(2.13, .06, .06); add(b, P.norm(room), .035); add(b + .02, steel(.5, 2300), .035); add(b + 1.18, bead(5, 2600), .16); add(b + 1.19, steel(1.0, 2050), .085); add(b + 1.3, P.swish(.85, 160, 1200) * np.linspace(.3, 1, int(.85 * SR)), .18)      # real steel tips touch, then we fall in
+b = TM['tweez'][0]; add(b - .02, P.thud(1.1, 34), .52); add(b, rumble(2.0, 26, 120) * P.env(2.0, .1, .4), .36); add(b + .1, P.grind(1.7, 60, 420, 30) * P.env(1.7, .2, .5), .14); add(b + 1.62, P.thud(.6, 40), .22)          # two cliffs of steel close in
+b = TM['etch'][0]; add(b - .05, P.swish(.5, 120, 700), .12); add(b + .05, rumble(3.0, 40, 200) * P.env(3.0, .3, 1.2), .13)
+for i in range(120): t = .15 + 3.0 * r.beta(1.6, 1.5); add(b + t, bead(20 + i, r.uniform(650, 1700)), r.uniform(.015, .075))                                                       # hundreds of atoms rattle away
+add(b + 2.9, P.hum(.55, 180, 520), .05); add(b + 3.36, P.pulse(62, .9), .40); add(b + 3.38, glass(1320, 1.5, 3.2), .12); add(b + 3.40, glass(1980, 1.2, 4), .05)                                    # one atom is left
+wav = '/tmp/at_mix.wav'; os.path.exists(wav) and 'keep' in kw or P.master(voice, ev, DUR, wav, '/tmp/post_at')
+WD = [(a, b, w) for w, a, b in json.load(open(f'{HERE}/words.json')) if a < END]; KEY = {'אטום', 'אחד', 'באטומים', 'השם', 'שלך', 'הפינצטה', 'עשרות', 'אלפי', 'מחדדים', 'נשאר'}; CAP = P.pages(WD, 1.84); T1, T2 = P.text(['המחט', 'הכי', 'חדה'], 128, 14), P.text(['בעולם'], 170, 16, {'בעולם'}); CY = 1450
+def overlay(fr, t):
+    if t < 1.84:
+        o = 1 - P.ease((t - 1.68) / .16)
+        for l, y, t0 in ((T1, 300, -.1), (T2, 455, .85)):
+            if t >= t0: k = P.ease((t - t0) / .15); P.paste(fr, l, 540, y, .84 + .16 * k, min(1, k * 1.3) * o)
+        return
+    for a, b, w in CAP:
+        if a <= t < b: k = P.ease((t - a) / .09); P.paste(fr, P.text(w, 116, 13, KEY), 540, CY, .90 + .10 * k, min(1, .4 + .6 * k)); break
+if __name__ == '__main__': [print('%.2f-%.2f %s' % (a, b, ' '.join(w))) for a, b, w in CAP]; P.encode(sys.argv[1], NF, overlay, wav, sys.argv[2], int(kw.get('sheet', 0)))

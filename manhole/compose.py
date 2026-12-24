@@ -21,7 +21,7 @@ for i, t in enumerate((22.71, 23.35, 23.87, 24.58)): add(t - .02, P.pulse(88 + 6
 add(24.62, P.ram(.55), .07); add(25.18, P.thud(.9, 50), .46); add(25.19, P.iron(.8, 280, 16, 18, .6, 14), .26); add(25.9, P.hum(1.45, 120, 330), .085); add(27.15, P.pulse(110, .9), .20)
 wav = '/tmp/mh_mix.wav'; os.path.exists(wav) and 'keep' in kw or P.master(voice, ev, DUR, wav, '/tmp/post_mh')
 WD = [(f(a), f(b), w) for w, a, b in json.load(open(f'{HERE}/words.json')) if a < A1 or B0 <= a < B1]; KEY = {'עגול', 'סיבות', 'ליפול', 'החור', 'מתיישב', 'מושלם', 'כשלוחצים', 'מרובע', 'מתרכז', 'בפינות', 'כאן', 'וכאן', 'בעיגול', 'שווה', 'ההיקף'}
-CAP = P.pages(WD, 1.5, solo=('כאן', 'וכאן', 'בעיגול')); T1, T2 = P.text(['למה', 'הכול'], 150, 15), P.text(['עגול?'], 190, 17, KEY); CY = 1420
+CAP = P.pages(WD, 1.5, solo=('כאן', 'וכאן', 'בעיגול')); T1, T2 = P.text(['למה', 'הכול'], 150, 15), P.text(['עגול?'], 190, 17, KEY); CY = 1440
 def overlay(fr, t):
     if t < 1.5:
         o = 1 - P.ease((t - 1.36) / .14)
