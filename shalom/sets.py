@@ -29,11 +29,16 @@ def bsdf(n, col, rough, bump=None, st=.4, dist=.004, **k):
     if bump is not None: q = n('ShaderNodeBump', i={'Strength': st, 'Distance': dist}); n.link(bump, q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal'])
     return b
 def grime(n, d=.12, inside=False): a = n('ShaderNodeAmbientOcclusion', samples=4, inside=inside, i={'Distance': d}); return n.ramp(a.outputs['AO'], .35, .95, 1, 0)
-def plastic(name, col, rough=.52, old=.35, grain=170, dirt=.55, spec=.42, dust=.25):
+def plastic(name, col, rough=.52, old=.35, grain=170, dirt=.55, spec=.42, dust=.25, age=0.0):
     """injection-moulded shell: fine leather grain, sun-yellowed clouds, dirt in the corners, dust on top faces, a few scuffs"""
     m, n = look.new(name); v = oc(n); big = n.noise(v, .9, 4, .6); yel = tuple(np.array(col) * (1.02, .84, .56)); c = n.mix(n.m('MULTIPLY', n.ramp(big, .36, .70), old), col, yel)
     sp = n.noise(v, 9, 5, .7); c = n.mix(n.m('MULTIPLY', n.ramp(sp, .56, .72), .16), c, tuple(x * .45 for x in col)); c = n.mix(n.m('MULTIPLY', grime(n), dirt), c, tuple(np.array(col) * (.26, .20, .13)))
     g = n('ShaderNodeNewGeometry'); z = n('ShaderNodeSeparateXYZ'); n.link(g.outputs['Normal'], z.inputs[0]); du = n.m('MULTIPLY', n.ramp(z.outputs[2], .75, 1.0), n.ramp(n.noise(v, 6, 6, .75), .40, .74)); c = n.mix(n.m('MULTIPLY', du, dust), c, (.55, .52, .46))
+    if age:          # forty years on a desk: sun-yellow bands, hand grease, long and short scratches
+        w0 = n.ramp(n.noise(v, .42, 4, .55, .6), .42, .58); c = n.mix(n.m('MULTIPLY', w0, .80 * age), c, tuple(np.array(col) * (.94, .68, .33))); gm = n.ramp(n.noise(v, 2.3, 7, .72, .5), .53, .68); c = n.mix(n.m('MULTIPLY', gm, .34 * age), c, tuple(np.array(col) * (.42, .33, .20)))
+        spot = n.ramp(n.noise(v, 1.4, 3, .5, .3), .50, .64)          # scratches come in groups, where hands and boxes passed
+        for sc_, ro, lo, am, tn in (((.35, 46, 46), (.5, .9, .62), .700, .50, 1.35), ((.5, 38, 38), (-.6, .5, 1.25), .705, .55, .45), ((.3, 60, 60), (.3, -.7, -.5), .710, .45, .5)):
+            mq = n('ShaderNodeMapping', i={'Scale': sc_, 'Rotation': ro}); n.link(v, mq.inputs[0]); c = n.mix(n.m('MULTIPLY', n.m('MULTIPLY', n.ramp(n.noise(mq.outputs[0], 1.0, 0, .5), lo, lo + .05), spot), am * age), c, tuple(min(1, x * tn) for x in col))
     mp = n('ShaderNodeMapping', i={'Scale': (1, 26, 9), 'Rotation': (.3, .5, .7)}); n.link(v, mp.inputs[0]); scr = n.ramp(n.noise(mp.outputs[0], 3.0, 3, .7), .685, .73)
     gr = n('ShaderNodeTexVoronoi', feature='SMOOTH_F1', i={'Scale': grain}); n.link(v, gr.inputs['Vector']); h = n.m('ADD', n.m('MULTIPLY', gr.outputs['Distance'], .8), n.m('ADD', n.m('MULTIPLY', n.noise(v, 14, 3), .35), n.m('MULTIPLY', scr, -.5)))
     b = bsdf(n, c, n.m('ADD', n.ramp(sp, .3, .7, rough - .09, rough + .12), n.m('MULTIPLY', scr, .1)), h, .30, .0035, Specular_IOR_Level=spec, Subsurface_Weight=.04, Subsurface_Scale=.02); out(n, b.outputs[0]); return m
@@ -127,12 +132,14 @@ def he(d, xy, s, sz, fill, anchor='mm', stroke=0):
     """Hebrew line drawn right to left, letter by letter; marks missing from the Hebrew font come from the Latin one"""
     q = [(c, F(sz, he='\u0590' <= c <= '\u05ff')) for c in s[::-1]]; w = [f.getlength(c) for c, f in q]; x = xy[0] - (sum(w) / 2 if anchor[0] == 'm' else sum(w) if anchor[0] == 'r' else 0); f0 = F(sz, he=True); bb = f0.getbbox('\u05dd'); y = xy[1] - (bb[1] + bb[3]) / 2
     for (c, f), a in zip(q, w): d.text((x, y), c, font=f, fill=fill, stroke_width=stroke, stroke_fill=fill); x += a
-def screenmat(name, pic, st=2.0, lines=200, mask=True, rough=.10, off=(.012, .014, .013), spec=.5, bleed=.02):
+def screenmat(name, pic, st=2.0, lines=200, mask=True, rough=.10, off=(.012, .014, .013), spec=.5, bleed=.02, finger=None):
     """glass over glowing phosphor: scan lines and dot triads from the picture coordinates, faint dust and finger marks on the glass"""
     m, n = look.new(name); uv = n('ShaderNodeTexCoord').outputs['UV']; t = n('ShaderNodeTexImage', image=pic.im, extension='CLIP', interpolation='Cubic'); n.link(uv, t.inputs[0]); s = n('ShaderNodeSeparateXYZ'); n.link(uv, s.inputs[0]); c = t.outputs[0]
     if mask:
         w = n.m('ADD', n.m('MULTIPLY', n.m('SINE', n.m('MULTIPLY', s.outputs[1], lines * 2 * math.pi)), .30), .78); d = n.m('ADD', n.m('MULTIPLY', n.m('SINE', n.m('MULTIPLY', s.outputs[0], lines * 1.33 * 3 * math.pi)), .12), .88); k = n.m('MULTIPLY', w, d); q = n('ShaderNodeCombineColor'); [n.link(k, q.inputs[i]) for i in range(3)]; c = n.mix(1.0, c, q.outputs[0], blend='MULTIPLY')
-    v = oc(n); sm = n.ramp(n.noise(v, 2.2, 6, .7, 1.2), .50, .72); b = bsdf(n, off, n.m('ADD', rough, n.m('MULTIPLY', sm, .16)), None, Specular_IOR_Level=spec); n.link(c, b.inputs['Emission Color']); g = n('ShaderNodeValue'); g.name = 'g'; g.outputs[0].default_value = st; n.link(g.outputs[0], b.inputs['Emission Strength']); out(n, b.outputs[0]); return m
+    v = oc(n); sm = n.ramp(n.noise(v, 2.2, 6, .7, 1.2), .50, .72); ru = n.m('ADD', rough, n.m('MULTIPLY', sm, .16)); of_ = off
+    if finger: fi = n('ShaderNodeTexImage', image=img(finger, False)) if 0 else n('ShaderNodeTexImage', image=D.images.load(finger, check_existing=True)); fi.image.colorspace_settings.name = 'Non-Color'; n.link(uv, fi.inputs[0]); ru = n.m('ADD', ru, n.m('MULTIPLY', fi.outputs[0], .34)); of_ = n.mix(fi.outputs[0], off, (.055, .06, .06))
+    b = bsdf(n, of_, ru, None, Specular_IOR_Level=spec); n.link(c, b.inputs['Emission Color']); g = n('ShaderNodeValue'); g.name = 'g'; g.outputs[0].default_value = st; n.link(g.outputs[0], b.inputs['Emission Strength']); out(n, b.outputs[0]); return m
 # ---------- studio ----------
 def studio(wall, glow, wallp=900, key=520, rim=420, fill=70, amb=.10, keycol=(1.0, .80, .58), rimcol=(.55, .78, 1.0), wz=2.6, table=True, keyloc=(-5.2, -4.6, 6.4), rimloc=(4.6, 4.8, 5.2), tint=None):
     """wall = paint of the backdrop, glow = colour of the lamp that washes it"""
@@ -177,3 +184,15 @@ def digits(s, size, mat, loc, rotz=0, par=None, gap=.03, depth=None, rx=90):
     return L
 def popup(L, t, t0, step=.07, dur=.42, h=0):
     for i, q in enumerate(L): u = (t - t0 - i * step) / dur; k = back(u, 2.2) if u > 0 else 0; q.scale = (max(1e-4, .55 + .45 * k) if u > 0 else 1e-4, max(1e-4, k), max(1e-4, k)); q.location.z = h
+
+def fingerprints(p, W=720, H=1560, seed=4):
+    """the grease of a day on a phone: a few prints with ridges and two swipes"""
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32); a = np.zeros((H, W), np.float32); g = np.random.default_rng(seed)
+    for cx, cy, r, th in ((560, 965, 62, .7), (468, 1030, 58, .35), (585, 300, 56, .5)):
+        u = (x - cx) * math.cos(th) + (y - cy) * math.sin(th); v = -(x - cx) * math.sin(th) + (y - cy) * math.cos(th); d = np.sqrt((u / r) ** 2 + (v / (r * 1.45)) ** 2); k = np.clip((1 - d) / .22, 0, 1); w = np.sqrt((u / 1.0) ** 2 + ((v + r * .25) / 1.35) ** 2) + 5 * np.sin(u / 23) + 4 * np.sin(v / 19); nz = np.asarray(Image.fromarray(g.integers(0, 255, (H // 26, W // 26), np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255; a = np.maximum(a, k * (.45 + .30 * np.sin(w * 2 * math.pi / 7.0)) * np.clip((nz - .22) * 2.2, 0, 1) * g.uniform(.55, .85))
+    for x0, y0, x1, y1, w, s in ((470, 1120, 330, 520, 60, .55), (160, 1010, 250, 700, 48, .4)):
+        L = math.hypot(x1 - x0, y1 - y0); t = ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / L ** 2; e = np.abs((x - x0) * (y1 - y0) - (y - y0) * (x1 - x0)) / L; a = np.maximum(a, s * np.clip(1 - e / w, 0, 1) ** .7 * np.clip(t / .1, 0, 1) * np.clip((1 - t) / .6, 0, 1) * (.6 + .4 * np.sin(e * .9 + 3 * t)))
+    Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.8)).save(p); return p
+def softbox(P, N, C, w, h, power, dist=9.0, tilt=18, name='sbx'):
+    """a window seen only in reflections: standing exactly where point P of a glass (normal N) mirrors it to camera C"""
+    P, N, C = Vector(P), Vector(N).normalized(), Vector(C); d = (P - C).normalized(); r = d - 2 * d.dot(N) * N; emit(name, (1.0, .93, .82), power); bm = bmesh.new(); vs = [bm.verts.new((a * w / 2 + b * math.tan(rad(tilt)) * h / 2, b * h / 2, 0)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; bm.faces.new(vs); o = fin(bm, name, name, smooth=False) if 0 else fin(bm, name, name); o.location = P + r * dist; o.rotation_euler = (-r).to_track_quat('Z', 'Y').to_euler(); o.visible_camera = o.visible_diffuse = o.visible_shadow = o.visible_transmission = False; return o

@@ -76,7 +76,7 @@ KEYS77 = ['!"#$%\'&\\()', 'QWERTYUIOP', 'ASDFGHJKL:', 'ZXCVBNM,;?', '@[]  <>^-='
 class PC77:
     """wedge body, trapezoid monitor head, tape deck and small square keys: the look of the first home computers, no brand"""
     def __init__(s, loc=(0, 0, 0), rot=0, strength=2.6):
-        plastic('white77', (.60, .585, .54), .50, .35, 150, .7); plastic('blk77', (.020, .020, .022), .46, .1, 160, .3, dust=.45); flat('keyw', (.62, .60, .55), .42, .15, 20, .15); flat('keyg', (.36, .33, .27), .5, .2, 20, .2); flat('keyr', (.50, .025, .020), .45, .2, 20, .15); flat('keyb', (.03, .24, .40), .45, .2, 20, .15); metal('trim', (.62, .62, .63), .30)
+        plastic('white77', (.60, .585, .54), .50, .45, 150, .95, dust=.5, age=.85); plastic('blk77', (.020, .020, .022), .46, .1, 160, .3, dust=.75, age=.35); flat('keyw', (.62, .60, .55), .42, .15, 20, .15); flat('keyg', (.36, .33, .27), .5, .2, 20, .2); flat('keyr', (.50, .025, .020), .45, .2, 20, .15); flat('keyb', (.03, .24, .40), .45, .2, 20, .15); metal('trim', (.62, .62, .63), .30)
         s.root = r = null(loc, (0, 0, rot)); hexa([(-2.1, -2.1, .02), (2.1, -2.1, .02), (2.1, 2.1, .02), (-2.1, 2.1, .02), (-2.1, -2.1, .42), (2.1, -2.1, .42), (2.1, -.15, .86), (-2.1, -.15, .86)], 'white77', .07, 5, par=r)          # keyboard deck
         hexa([(-1.98, -.22, .4), (1.98, -.22, .4), (1.98, 2.08, .4), (-1.98, 2.08, .4), (-1.90, .12, 1.50), (1.90, .12, 1.50), (1.90, 2.02, 1.50), (-1.90, 2.02, 1.50)], ['white77', 'blk77'], .06, 5, (.13, .03, 1), r); rb((0, 0, -.02), (3.9, 3.9, .10), 'rubber', .02, 2, par=r)          # rear body with its black strip
         a = 14.2; text('HOME COMPUTER', .17, 'trim', (-.62, -.045, .86), (90 - 17, 0, 0), .012, .002, par=r, sp=1.15); text('77', .30, 'trim', (1.35, -.03, .80), (90 - 17, 0, 0), .014, .003, par=r)
@@ -115,7 +115,7 @@ def px_font(sz): return F(sz)
 class PC84:
     """compact beige box with a small black-and-white tube, disk slot, keyboard and one-button mouse; no brand"""
     def __init__(s, loc=(0, 0, 0), rot=0, strength=2.0, kb=True):
-        plastic('beige', (.56, .485, .365), .52, .45, 150, .75); plastic('beige2', (.44, .37, .27), .55, .3, 150, .7); plastic('keyb84', (.40, .335, .245), .50, .3, 170, .75); s.root = r = null(loc, (0, 0, rot))
+        plastic('beige', (.56, .485, .365), .52, .5, 150, .95, dust=.5, age=.85); plastic('beige2', (.44, .37, .27), .55, .4, 150, .9, dust=.5, age=.7); plastic('keyb84', (.40, .335, .245), .50, .4, 170, .9, dust=.45, age=.5); s.root = r = null(loc, (0, 0, rot))
         box = hexa([(-1.22, -1.20, .06), (1.22, -1.20, .06), (1.18, 1.30, .06), (-1.18, 1.30, .06), (-1.22, -1.02, 3.42), (1.22, -1.02, 3.42), (1.15, 1.05, 3.42), (-1.15, 1.05, 3.42)], ['beige', 'beige2'], .10, 6, par=r); rb((0, .02, .03), (2.2, 2.2, .10), 'black', .02, 2, par=r)
         tl = math.degrees(math.atan2(.18, 3.36)); f = s.face = null((0, -1.115, 2.18), (90 - tl, 0, 0), par=r); cut(box, slab(1.94, 1.56, .20, .7, 'rubber', .001, 1, (0, 0, -.5), par=f)); ring([(2.12, 1.74, .16, -.004), (2.10, 1.72, .15, .012), (1.98, 1.60, .20, -.02), (1.86, 1.48, .20, -.10), (1.80, 1.42, .20, -.16)], 'beige2', par=f)
         s.pic = Pic('p84', 1024, 768); screenmat('scr84', s.pic, strength, 342, True, .12, (.05, .052, .052)); s.glass = glassface(1.84, 1.40, 'scr84', .08, 9, loc=(0, 0, -.115), par=f); q = null((0, 0, 0), (0, 0, 0), par=f)
@@ -157,7 +157,7 @@ class Phone:
             s.pic = Pic('p07', 720, 1080); screenmat('scr07', s.pic, strength, 480, False, .06); card_plane(1.02, 1.53, 'scr07', (0, .02, .0865), par=f); slab(.30, .10, .05, .012, 'rubber', .004, 2, (0, -.95, .083), par=f); slab(.26, .055, .027, .012, 'dsteel', .004, 2, (0, 1.0, .083), par=f); s.sw, s.sh, s.sy, s.z = 1.02, 1.53, .02, .10
         else:
             metal('titan', (.36, .355, .35), .36, wear=.2); w, h = 1.42, 3.0; slab(w, h, .20, .16, 'titan', .045, 5, (0, 0, -.10), par=f); slab(w - .035, h - .035, .185, .022, 'glassblk', .010, 4, (0, 0, .050), par=f)
-            s.pic = Pic('p26', 720, 1560); screenmat('scr26', s.pic, strength, 480, False, .05); o = slab(w - .10, h - .10, .155, .001, 'scr26', 0, 1, (0, 0, .0735), par=f, n=10); u = o.data.uv_layers.new(name='uv'); W, H = w - .10, h - .10
+            s.pic = Pic('p26', 720, 1560); screenmat('scr26', s.pic, strength, 480, False, .05, finger=fingerprints(f'/tmp/shalom_fp_{os.getpid()}.png')); o = slab(w - .10, h - .10, .155, .001, 'scr26', 0, 1, (0, 0, .0735), par=f, n=10); u = o.data.uv_layers.new(name='uv'); W, H = w - .10, h - .10
             for l in o.data.loops: c = o.data.vertices[l.vertex_index].co; u.data[l.index].uv = (c.x / W + .5, c.y / H + .5)
             cyl((0, h / 2 - .20, .0755), .035, .003, 'glassblk', par=f, w=.0005, k=24); s.sw, s.sh, s.sy, s.z = W, H, 0, .08; [rb((sx, y, -.02), (.03, .34, .05), 'titan', .012, 3, par=f) for sx, y in ((.715, .55), (-.715, .7), (-.715, .3))]
         s.glow = area((0, 0, 0), (0, 0, -1), .9, 0, (.75, .87, 1.0), 'gph', 170); s.glow.parent = f; s.glow.location = (0, 0, .25); s.glow.rotation_euler = (math.pi, 0, 0)
