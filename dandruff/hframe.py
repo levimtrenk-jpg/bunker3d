@@ -4,7 +4,7 @@ from mathutils import Vector, Matrix
 E = os.environ.get; RES = int(E("RES", "40")); SMP = int(E("SMP", "16")); OUT = E("OUT", "/tmp/d.png"); FPS = float(E("FPS", "30"))
 def reset(world=(0.10, 0.045, 0.03), ws=1.0):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; c = sc.cycles; c.samples = SMP; c.use_denoising = True; c.device = 'CPU'
-    c.use_adaptive_sampling = True; c.adaptive_threshold = 0.05; c.adaptive_min_samples = 8; mb = int(E('MB', '5')); c.max_bounces = mb; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.transmission_bounces = mb; c.transparent_max_bounces = 12
+    c.use_light_tree = E('LTREE', '1') == '1'; c.use_adaptive_sampling = True; c.adaptive_threshold = 0.05; c.adaptive_min_samples = 8; mb = int(E('MB', '5')); c.max_bounces = mb; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.transmission_bounces = mb; c.transparent_max_bounces = 12
     r = sc.render; r.resolution_x = 1080; r.resolution_y = 1920; r.resolution_percentage = RES; r.use_persistent_data = True; r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGB'; r.image_settings.compression = 40; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; c.denoising_prefilter = 'ACCURATE'; c.denoising_quality = 'HIGH'
     if E('BORDER'): r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_min_y, r.border_max_x, r.border_max_y = [float(v) for v in E('BORDER').split(',')]          # test crops: only this part of the picture
     sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = float(E("EXPO", "0"))

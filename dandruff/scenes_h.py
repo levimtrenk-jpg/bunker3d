@@ -52,6 +52,12 @@ def raise_on(rig, names, p, d, maxd=0.5):
         if h[0]: q = o.matrix_world @ h[1]; n = (o.matrix_world.to_3x3() @ h[2]).normalized(); dd = (q - p).length
         if h[0] and (best is None or dd < best[0]): best = (dd, q, n)
     return best
+def hairlight(rig, loc, aim, power, size=0.35, col=(1.0, 0.88, 0.74)):          # a soft light that only the hair sees, so dark hair keeps its strands and its shape
+    l = area("hairl", loc, aim, power, size, col); c = bpy.data.collections.new("hair_only"); [c.objects.link(o) for o in rig.children_recursive if o.type == "CURVES"]; l.light_linking.receiver_collection = c; return l
+def nohair(rig, *names):          # these lights skip the hair (it gets its own, weaker copies): a skin-strength key turns fine dark hair grey
+    c = bpy.data.collections.new("no_hair"); [c.objects.link(o) for o in rig.children_recursive if o.type == "CURVES"]
+    for x in c.collection_objects: x.light_linking.link_state = "EXCLUDE"
+    for n in names: bpy.data.objects[n].light_linking.receiver_collection = c
 def flakes_var(): return M.plate_variants(G.flake_mat(), 14, 7, 26)
 class Flakes:
     """flakes with their own little life: func(i) -> position, rotation, scale at time t"""
@@ -97,7 +103,7 @@ def tee_detail(rig, key="casualsuit06", s=1.0, mul=(0.55, 0.55, 0.60)):
 
 if SHOT == "shirt":                       # line 2: flakes fall on the dark T-shirt, he looks and brushes them off
     sc = reset((0.020, 0.040, 0.045)); room()
-    rig, sk, W = C.load("dman", count=110000, rad=(0.000080, 0.000028)); tee_detail(rig); hface.ensure_targets(rig)
+    rig, sk, W = C.load("dman", count=120000, rad=(0.000075, 0.000028), melanin=0.92, redness=0.12, rough=0.30); tee_detail(rig); hface.ensure_targets(rig)
     hp = headpos(rig); sh = bpos(rig, "upperarm_l"); neck = bpos(rig, "neck_01")
     top = raise_on(rig, ("casualsuit06",), Vector((sh.x - 0.035, sh.y, sh.z + 0.3)), Vector((0, 0, -1))); S = top[1]; print("shoulder", S, "head", hp, flush=True)
     A.bone_rot(rig, "head", [(1, (0, 0, 0)), (F(0.35), (4, -10, 6)), (F(0.7), (3, 8, -4)), (F(1.05), (5, 24, 5)), (F(2.4), (6, 27, 6))]) if E("HEADTEST") is None else None
@@ -141,8 +147,8 @@ if SHOT == "shirt":                       # line 2: flakes fall on the dark T-sh
         if p.z < hp.z + 0.04: continue
         o = bpy.data.objects.new("hf", fv[g.randrange(14)]); s = 0.0005 + 0.0011 * g.random() ** 2; M.link(o); o.parent = rig; o.parent_type = 'BONE'; o.parent_bone = sk.hn; bpy.context.view_layer.update() if j == idx[0] else None
         o.matrix_parent_inverse = Matrix(); o.matrix_basis = Matrix.Translation((0, -rig.pose.bones[sk.hn].length, 0)) @ hbi @ Matrix.LocRotScale(p, Euler((g.uniform(0, 6), g.uniform(0, 6), 0)), Vector((s, s, s)))
-    area("key", (1.7, -1.0, 2.25), (0.08, 0, 1.45), 88, 0.45, (1.0, 0.86, 0.70)); area("fill", (-1.8, -1.6, 1.5), (0, 0, 1.4), 20, 1.6, COOL); area("rim", (-0.95, 1.15, 1.95), (0, 0, 1.45), 48, 0.5, (0.62, 0.86, 1.0)); area("wallw", (0.6, 0.6, 2.6), (0, 1.9, 1.3), 9, 0.8, WARM)
-    c = S + Vector((-0.05, 0, 0.06)); cam = Cam([(0.0, S + Vector((0.36, -0.92, 0.21)), S + Vector((-0.080, 0.0, 0.075)), 50, 3.2, S), (1.1, S + Vector((0.35, -0.80, 0.25)), S + Vector((-0.060, 0.0, 0.045)), 50, 3.2, S), (2.4, S + Vector((0.32, -0.68, 0.26)), S + Vector((-0.045, 0.0, 0.025)), 50, 3.2, S)])
+    area("key", (1.7, -1.0, 2.25), (0.08, 0, 1.45), 88, 0.45, (1.0, 0.86, 0.70)); area("fill", (-1.8, -1.6, 1.5), (0, 0, 1.4), 20, 1.6, COOL); area("rim", (-0.95, 1.15, 1.95), (0, 0, 1.45), 48, 0.5, (0.62, 0.86, 1.0)); nohair(rig, "key", "rim"); hairlight(rig, (1.7, -1.0, 2.25), hp, 24, 0.45, (1.0, 0.90, 0.78)); hairlight(rig, (-0.95, 1.15, 1.95), hp, 9, 0.5, (0.75, 0.88, 1.0)); hairlight(rig, hp + Vector((0.10, -0.95, 0.55)), hp + Vector((0, -0.05, 0.10)), 60, 0.30, (1.0, 0.97, 0.92)); area("wallw", (0.6, 0.6, 2.6), (0, 1.9, 1.3), 9, 0.8, WARM)
+    c = S + Vector((-0.05, 0, 0.06)); cam = Cam([(0.0, S + Vector((0.36, -0.92, 0.21)), S + Vector((-0.080, 0.0, 0.075)), 50, 7.0, S + Vector((-.05, -.03, .08))), (1.1, S + Vector((0.35, -0.80, 0.25)), S + Vector((-0.060, 0.0, 0.045)), 50, 7.0, S + Vector((-.05, -.03, .08))), (2.4, S + Vector((0.32, -0.68, 0.26)), S + Vector((-0.045, 0.0, 0.025)), 50, 7.0, S + Vector((-.04, -.03, .06)))])
 def steel(name="steel", col=(0.52, 0.47, 0.41), rough=0.38):
     m = pm(name, col, rough, 6, 0.12, 0.12, 0.0006, 0.3); b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Metallic"].default_value = 0.85; N = m.node_tree.nodes; L = m.node_tree.links; n = [x for x in N if x.type == 'TEX_NOISE'][0]; tc = [x for x in N if x.type == 'TEX_COORD'][0]
     mp = N.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (60, 60, 1.0); L.new(tc.outputs["Object"], mp.inputs[0]); L.new(mp.outputs[0], n.inputs[0]); return m
@@ -190,8 +196,9 @@ if SHOT == "head":                        # frame 1: his hair with flakes, he sc
     r = A.Arm(rig, "r"); eh = hp + (Vector((-0.46, 0.02, 0.10)) if E("TAG") == "headout" else Vector((-0.42, -0.15, 0.0))); PH = P1 + Vector((-0.050, 0.020, -0.012)); A1 = PH + Vector((-0.120, -0.075, 0.050)); A2 = PH + Vector((-0.103, -0.052, 0.053)); P1 = P1 + Vector((0.022, 0.0, -0.002))
     for i in range(24): t = i * 0.15; r.key(F(t), A2 if i % 2 else A1, (0.72, 0.52, 0.10 - 0.25), (0.25, 0.1, -1), eh, 1.0); A.curl(rig, "r", 38 if i % 2 else 24, F(t), thumb=10, spread=6)
     area("key", (1.5, -1.1, 2.5), P1, 60, 0.35, (1.0, 0.86, 0.70)); area("dive", P1 + Vector((0.10, -0.12, 0.34)), P1, 4.5, 0.05, (1.0, 0.80, 0.58)); area("fill", (-1.8, -1.6, 1.9), P1, 14, 1.4, COOL); area("rim", (-0.5, 1.1, 2.6), P1, 26, 0.4, (0.74, 0.90, 1.0)); area("wallw", (0.6, 0.6, 2.6), (0, 1.9, 1.3), 9, 0.8, WARM)
+    hairlight(rig, P1 + Vector((0.45, -0.85, 0.10)), P1, 15, 0.35, (0.95, 0.96, 1.0))
     if E("TAG") == "headout": [hface.key(rig, F(t_), {"browDownLeft": a_, "browDownRight": a_ * .8, "eyeSquintLeft": .45 * a_, "eyeSquintRight": .5 * a_, "mouthFrownLeft": .3 * a_, "mouthPressLeft": .5 * a_, "mouthPressRight": .4 * a_}) for t_, a_ in ((0, .25), (1.2, .55), (2.0, .85), (3.4, .7))]
-    q = lambda k, t: (t, P1 + Vector((0.30, -0.56, 0.52)).normalized() * k + Vector((0, 0, 0)), P1, 45, 4.0, P1); kk = list(q(0.52, 0.0)); kk[2] = P1 + Vector((-0.02, 0, -0.06)); cam = Cam([tuple(kk), q(0.42, 0.28), q(0.25, 0.55), q(0.11, 0.78), q(0.075, 0.9)], clip=(0.002, 50))
+    q = lambda k, t: (t, P1 + Vector((0.30, -0.56, 0.52)).normalized() * k + Vector((0, 0, 0)), P1, 45, min(24, 5.6 * 0.52 / k), P1); kk = list(q(0.52, 0.0)); kk[2] = P1 + Vector((-0.02, 0, -0.06)); cam = Cam([tuple(kk), q(0.42, 0.28), q(0.25, 0.55), q(0.11, 0.78), q(0.075, 0.9)], clip=(0.002, 50))
 if SHOT == "lift":                        # line 3: five different people in a lift, the same dweller on every head
     sc = reset((0.014, 0.022, 0.025)); cabin(); LOOK = {}
     CAST = [("dman", (0.33, -0.42), 6, 1.0), ("dafw", (-0.36, -0.32), -8, 1.0), ("dold", (0.27, 0.52), 8, 1.0), ("dred", (-0.12, 0.22), 0, 1.08), ("dafm", (-0.58, 0.46), -10, 0.93)]
@@ -240,15 +247,15 @@ if SHOT == "wash":                        # lines 13-14: he shampoos: both hands
     wm, wb_ = M.base("foam", (0.78, 0.775, 0.755), 0.62, 0.55, (1, .95, .88), 0.0035, haze=False, spec=0.30); v1 = M.N(wm, "ShaderNodeTexVoronoi"); v1.inputs["Scale"].default_value = 620; tc_ = M.N(wm, "ShaderNodeTexCoord"); M.L(wm, tc_.outputs["Object"], v1.inputs["Vector"])
     v2 = M.N(wm, "ShaderNodeTexVoronoi"); v2.inputs["Scale"].default_value = 260; M.L(wm, tc_.outputs["Object"], v2.inputs["Vector"]); ad = M.N(wm, "ShaderNodeMath", operation="ADD"); mu_ = M.N(wm, "ShaderNodeMath", operation="MULTIPLY"); mu_.inputs[1].default_value = .55; M.L(wm, v1.outputs["Distance"], mu_.inputs[0]); M.L(wm, mu_.outputs[0], ad.inputs[0]); M.L(wm, v2.outputs["Distance"], ad.inputs[1])
     inv_ = M.N(wm, "ShaderNodeMath", operation="SUBTRACT"); inv_.inputs[0].default_value = 1; M.L(wm, ad.outputs[0], inv_.inputs[1]); M.bump(wm, wb_, inv_.outputs[0], 0.35, 0.0006); cr_ = M.ramp(wm, [(0.2, (0.83, 0.825, 0.81)), (1.0, (0.74, 0.74, 0.73))]); M.L(wm, ad.outputs[0], cr_.inputs[0]); M.L(wm, cr_.outputs[0], wb_.inputs["Base Color"])
-    bmt, bb_ = M.base('bubw', (0.86, 0.855, 0.84), 0.30, 0.8, (1, .97, .92), 0.6, haze=False, spec=0.5)
+    bmt, bb_ = M.base('bubw', (0.90, 0.895, 0.88), 0.32, haze=False, spec=0.45)
     import bmesh
     def ball(name, mt, sub=2):
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1); me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(mt); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); return me
     fm, fb_ = M.base("film", (0.97, 0.98, 1.0), 0.04, haze=False); nt_ = fm.node_tree; lw = M.N(fm, "ShaderNodeLayerWeight"); lw.inputs[0].default_value = .5; pw = M.N(fm, "ShaderNodeMath", operation="POWER"); pw.inputs[1].default_value = 2.6; M.L(fm, lw.outputs["Facing"], pw.inputs[0]); m8 = M.N(fm, "ShaderNodeMath", operation="MULTIPLY_ADD"); m8.inputs[1].default_value = .55; m8.inputs[2].default_value = .05; M.L(fm, pw.outputs[0], m8.inputs[0]); tr_ = M.N(fm, "ShaderNodeBsdfTransparent"); gl_ = M.N(fm, "ShaderNodeBsdfGlossy"); gl_.inputs["Roughness"].default_value = .05; mx_ = M.N(fm, "ShaderNodeMixShader"); M.L(fm, m8.outputs[0], mx_.inputs[0]); M.L(fm, tr_.outputs[0], mx_.inputs[1]); M.L(fm, gl_.outputs[0], mx_.inputs[2]); M.L(fm, mx_.outputs[0], next(n for n in nt_.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
     ar = np.random.default_rng(4); hinv = sk.hb.inverted(); Mi = np.array(hinv); L_ = rig.pose.bones[sk.hn].length; tohead = lambda V: V @ Mi[:3, :3].T + Mi[:3, 3]
     def lump(q):          # rounded clouds: |noise| hills with creases between them, no spikes
-        n = lambda f, s_: M.noise3(q[..., 0] * f + s_, q[..., 1] * f, q[..., 2] * f); return (0.62 + .50 * n(3.0, 0)) * (1 + .30 * (2.6 * np.sqrt(n(5.5, 5) ** 2 + .006) - .6) + .15 * (2.6 * np.sqrt(n(13, 9) ** 2 + .006) - .6) + .05 * (2.6 * np.sqrt(n(27, 3) ** 2 + .006) - .6))
-    def thick(q): hl_ = G.hairline((q * sk.look(sk.R, q)[..., None]).reshape(-1, 3)).reshape(q.shape[:-1]); t_ = (0.010 + 0.034 * np.clip(lump(q), 0, 1.6) * np.clip(q[..., 2] * 1.1 + .35, .15, 1)); return t_ * M.smooth(-.001, 0.016, hl_) - 0.006 * (1 - M.smooth(-.003, 0.004, hl_)), hl_
+        n = lambda f, s_: M.noise3(q[..., 0] * f + s_, q[..., 1] * f, q[..., 2] * f); return (0.62 + .50 * n(3.0, 0)) * (1 + .24 * (2.6 * np.sqrt(n(5.5, 5) ** 2 + .010) - .6) + .11 * (2.6 * np.sqrt(n(13, 9) ** 2 + .010) - .6) + .03 * (2.6 * np.sqrt(n(27, 3) ** 2 + .006) - .6))
+    def thick(q): hl_ = G.hairline((q * sk.look(sk.R, q)[..., None]).reshape(-1, 3)).reshape(q.shape[:-1]); t_ = (0.013 + 0.044 * np.clip(lump(q), 0, 1.6) * np.clip(q[..., 2] * 1.1 + .35, .15, 1)); return t_ * M.smooth(-.001, 0.016, hl_) - 0.006 * (1 - M.smooth(-.003, 0.004, hl_)), hl_
     NTf, NPf = 520, 900; thg, phg = np.meshgrid(np.linspace(0.001, np.pi * .92, NTf), np.linspace(0, 2 * np.pi, NPf, endpoint=False), indexing="ij"); dg3 = np.stack([np.sin(thg) * np.sin(phg), np.sin(thg) * np.cos(phg), np.cos(thg)], -1); tk, hl2 = thick(dg3)
     Vf = tohead((dg3 * (sk.look(sk.R, dg3) + tk)[..., None]).reshape(-1, 3) @ sk.ax + sk.c); Ff = M.grid_faces(NPf, NTf, True); Ff = Ff[hl2.ravel()[Ff].min(1) > -0.001]
     def onhead(o): o.parent = rig; o.parent_type = 'BONE'; o.parent_bone = sk.hn; o.matrix_parent_inverse = Matrix(); o.matrix_basis = Matrix.Translation((0, -L_, 0)); return o
@@ -257,7 +264,7 @@ if SHOT == "wash":                        # lines 13-14: he shampoos: both hands
         d = G.nrm(ar.normal(size=(n_ * 4, 3))); tk_, hl_ = thick(d); ok = np.flatnonzero((hl_ > .003) & (tk_ > .004))[:n_]; d = d[ok]; s = size(ar.random(len(d))); c = tohead((d * (sk.look(sk.R, d) + tk_[ok] + s * sink)[:, None]) @ sk.ax + sk.c); e1 = G.nrm(np.cross(d, [.3, .5, .8])); e2 = np.cross(d, e1)
         V = np.stack([c + (e1 * a_ + e2 * b_) * (s / 2)[:, None] for a_, b_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))], 1).reshape(-1, 3); car = onhead(M.link(bpy.data.objects.new(name, M.mesh(name, V, np.arange(len(V)).reshape(-1, 4), wm)))); car.instance_type = 'FACES'; car.use_instance_faces_scale = True; car.show_instancer_for_render = False; car.show_instancer_for_viewport = False
         b_ = M.link(bpy.data.objects.new(name + "b", me)); b_.parent = car
-    sprinkle("fine", ball("fineb", bmt, 2), 42000, lambda u: .0004 + .0008 * u ** 3, .0); sprinkle("mid", ball("midb", bmt, 3), 1500, lambda u: .0014 + .0014 * u ** 2, -.35); sprinkle("clear", ball("clearb", fm, 4), 420, lambda u: .0016 + .0040 * u ** 3, .25); sp = bpy.data.meshes["fineb"]
+    sprinkle("fine", ball("fineb", bmt, 2), 36000, lambda u: .0004 + .0007 * u ** 3, -.35); sprinkle("mid", ball("midb", bmt, 3), 700, lambda u: .0012 + .0012 * u ** 2, -.5); sprinkle("clear", ball("clearb", fm, 4), 420, lambda u: .0016 + .0040 * u ** 3, .25); sp = bpy.data.meshes["fineb"]
     for sd, sg in (("l", 1), ("r", -1)):
         ar_ = A.Arm(rig, sd); eh = hp + Vector((sg * 0.42, -0.10, 0.06))
         for i in range(21):

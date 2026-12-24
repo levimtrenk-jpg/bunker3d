@@ -36,14 +36,14 @@ class Skull:
         return nrm(g)
 def hairline(p, recede=0.0, nz=0.0035):
     """height above the hairline (m): forehead, temple corner, sideburn in front of the ear, nape"""
-    az = np.degrees(np.arctan2(np.abs(p[:, 0]), p[:, 1])); z = np.interp(az, [0, 25, 42, 55, 66, 76, 84, 92, 180], [0.043, 0.046, 0.048, 0.034, 0.010, -0.014, -0.034, -0.05, -0.06])
+    az = np.degrees(np.arctan2(np.abs(p[:, 0]), p[:, 1])); z = np.interp(az, [0, 25, 42, 55, 66, 76, 84, 92, 180], [0.042, 0.043, 0.039, 0.019, -0.004, -0.022, -0.038, -0.05, -0.06])
     return p[:, 2] - z - recede * 0.03 * np.clip(1 - az / 75, 0, 1) - nz * noise3(p[:, 0] * 170, p[:, 1] * 170, p[:, 2] * 170 + 3)
 def grow(sk, name, count=70000, top=0.055, side=0.016, clump=26, clumpk=0.72, mess=0.35, lift=0.55, wave=0.0, curl=0.0, sweep=(0.35, 1.0), melanin=0.93, redness=0.2, rad=(0.000050, 0.000018),
          steps=12, seed=1, recede=0.0, thin=0.0, wet=0.0, rough=0.32, low=-0.045, tint=(0.03, 0.02, 0.014), grey=0.0):
     g = np.random.default_rng(seed); P = np.zeros((0, 3)); 
     while len(P) < count:                           # roots: uniform on the sphere of directions, kept by the scalp mask
         d = nrm(g.normal(size=(count, 3))); m = sk.look(sk.M, d); r = sk.look(sk.R, d); p = d * r[:, None]
-        hl = hairline(p, recede);         sb = noise3(p[:, 1] * 220, p[:, 2] * 220, 9) * 0.18; k = (m + sb > g.uniform(0.35, 1.0, count)) & (p[:, 2] > low) & (hl > np.where(np.abs(p[:, 0]) > 0.045, g.uniform(-0.012, 0.026, count), g.uniform(-0.002, 0.010, count)))
+        hl = hairline(p, recede);         sb = noise3(p[:, 1] * 220, p[:, 2] * 220, 9) * 0.18; k = (m + sb > g.uniform(0.35, 1.0, count)) & (p[:, 2] > low) & (hl > np.where(np.abs(p[:, 0]) > 0.045, g.uniform(-0.013, 0.017, count), g.uniform(-0.002, 0.010, count)))
         if thin: k &= ~((p[:, 2] > 0.05) & (g.random(count) < thin))
         P = np.concatenate([P, p[k]])
     P = P[:count]; n = sk.normal(P); upn = np.clip((P[:, 2] - 0.02) / 0.055, 0, 1); upn = upn * upn * (3 - 2 * upn); L = (side + (top - side) * upn) * g.uniform(0.72, 1.08, count) * np.clip(0.35 + 0.75 * sk.look(sk.M, P), 0.3, 1) * np.clip(0.16 + hairline(P, recede) / np.where(np.abs(P[:, 0]) > 0.045, 0.036, 0.024), 0.16, 1)

@@ -17,6 +17,15 @@ def load(name, loc=(0, 0, 0), yaw=0.0, vals=None, hold=True, suffix=None, seed=1
     S.brows(rig, {'dold': (0.30, 0.27, 0.24), 'dred': (0.11, 0.040, 0.016)}.get(name, (0.016, 0.010, 0.007)), 300 if name in ('dafw', 'dred') else 460); S.detail(rig, 0.9 if name in ("dafw", "dafm") else (0.62 if name == "dbath" else 0.85))
     if name == "dred":
         card = [o for o in rig.children_recursive if "long01" in o.name][0]; hz = rig.data.bones[S.hhair.HEAD(rig)].head_local.z; S.cut_card(card, hz - 0.115); bpy.context.view_layer.update(); [setattr(o, "hide_render", True) for o in rig.children_recursive if o.name.endswith("long01.strands")]; S.longhair(rig, card, "dred_long", zcut=-0.135); G_ = S.hhair.darken_card(card, (0.055, 0.020, 0.008))
+    def trees(nt): return [nt] + [t for n in nt.nodes if n.type == 'GROUP' and n.node_tree for t in trees(n.node_tree)]
+    for o in rig.children_recursive:          # full-size pictures: less red light bleeding through thin skin (eyelids, ear rims) and calmer skin colour
+        if o.type != 'MESH' or not o.name.endswith('.body'): continue
+        for m_ in o.data.materials:
+            for nt in trees(m_.node_tree):
+                for n in [n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED' and not nt.get('calm')]:
+                    n.inputs['Subsurface Scale'].default_value *= 0.35; bc = n.inputs['Base Color']; l = bc.links[0] if bc.links else None
+                    if l: h_ = nt.nodes.new('ShaderNodeHueSaturation'); h_.inputs['Saturation'].default_value = 0.86; h_.inputs['Value'].default_value = 1.03; nt.links.new(l.from_socket, h_.inputs['Color']); nt.links.new(h_.outputs[0], bc)
+                nt['calm'] = 1
     if name in HAIR:
         body = HS.part(rig, ".body"); card = [o for o in rig.children_recursive if any(k in o.name for k in ("short02", "afro01"))][0]
         sk = G.Skull(rig, body, card); h = dict(HAIR[name]); h.update(kw); ob, W = G.grow(sk, (suffix or name) + "_hair", seed=seed, **h)
