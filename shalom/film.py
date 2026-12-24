@@ -156,7 +156,7 @@ class s05(Shot):
             u0 = fall + i * .045; hold(o, t >= fall - .02); a = mw @ Vector((-.841 + i * .1147, .283, .075)); vx, sp, tw = g.uniform(-.35, .35), g.uniform(-5, 5), g.uniform(-3, 3); u = max(0, t - u0); fz = .95 + .10 * (i % 2); p0 = Vector((a.x, a.y - .06, a.z)); vy, vz = -1.65 + .12 * i, 1.1; z = p0.z + vz * u - 7.5 * u * u; hit = (vz + math.sqrt(vz * vz + 30 * (p0.z - fz))) / 15; w = 1.35 + 1.9 * ease(u / .30)
             if u > hit: v = u - hit; b = max(0, .9 * v - 7.5 * v * v) if v < .12 else 0; z = fz + b; uu = hit + min(v, .12) * .5
             else: uu = u
-            tx = -.80 + .385 * i + .05 * vx; o.location = (p0.x + (tx - p0.x) * ease(min(1, uu / hit)), p0.y + vy * uu, z); r = min(uu, hit); o.scale = (w * .72,) * 3; q = 1 if u > hit else u / hit; o.rotation_euler = (rad(80) * (1 - q) + rad(56) * q - 2 * math.pi * ease(q), .05 * sp * q, .08 * tw * q)
+            tx = -.86 + .38 * i + .05 * vx; o.location = (p0.x + (tx - p0.x) * ease(min(1, uu / hit)), p0.y + vy * uu, z); r = min(uu, hit); o.scale = (w * .72,) * 3; q = 1 if u > hit else u / hit; o.rotation_euler = (rad(80) * (1 - q) + rad(56) * q - 2 * math.pi * ease(q), .05 * sp * q, .08 * tw * q)
         k = max(0, 1 - (t - e) / .30) * (t > e); cam([(0, V(.45, -6.9, 3.7), V(.0, -.4, 2.62), 56), (e - .05, V(.22, -6.5, 3.35), V(.0, -.4, 2.66), 57), (e + .10, V(.10, -6.05, 3.2), V(.0, -.4, 2.68), 57), (fall + .02, V(.20, -6.3, 3.3), V(.0, -.5, 2.45), 55), (d, V(.7, -6.9, 3.9), V(.0, -.8, 1.95), 49)], t, None, 6.3, shake=.004 + .05 * k)
 class s06(Shot):
     """1984: click. And click. And click: every yes brings one more window, until they pour out of the glass"""
