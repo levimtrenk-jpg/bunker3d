@@ -199,3 +199,7 @@ def fly(sc=1.0):
     O.append(poly('flywing', *merge(W2), 'flyw')); r = link(D.objects.new('flyroot', None))
     for o in O: o.parent = r
     r.scale = (sc,) * 3; return r, O
+
+def ball(name, col, s, rim=.18):
+    """a glowing bead that still looks round: bright in the middle, deep and dark towards its edge"""
+    m, n = look.new(name); lw = n('ShaderNodeLayerWeight', i={'Blend': .5}); e = n('ShaderNodeEmission'); f = lw.outputs['Facing']; n.link(n.mix(n.ramp(f, .15, .95), tuple(min(1, q * 1.05 + .05) for q in col), tuple(q * (.35 + .5 * (q == max(col))) for q in col)), e.inputs[0]); n.link(n.ramp(f, .10, .98, s * 1.15, s * rim), e.inputs[1]); d = n('ShaderNodeBsdfPrincipled', i={'Base Color': (*col, 1), 'Roughness': .45}); a = n('ShaderNodeAddShader'); n.link(e.outputs[0], a.inputs[0]); n.link(d.outputs[0], a.inputs[1]); out(n, a.outputs[0], False); return m

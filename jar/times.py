@@ -1,6 +1,7 @@
 # every cut comes from the words of the narration (words.json, seconds in voice_fast.wav); the follow card pushes everything after SPL by INS
 import json, os
-W = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/words.json')); INS, SPL = 2.10, 22.08
+HEAD = 0.0
+W = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/words.json')); INS, SPL = 2.25, 22.08
 T = lambda v: v + (INS if v > SPL else 0)
 def at(word, n=0):
     """start of the n-th time the word is said (without punctuation), on the film's clock"""
