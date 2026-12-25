@@ -1,6 +1,6 @@
 # frames (fNNNN.png, 30 fps) -> video: narration, captions of 1-3 words, hook title, place labels, fire glow, action sound (no music), -14 LUFS / -1 dBTP
 # python3 compose.py FRAMES OUT.mp4 DUR      DUR = film clock (12.58 sample, 60.52 whole film)
-# env: EN=1 English (voice, captions, labels, card; frames of s08 s20 s21 s25 rendered with EN=1)   TRIAL=1 other opening (s00 replaces s01)   NPROF=88 last-second profile line   DRAFT=1 holds the nearest frame before a missing one
+# env: EN=1 English (voice, captions, labels, card; frames of s08 s20 s21 s25 rendered with EN=1)   TRIAL=1 other opening (s00 replaces s01)   NPROF=88 last-second profile line   FROM=n only the frames from n on (to swap the end of a finished film)   DRAFT=1 holds the nearest frame before a missing one
 import json, subprocess, os, sys, re, math, glob, numpy as np, wave
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path[:0] = [D, R + '/common']; import sound
@@ -84,7 +84,7 @@ def overlay(fr, t):
     t -= SH
     if DUR > CTAP: FC.draw(fr, t, CIN, CTAP)
     if DUR > CTAP and FC.visible(t, CIN, CTAP): return fr
-    if ENDL and t > DUR - 1.0: k = ease((t - DUR + 1.0) / .18); paste(fr, ENDL, 505, 400 - 16 * (1 - k), .92 + .08 * k, k)
+    if ENDL and t > DUR - 1.0: k = ease((t - DUR + 1.0) / .18); paste(fr, ENDL, 505, 270 - 16 * (1 - k), .92 + .08 * k, k)
     for tx, a, b, P, *off in LAB:
         tx = LEN.get(tx, tx) if EN else tx          # off = [dx, dy]: the plate stands aside so two names never touch
         if not a <= t < b: continue
@@ -117,5 +117,5 @@ if os.environ.get('PV'):
     Image.fromarray(np.concatenate([np.concatenate(t[k:k + c], 1) for k in range(0, len(q), c)])).save(OUTF + '.jpg'); sys.exit()
 pw = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-i', TMP + '/mix.wav', '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{DUR + SH:.3f}', OUTF], stdin=subprocess.PIPE)
 with get_context('fork').Pool(4) as p:
-    for b in p.imap(one, range(NF), chunksize=4): pw.stdin.write(b)
+    for b in p.imap(one, range(int(os.environ.get('FROM', 0)), NF), chunksize=4): pw.stdin.write(b)
 pw.stdin.close(); pw.wait(); print('done', OUTF)
