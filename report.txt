@@ -1,0 +1,18 @@
+<stdin>:7: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+he 1905 missing 0 [] bad 0 en 346
+== HE 1080,1920,30/1,1816 60.533333,103242211 
+    I:         -14.0 LUFS     Peak:       -1.2 dBFS 
+== HE_trial 1080,1920,30/1,1835 61.180000,106369421 
+    I:         -14.0 LUFS     Peak:       -1.2 dBFS 
+== EN 1080,1920,30/1,1816 60.533333,104397812 
+    I:         -14.0 LUFS     Peak:       -1.6 dBFS 
+== EN_trial 1080,1920,30/1,1835 61.180000,107435548 
+    I:         -14.0 LUFS     Peak:       -1.6 dBFS 
+104397812 /tmp/fin/EN.mp4
+107435548 /tmp/fin/EN_trial.mp4
+26416042 /tmp/fin/EN_trial_view.mp4
+26259266 /tmp/fin/EN_view.mp4
+103242211 /tmp/fin/HE.mp4
+106369421 /tmp/fin/HE_trial.mp4
+26426353 /tmp/fin/HE_trial_view.mp4
+26260020 /tmp/fin/HE_view.mp4
