@@ -22,8 +22,8 @@ cp -ln $F/he/*.jpg $F/en/ 2>/dev/null; cp -f --remove-destination $F/enx/*.jpg $
 export NPROF=$N OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 python3 compose.py $F/he $F/HE.mp4 60.52 > $F/HE.log 2>&1 &
 TRIAL=1 python3 compose.py $F/he $F/HE_trial.mp4 60.52 > $F/HE_trial.log 2>&1 &
-EN=1 python3 compose.py $F/en $F/EN.mp4 60.52 > $F/EN.log 2>&1 &
-EN=1 TRIAL=1 python3 compose.py $F/en $F/EN_trial.mp4 60.52 > $F/EN_trial.log 2>&1 &
+NPROF= EN=1 python3 compose.py $F/en $F/EN.mp4 60.52 > $F/EN.log 2>&1 &
+NPROF= EN=1 TRIAL=1 python3 compose.py $F/en $F/EN_trial.mp4 60.52 > $F/EN_trial.log 2>&1 &
 wait
 for v in HE HE_trial EN EN_trial; do
   echo "== $v $(ffprobe -v error -select_streams v -show_entries stream=width,height,r_frame_rate,nb_frames -show_entries format=duration,size -of csv=p=0 $F/$v.mp4 | tr '\n' ' ')"
