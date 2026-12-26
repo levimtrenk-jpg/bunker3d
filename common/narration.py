@@ -20,9 +20,9 @@ def words_of(p): w = json.load(open(p)) if isinstance(p, str) else p; w = w.get(
 def pause_at(x, t, reach=.30, S=None):
     """the pause that belongs to a sentence end near t; None = she speaks straight on"""
     c = [(b - a - .6 * max(0, a - t, t - b), a, b) for a, b in (S or silences(x)) if b > t - reach and a < t + reach]; return max(c)[1:] if c else None
-def fit(x, W, LN, gap=.16, late=.45, maxsp=MAXSP, head=.04, tail=.06):
+def fit(x, W, LN, gap=.16, late=.45, maxsp=MAXSP, head=.04, tail=.06, busy=()):
     """one take, its rough word times [(from, to, word)], lines [(from, until, text)] on the film clock -> [(sound, at)], words on the film clock, joints
-    lines of the take that are not in LN are left out as whole sentences"""
+    lines of the take that are not in LN are left out as whole sentences; busy: moments [t] where another voice comes in (the follow line), every line before it is over by then"""
     W = words_of(W); S = silences(x); tk = [(j, w) for j, l in enumerate(LN) for w in l[2].split()]; m = {}
     for a, b, n in difflib.SequenceMatcher(None, [nz(w) for _, w in tk], [nz(w[2]) for w in W], autojunk=False).get_matching_blocks():
         for q in range(n): m[a + q] = b + q
@@ -41,9 +41,9 @@ def fit(x, W, LN, gap=.16, late=.45, maxsp=MAXSP, head=.04, tail=.06):
         c0, c1 = max(e0[1] - head, (e0[0] + e0[1]) / 2 if e0[0] else e0[1] - head, 0), min(e1[0] + tail, (e1[0] + e1[1]) / 2 if b + 1 < len(W) else e1[0] + .12); Q.append((c0, c1, js, a, b)); J += [c0, c1]
     for sp in np.arange(1, maxsp + .001, .01):          # one speed for everything; a line may start a little after its slot, never before it
         t = -9.; T = []; ok = True
-        for c0, c1, js, a, b in Q: s = max(LN[js[0]][0], t + gap - head - tail); T.append(s); t = s + (c1 - c0) / sp; ok &= s - LN[js[0]][0] <= late
+        for c0, c1, js, a, b in Q: s = max(LN[js[0]][0], t + gap - head - tail); T.append(s); t = s + (c1 - c0) / sp; ok &= s - LN[js[0]][0] <= late and not any(s < h < t - tail + .02 for h in busy)
         if ok and t <= LN[-1][1] + .35: break
-    else: raise SystemExit('does not fit at x%.2f: %s\nshorten the text and record one new take' % (maxsp, [(LN[q[2][0]][2][:28], round(s - LN[q[2][0]][0], 2)) for q, s in zip(Q, T) if s - LN[q[2][0]][0] > late] or 'the end runs over'))
+    else: raise SystemExit('does not fit at x%.2f: %s\nshorten the text and record one new take' % (maxsp, [(LN[q[2][0]][2][:28], round(s - LN[q[2][0]][0], 2)) for q, s in zip(Q, T) if s - LN[q[2][0]][0] > late] or 'the end, or a line before the follow card, runs over'))
     parts = []; out = []; e = level(x); lim = np.percentile(e, 95) - 28
     for c in J: assert e[max(0, int(c * SR / HOP) - 1):int(c * SR / HOP) + 2].max() < lim, f'cut at {c:.2f} is not in silence'
     y = x if sp == 1 else _ff(['-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', f'atempo={sp:.3f}', '-ar', str(SR)], x.astype(np.float32).tobytes())          # the whole take at once, then the cuts
@@ -65,6 +65,13 @@ def tighten(x, W, keep=.30, inner=.20):
     p = 0; y = []
     for a, b in C + [(len(x) / SR, 0)]: y.append(x[int(p * SR):int(a * SR)]); p = b
     mp = lambda t: t - sum(max(0, min(t, b) - a) for a, b in C); return np.concatenate(y), [(mp(a), mp(b), w) for a, b, w in words_of(W)]
+def no_overlap(parts, least=.05):
+    """[(sound, at)]: two pieces may meet in their silence, but never speak at the same time"""
+    T = sorted(((t, x) for x, t in parts), key=lambda q: q[0]); n = int(max(t + len(x) / SR for t, x in T) * SR / HOP) + 2; busy = np.zeros(n, int)
+    for t, x in T: e = level(x); on = e > np.percentile(e, 95) - 26; i = int(round(t * SR / HOP)); busy[i:i + len(on)] += on[:n - i]
+    d = np.flatnonzero(np.diff(np.r_[0, busy > 1, 0].astype(int))); bad = [round(a * HOP / SR, 2) for a, b in zip(d[::2], d[1::2]) if (b - a) * HOP / SR >= least]
+    if bad: raise SystemExit(f'two pieces of narration speak at once at {bad}')
+    return parts
 def short_clock(cuts):
     """film clock <-> clock of the film without the ranges `cuts`: (to short, back to film)"""
     def un(t):

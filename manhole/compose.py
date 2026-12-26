@@ -10,7 +10,7 @@ def src(k): return k if not TRIAL else k + round(TA * 30) if k < round((TB - TA)
 full = P.load(f'{HERE}/full-take1.mp3'); cut = lambda a, b: full[int(a * P.SR):int(b * P.SR)]; rms = lambda x: np.sqrt((x[np.abs(x) > .02] ** 2).mean())
 def lay(parts):
     """[(sound, at)] -> one voice track, every piece at the same speech level"""
-    v = np.zeros(int((DUR + 1) * P.SR)); ref = rms(parts[0][0])
+    NR.no_overlap(parts); v = np.zeros(int((DUR + 1) * P.SR)); ref = rms(parts[0][0])
     for x, t in parts: x = x * ref / rms(x); n = min(480, len(x) // 4); x[:n] *= np.linspace(0, 1, n); x[-n:] *= np.linspace(1, 0, n); i = max(0, int(t * P.SR)); v[i:i + len(x)] += x[:len(v) - i]
     return v[:int(DUR * P.SR)]
 CUTS = [] if not FULL or 'long' in kw else [(round(f(a) * 30) / 30, round(f(b) * 30) / 30) for a, b in ((11.27, 11.40), (33.20, 39.60))]          # Levi 24.12: 30-40 s. the coins leave the short version
@@ -19,11 +19,11 @@ if FULL and EN:          # the English take: vo/en.mp3 with its word times vo/en
     LN = [(0.02, 1.52, 'Why is everything round?'), (1.60, 4.92, 'Why is a manhole cover a circle? A few reasons.'), (4.98, 7.55, "One: it can't fall through the hole."), (7.64, 11.40, 'Two: it fits perfectly, no matter how you put it down.'), (11.46, 14.24, 'A square one can fall through the hole, just like that.'), (14.28, 15.50, 'So can a triangle.'), (15.52, 17.50, 'And you have to line them up exactly.'), (17.66, 22.02, "And there's another reason: push on a square, and the stress piles up in the corners."), (22.08, 22.68, 'Here,'), (22.68, 23.32, 'here,'), (23.32, 23.90, 'here,'), (23.90, 24.86, 'and here.'), (24.92, 28.24, 'In a circle, the stress spreads evenly around the whole rim.'), (28.28, 33.18, "That's why pressure tanks and pipes are round, with no corners for things to get stuck in."), (33.24, 36.98, 'Coins are round: no corners to wear down or snag in your pocket,'), (37.02, 39.62, 'and they roll through machines without jamming.'), (39.68, 40.86, 'And wheels are round,'), (40.88, 42.84, 'because only a circle rolls smoothly.'), (42.90, 45.10, "That's why you see circles everywhere.")]
     HOOK = 'What happens if a manhole cover is square?'; x_, W_ = NR.load(f'{HERE}/vo/en.mp3'), json.load(open(f'{HERE}/vo/en-words.json')); L2 = [(f(a), f(b) if b < B0 else b + INS + OFF, w) for a, b, w in LN] + [(.05, TB - TA - .05, HOOK)]
     L3 = sorted((SH(a), SH(b), w) for i, (a, b, w) in enumerate(L2) if (i == len(LN)) == TRIAL and i in (0, len(LN)) or 0 < i < len(LN) and not any(x - .05 <= a < y - .05 for x, y in CUTS)); fv = P.load(os.path.dirname(HERE) + '/qr/en/follow12.wav'); CTAP = CIN + 1.554; FC.english()
-    pt, EW, _ = NR.fit(x_, W_, L3[1:] if TRIAL else L3); EW = [(UN(a), UN(b), w) for a, b, w in EW]
+    pt, EW, _ = NR.fit(x_, W_, L3[1:] if TRIAL else L3, busy=[SH(CIN + OFF)]); EW = [(UN(a), UN(b), w) for a, b, w in EW]
     if TRIAL: h_, w_, _ = NR.fit(x_, W_, L3[:1]); pt += h_; EW = w_ + EW
     voice = lay(pt + [(fv, SH(CIN + OFF))])
 elif FULL:          # Hebrew: pieces of the one take, every joint in the middle of a real pause
-    V0 = NR.cut_points(full, T0)[0] if TRIAL else 0; q0, q1, q2, q3 = NR.cut_points(full, 11.20, B0, 33.12, 39.46); voice = lay([(cut(V0, q0), V0 + OFF), (cut(q0 + .13 * bool(CUTS), q1), SH(f(q0))), (P.load(FC.VOICE), SH(CIN + OFF)), (cut(q1, q2 if CUTS else 99), SH(f(q1)))] + ([(cut(q3, 99), SH(f(39.60)) - 39.60 + q3)] if CUTS else []) + ([(P.load(f'{HERE}/vo/trial.wav'), .05)] if TRIAL else []))
+    V0 = NR.cut_points(full, T0)[0] if TRIAL else 0; q0, q1, q2, q3 = NR.cut_points(full, 11.20, B0, 33.12, 39.46); voice = lay([(cut(V0, q0), V0 + OFF), (cut(q0 + .13 * bool(CUTS), q1), SH(f(q0))), (P.load(FC.VOICE), SH(CIN + OFF)), (cut(q1, q2 if CUTS else 99), SH(f(B0 + .02)) - B0 - .02 + q1)] + ([(cut(q3, 99), SH(f(39.60)) - 39.60 + q3)] if CUTS else []) + ([(P.load(f'{HERE}/vo/trial.wav'), .05)] if TRIAL else []))
 else: voice = np.concatenate([cut(0, A1), np.zeros(max(0, int(OFFB * P.SR) - int(A1 * P.SR))), cut(B0, B1)])
 ev = []; add = lambda t, x, g: None if TRIAL and t < T0 and len(x) < 3 * P.SR else ev.append((f(t), x, g)); ev += [(0, P.street(DUR), .055), (0, P.birds(DUR, 16), .008)]
 if TRIAL: ev += [(0, P.chain(1.2, 24, 9), .08), (13.52 - TA, P.chain(.12, 60, 5), .20), (13.56 - TA, P.swish(.45, 160, 900), .14), (13.60 - TA, P.grind(.16, 300, 2200, 80), .16), (14.02 - TA, P.thud(1.0, 44), .34)]
