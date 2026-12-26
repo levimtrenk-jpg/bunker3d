@@ -100,6 +100,8 @@ def opening():
 def voice(DUR, trial=None):
     mix = np.zeros(int((DUR + 5) * SR), np.float32); v = load(VOICE); k = int(SPL * SR)
     def put(t, a): i = int(t * SR); a = a[:max(0, len(mix) - i)]; mix[i:i + len(a)] += a
+    from tim import CARD_END
+    if CARD_END: put(HEAD, env(v, .002, .01)); f = load(FOL)[:int(FLEN * SR)]; r = lambda a: np.sqrt(np.mean(a[np.abs(a) > .02] ** 2)); put(CIN, f * r(v) / r(f)); return mix[:int(DUR * SR)]
     put(HEAD, env(v[:k], .002, .01)); f = load(FOL)[:int(FLEN * SR)]; r = lambda a: np.sqrt(np.mean(a[np.abs(a) > .02] ** 2)); put(CIN, f * r(v) / r(f)); put(T(SPL + .001) - .001, env(v[k:], .002, .01)); return mix[:int(DUR * SR)]
 def master(DUR, out, FULL, sv=.85):
     vo = voice(DUR); vo = vo / np.percentile(np.abs(vo[np.abs(vo) > .02]), 95) * .42; s = build(DUR, FULL)[:len(vo)] * sv

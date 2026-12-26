@@ -1,7 +1,7 @@
 # "איך אומרים שלום למחשב?": all shots.   python3 film.py OUTDIR WIDTH SAMPLES JOB/NJOBS "shots" [still]
 import sys, os, time, json
 from machines import *
-from tim import EN, HEAD, INS, WORD, HI, NH, NL, N2, T, at, SHOTS, END, CIN, GAP, S0, TH, TF, S2, ENV; FPS = 30
+from tim import CARD_END, S13D, SPLT, EN, HEAD, INS, WORD, HI, NH, NL, N2, T, at, SHOTS, END, CIN, GAP, S0, TH, TF, S2, ENV; FPS = 30
 GREEN, AMBC = (70, 255, 130), (255, 150, 20)
 def keys(K, t):
     if t <= K[0][0]: return K[0][1:]
@@ -195,7 +195,7 @@ class s06(Shot):
             u = t - C[2] - .10 - j * .055; hold(o, u > 0)
             if u <= 0: continue
             e = outc(u / .62); f = (j + 1) / 12; sd = (-1, 1, 0)[a]; p = np.array(mw @ Vector((0, 0, .05))) * (1 - e) + e * (V(0, 0, .05 * math.sin(1.7 * t + j)) + V(sd * (.5 + 2.0 * f), -1.0 - 3.6 * f, 2.6 + 2.5 * math.sin(math.pi * f * .9) - 1.6 * f) if a < 2 else V(.15 + .5 * r[0], -1.2 - 3.0 * f, 3.4 + 1.9 * f)); o.location = p; o.rotation_euler = (rad(84 + 18 * f), rad(sd * 16 * f + 4 * r[1]), rad(-sd * 22 * f)); o.scale = (.35 + .45 * e,) * 3
-        cam([(0, V(1.2, -11.2, 5.6), V(-.1, 0, 2.75), 46), (.70, V(2.0, -10.0, 4.4), V(.05, -.4, 2.35), 48), (C[0] - .15, V(1.6, -7.6, 3.1), V(.35, -.9, 1.75), 48), (C[0] + .35, V(1.1, -7.2, 3.1), V(.10, -.6, 2.05), 48), (C[1] + .30, V(.5, -8.0, 3.2), V(.0, -.8, 2.2), 47), (C[2] + .10, V(.2, -8.6, 3.2), V(-.05, -.9, 2.3), 46), (CIN - GAP - t0 + (.35 if EN else .1), V(-.2, -11.0, 3.3), V(-.05, -.8, 2.5), 44), (d, V(1.6, -11.4, 3.7), V(-.05, -.8, 2.5), 44)], t, None, 8, shake=.006 + .02 * pr)
+        cam([(0, V(1.2, -11.2, 5.6), V(-.1, 0, 2.75), 46), (.70, V(2.0, -10.0, 4.4), V(.05, -.4, 2.35), 48), (C[0] - .15, V(1.6, -7.6, 3.1), V(.35, -.9, 1.75), 48), (C[0] + .35, V(1.1, -7.2, 3.1), V(.10, -.6, 2.05), 48), (C[1] + .30, V(.5, -8.0, 3.2), V(.0, -.8, 2.2), 47), (C[2] + .10, V(.2, -8.6, 3.2), V(-.05, -.9, 2.3), 46), (SPLT - t0 + (.35 if EN else .1), V(-.2, -11.0, 3.3), V(-.05, -.8, 2.5), 44)] + ([] if CARD_END else [(d, V(1.6, -11.4, 3.7), V(-.05, -.8, 2.5), 44)]), t, None, 8, shake=.006 + .02 * pr)
 class s07(Shot):
     """1996: the page loads line by line, and the word comes out backwards"""
     def build(s):
@@ -293,9 +293,9 @@ class s13(Shot):
     """and this time it answers: every machine lights up with the word, then the room goes dark and the first picture is back"""
     def build(s): s.st = studio((.42, .26, .15), (1.0, .50, .16), 950, 420, 460, 70, .10, rimcol=(1.0, .66, .36), wz=3.4); s.f = Family(); s.c = Cur(1.7, 150)
     def frame(s, t, d):
-        t0 = SHOTS[12][1]; w = at('שלום', 3) - t0; H = [w - .42, w - .32, w - .22, w - .10, w]; o0 = d - .72; O = lambda i: 1 - ease((t - o0 - i * .035) / .10); fl = lambda u: 0 if u < 0 else (1.0 if u > .16 else (.9 if int(u * 60) % 3 else .15)); L = [fl(t - h) * O(i) * (1 + .7 * max(0, 1 - (t - w) / .35) * (t > w)) for i, h in enumerate(H)]; s.f.show(L) if t < d - .36 else s.f.show([.55 * ease((t - d + .36 - i * .03) / .10) for i in range(5)], '?'); e = 1 - ease((t - o0) / .34); dk = e
+        t0 = SHOTS[12][1]; D_, d = d, min(d, S13D); w = at('שלום', 3) - t0; H = [w - .42, w - .32, w - .22, w - .10, w]; o0 = d - .72; O = lambda i: 1 - ease((t - o0 - i * .035) / .10); fl = lambda u: 0 if u < 0 else (1.0 if u > .16 else (.9 if int(u * 60) % 3 else .15)); L = [fl(t - h) * O(i) * (1 + .7 * max(0, 1 - (t - w) / .35) * (t > w)) for i, h in enumerate(H)]; s.f.show(L) if t < d - .36 else s.f.show([.55 * ease((t - d + .36 - i * .03) / .10) for i in range(5)], '?'); e = 1 - ease((t - o0) / .34); dk = e
         s.st['wall'].data.energy = 1500 - 550 * dk; s.st['wall'].data.color = tuple(np.array((.10, .75, .42)) * (1 - dk) + np.array((1.0, .50, .16)) * dk); s.st['key'].data.energy = 210 + 210 * dk; s.st['fill'].data.energy = 90 - 20 * dk; s.st['rim'].data.energy = 900 - 440 * dk; s.st['key'].data.color = tuple(np.array((1.0, .72, .42)) * (1 - dk) + np.array((1.0, .80, .58)) * dk); s.st['rim'].data.color = tuple(np.array((.55, .78, 1.0)) * (1 - dk) + np.array((1.0, .66, .36)) * dk); look.S.world.node_tree.nodes['Background'].inputs[1].default_value = .05 + .05 * dk
-        on = 0 if d - .40 < t < d - .16 else 1; b = .20 * pulse(t, w, .08, .25); s.c.frame(CURHOME + V(0, 0, .10 * b * 5), on, 1 + b, 1); a, g, l = HOMECAM; cam([(0, V(-1.3, -10.2, 3.3), V(-.2, 0, 2.9), 40), (w, V(.35, -14.2, 4.5), V(0, .4, 4.05), 40), (d - .75, V(.25, -13.8, 4.3), V(0, .4, 3.95), 40), (d, a, g, l)], t, None if t < d - .5 else tuple(CURHOME * .4 + V(0, 1.0, 1.4) * .6), 6.3)
+        on = 0 if d - .40 < t < d - .16 else 1 if t <= d else (1 if (t - d) % 1.06 < .62 else 0); b = .20 * pulse(t, w, .08, .25); s.c.frame(CURHOME + V(0, 0, .10 * b * 5), on, 1 + b, 1); a, g, l = HOMECAM; cam([(0, V(-1.3, -10.2, 3.3), V(-.2, 0, 2.9), 40), (w, V(.35, -14.2, 4.5), V(0, .4, 4.05), 40), (d - .75, V(.25, -13.8, 4.3), V(0, .4, 3.95), 40), (d, a, g, l)], t, None if t < d - .5 else tuple(CURHOME * .4 + V(0, 1.0, 1.4) * .6), 6.3)
 # ---------- render ----------
 def begin(sh, w, smp): look.reset(); look.settings(w, w * 16 // 9, smp, float(os.environ.get('THR', .05))); look.S.render.threads_mode = 'AUTO'; look.S.cycles.use_light_tree = False; c = look.S.cycles; c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; c.denoising_prefilter = 'ACCURATE'; c.denoising_quality = 'HIGH'; c.seed = 7; c.use_animated_seed = False; look.S.frame_set(1); return globals()[sh]()
 def shot(n): return next(s for s in SHOTS + [S0] if s[0] == n)
