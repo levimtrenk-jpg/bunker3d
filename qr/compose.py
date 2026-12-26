@@ -12,9 +12,9 @@ OFF = sound.trial(TMP + '/tr.wav') if TRIAL and not os.environ.get('LIST') else 
 if TRIAL and os.path.exists(TMP + '/mix.wav') and not os.environ.get('PV'): subprocess.check_call(['ffmpeg', '-y', '-v', 'error', '-i', TMP + '/tr.wav', '-i', TMP + '/mix.wav', '-filter_complex', f'[0:a]aresample=48000,atrim=0:{round(OFF * 30) / 30:.5f},apad=whole_dur={round(OFF * 30) / 30:.5f}[a];[1:a]aresample=48000[b];[a][b]concat=n=2:v=0:a=1', TMP + '/both.wav'])
 if os.environ.get('AUDIO'): sys.exit()
 B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = dict(s01=1480, s02=1480, s03=1470, s04=1480, s16=1500); SH = [(n, a, S_[i + 1][1] if i + 1 < len(S_) else 99) for i, (n, a) in enumerate(S_)]; FORCE = {'פינה', 'מסתירים', 'והוא', 'והטלפון', 'למה', 'כי', 'שבכלל', 'הם'}          # caption height per shot: never on the action
-HOOK = 1.22; KEY = set('פינה נסרק הפינה כלום למה שלושה ריבועים להודעה הסימן מחפש'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
+HOOK = 1.22; KEY = set('פינה נסרק הפינה כלום למה שלושה ריבועים להודעה הסימן מחפש קרטונים הריקה למעלה למטה אחת אפס הודעה תלשנו איך לבד משלים שליש רמזים מדבקה נוכלים האמיתי קרוע קודם תקלפו'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
 WA = [[T(a), T(b), w] for a, b, w in WT]
-if EN: FORCE = {'and', 'and your', 'Why', 'Because', "that", "They're", 'But'}; KEY = set('corner scans nothing Why three squares message mark looking'.split())
+if EN: FORCE = {'and', 'and your', 'Why', 'Because', "that", "They're", 'But'}; KEY = set('corner scans nothing Why three squares message mark looking inventor shape empty up down one zero ripped yourself fills third clues torn sticker Scammers real Peel'.split())
 LIM = 15 if EN else 13; pages, cur = [], []
 for a, b, w in WA:
     if cur and ((clean(w) in FORCE) or len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > LIM or len(cur) == 3 or re.search(r'[.,?!]$', cur[-1][2]) or (a - cur[-1][1] > .30)): pages.append(cur); cur = []
@@ -85,13 +85,17 @@ idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(
 if TRIAL: import film_times; I0 = film_times.TR0 * FPS
 NF = round(DUR * FPS) + NO; at_ = lambda i: I0 + i if i < NO else i - NO; miss = [i for i in range(NF) if at_(i) not in idx]; print('missing frames', len(miss), miss[:10])
 import steady as ST, bisect
+CACHE = os.environ.get('CACHE', '/tmp/qr_calm'); os.makedirs(CACHE, exist_ok=True)
 step = int(os.environ.get('PV', 0)); CUT = [round(a * FPS) for n, a, b in SH] + [round(END * FPS)]; shot_of = lambda i: bisect.bisect_right(CUT, i)
 import patch as PA; PT = PA.index(os.environ['PATCH']) if EN and os.environ.get('PATCH') else {}
 def pic(k):
     im = Image.open(idx[k]).convert('RGB'); PA.lay(im, PT.get(f'f{k:04d}', [])); return im if im.size == (W, H) else im.resize((W, H), Image.LANCZOS)
 def one(j):
     i = at_(j); k = i if i in idx else max((q for q in idx if q <= i), default=min(idx)); im = pic(k)
-    if not step and os.environ.get('STEADY', '1') == '1': im = Image.fromarray(ST.steady(np.asarray(im), [np.asarray(pic(q)) for q in (k - 1, k + 1) if q in idx and shot_of(q) == shot_of(k)]))
+    if not step and os.environ.get('STEADY', '1') == '1':
+        cf = f"{CACHE}/{'en' if f'f{k:04d}' in PT else 'he'}_{k:04d}.jpg"          # the calm frame is worked out once and shared by all four versions
+        if os.path.exists(cf): im = Image.open(cf).convert('RGB')
+        else: im = Image.fromarray(ST.steady(np.asarray(im), [np.asarray(pic(q)) for q in (k - 1, k + 1) if q in idx and shot_of(q) == shot_of(k)])); im.save(cf + '.tmp', 'JPEG', quality=97, subsampling=0); os.replace(cf + '.tmp', cf)
     if os.environ.get('SHARP', '1') == '1': im = im.filter(ImageFilter.UnsharpMask(1.2, 35, 2))
     return (opening(im.convert('RGBA'), j / FPS) if j < NO else overlay(im.convert('RGBA'), i / FPS)).convert('RGB').tobytes()
 from multiprocessing import get_context
