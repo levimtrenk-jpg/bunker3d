@@ -6,7 +6,7 @@ T = lambda v: v + HEAD
 def at(w, k=0, end=False): i = [i for i, x in enumerate(_w) if x == w][k]; return T(W_[i][1 if end else 0])
 A0 = lambda w, k=0: at(w, k) - .07
 S_ = [('s01', 0), ('s02', A0('אבל')), ('s03', A0('כי')), ('s04', A0('הם', 0)), ('s05', A0('הממציא')), ('s06', A0('וחיפש')), ('s07', A0('ולמה')), ('s08', A0('לפי')), ('s09', T(SPL)), ('s10', A0('וביחד')), ('s11', A0('אבל', 1)), ('s12', A0('תקראו')), ('s13', A0('גם')), ('s14', A0('כי', 1)), ('s15', A0('אז', 1)), ('s16', A0('נוכלים')), ('s17', A0('אז', 2)), ('s18', A0('קוד', 2))]
-END = at('תקלפו', end=True) + .55; SHOTS = [(n, a, S_[i + 1][1] if i + 1 < len(S_) else END) for i, (n, a) in enumerate(S_)]; TR = json.load(open(D0 + '/trial.json')) if os.path.exists(D0 + '/trial.json') else [[0, 3.4, '-']]; TR0 = math.ceil(END) + 1; SHOTS.append(('s00', TR0, TR0 + TR[-1][1] + .12)); STILL = dict(s00=.6, s01=.93, s02=.62, s03=.60, s04=.72, s05=.6, s06=.75, s07=.55, s08=.7, s09=.8, s10=.8, s11=.6, s12=.35, s13=.6, s14=.45, s15=.8, s16=.6, s17=.6, s18=.5); COST = {}
+END = at('תקלפו', end=True) + .55; SHOTS = [(n, a, S_[i + 1][1] if i + 1 < len(S_) else END) for i, (n, a) in enumerate(S_)]; TR = json.load(open(D0 + '/trial.json')) if os.path.exists(D0 + '/trial.json') else [[0, 3.4, '-']]; TR0 = math.ceil(END) + 1; SHOTS.append(('s00', TR0, TR0 + TR[-1][1] + .12)); STILL = dict(s00=.6, s01=.93, s02=.62, s03=.60, s04=.72, s05=.6, s06=.75, s07=.55, s08=.7, s09=.8, s10=.8, s11=.6, s12=.35, s13=.6, s14=.45, s15=.8, s16=.6, s17=.6, s18=.5); COST = dict(s01=60, s02=46, s03=44, s04=42, s05=50, s06=62, s07=52, s08=45, s09=50, s10=56, s11=54, s12=48, s13=54, s14=52, s15=50, s16=46, s17=45, s18=50, s00=50) if not EN else dict(s01=16, s02=17, s05=50, s06=62, s10=56, s12=20, s15=18, s16=24, s17=17, s18=24, s00=24)
 LZ, LW, LY = 14.6, 14.0, -.10                           # the label on the parcel
 _code = None
 def code_pic(torn, note=0.0, key='main'):
@@ -87,7 +87,7 @@ class s04(Board):
 def shot(n): return next(s for s in SHOTS if s[0] == n)
 def S(n): return shot(n)[1]
 def main():
-    O, WD, SMP, job, names = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5].split() or [s[0] for s in SHOTS]; still = len(sys.argv) > 6; os.makedirs(O, exist_ok=True); k, n = map(int, job.split('/')); LIM = float(os.environ.get('LIMIT', 999)); STEP = int(os.environ.get('STEP', 1)); todo = []
+    O, WD, SMP, job, names = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5].split() or ([s[0] for s in SHOTS] if not EN else 's01 s02 s05 s06 s10 s12 s15 s16 s17 s18 s00'.split()); still = len(sys.argv) > 6; os.makedirs(O, exist_ok=True); k, n = map(int, job.split('/')); LIM = float(os.environ.get('LIMIT', 999)); STEP = int(os.environ.get('STEP', 1)); todo = []
     for nm in names:
         nm, *rg = nm.split(':'); nm, *a_ = nm.split('@'); s = shot(nm); f0, f1 = round(s[1] * FPS), round(min(s[2], LIM) * FPS)
         if rg: a, b = map(int, rg[0].split('-')); f0, f1 = max(f0, a), min(f1, b + 1)
