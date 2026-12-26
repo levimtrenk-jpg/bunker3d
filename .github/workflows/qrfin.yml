@@ -15,7 +15,7 @@ jobs:
           git fetch -q --depth 1 origin qr-frames-full && git archive FETCH_HEAD | tar -x -C /tmp/fr || true
           git fetch -q --depth 1 origin qr-frames-fullen && git archive FETCH_HEAD | tar -x -C /tmp/pt || true
           a=$(ls /tmp/fr | wc -l); b=$(ls /tmp/pt | wc -l); echo "frames $a patches $b"
-          go=1; [ $a -gt 1800 ] || go=0; case ${{ matrix.v }} in en*) [ $b -gt 900 ] || go=0;; esac; echo "go=$go" >> $GITHUB_OUTPUT
+          go=1; [ $a -gt 1805 ] || go=0; case ${{ matrix.v }} in en*) [ $b -gt 1300 ] || go=0;; esac; echo "go=$go" >> $GITHUB_OUTPUT
       - if: steps.f.outputs.go == '1'
         run: |
           sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg; pip install -q pillow numpy scipy opencv-python-headless qrcode
