@@ -1,27 +1,10 @@
-# narration: trim long pauses (>0.16 s of silence -> 0.16 s), then a mild 1.10 tempo; the word times go through the same map
-import subprocess, json, re, os, numpy as np, wave
-D = os.path.dirname(os.path.abspath(__file__)); SRC = f'{D}/voice_v2.mp3'; KEEP, TEMPO = .15, 1.13
-o = subprocess.run(['ffmpeg', '-hide_banner', '-i', SRC, '-af', 'silencedetect=n=-38dB:d=0.12', '-f', 'null', '-'], capture_output=True, text=True).stderr
-s = [float(x) for x in re.findall(r'silence_start: ([\d.\-]+)', o)]; e = [float(x) for x in re.findall(r'silence_end: ([\d.\-]+)', o)]
-dur = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', SRC]))
-cut = []
-for a, b in zip(s, e + [dur]):
-    a = max(a, 0); L = b - a
-    if a < .05: cut.append((0, max(0, b - .04)))
-    elif L > KEEP: cut.append((a + KEEP * .6, b - KEEP * .4))
-keep, p = [], 0.0
-for a, b in cut:
-    if a > p: keep.append((p, a))
-    p = b
-if p < dur - .02: keep.append((p, dur))
-def mp(t):
-    r = 0.0
-    for a, b in keep:
-        if t >= b: r += b - a
-        elif t > a: r += t - a; break
-        else: break
-    return r / TEMPO
-fc = ''.join(f'[0:a]atrim={a:.4f}:{b:.4f},asetpts=PTS-STARTPTS,afade=t=in:d=0.004,afade=t=out:st={b - a - .004:.4f}:d=0.004[a{i}];' for i, (a, b) in enumerate(keep)) + ''.join(f'[a{i}]' for i in range(len(keep))) + f'concat=n={len(keep)}:v=0:a=1,atempo={TEMPO}[o]'
-subprocess.check_call(['ffmpeg', '-y', '-v', 'error', '-i', SRC, '-filter_complex', fc, '-map', '[o]', '-ac', '1', '-ar', '44100', f'{D}/voice_fast.wav'])
-W = [[round(mp(a), 3), round(mp(b), 3), w] for a, b, w in json.load(open(f'{D}/words_raw.json'))]; json.dump(W, open(f'{D}/words.json', 'w'), ensure_ascii=False)
-print(dur, '->', sum(b - a for a, b in keep) / TEMPO); print(' '.join(f'{w}@{a:.2f}' for a, b, w in W))
+# Hebrew narration (rules of 26.12): voice_v2.mp3 is ONE take of the whole script. only real pauses get shorter (at least .30 s between sentences, .20 inside after the tempo), one speed, no line is ever cut out
+import sys, os, json, subprocess, numpy as np
+D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, D + '/../common'); import narration as N
+SP = 1.12; x = N.load(D + '/voice_v2.mp3'); W = N.words_of(D + '/words_raw.json')
+MORE = json.load(open(D + '/more.json')) if os.path.exists(D + '/more.json') else {}          # {word index: extra seconds of pause after it}: room for the English line of the same picture
+y, V = N.tighten(x, W, .34, .225); s0 = N.silences(y); lead = s0[0][1] - .03 if s0 and s0[0][0] < .02 else 0.0; y = y[int(lead * N.SR):]; V = [(max(0, a - lead), b - lead, w) for a, b, w in V]
+for i, q in sorted(((int(k), v) for k, v in MORE.items()), reverse=True):
+    c = N.cut_points(y, (V[i][1] + V[i + 1][0]) / 2)[0]; k = int(c * N.SR); y = np.concatenate([y[:k], np.zeros(int(q * SP * N.SR), y.dtype), y[k:]]); V = [(a, b, w) if j <= i else (a + q * SP, b + q * SP, w) for j, (a, b, w) in enumerate(V)]
+subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'f32le', '-ar', str(N.SR), '-ac', '1', '-i', '-', '-af', f'atempo={SP}', '-ar', '44100', D + '/voice_fast.wav'], input=y.astype(np.float32).tobytes(), check=True)
+json.dump([[round(a / SP, 3), round(b / SP, 3), w] for a, b, w in V], open(D + '/words.json', 'w'), ensure_ascii=False); print(len(x) / N.SR, '->', len(y) / N.SR / SP, [round((b - a) / SP, 2) for a, b in N.silences(y) if b - a > .15])

@@ -1,12 +1,12 @@
 # "how does a QR code work": all shots.   python3 film.py OUTDIR WIDTH SAMPLES JOB/NJOBS "shots" [still]
 # still = one key frame per shot (name@share for others); otherwise every frame at 30 fps, frames split over the jobs by cost
-from base import *; import time
-EN = ui.EN; LD = D0 + ('/en' if EN else ''); W_ = json.load(open(LD + ('/keys.json' if EN else '/words.json'))); HEAD, INS = .10, 2.04 if EN else 2.27; _w = [x[2].strip('.,?!') for x in W_]; SPL = W_[_w.index('וכל')][0] - .06          # English: the same key words, at the English times
-T = lambda v: v + HEAD + (INS if v > SPL else 0)
+from base import *; import time; D_ = bpy.data
+EN = ui.EN; W_ = json.load(open(D0 + '/words.json')); HEAD = .10; _w = [x[2].strip('.,?!') for x in W_]; SPL = W_[_w.index('וכל')][0] - .06          # English: the same pictures at the same times, only the parts with words in them are rendered again
+T = lambda v: v + HEAD
 def at(w, k=0, end=False): i = [i for i, x in enumerate(_w) if x == w][k]; return T(W_[i][1 if end else 0])
 A0 = lambda w, k=0: at(w, k) - .07
-S_ = [('s01', 0), ('s02', A0('אבל')), ('s03', A0('כי')), ('s04', A0('הם', 0)), ('s05', A0('הממציא')), ('s06', A0('וחיפש')), ('s07', A0('ולמה')), ('s08', A0('לפי')), ('s09', T(SPL) + INS), ('s10', A0('וביחד')), ('s11', A0('אבל', 1)), ('s12', A0('תקראו')), ('s13', A0('גם')), ('s14', A0('כי', 1)), ('s15', A0('אז', 1)), ('s16', A0('נוכלים')), ('s17', A0('אז', 2)), ('s18', A0('קוד', 2))]
-END = at('תקלפו', end=True) + .55; SHOTS = [(n, a, S_[i + 1][1] if i + 1 < len(S_) else END) for i, (n, a) in enumerate(S_)]; TR = json.load(open(LD + '/trial.json')) if os.path.exists(LD + '/trial.json') else [[0, 3.4, '-']]; TR0 = math.ceil(END) + 1; SHOTS.append(('s00', TR0, TR0 + TR[-1][1] + .12)); STILL = dict(s00=.6, s01=.93, s02=.62, s03=.60, s04=.72, s05=.6, s06=.75, s07=.55, s08=.7, s09=.8, s10=.8, s11=.6, s12=.35, s13=.6, s14=.45, s15=.8, s16=.6, s17=.6, s18=.5); COST = {}
+S_ = [('s01', 0), ('s02', A0('אבל')), ('s03', A0('כי')), ('s04', A0('הם', 0)), ('s05', A0('הממציא')), ('s06', A0('וחיפש')), ('s07', A0('ולמה')), ('s08', A0('לפי')), ('s09', T(SPL)), ('s10', A0('וביחד')), ('s11', A0('אבל', 1)), ('s12', A0('תקראו')), ('s13', A0('גם')), ('s14', A0('כי', 1)), ('s15', A0('אז', 1)), ('s16', A0('נוכלים')), ('s17', A0('אז', 2)), ('s18', A0('קוד', 2))]
+END = at('תקלפו', end=True) + .55; SHOTS = [(n, a, S_[i + 1][1] if i + 1 < len(S_) else END) for i, (n, a) in enumerate(S_)]; TR = json.load(open(D0 + '/trial.json')) if os.path.exists(D0 + '/trial.json') else [[0, 3.4, '-']]; TR0 = math.ceil(END) + 1; SHOTS.append(('s00', TR0, TR0 + TR[-1][1] + .12)); STILL = dict(s00=.6, s01=.93, s02=.62, s03=.60, s04=.72, s05=.6, s06=.75, s07=.55, s08=.7, s09=.8, s10=.8, s11=.6, s12=.35, s13=.6, s14=.45, s15=.8, s16=.6, s17=.6, s18=.5); COST = {}
 LZ, LW, LY = 14.6, 14.0, -.10                           # the label on the parcel
 _code = None
 def code_pic(torn, note=0.0, key='main'):
@@ -99,7 +99,27 @@ def main():
     for nm, f, fn in todo:
         if os.path.exists(f'{O}/{fn}') and os.environ.get('SKIP'): continue
         if nm != cur: SH = begin(ALL[nm], WD, SMP); cur = nm
-        s = shot(nm); t0 = time.time(); look.S.render.use_motion_blur = False; SH.frame(f / FPS - s[1], s[2] - s[1]); look.render(f'{O}/{fn}'); print(nm, f, f'{time.time() - t0:.1f}s', flush=True)
+        s = shot(nm); t0 = time.time(); r = look.S.render; r.use_motion_blur = False; SH.frame(f / FPS - s[1], s[2] - s[1])
+        if not EN: look.render(f'{O}/{fn}'); print(nm, f, f'{time.time() - t0:.1f}s', flush=True); continue
+        w, h = r.resolution_x, r.resolution_y; r.use_border = r.use_crop_to_border = True
+        for x0, y0, x1, y1 in patches(nm, SH, w, h): r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0 / w, x1 / w, 1 - y1 / h, 1 - y0 / h; t0 = time.time(); look.render(f'{O}/{fn[:-4]}_{x0}_{y0}.png'); print(nm, f, (x0, y0, x1, y1), f'{time.time() - t0:.1f}s', flush=True)
+def patches(nm, SH, w, h):
+    """the rectangles of the picture that hold words, in pixels from the top left"""
+    from bpy_extras.object_utils import world_to_camera_view as wc; bpy.context.view_layer.update(); cam_ = look.S.camera
+    def rect(P, m):
+        q = np.array([wc(look.S, cam_, Vector(p)) for p in P])
+        if (q[:, 2] <= 0).any(): return (0, 0, w, h)
+        x0, x1, y0, y1 = q[:, 0].min() * w - m, q[:, 0].max() * w + m, (1 - q[:, 1].max()) * h - m, (1 - q[:, 1].min()) * h + m; x0, y0, x1, y1 = (int(max(0, x0)) // 8 * 8, int(max(0, y0)) // 8 * 8, min(w, (int(max(0, x1)) // 8 + 1) * 8), min(h, (int(max(0, y1)) // 8 + 1) * 8)); return (x0, y0, x1, y1) if x1 - x0 > 16 and y1 - y0 > 16 else None
+    kids = lambda o: [o] + [q for c in o.children for q in kids(c)]; box = lambda *O: [o.matrix_world @ Vector(c) for q in O for o in kids(q) if o.type == 'MESH' for c in o.bound_box]; flat = lambda x, y, z0, z1: [(s * x, y, z) for s in (-1, 1) for z in (z0, z1)]; R = []; k = w / 1080
+    if nm in ('s05', 's06', 's10'): return [(0, 0, w, h)]
+    if nm in ('s01', 's02', 's15', 's16', 's17'): R.append(rect(box(SH.ph), 14 * k))
+    if nm in ('s16', 's18', 's00'): R += [rect(flat(9.2, -.1, 21.2, 25.4), 16 * k), rect(flat(6.4, -.1, 2.6, 5.4), 16 * k)]
+    if nm == 's12': R.append(rect(box(*[o for o in D_.objects if o.type == 'MESH' and o.name.split('.')[0] in SH.words]), 26 * k))
+    R = [r for r in R if r]
+    for i in range(len(R)):          # patches that touch become one
+        for j in range(i):
+            if R[i] and R[j] and R[i][0] < R[j][2] and R[j][0] < R[i][2] and R[i][1] < R[j][3] and R[j][1] < R[i][3]: R[j] = tuple(f(a, b) for f, a, b in zip((min, min, max, max), R[i], R[j])); R[i] = None
+    return [r for r in R if r]
 import scenes2
 ALL = {n: globals().get(n) or getattr(scenes2, n) for n, *_ in SHOTS}
 if __name__ == '__main__': print(' '.join(f'{n}:{a:.2f}' for n, a, b in SHOTS), f'end {END:.2f}'); main()

@@ -1,11 +1,13 @@
-# sound: every action makes its own sound at its own moment; no music. loader, voice placement and master: shalom/sound.py
+# sound: every action makes its own sound at its own moment; no music. loader and master: ssound.py (own frozen copy)
 import os, sys, json, importlib.util, numpy as np
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D)
-_s = importlib.util.spec_from_file_location('ssound', R + '/shalom/sound.py'); B = importlib.util.module_from_spec(_s); _s.loader.exec_module(B)
-EN = bool(os.environ.get('EN')); LD = D + ('/en' if EN else ''); W_ = json.load(open(LD + ('/keys.json' if EN else '/words.json'))); _w = [x[2].strip('.,?!') for x in W_]; HEAD, INS = .10, 2.04 if EN else 2.27; SPL = W_[_w.index('וכל')][0] - .06; B.D = LD; B.W_ = W_; B.HEAD, B.INS, B.SPL = HEAD, INS, SPL
-T = lambda v: v + HEAD + (INS if v > SPL else 0); B.T = T
+_s = importlib.util.spec_from_file_location('ssound', D + '/ssound.py'); B = importlib.util.module_from_spec(_s); _s.loader.exec_module(B)
+EN = bool(os.environ.get('EN')); LD = D; W_ = json.load(open(D + '/words.json')); _w = [x[2].strip('.,?!') for x in W_]; HEAD, INS = .10, 0.0; SPL = W_[_w.index('וכל')][0] - .06          # one clock for both languages: the Hebrew words
+T = lambda v: v + HEAD
 def at(w, k=0): return T(W_[[i for i, x in enumerate(_w) if x == w][k]][0])
-B.at = at; sys.path[:0] = [R + '/common']; import follow_card12 as FC; B.FOL, TAP = (LD + '/follow12.wav', 1.554) if EN else (FC.VOICE, FC.TAP); CIN = B.CIN = T(SPL) + .04; CTAP = B.CTAP = CIN + TAP + .01; A0 = lambda w, k=0: at(w, k) - .07
+sys.path[:0] = [R + '/common']; import follow_card12 as FC, narration as NR
+CIN = T(W_[_w.index('למטה')][1]) + .06; CTAP = CIN + .42; CLEN = 1.05          # test of 27.12: a short card, the narration does not stop for it
+A0 = lambda w, k=0: at(w, k) - .07
 S_ = [('s01', 0), ('s02', A0('אבל')), ('s03', A0('כי')), ('s04', A0('הם', 0)), ('s05', A0('הממציא')), ('s06', A0('וחיפש')), ('s07', A0('ולמה')), ('s08', A0('לפי')), ('s09', T(SPL) + INS), ('s10', A0('וביחד')), ('s11', A0('אבל', 1)), ('s12', A0('תקראו')), ('s13', A0('גם')), ('s14', A0('כי', 1)), ('s15', A0('אז', 1)), ('s16', A0('נוכלים')), ('s17', A0('אז', 2)), ('s18', A0('קוד', 2))]; S = dict(S_)
 fx, tone, noise, swoosh, env, filt, SR = B.fx, B.tone, B.noise, B.swoosh, B.env, B.filt, B.SR
 def rip(d, seed=3):
@@ -66,8 +68,18 @@ def build(DUR, FULL):
     # ---- 18: a nail under the corner, then the long peel
     s, a = S['s18'], at('קודם') - .10; [add(s + .16 + i * .16, fx('paper_01', 1.7 + .2 * i, dur=.10, hp=900), .13) for i in range(4)]; pe = env(noise(1.0, 5200, 1400), .05, .15); n_ = len(pe); pe = pe * (.35 + .65 * np.abs(np.sin(np.linspace(0, 60, n_) + 3 * np.sin(np.linspace(0, 9, n_))))); add(a, pe, .26); add(a, rip(.95, 12) * .5, .20); add(a + .85, swoosh(.4, 700), .18); add(a + .98, tone(.30, 659, k=9), .06)
     return mix[:int(DUR * SR)]
-_v = B.voice
-def voice(DUR, trial=None): return _v(max(DUR, 56))[:int(DUR * SR)]
+VO = {}          # EN: [(sound, time)] on the film clock, placed by en_fit()
+def en_fit():
+    """the English take over the pictures: every line may start up to .45 s after its Hebrew line, never before"""
+    LN = json.load(open(D + '/en/lines.json')); hs = [i for i, x in enumerate(W_) if i == 0 or W_[i - 1][2][-1] in '.?!']; F = [(T(W_[a][0]), T(W_[b][0]) - .02 if b < len(W_) else T(W_[-1][1]) + .3, t) for (a, t), b in zip(LN, [q[0] for q in LN[1:]] + [len(W_)])]
+    return NR.fit(NR.load(D + '/en/take.mp3'), D + '/en/take.json', F)
+def voice(DUR, trial=None):
+    m = np.zeros(int((DUR + 3) * SR), np.float32)
+    if EN: P = en_fit()[0]; src = D + '/en/take.mp3'; P = [(np.interp(np.arange(int(len(x) * SR / NR.SR)) * NR.SR / SR, np.arange(len(x)), x), t) for x, t in P]; NR.no_overlap([(np.interp(np.arange(int(len(x) * NR.SR / SR)) * SR / NR.SR, np.arange(len(x)), x), t) for x, t in P])
+    else: src = D + '/voice_fast.wav'; P = [(B.load(src), HEAD)]
+    print('voice file:', src)
+    for x, t in P: i = int(t * SR); x = x[:len(m) - i]; m[i:i + len(x)] += x
+    return m[:int(DUR * SR)]
 B.voice = voice; B.build = build
 def master(DUR, out, FULL, sv=1.0):
     import subprocess; B.master(DUR, out + '.m.wav', FULL, sv); subprocess.check_call(['ffmpeg', '-y', '-v', 'error', '-i', out + '.m.wav', '-af', 'aresample=192000,alimiter=limit=0.80:attack=2:release=40:level=false,aresample=48000', out])
