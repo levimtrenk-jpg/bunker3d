@@ -1,0 +1,25 @@
+name: qrfin
+on:
+  workflow_dispatch: {}
+  workflow_run: { workflows: [qr], types: [completed] }
+jobs:
+  fin:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    strategy: { fail-fast: false, matrix: { v: [he, tr, en, entr] } }
+    steps:
+      - uses: actions/checkout@v4
+      - id: f
+        run: |
+          mkdir -p /tmp/fr /tmp/pt
+          git fetch -q --depth 1 origin qr-frames-full && git archive FETCH_HEAD | tar -x -C /tmp/fr || true
+          git fetch -q --depth 1 origin qr-frames-fullen && git archive FETCH_HEAD | tar -x -C /tmp/pt || true
+          a=$(ls /tmp/fr | wc -l); b=$(ls /tmp/pt | wc -l); echo "frames $a patches $b"
+          go=1; [ $a -gt 1800 ] || go=0; case ${{ matrix.v }} in en*) [ $b -gt 900 ] || go=0;; esac; echo "go=$go" >> $GITHUB_OUTPUT
+      - if: steps.f.outputs.go == '1'
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg; pip install -q pillow numpy scipy opencv-python-headless qrcode
+          cd qr && OUTROOT=/tmp/res python3 finish.py /tmp/fr /tmp/pt ${{ matrix.v }}
+          mkdir -p /tmp/o && find /tmp/res -name '*.mp4' -exec cp {} /tmp/o/${{ matrix.v }}.mp4 \;
+          cd /tmp/o && ls -la && git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com && git init -q -b qr-final-${{ matrix.v }} && git add . && git commit -qm final
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" qr-final-${{ matrix.v }}
