@@ -95,7 +95,7 @@ def one(j):
     if not step and os.environ.get('STEADY', '1') == '1':
         cf = f"{CACHE}/{'en' if f'f{k:04d}' in PT else 'he'}_{k:04d}.jpg"          # the calm frame is worked out once and shared by all four versions
         if os.path.exists(cf): im = Image.open(cf).convert('RGB')
-        else: im = Image.fromarray(ST.steady(np.asarray(im), [np.asarray(pic(q)) for q in (k - 1, k + 1) if q in idx and shot_of(q) == shot_of(k)])); im.save(cf + '.tmp', 'JPEG', quality=97, subsampling=0); os.replace(cf + '.tmp', cf)
+        else: im = Image.fromarray(ST.steady(np.asarray(im), [np.asarray(pic(q)) for q in (k - 1, k + 1) if q in idx and shot_of(q) == shot_of(k)])); tm = f'{cf}.{os.getpid()}'; im.save(tm, 'JPEG', quality=97, subsampling=0); os.replace(tm, cf)
     if os.environ.get('SHARP', '1') == '1': im = im.filter(ImageFilter.UnsharpMask(1.2, 35, 2))
     return (opening(im.convert('RGBA'), j / FPS) if j < NO else overlay(im.convert('RGBA'), i / FPS)).convert('RGB').tobytes()
 from multiprocessing import get_context
