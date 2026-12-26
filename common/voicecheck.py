@@ -1,3 +1,4 @@
+# is it the right recording, in the right order? For repeated, clipped or missing words use narration.py gate (this file cannot see them)
 # does a finished video carry its own narration? every sentence of the recording is searched in the sound of the video: python3 common/voicecheck.py VIDEO.mp4 RECORDING words.json   ("NOT THERE" = cut out on purpose, or the wrong voice; "ORDER!" = sentences changed places). after 24.12, when one film went out with the voice of another
 import subprocess, numpy as np, json, sys
 from scipy.signal import fftconvolve, butter, sosfilt

@@ -61,11 +61,12 @@ def splice(x, cuts, fade=.03):
     keep.append((p, len(x))); y = x[keep[0][0]:keep[0][1]].copy(); u = np.linspace(0, 1, n)
     for a, b in keep[1:]: z = x[a:b].copy(); tail = x[a - n:a] * u; y[-n:] = y[-n:] * (1 - u) + tail; y = np.concatenate([y, z])
     return y
-def master(voice, ev, dur, out, tmp='/tmp/post', target=-14.0, cuts=()):
-    """voice array + [(time, array, gain)] -> wav at target loudness"""
+def master(voice, ev, dur, out, tmp='/tmp/post', target=-14.0, cuts=(), voice_ready=False):
+    """voice array + [(time, array, gain)] -> wav at target loudness. cuts: ranges that leave the film. voice_ready: the voice already sits on the clock of the short film (narration.fit), so the cuts never touch it"""
     from scipy.io import wavfile
     os.makedirs(tmp, exist_ok=True); n = int(dur * SR); fx = np.zeros(n)
     for t, x, g in ev: a = int(t * SR); s = max(0, -a); a = max(0, a); x = x[s:s + n - a]; fx[a:a + len(x)] += x * g
+    if voice_ready and cuts: fx = splice(fx, cuts); cuts = (); n = len(fx); dur = n / SR
     v = np.zeros(n); v[:min(n, len(voice))] = voice[:n]; v *= .11 / np.sqrt((v[np.abs(v) > .02] ** 2).mean()); e = np.sqrt(lp(v ** 2, 6).clip(0)); fx *= 1 - .38 * np.clip(e / .07, 0, 1)          # effects step back a little while she speaks
     x = v + wet(fx)
     if cuts: x, v, fx = (splice(q, cuts) for q in (x, v, fx)); n = len(x); dur = n / SR
