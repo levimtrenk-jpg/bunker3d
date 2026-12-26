@@ -67,7 +67,11 @@ class Name(Shot):
     """from above: the needle sets the last atom of a name, the whole word lights up and rings run across the crystal"""
     W = 'DAN' if os.environ.get('EN') else 'דני'; near, far = 78, 170; key = ((-46, 44, 34), 9, 60000, (1, .62, .30)); rim = ((50, 36, 20), 12, 34000, (.25, .62, 1)); fill = ((0, -60, 50), 40, 1500, (.75, .95, 1)); st = .26
     def build(s):
-        s.wd = A.word(s.W); i = int(np.argmin(s.wd[:, 0] * 1.0 + s.wd[:, 1] * .5)); s.last = V(s.wd[i]); s.rest = np.delete(s.wd, i, 0); s.floor(s.wd, .55, nx=60 + 20 * (s.W == 'IBM'), ny0=-50 - 40 * (s.W == 'IBM'), ny1=110, holes=14, keep=lambda x, y: abs(x) < 28 and abs(y) < 14); s.xw = s.xe(s.rest, 'xw'); s.x = s.xe([(0, 0, 0)], 'x1'); s.mv.append(s.x); s.needle(h=60); s.pool = L.area((0, 0, 11), (0, 0, 0), 24, 200, (1, .36, .08), 14)
+        s.wd = A.word(s.W); i = int(np.argmin(s.wd[:, 0] * 1.0 + s.wd[:, 1] * .5)); s.last = V(s.wd[i]); s.rest = np.delete(s.wd, i, 0); s.floor(s.wd, .55, nx=60 + 20 * (s.W != 'דני'), ny0=-50 - 40 * (s.W != 'דני'), ny1=110, holes=14, keep=lambda x, y: abs(x) < 28 and abs(y) < 14); s.xw = s.xe(s.rest, 'xw'); s.x = s.xe([(0, 0, 0)], 'x1'); s.mv.append(s.x); s.needle(h=60); s.pool = L.area((0, 0, 11), (0, 0, 0), 24, 200, (1, .36, .08), 14)
+    def cam(s, K, *a):
+        # a Latin name is wider than the Hebrew one: step back until all of it fits
+        if s.W == 'DAN': m = float(s.wd[:, 0].min() + s.wd[:, 0].max()) / 2; K = [(t, (k[3] + m + (k[0] - k[3]) * 1.34, k[4] + (k[1] - k[4]) * 1.34, k[5] + (k[2] - k[5]) * 1.34, k[3] + m, *k[4:])) for t, k in K]
+        super().cam(K, *a)
     def pose(s, d):
         z = keys([(0, (9.0,)), (1.18, (.0,)), (1.40, (.0,)), (2.4, (22.0,))], d)[0]; off = V((-9, -3, 0)) * (1 - ss(-.2, 1.1, d)) + V((-26, 12, 0)) * ss(1.45, 2.5, d); p = s.last + off + V((0, 0, XR + 1 + z)); s.tp.location = p; s.x.location = p - V((0, 0, XR + 1)) if d < 1.22 else s.last
         s.cam([(0, (-19, -55, 30, -5.5, 0, 4, 33)), (1.15, (-9, -68, 44, -1.5, 1, 1, 33)), (2.3, (3, -74, 54, .5, 1, 0, 33))], d, .25, (0, 0, 2))
