@@ -5,13 +5,13 @@ D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path
 import sound; from sound import T, CIN, CTAP, SPL, S_, at, A0
 FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; END = T(sound.W_[-1][1]) + .55; DUR = float(sys.argv[3]) if len(sys.argv) > 3 else END; FULL = DUR > T(22); TMP = f"/tmp/qrc{'_en' if os.environ.get('EN') else ''}{'_tr' if os.environ.get('TRIAL') else ''}"; os.makedirs(TMP, exist_ok=True)
 import follow_card12 as FC
-EN, TRIAL = sound.EN, bool(os.environ.get('TRIAL')); D_ = sound.LD; WT = json.load(open(D_ + '/words_en.json')) if EN else sound.W_          # words for the captions
+EN, TRIAL = sound.EN, bool(os.environ.get('TRIAL')); D_ = sound.LD; WT = [(a - sound.HEAD, b - sound.HEAD, w) for a, b, w in sound.en_fit()[1]] if EN else sound.W_          # words for the captions
 if EN: FC.english()
 if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TMP + '/mix.wav', FULL)
 OFF = sound.trial(TMP + '/tr.wav') if TRIAL and not os.environ.get('LIST') else 0.0
 if TRIAL and os.path.exists(TMP + '/mix.wav') and not os.environ.get('PV'): subprocess.check_call(['ffmpeg', '-y', '-v', 'error', '-i', TMP + '/tr.wav', '-i', TMP + '/mix.wav', '-filter_complex', f'[0:a]aresample=48000,atrim=0:{round(OFF * 30) / 30:.5f},apad=whole_dur={round(OFF * 30) / 30:.5f}[a];[1:a]aresample=48000[b];[a][b]concat=n=2:v=0:a=1', TMP + '/both.wav'])
 if os.environ.get('AUDIO'): sys.exit()
-B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = dict(s01=1480, s02=1480, s03=1470, s04=1480, s16=1500); SH = [(n, a, S_[i + 1][1] if i + 1 < len(S_) else 99) for i, (n, a) in enumerate(S_)]; FORCE = {'פינה', 'והוא', 'והטלפון', 'למה', 'כי', 'שבכלל', 'הם'}          # caption height per shot: never on the action
+B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = dict(s01=1480, s02=1480, s03=1470, s04=1480, s16=1500); SH = [(n, a, S_[i + 1][1] if i + 1 < len(S_) else 99) for i, (n, a) in enumerate(S_)]; FORCE = {'פינה', 'מסתירים', 'והוא', 'והטלפון', 'למה', 'כי', 'שבכלל', 'הם'}          # caption height per shot: never on the action
 HOOK = 1.22; KEY = set('פינה נסרק הפינה כלום למה שלושה ריבועים להודעה הסימן מחפש'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
 WA = [[T(a), T(b), w] for a, b, w in WT]
 if EN: FORCE = {'and', 'and your', 'Why', 'Because', "that", "They're", 'But'}; KEY = set('corner scans nothing Why three squares message mark looking'.split())
@@ -63,15 +63,21 @@ def labels(fr, t):
 def opening(fr, t):
     """the trial opening: its own title, two halves"""
     m = json.load(open(D_ + '/trial.json')); h = m[5][0] - .05; q = TT[:2] if t < h else TT[2:]; t0 = -.2 if t < h else h; k = ease((t - t0) / .14); [paste(fr, l, 540, y, .84 + .16 * k, min(1, k * 1.3)) for l, y in zip(q, (1385, 1515))]; return fr
+def card(fr, t):
+    """test of 27.12: the v11 card for one second, higher up, so the caption under it goes on"""
+    V = FC._C; e = CIN + sound.CLEN; a = ease((t - CIN + 1 / 30) / .10) * (1 - ease((t - e + .12) / .12))
+    if a <= .01: return
+    fr.alpha_composite(Image.new('RGBA', fr.size, (0, 0, 0, int(45 * a)))); im, P = V._panel(0 if t < CTAP else 1 if t < CTAP + .09 else 2)
+    if a < 1: im = im.copy(); im.putalpha(im.getchannel('A').point(lambda p: int(p * a)))
+    fr.alpha_composite(im, (V.X0 - P, 930 - P + int(40 * (1 - a))))
 def overlay(fr, t):
-    if not FULL or not FC.visible(t, CIN, CTAP): labels(fr, t)
+    labels(fr, t)
     if t < HOOK:
         o = 1 - ease((t - HOOK + .14) / .14)
         for l, y, t0 in ((T1, 1210, -.2), (T2, 1375, -.2)):
             if t >= t0: k = ease((t - t0) / .16); paste(fr, l, 440, y, .82 + .18 * k, min(1, k * 1.3) * o)
         return fr
-    if FULL: FC.draw(fr, t, CIN, CTAP)
-    if FULL and FC.visible(t, CIN, CTAP): return fr
+    if FULL and CIN <= t < CIN + sound.CLEN: card(fr, t)
     for a, b, w in caps:
         if a <= t < b: k = ease((t - a) / .09); paste(fr, text(w), 540, next(CAPS.get(n, 1470) for n, s0, s1 in SH if (a + b) / 2 < s1), .90 + .10 * k, min(1, .4 + .6 * k)); break
     return fr
@@ -80,12 +86,13 @@ if TRIAL: import film_times; I0 = film_times.TR0 * FPS
 NF = round(DUR * FPS) + NO; at_ = lambda i: I0 + i if i < NO else i - NO; miss = [i for i in range(NF) if at_(i) not in idx]; print('missing frames', len(miss), miss[:10])
 import steady as ST, bisect
 step = int(os.environ.get('PV', 0)); CUT = [round(a * FPS) for n, a, b in SH] + [round(END * FPS)]; shot_of = lambda i: bisect.bisect_right(CUT, i)
-def pic(k): return Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS)
+import patch as PA; PT = PA.index(os.environ['PATCH']) if EN and os.environ.get('PATCH') else {}
+def pic(k):
+    im = Image.open(idx[k]).convert('RGB'); PA.lay(im, PT.get(f'f{k:04d}', [])); return im if im.size == (W, H) else im.resize((W, H), Image.LANCZOS)
 def one(j):
     i = at_(j); k = i if i in idx else max((q for q in idx if q <= i), default=min(idx)); im = pic(k)
     if not step and os.environ.get('STEADY', '1') == '1': im = Image.fromarray(ST.steady(np.asarray(im), [np.asarray(pic(q)) for q in (k - 1, k + 1) if q in idx and shot_of(q) == shot_of(k)]))
     if os.environ.get('SHARP', '1') == '1': im = im.filter(ImageFilter.UnsharpMask(1.2, 35, 2))
-    if FULL and CIN <= i / FPS < CTAP + FC.HOLD: a = ease((i / FPS - CIN) / FC.IN) * (1 - ease((i / FPS - CTAP - FC.HOLD + FC.OUT) / FC.OUT)); im = im.filter(ImageFilter.GaussianBlur(7 * a)) if a > .02 else im
     return (opening(im.convert('RGBA'), j / FPS) if j < NO else overlay(im.convert('RGBA'), i / FPS)).convert('RGB').tobytes()
 from multiprocessing import get_context
 step = int(os.environ.get('PV', 0))

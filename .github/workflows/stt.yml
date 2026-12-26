@@ -5,6 +5,7 @@ on:
       file: { default: 'keyboard/stt_in.wav' }
       lang: { default: 'he' }
       model: { default: 'medium' }
+      out: { default: 'stt-out' }
 jobs:
   stt:
     runs-on: ubuntu-latest
@@ -28,5 +29,5 @@ jobs:
           PY
           cat stt.txt
       - run: |
-          mkdir -p sttout && mv stt.txt sttout/ && cd sttout && git init -q -b stt-out && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm stt
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" stt-out
+          mkdir -p sttout && mv stt.txt sttout/ && cd sttout && git init -q -b ${{ inputs.out }} && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm stt
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ inputs.out }}

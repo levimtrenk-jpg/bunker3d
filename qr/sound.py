@@ -91,5 +91,9 @@ def trial(out):
         mix = np.zeros(int((DUR + 2) * SR), np.float32)
         def add(t, x, v): i = max(0, int(t * SR)); x = x[:len(mix) - i]; mix[i:i + len(x)] += x * v
         add(0, env(noise(DUR + .3, 240) * .7, .02, .2), .045); [add(.05 + i * .20, fx('paper_01', 1.6 + .15 * i, dur=.11, hp=900), .16) for i in range(max(2, int((a - .1) / .20)))]; pe = env(noise(1.0, 5200, 1400), .05, .15); n = len(pe); pe = pe * (.35 + .65 * np.abs(np.sin(np.linspace(0, 60, n) + 3 * np.sin(np.linspace(0, 9, n))))); add(a, pe, .28); add(a, rip(.95, 12) * .5, .22); add(a + .80, swoosh(.4, 700), .20); add(a + .95, tone(.30, 659, k=9), .07); return mix[:int(DUR * SR)]
-    def vo(DUR, trial=None): v = B.load(LD + '/trial.wav'); m = np.zeros(int(DUR * SR), np.float32); v = v[:len(m)]; m[:len(v)] = v; return m
+    def vo(DUR, trial=None):
+        m = np.zeros(int(DUR * SR), np.float32); src = D + ('/en/take.mp3' if EN else '/trial.wav'); print('voice file, trial opening:', src)
+        P = [(np.interp(np.arange(int(len(x) * SR / NR.SR)) * NR.SR / SR, np.arange(len(x)), x), t) for x, t in NR.fit(NR._ff(['-i', src, '-af', 'atempo=1.10', '-ar', str(NR.SR)]), [(a / 1.1, b / 1.1, w) for a, b, w in NR.words_of(D + '/en/take.json')], [(.04, TR[5][0] - .02, 'This code steals your money.'), (TR[5][0], TR[-1][1], 'The real one is hiding underneath.')])[0]] if EN else [(B.load(src), 0)]
+        for x, t in P: i = int(t * SR); x = x[:len(m) - i]; m[i:i + len(x)] += x
+        return m
     B.voice, B.build = vo, bd; master(d, out, False); B.voice, B.build = keep[0], keep[1]; return d
