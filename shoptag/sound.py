@@ -83,7 +83,14 @@ def build(DUR, FULL):
         s = S['s21']; room('s21', .030); ta, tk = s + rel('s21', 'אתם'), s + rel('s21', 'הקופה'); add(s + .10, pap(1.2, .3), .08); add(ta - .22, swoosh(.26, 1000), .07); add(ta, tone(.10, 118, 78, 26), .20); add(ta, nz(.10, 200, 1500, .002, .06), .14); add(tk - .02, nz(.35, 500, 2600, .05, .2), .11); add(tk + .05, swoosh(.30, 900), .08); add(END - .42, bell_ := env(tone(.4, 1180 * 1.35, k=6, h=((2.76, .4),)), .003, .1), .05)
     return mix[:int(DUR * SR)]
 _v = B.voice
-def voice(DUR, trial=None): return _v(max(DUR, 56))[:int(DUR * SR)]
+def voice(DUR, trial=None):
+    v = _v(max(DUR, 56))[:int(DUR * SR)]
+    if os.environ.get('STRIAL'):          # trial: its own first line over shots 1-2, the rest as it is
+        c = int((at('כולם') - .06) * SR); v[:c] = 0; tv = B.load(D + '/trial.wav'); r = lambda a: np.sqrt(np.mean(a[np.abs(a) > .02] ** 2)); i = int(HEAD * SR); tv = tv[:c - i] * r(v[c:]) / r(tv); v[i:i + len(tv)] += env(tv, .002, .01)
+    return v
+def sfx_only(DUR, out):          # clean picture for the English version: every sound but the voice
+    import subprocess, wave; s = B.build(DUR, True)[:int(DUR * SR)] * .85; w = wave.open(out + '.raw.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(s * .6, -1, 1) * 32767).astype(np.int16).tobytes()); w.close()
+    subprocess.check_call(['ffmpeg', '-y', '-v', 'error', '-i', out + '.raw.wav', '-af', 'loudnorm=I=-20:TP=-2', '-ar', '48000', out])
 B.voice = voice; B.build = build
 def master(DUR, out, FULL, sv=1.0):
     import subprocess; B.master(DUR, out + '.m.wav', FULL, sv); subprocess.check_call(['ffmpeg', '-y', '-v', 'error', '-i', out + '.m.wav', '-af', 'aresample=192000,alimiter=limit=0.76:attack=2:release=40:level=false,aresample=48000', out])

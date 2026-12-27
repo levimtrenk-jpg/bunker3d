@@ -5,7 +5,8 @@ D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path
 import sound; from sound import CIN, CTAP; from times import T, SPL, at, S as SHT, W as WORDS, END as END_
 FR, OUTF = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; END = END_; DUR = float(sys.argv[3]) if len(sys.argv) > 3 else END; FULL = DUR > T(22); TMP = '/tmp/stc'; os.makedirs(TMP, exist_ok=True)
 import follow_card12 as FC
-if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TMP + '/mix.wav', FULL)
+CLEAN = bool(os.environ.get('CLEAN')); TRIAL = bool(os.environ.get('STRIAL'))
+if not os.environ.get('PV') and not os.environ.get('LIST'): sound.sfx_only(DUR, TMP + '/mix.wav') if CLEAN else sound.master(DUR, TMP + '/mix.wav', FULL)
 if os.environ.get('AUDIO'): sys.exit()
 B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = {n: 1430 for n in ('s06', 's07', 's08', 's10', 's12', 's15')}; SH = [(q[0], q[1], q[2]) for q in SHT]; FORCE = {'והשער', 'כולם', 'איך', 'הסוד', 'רק', 'ואחד'}          # caption height per shot: never on the action
 HOOK = 1.30; KEY = set('מצפצף מסתכלים גנבים התג סוללה מחשב פסי מתכת לצלצל פעמון לרעוד אלף ומקשיב מצלצל משתיק פספסו להשתיק הקופה'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
@@ -35,6 +36,11 @@ def paste(fr, l, cx, cy, sc=1.0, al=1.0):
     if sc != 1.0: l = l.resize((max(1, int(l.width * sc)), max(1, int(l.height * sc))), Image.LANCZOS)
     if al < 1: l = l.copy(); l.putalpha(l.getchannel('A').point(lambda p: int(p * al)))
     fr.alpha_composite(l, (int(cx - l.width / 2), int(cy - l.height / 2)))
+TT1, TT2 = text(['אתם', 'לא', 'גנבים.'], 130, 15, {'גנבים.'}), text(['אז', 'למה', 'הוא', 'מצפצף?'], 112, 14, {'מצפצף?'})
+def trial_title(fr, t):
+    for l, y, t0 in ((TT1, 330, -.2), (TT2, 490, 1.38)):
+        if t >= t0: k = ease((t - t0) / .16); paste(fr, l, 540, y, .82 + .18 * k, min(1, k * 1.3))
+    return fr
 T1, T2 = text(['שילמתם.'], 150, 16, set()), text(['והשער', 'מצפצף?'], 118, 14, {'מצפצף?'})
 def pill(word):
     """part label: black pill, yellow border, yellow letters"""
@@ -53,6 +59,8 @@ def labels(fr, t):
             if k > .8: d.ellipse((u - 13, v - 13, u + 13, v + 13), fill=YEL, outline=(14, 14, 16, 255), width=4)
             paste(fr, pill(w), x, y, .7 + .3 * k, min(1, k * 1.4))
 def overlay(fr, t):
+    if CLEAN: return fr
+    if TRIAL and t < at('כולם') - .06: return trial_title(fr, t)
     if not FULL or not FC.visible(t, CIN, CTAP): labels(fr, t)
     if t < HOOK:
         o = 1 - ease((t - HOOK + .14) / .14)
@@ -68,7 +76,7 @@ idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(
 def one(i):
     k = i if i in idx else max((q for q in idx if q <= i), default=min(idx)); im = Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS)
     if os.environ.get('SHARP', '1') == '1': im = im.filter(ImageFilter.UnsharpMask(2.0, 50, 2))
-    if FULL and CIN <= i / FPS < CTAP + FC.HOLD: a = ease((i / FPS - CIN) / FC.IN) * (1 - ease((i / FPS - CTAP - FC.HOLD + FC.OUT) / FC.OUT)); im = im.filter(ImageFilter.GaussianBlur(7 * a)) if a > .02 else im
+    if FULL and not CLEAN and CIN <= i / FPS < CTAP + FC.HOLD: a = ease((i / FPS - CIN) / FC.IN) * (1 - ease((i / FPS - CTAP - FC.HOLD + FC.OUT) / FC.OUT)); im = im.filter(ImageFilter.GaussianBlur(7 * a)) if a > .02 else im
     return overlay(im.convert('RGBA'), i / FPS).convert('RGB').tobytes()
 from multiprocessing import get_context
 step = int(os.environ.get('PV', 0))
