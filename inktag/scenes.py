@@ -4,28 +4,28 @@ import sys, os; D2 = os.path.dirname(os.path.abspath(__file__)); R2 = os.path.di
 from times import S as TIMES, rel          # ours, loaded before macro so that it is the 'times' module everyone sees
 import macro as MC; from macro import *          # table, wood, tag plastics, hands, camera
 MC.TIMES = TIMES; REG = MC.REG; REG.clear(); shot = MC.shot
-INK = (.008, .016, .16)
+INK = (.004, .008, .07)
 def shirtmat():
     """light grey jersey: knit rows, soft fuzz; the stain grows from 'P' with radius 'k' (cm), darker at its rim"""
     m, n = look.new('shirt'); v = n.attr('rest', True); x = n('ShaderNodeSeparateXYZ'); n.link(v, x.inputs[0])
     knit = n.ramp(n.m('ABSOLUTE', n.m('SUBTRACT', n.m('FRACT', n.m('MULTIPLY', x.outputs[0], 6.0)), .5)), .1, .5); fz = n.noise(v, 6.0, 5, .65); big = n.noise(v, .12, 3, .6)
-    base = n.mix(n.m('MULTIPLY', fz, .45), (.44, .45, .47), (.34, .35, .37)); base = n.mix(n.m('MULTIPLY', knit, .30), base, (.26, .27, .29)); base = n.mix(n.m('MULTIPLY', big, .25), base, (.52, .52, .53))
+    base = n.mix(n.m('MULTIPLY', fz, .55), (.30, .31, .33), (.22, .23, .25)); base = n.mix(n.m('MULTIPLY', knit, .35), base, (.16, .17, .19)); base = n.mix(n.m('MULTIPLY', big, .3), base, (.36, .36, .37))
     P = n('ShaderNodeCombineXYZ'); P.name = 'P'; k = n('ShaderNodeValue'); k.name = 'k'; k.outputs[0].default_value = 0
     d = n('ShaderNodeVectorMath', operation='DISTANCE'); n.link(v, d.inputs[0]); n.link(P.outputs[0], d.inputs[1]); wob = n.m('MULTIPLY', n.m('SUBTRACT', n.noise(v, .55, 4, .7), .5), n.m('MULTIPLY', k.outputs[0], .55))
     r = n.m('ADD', d.outputs['Value'], wob); inside = n.ramp(n.m('SUBTRACT', r, k.outputs[0]), .6, -.4); rim = n.m('MULTIPLY', n.ramp(n.m('ABSOLUTE', n.m('SUBTRACT', r, n.m('MULTIPLY', k.outputs[0], .96))), .45, 0), inside)
     st = n.mix(n.m('MULTIPLY', n.noise(v, 2.2, 4, .6), .4), INK, (.02, .04, .26)); st = n.mix(n.m('MULTIPLY', rim, .7), st, (.004, .008, .07))
     c = n.mix(inside, base, st); b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .9, 'Sheen Weight': .6, 'Sheen Roughness': .4, 'Specular IOR Level': .2}); n.link(c, b.inputs[0])
-    n.link(n.m('SUBTRACT', .9, n.m('MULTIPLY', inside, .35)), b.inputs['Roughness']); bp = n('ShaderNodeBump', i={'Strength': .55, 'Distance': .02}); n.link(n.m('ADD', n.m('MULTIPLY', knit, .6), n.m('MULTIPLY', fz, .4)), bp.inputs['Height']); n.link(bp.outputs[0], b.inputs['Normal']); out(n, b.outputs[0]); return m
+    n.link(n.m('SUBTRACT', .9, n.m('MULTIPLY', inside, .35)), b.inputs['Roughness']); bp = n('ShaderNodeBump', i={'Strength': .9, 'Distance': .05}); n.link(n.m('ADD', n.m('MULTIPLY', knit, .6), n.m('MULTIPLY', fz, .4)), bp.inputs['Height']); n.link(bp.outputs[0], b.inputs['Normal']); out(n, b.outputs[0]); return m
 def stain(P, k):
     nd = M['shirt'].node_tree.nodes; nd['k'].outputs[0].default_value = k
     for i, a in enumerate('XYZ'): nd['P'].inputs[i].default_value = P[i]
-def tshirt(w=46, h=62, res=.55):
+def tshirt(w=40, h=54, res=.5):
     """a flat-laid t-shirt cut from a grid: body, two short sleeves, a round neck; soft folds"""
     xs = np.arange(-w / 2 - 15, w / 2 + 15 + res, res); ys = np.arange(-h / 2, h / 2 + res, res); X, Y = np.meshgrid(xs, ys); nx, ny = len(xs), len(ys)
     def inside(x, y):
         body = (abs(x) < w / 2) & (y < h / 2 - 2); sl = (abs(x) >= w / 2) & (abs(x) < w / 2 + 15) & (y > h / 2 - 20 - (abs(x) - w / 2) * .3) & (y < h / 2 - 3 - (abs(x) - w / 2) * .55); neck = (x ** 2 / 9.5 ** 2 + (y - h / 2) ** 2 / 6.5 ** 2) < 1; shoulder = (abs(x) < w / 2) & (y >= h / 2 - 2) & (y < h / 2 + 1 - abs(x) * .1)
         return (body | sl | shoulder) & ~neck
-    Z = 1.3 * np.sin(X * .21 + 1.3) * np.sin(Y * .13) + .8 * np.sin(X * .07 - Y * .11 + 2) + .6 * np.sin(X * .55 + Y * .35) * np.exp(-((X + 8) ** 2) / 120) + .35 * np.sin(X * 1.3 - Y * .7) * np.exp(-((Y - 6) ** 2) / 60) + 1.6; v = np.stack([X, Y, Z], -1).reshape(-1, 3); ok = inside(X, Y); f = []
+    Z = 1.3 * np.sin(X * .21 + 1.3) * np.sin(Y * .13) + .8 * np.sin(X * .07 - Y * .11 + 2) + .5 * np.sin(X * .45 + Y * .3 + .8 * np.sin(Y * .2)) * np.exp(-((X + 8) ** 2) / 160) + 1.6; v = np.stack([X, Y, Z], -1).reshape(-1, 3); ok = inside(X, Y); f = []
     for j in range(ny - 1):
         for i in range(nx - 1):
             if ok[j, i] and ok[j, i + 1] and ok[j + 1, i] and ok[j + 1, i + 1]: a = j * nx + i; f.append((a, a + 1, a + nx + 1, a + nx))
@@ -51,8 +51,8 @@ class InkTag:
         s.body = lathe('ibody', pr, 'itag', 120, a0, a1, cutmat='icut'); s.body.scale = (1.0, 1.32, 1.0); band = lathe('iband', [(2.79, .62), (2.84, .66), (2.84, .86), (2.79, .9)], 'red', 120, a0, a1); band.scale = s.body.scale
         s.cone = lathe('cone', [(0, .05), (.62, .05), (.26, 1.05), (0, 1.05)], 'steel', 48, a0, a1, cutmat='pinm'); s.balls = [mesh('ball', *sphere(.17), 'steel') for _ in range(3)]
         s.vials = []; s.inks = []
-        for x in (-1.45, 1.45):
-            g = lathe('vial', [(0, 0), (.36, 0), (.40, .1), (.40, 1.7), (.34, 1.85), (0, 1.88)], 'glass', 40); g.rotation_euler = (math.radians(90), 0, 0); g.location = (x, .95, .55); q = lathe('ink', [(0, .06), (.33, .06), (.33, 1.6), (0, 1.6)], 'inkl', 40); q.rotation_euler = g.rotation_euler; q.location = g.location; s.vials.append(g); s.inks.append(q)
+        for x, y, rz in ((1.75, -.55, 20), (.55, -1.75, 70)):          # both in the quarter that the cut opens
+            g = lathe('vial', [(0, 0), (.36, 0), (.40, .1), (.40, 1.7), (.34, 1.85), (0, 1.88)], 'glass', 40); g.rotation_euler = (math.radians(90), 0, math.radians(rz)); g.location = (x, y, .55); q = lathe('ink', [(0, .06), (.33, .06), (.33, 1.6), (0, 1.6)], 'inkl', 40); q.rotation_euler = g.rotation_euler; q.location = g.location; s.vials.append(g); s.inks.append(q)
         s.pin = lathe('pin', [(0, -1.2), (.12, -1.2), (.12, .9), (.07, 1.0), (0, 1.02)], 'pinm', 24); s.head = lathe('phead', [(0, -1.45), (1.05, -1.45), (1.12, -1.3), (1.0, -1.18), (0, -1.15)], 'itag', 64)
         s.inner = [s.cone, s.pin] + s.balls + s.vials + s.inks; s.root = empty('itag', [s.body, band, s.cone, s.pin, s.head] + s.balls + s.vials + s.inks)
         for o in s.inner: o.hide_render = not cut
@@ -68,7 +68,7 @@ def shards(n=26, seed=3):
 def pull_hands():
     a = Pinch(side='r'); b = Pinch(side='l'); return a, b
 class Bench(Desk):
-    def lay(s, key=.9, rim=1.0): s.set(key=key * .6, rim=rim * .8); s.sh = Shirt((0, -4, 1.0), 8); look.S.view_settings.exposure -= .5
+    def lay(s, key=.9, rim=1.0): s.set(key=key * .45, rim=rim * .7); s.sh = Shirt((0, -4, 1.0), 8); look.S.view_settings.exposure -= .5
 @shot
 class i01(Bench):
     """hook: a hand pinches the tag and pulls; the other holds the shirt down; the cloth tents up"""
@@ -106,7 +106,7 @@ class i05(Bench):
     def build(s): s.lay(key=.8, rim=1.4); s.t = InkTag(cut=True); [setattr(o, 'hide_render', True) for o in s.t.vials + s.t.inks]; look.area((-6, -10, 12), (0, 0, 2), 2.4, 480, WARM)
     def frame(s, t, d):
         s.sh.tent((0, 2), .6); s.t.place(s.sh.top((0, 2), .6), 0, -60); s.t.grip(1)
-        cam([(0, V(-4, -15, 6), V(.2, -1.6, 2.1), 85), (d, V(-3, -12, 5), V(.2, -1.6, 2.2), 90)], t, focus=V(.2, -1.6, 2.1), fstop=6)
+        q = s.sh.top((0, 2), .6); cam([(0, V(q[0] + 6, q[1] - 12, q[2] + 9), V(q[0], q[1], q[2] + .8), 85), (d, V(q[0] + 4.5, q[1] - 9.5, q[2] + 7.5), V(q[0], q[1], q[2] + .8), 90)], t, focus=V(q[0], q[1], q[2] + .8), fstop=6)
 @shot
 class i06(Bench):
     """cut open again: two glass vials of ink; they crack and the ink runs out"""
@@ -130,7 +130,7 @@ class i08(Bench):
     def build(s): s.lay(); s.t = InkTag(); look.area((0, -20, 40), (0, 0, 0), 12, 900, WARM)
     def frame(s, t, d):
         s.sh.tent((2, 8), .4); p = s.sh.top((2.0, 8.0), .4); s.t.place(p, 3, 20); stain((2.0, 8.0, 0), 7.5 + .4 * t)
-        cam([(0, V(0, -58, 120), V(0, -4, 0), 45), (d, V(0, -54, 128), V(0, -3, 0), 45)], t, focus=V(0, -4, 1), fstop=16)
+        cam([(0, V(-2, -24, 62), V(1, 2.5, 0), 40), (d, V(-1.5, -22, 68), V(1, 2.5, 0), 40)], t, focus=V(1, 3, 1), fstop=14)
 def sphere(r, n=16):
     u, w = np.meshgrid(np.linspace(0, np.pi, n), np.linspace(0, 2 * np.pi, 2 * n, endpoint=False)); v = np.stack([r * np.sin(u) * np.cos(w), r * np.sin(u) * np.sin(w), r * np.cos(u)], -1).reshape(-1, 3); f = []
     for i in range(2 * n):
