@@ -7,14 +7,15 @@ jobs:
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q faster-whisper && mkdir -p /tmp/o /tmp/v
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q faster-whisper && mkdir -p /tmp/o /tmp/v
       - run: |
           for v in ${{ inputs.v }}; do git fetch -q --depth 1 origin qr-final-$v && git archive FETCH_HEAD | tar -x -C /tmp/v; done
           python3 - <<'PY'
+          import subprocess, numpy as np
           from faster_whisper import WhisperModel
           m=WhisperModel("large-v3",device="cpu",compute_type="int8")
           for v in "${{ inputs.v }}".split():
-              segs,_=m.transcribe(f"/tmp/v/{v}.mp4",language="en" if v.startswith("en") else "he",word_timestamps=True,beam_size=5,condition_on_previous_text=False)
+              segs,_=m.transcribe(np.frombuffer(subprocess.run(["ffmpeg","-v","error","-i",f"/tmp/v/{v}.mp4","-f","f32le","-ac","1","-ar","16000","-"],capture_output=True,check=True).stdout,np.float32),language="en" if v.startswith("en") else "he",word_timestamps=True,beam_size=5,condition_on_previous_text=False)
               with open(f"/tmp/o/{v}.txt","w") as o:
                   for s in segs:
                       o.write("%.2f-%.2f %s\n    "%(s.start,s.end,s.text)+"  ".join("%s@%.2f-%.2f"%(w.word.strip(),w.start,w.end) for w in s.words)+"\n")
