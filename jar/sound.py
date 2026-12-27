@@ -1,7 +1,7 @@
-# sound: every action makes its own sound at its own moment; no music. loader, voice placement and master: shalom/sound.py
+# sound: every action makes its own sound at its own moment; no music. loader, voice placement and master: ssound.py (own frozen copy)
 import os, sys, importlib.util, numpy as np
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path.insert(0, D)
-_s = importlib.util.spec_from_file_location('ssound', R + '/shalom/sound.py'); B = importlib.util.module_from_spec(_s); _s.loader.exec_module(B)
+_s = importlib.util.spec_from_file_location('ssound', D + '/ssound.py'); B = importlib.util.module_from_spec(_s); _s.loader.exec_module(B)
 from times import S as SH_, T, at, SPL, HEAD, INS, W as W_, END, rel
 S = {q[0]: q[1] for q in SH_}; B.D = D; B.W_ = W_; B.HEAD, B.INS, B.SPL = HEAD, INS, SPL; B.T = T; B.at = at; sys.path[:0] = [R + '/common']; import follow_card12 as FC; B.VOICE = D + '/voice_fast.wav'; B.FOL = FC.VOICE; CIN = B.CIN = T(SPL) + .05; CTAP = B.CTAP = CIN + FC.TAP
 fx, tone, noise, swoosh, env, filt, SR = B.fx, B.tone, B.noise, B.swoosh, B.env, B.filt, B.SR
@@ -37,7 +37,7 @@ def build(DUR, FULL):
     for i in range(16): t = s + .06 + (c - s) * (i / 16) ** .9; add(t, filt(drip(.30 + .35 * g.random(), .10 + .05 * g.random()), 1500), .13)
     add(s + .05, nz(c - s, 300, 1300, .1, .1), .06); [add(c - .16 + .07 * i, drip(.8 + .12 * i), .10) for i in range(6)]
     add(d_, nz(S['s06'] - d_, 3800, 9000, .25, .25), .050); [add(d_ + .1 + 1.35 * g.random(), nz(.03, 4000, 10000, .002, .02), .05) for i in range(26)]; add(h, env(tone(.7, 430, 210, h=((2, .25),)), .12, .3), .045); add(h - .05, swoosh(.8, 760), .11)
-    if FULL or DUR > S['s06'] + .1: import sound_b; sound_b.build(add, S, rel, globals(), g)
+    if FULL or DUR > S['s06'] + .1: import sound_b; sound_b.build(add, S, rel, {**globals(), 'FC': FC, 'B': B, 'CIN': CIN, 'CTAP': CTAP}, g)
     return mix[:int(DUR * SR)]
 _v = B.voice
 def voice(DUR, trial=None): return _v(max(DUR, 58))[:int(DUR * SR)]
