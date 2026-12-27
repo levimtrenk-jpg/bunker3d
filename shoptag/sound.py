@@ -82,7 +82,10 @@ def build(DUR, FULL):
         # 21: silence in the shop; his hand on his chest, her palm goes up: well, who?
         s = S['s21']; room('s21', .030); ta, tk = s + rel('s21', 'אתם'), s + rel('s21', 'הקופה'); add(s + .10, pap(1.2, .3), .08); add(ta - .22, swoosh(.26, 1000), .07); add(ta, tone(.10, 118, 78, 26), .20); add(ta, nz(.10, 200, 1500, .002, .06), .14); add(tk - .02, nz(.35, 500, 2600, .05, .2), .11); add(tk + .05, swoosh(.30, 900), .08); add(END - .42, bell_ := env(tone(.4, 1180 * 1.35, k=6, h=((2.76, .4),)), .003, .1), .05)
     return mix[:int(DUR * SR)]
-_v = B.voice
+def _v(DUR):          # OUR take (voice_fast.wav), split at the follow card. Never shalom's voice(): it reads shalom's own take and clock
+    mix = np.zeros(int((DUR + 5) * SR), np.float32); v = B.load(D + '/voice_fast.wav'); k = int(SPL * SR); r = lambda a: np.sqrt(np.mean(a[np.abs(a) > .02] ** 2))
+    def put(t, a): i = int(t * SR); a = a[:max(0, len(mix) - i)]; mix[i:i + len(a)] += a
+    put(HEAD, env(v[:k], .002, .01)); f = B.load(FC.VOICE)[:int(FC.LEN * SR)]; put(CIN, f * r(v) / r(f)); put(T(SPL + .001) - .001, env(v[k:], .002, .01)); return mix[:int(DUR * SR)]
 def voice(DUR, trial=None):
     v = _v(max(DUR, 56))[:int(DUR * SR)]
     if os.environ.get('STRIAL'):          # trial: its own first line over shots 1-2, the rest as it is
