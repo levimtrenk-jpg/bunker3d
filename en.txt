@@ -1,0 +1,40 @@
+0.00-2.52  Rip a whole corner off this code and it still scans.
+    Rip@0.00-0.24  a@0.24-0.38  whole@0.38-0.62  corner@0.62-0.96  off@0.96-1.16  this@1.16-1.32  code@1.32-1.60  and@1.60-1.84  it@1.84-1.96  still@1.96-2.16  scans.@2.16-2.52
+3.20-6.02  But cover a different corner and your phone sees nothing.
+    But@3.20-3.68  cover@3.68-3.94  a@3.94-4.10  different@4.10-4.34  corner@4.34-4.74  and@4.74-5.04  your@5.04-5.20  phone@5.20-5.40  sees@5.40-5.60  nothing.@5.60-6.02
+6.84-7.32  Why?
+    Why?@6.84-7.32
+7.66-9.56  Because the corners hold three squares
+    Because@7.66-8.14  the@8.14-8.28  corners@8.28-8.58  hold@8.58-8.82  three@8.82-9.14  squares@9.14-9.56
+9.56-11.18  that aren't part of the message at all.
+    that@9.56-9.80  aren't@9.80-10.10  part@10.10-10.26  of@10.26-10.42  the@10.42-10.44  message@10.44-10.72  at@10.72-10.88  all.@10.88-11.18
+11.54-13.30  They're the mark your phone is looking for.
+    They're@11.54-12.02  the@12.02-12.14  mark@12.14-12.34  your@12.34-12.52  phone@12.52-12.70  is@12.70-12.82  looking@12.82-13.04  for.@13.04-13.30
+13.56-16.44  The inventor went through newspapers and cardboard boxes,
+    The@13.56-14.04  inventor@14.04-14.30  went@14.30-14.52  through@14.52-14.72  newspapers@14.72-15.10  and@15.10-15.54  cardboard@15.54-15.94  boxes,@15.94-16.44
+16.58-19.24  hunting for a shape that almost never shows up anywhere.
+    hunting@16.58-16.98  for@16.98-17.26  a@17.26-17.38  shape@17.38-17.60  that@17.60-17.74  almost@17.74-18.00  never@18.00-18.38  shows@18.38-18.72  up@18.72-18.90  anywhere.@18.90-19.24
+19.56-20.66  And why only three?
+    And@19.56-19.84  why@19.84-20.10  only@20.10-20.36  three?@20.36-20.66
+20.76-22.90  The empty corner tells your phone which way is up
+    The@20.76-20.98  empty@20.98-21.18  corner@21.18-21.46  tells@21.46-21.70  your@21.70-21.88  phone@21.88-22.12  which@22.12-22.36  way@22.36-22.56  is@22.56-22.68  up@22.68-22.90
+22.90-23.90  and which way is down.
+    and@22.90-23.12  which@23.12-23.38  way@23.38-23.56  is@23.56-23.68  down.@23.68-23.90
+24.08-24.82  And the rest?
+    And@24.08-24.56  the@24.56-24.66  rest?@24.66-24.82
+25.18-27.10  Black is one, white is zero,
+    Black@25.18-25.66  is@25.66-25.84  one,@25.84-26.06  white@26.20-26.66  is@26.66-26.84  zero,@26.84-27.10
+27.26-28.78  and together they spell a message.
+    and@27.26-27.54  together@27.54-27.78  they@27.78-28.20  spell@28.20-28.42  a@28.42-28.54  message.@28.54-28.78
+28.78-34.18  message. But we ripped a piece off. So how does it know what was there? Read this. You
+    message.@28.78-28.94  But@29.42-29.86  we@29.86-30.18  ripped@30.18-30.42  a@30.42-30.54  piece@30.54-30.74  off.@30.74-31.02  So@31.26-31.70  how@31.70-31.90  does@31.90-32.10  it@32.10-32.20  know@32.20-32.32  what@32.32-32.46  was@32.46-32.58  there?@32.58-32.76  Read@32.98-33.28  this.@33.28-33.48  You@33.74-34.18
+34.18-38.36  filled it in yourself, right? Your phone fills it in too. Because only a third of the squares
+    filled@34.18-34.36  it@34.36-34.48  in@34.48-34.56  yourself,@34.56-34.80  right?@35.00-35.20  Your@35.32-35.64  phone@35.64-35.92  fills@35.92-36.14  it@36.14-36.30  in@36.30-36.40  too.@36.40-36.60  Because@36.78-37.10  only@37.10-37.40  a@37.40-37.56  third@37.56-37.82  of@37.82-38.00  the@38.00-38.08  squares@38.08-38.36
+38.36-43.20  are the message. All the rest are clues, in case something gets torn. So ripping it doesn't
+    are@38.36-38.54  the@38.54-38.66  message.@38.66-38.98  All@39.20-39.54  the@39.54-39.68  rest@39.68-39.88  are@39.88-40.08  clues,@40.08-40.44  in@40.68-40.90  case@40.90-41.06  something@41.06-41.28  gets@41.28-41.52  torn.@41.52-41.78  So@41.94-42.24  ripping@42.24-42.58  it@42.58-42.82  doesn't@42.82-43.20
+43.20-48.72  work. But a sticker? Works perfectly. Scammers stick their own code on top of the real one,
+    work.@43.20-43.42  But@43.66-44.10  a@44.10-44.16  sticker?@44.16-44.46  Works@44.60-45.02  perfectly.@45.02-45.44  Scammers@46.20-46.64  stick@46.64-46.86  their@46.86-47.06  own@47.06-47.30  code@47.30-47.60  on@47.60-47.78  top@47.78-48.04  of@48.04-48.20  the@48.20-48.30  real@48.30-48.50  one,@48.50-48.72
+48.80-54.22  and your phone won't notice a thing. So a torn code? Totally fine. A code stuck on top
+    and@48.80-49.00  your@49.00-49.12  phone@49.12-49.36  won't@49.36-49.64  notice@49.64-49.86  a@49.86-49.96  thing.@49.96-50.22  So@50.70-51.14  a@51.14-51.34  torn@51.34-51.58  code?@51.58-51.82  Totally@52.06-52.50  fine.@52.50-52.78  A@52.98-53.38  code@53.38-53.60  stuck@53.60-53.82  on@53.82-54.02  top@54.02-54.22
+54.22-55.40  Top of a code? Peel it first.
+    Top@54.22-54.34  of@54.34-54.40  a@54.40-54.48  code?@54.48-54.66  Peel@54.86-55.16  it@55.16-55.16  first.@55.16-55.40
