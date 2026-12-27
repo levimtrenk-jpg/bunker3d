@@ -41,6 +41,17 @@ def build(DUR, FULL):
     return mix[:int(DUR * SR)]
 _v = B.voice
 def voice(DUR, trial=None): return _v(max(DUR, 58))[:int(DUR * SR)]
-B.voice = voice; B.build = build
+EN = bool(os.environ.get('EN'))
+def voice_en(DUR, trial=None):
+    import en, narration as NR
+    m = np.zeros(int((DUR + 3) * SR), np.float32); P = en.fit(CIN)[0]; print('voice file:', D + '/en/take.mp3')
+    for x, t in P:
+        x = np.interp(np.arange(int(len(x) * SR / NR.SR)) * NR.SR / SR, np.arange(len(x)), x)
+        x = x.astype(np.float32); i = int(t * SR)
+        if i < len(m): x = x[:len(m) - i]; m[i:i + len(x)] += x
+    f = B.load(D + '/en/follow.wav'); r = lambda a: np.sqrt(np.mean(a[np.abs(a) > .02] ** 2)); i = int(CIN * SR)
+    if i < len(m): f = f[:len(m) - i] * r(m) / r(f); m[i:i + len(f)] += f
+    return m[:int(DUR * SR)]
+B.voice = voice_en if EN else voice; B.build = build
 def master(DUR, out, FULL, sv=1.0):
     import subprocess; B.master(DUR, out + '.m.wav', FULL, sv); subprocess.check_call(['ffmpeg', '-y', '-v', 'error', '-i', out + '.m.wav', '-af', 'aresample=192000,alimiter=limit=0.76:attack=2:release=40:level=false,aresample=48000', out])
