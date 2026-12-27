@@ -1,0 +1,22 @@
+name: sttfin
+on:
+  workflow_dispatch: { inputs: { v: { default: 'he tr' } } }
+jobs:
+  stt:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q faster-whisper && mkdir -p /tmp/o /tmp/v
+      - run: |
+          for v in ${{ inputs.v }}; do git fetch -q --depth 1 origin qr-final-$v && git archive FETCH_HEAD | tar -x -C /tmp/v; done
+          python3 - <<'PY'
+          from faster_whisper import WhisperModel
+          m=WhisperModel("large-v3",device="cpu",compute_type="int8")
+          for v in "${{ inputs.v }}".split():
+              segs,_=m.transcribe(f"/tmp/v/{v}.mp4",language="en" if v.startswith("en") else "he",word_timestamps=True,beam_size=5,condition_on_previous_text=False)
+              with open(f"/tmp/o/{v}.txt","w") as o:
+                  for s in segs:
+                      o.write("%.2f-%.2f %s\n    "%(s.start,s.end,s.text)+"  ".join("%s@%.2f-%.2f"%(w.word.strip(),w.start,w.end) for w in s.words)+"\n")
+          PY
+          B=qr-sttfin-$(echo ${{ inputs.v }} | tr -d ' '); cd /tmp/o && git init -q -b $B && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm stt && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" $B
