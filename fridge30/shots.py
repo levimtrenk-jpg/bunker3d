@@ -90,7 +90,7 @@ class KDay(Kitchen):
 class f01(KDay):
     """hook: the friend sits on a mountain of schnitzels and bites into one"""
     def build(s):
-        s.day(); C = (0, -.45, 0); H = .645; s.hp = heap(C, 680, .95, H); top = float(np.load(R1 + '/fridge30/heap_sim.npz')['top']); s.dz_ = top - .79; g = s.g = kid((C[0], C[1] + .03, 0), 0); w = g.w; fw = g.d((0, -1, 0)); lf = g.d((1, 0, 0))
+        s.day(); C = (0, -.45, 0); H = .645; s.hp = heap(C, 1000, .95, H); top = float(np.load(R1 + '/fridge30/heap_sim.npz')['top']); s.dz_ = top - .79; g = s.g = kid((C[0], C[1] + .03, 0), 0); w = g.w; fw = g.d((0, -1, 0)); lf = g.d((1, 0, 0))
         dz = top + .06 - (g.mw @ g.pb['pelvis'].head).z; T = [i / 6 for i in range(16)]
         g.pose([(q, dict(pelvis=(-6, 0, 0), spine_01=(-3 + 3 * math.sin(2.6 * q), 0, 0), spine_02=(2, 0, 0), neck_01=(4, 0, 0), head=(6 + 4 * math.sin(3.1 * q), 3 * math.sin(1.7 * q), 0)), (0, 0, dz)) for q in T])
         for sd, k in (('l', 1), ('r', -1)): g.step(sd, [(0, k * .03, -.46, top - .26)])

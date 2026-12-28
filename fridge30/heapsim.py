@@ -20,13 +20,13 @@ P = []
 for i in range(6):
     v = ns['schnv'](40 + i)[0][::40]; h = ConvexHull(v); P.append((v, h.simplices))
 g = np.random.default_rng(SEED); O = []; surf = lambda x, y: -.01 + h0 * (1 - min(1, math.hypot(x, y) / r0) ** PW)
-pts = []; sp = .175
-for L in range(9):                                                   # layers of a jittered hex grid, each layer shifted, dropped just above the one below
+pts = []; sp = .16
+for L in range(14):                                                   # layers of a jittered hex grid, each layer shifted, dropped just above the one below
     ox, oy = g.uniform(0, sp, 2)
     for iy in range(-12, 13):
         for ix in range(-12, 13):
             x = ox + (ix + .5 * (iy % 2)) * sp + g.uniform(-.006, .006); y = oy + iy * sp * .866 + g.uniform(-.006, .006)
-            if math.hypot(x, y) < r0 * .97: pts.append((x, y, L))
+            if math.hypot(x, y) < r0 * .97 * (1 - .05 * L): pts.append((x, y, L))
 g.shuffle(pts); pts = sorted(pts[:N] if len(pts) > N else pts, key=lambda p: p[2]); print('pieces', len(pts))
 for i, (x, y, L) in enumerate(pts):
     v, f = P[i % 6]; o = mesh(f'p{i}', v, f); e = .01; gx = (surf(x + e, y) - surf(x - e, y)) / (2 * e); gy = (surf(x, y + e) - surf(x, y - e)) / (2 * e)
