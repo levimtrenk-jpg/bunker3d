@@ -1,18 +1,25 @@
 # "you invented the fridge": 15 shots, all in one real-size kitchen. runs inside the jar film namespace (see film.py)
 import numpy as np
 def schnmat():
-    """fried breadcrumb coating: every crumb is real relief in the mesh (attribute cr = how high it stands, rim = the thin fried edge).
-    crumb tops fry dark brown, the gaps between crumbs stay pale gold, the edge is darkest, a few oily spots shine"""
+    """fried breadcrumb coating, matched to two photos (fridge/רפרנס שניצל): deep orange gold, not beige; the whole surface is coarse crumbs,
+    each crumb lit on top and shadowed under; dark fried brown on the high crumbs, the ridges and the edge; a few dark burnt spots; a little oil"""
     if 'schn' in M: return
-    for name, gold, dark, pale, edge in (('schn', (.68, .31, .035), (.30, .10, .012), (.86, .55, .12), (.20, .065, .010)), ('schnbad', (.50, .44, .20), (.26, .23, .09), (.64, .60, .36), (.22, .20, .09))):
+    for name, base, hi, dark, cav, edge in (('schn', (.76, .29, .075), (.98, .49, .16), (.22, .065, .012), (.13, .038, .008), (.15, .042, .008)),
+                                            ('schnbad', (.40, .34, .14), (.56, .50, .26), (.18, .16, .06), (.24, .21, .09), (.15, .13, .05))):
         m, n = look.new(name); v = coord(n, 'rest'); cr = n.attr('cr'); rim = n.attr('rim'); pt = n.attr('patch'); sp = n.attr('spk')
-        fine = n('ShaderNodeTexVoronoi', feature='F1', i={'Scale': 2600, 'Randomness': 1.0}); n.link(v, fine.inputs['Vector']); fr = n.ramp(fine.outputs['Distance'], .05, .65)
-        c = n.mix(n.ramp(n.m('ADD', pt, n.m('MULTIPLY', n.noise(v, 45, 4, .6), .45)), .45, 1.15), gold, tuple(.35 * g + .65 * d for g, d in zip(gold, dark)))
-        c = n.mix(n.ramp(cr, .55, 1.0, 0, .55), c, dark); c = n.mix(n.ramp(cr, .25, .55, 0, .45), c, pale); c = n.mix(n.ramp(cr, .12, .0, 0, .35), c, tuple(x * .75 for x in gold)); c = n.mix(n.ramp(sp, .05, .5, 0, .92), c, dark); c = n.mix(n.ramp(rim, .35, 1.0, 0, .9), c, edge)
-        c = n.mix(n.m('MULTIPLY', n.m('SUBTRACT', 1.0, fr), .07), c, pale)
-        b = n('ShaderNodeBsdfPrincipled', i={'Specular IOR Level': .5, 'Subsurface Weight': .06, 'Subsurface Radius': (1, .5, .2), 'Subsurface Scale': .002}); n.link(c, b.inputs['Base Color'])
-        n.link(n.ramp(n.m('ADD', n.m('MULTIPLY', cr, .3), n.noise(v, 18, 3, .5)), .55, 1.0, .62, .36), b.inputs['Roughness'])
-        q = n('ShaderNodeBump', i={'Strength': .45, 'Distance': .0006}); n.link(n.m('SUBTRACT', 1.0, fr), q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal']); out(n, b.outputs[0], False)
+        g1 = n('ShaderNodeTexVoronoi', feature='F1', i={'Scale': 720, 'Randomness': 1.0}); n.link(v, g1.inputs['Vector'])        # 1.4 mm grains
+        g2 = n('ShaderNodeTexVoronoi', feature='F1', i={'Scale': 1700, 'Randomness': 1.0}); n.link(v, g2.inputs['Vector'])       # 0.6 mm grains
+        e1 = n.ramp(g1.outputs['Distance'], .08, .62); e2 = n.ramp(g2.outputs['Distance'], .08, .62)                           # 0 on a grain's top, 1 in the gap
+        bright = n('ShaderNodeSeparateColor'); n.link(g1.outputs['Color'], bright.inputs[0]); br = bright.outputs[0]
+        c = n.mix(n.ramp(n.m('ADD', pt, n.m('MULTIPLY', n.noise(v, 40, 4, .6), .40)), .40, 1.10), hi, base)                    # lighter and darker frying patches
+        c = n.mix(n.ramp(n.m('ADD', pt, n.m('MULTIPLY', n.noise(v, 28, 4, .65), .5)), .95, 1.35, 0, .55), c, tuple(.5 * x for x in base))  # browner fried patches
+        c = n.mix(n.m('MULTIPLY', n.m('SUBTRACT', 1.0, e1), n.m('ADD', .45, n.m('MULTIPLY', br, .5))), c, hi)                 # every grain's top is bright gold
+        c = n.mix(n.ramp(cr, .60, 1.0, 0, .55), c, dark)                                                                      # the highest crumbs and ridges fry darker
+        c = n.mix(n.ramp(n.m('ADD', n.m('MULTIPLY', e1, .7), n.m('MULTIPLY', e2, .3)), .62, .95, 0, .85), c, cav)           # only the deep gaps between grains go dark
+        c = n.mix(n.ramp(sp, .05, .45, 0, .95), c, dark); c = n.mix(n.ramp(rim, .30, 1.0, 0, .85), c, edge)
+        b = n('ShaderNodeBsdfPrincipled', i={'Specular IOR Level': .12, 'Subsurface Weight': .08, 'Subsurface Radius': (1, .45, .2), 'Subsurface Scale': .002}); n.link(c, b.inputs['Base Color'])
+        n.link(n.ramp(n.m('ADD', n.noise(v, 22, 3, .5), n.m('MULTIPLY', e1, .35)), .45, 1.05, .55, .88), b.inputs['Roughness'])
+        q = n('ShaderNodeBump', i={'Strength': .85, 'Distance': .0009}); n.link(n.m('ADD', n.m('MULTIPLY', n.m('SUBTRACT', 1.0, e1), 1.0), n.m('MULTIPLY', n.m('SUBTRACT', 1.0, e2), .45)), q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal']); out(n, b.outputs[0], False)
 _SV = {}
 def _worley(P, cell, rng, hmin, hmax, rmin, rmax):
     """bumps of random size around one random point per cell: crumbs"""
@@ -34,17 +41,17 @@ def schnv(seed):
     it = np.arange(nr * na).reshape(nr, na); ib = np.vstack([nr * na + np.arange((nr - 1) * na).reshape(nr - 1, na), it[-1:]])
     q = lambda I, flip: (lambda f: f[:, ::-1] if flip else f)(np.stack([I[:-1], np.roll(I, -1, 1)[:-1], np.roll(I, -1, 1)[1:], I[1:]], -1).reshape(-1, 4))
     F0 = np.vstack([q(it, True), q(ib, False)]); g = np.random.default_rng(seed); a = np.arctan2(S0[:, 1], S0[:, 0])
-    k = 1 + .10 * np.sin(2 * a + g.uniform(0, 6)) + .07 * np.sin(3 * a + g.uniform(0, 6)) + .04 * np.sin(5 * a + g.uniform(0, 6)) + .05 * fb3(S0 * 2.2 + seed * 3, 2) + .03 * fb3(S0 * 9 + seed, 2)
+    k = 1 + .10 * np.sin(2 * a + g.uniform(0, 6)) + .07 * np.sin(3 * a + g.uniform(0, 6)) + .04 * np.sin(5 * a + g.uniform(0, 6)) + .05 * fb3(S0 * 2.2 + seed * 3, 2) + .04 * fb3(S0 * 9 + seed, 2) + .025 * fb3(S0 * 26 + seed, 2)
     tear = 1 + .16 * np.cos(a)                                      # one end wider, like a breast cut
     A, B, C = .090 * g.uniform(.92, 1.08), .056 * g.uniform(.92, 1.08), .0055
     v = S0 * (A, B, C); v[:, :2] *= (k * tear)[:, None]
     rr = np.hypot(S0[:, 0], S0[:, 1]); v[:, 2] *= (1 + .30 * fb3(S0 * 3 + seed, 2)) * (.62 + .38 * np.clip((1.0 - rr) * 3.0, 0, 1) ** .5)
     nrm = S0 / np.array([A, B, C]); nrm /= np.linalg.norm(nrm, axis=1)[:, None]
     P = v * 1000.0
-    blis = np.clip(fb3(S0 * 4.5 + seed * 7, 3) * 1.6 + .1, 0, None) * 1.4          # coating lifted off in puffs (mm)
+    blis = np.clip(fb3(S0 * 4.5 + seed * 7, 3) * 1.6 + .1, 0, None) * 1.6 + 5.0 * (1 - np.abs(fb3(S0 * 6 + seed * 11, 3))) ** 3 + 2.0 * (1 - np.abs(fb3(S0 * 13 + seed * 13, 2))) ** 4 + 4.0 * np.clip(fb3(S0 * 2.6 + seed * 17, 3) + .2, 0, None) * (S0[:, 2] > 0)          # puffs, lumps, and the coating wrinkled into ridges (mm)
     c1 = np.maximum(_worley(P, 2.8, seed * 31 + 7, .5, 1.6, 1.8, 2.8), _worley(P + 1.4, 2.8, seed * 31 + 9, .4, 1.4, 1.6, 2.6)); c2 = _worley(P, 1.3, seed * 31 + 11, .2, .55, .7, 1.1); c3 = _worley(P, 6.0, seed * 31 + 13, .4, 1.4, 3.0, 4.5)
     crumbs = np.maximum(c1, c2) + .45 * c3
-    d = (blis + crumbs) / 1000.0; v = v + nrm * d[:, None]
+    rim0 = np.clip(1 - np.abs(S0[:, 2]) / .45, 0, 1); d = (blis * (1 - .7 * rim0) + crumbs * (1 - .85 * rim0) + .5 * c2 * rim0) / 1000.0; v = v + nrm * d[:, None]
     v[:, 2] += .004 * np.sin(v[:, 0] * 20 + seed) + .003 * np.cos(v[:, 1] * 24 + 2 * seed) + .009 * (v[:, 0] / .09) ** 2 * g.uniform(.4, 1.3) + .006 * np.clip(v[:, 1] / .05 - .3, 0, None) ** 2 * g.uniform(-1, 1)      # it is not flat: it sags and curls
     rim = np.clip(1 - np.abs(S0[:, 2]) / .55, 0, 1) ** 1.2
     spk = np.clip(_worley(P, 5.0, seed * 31 + 17, -1.4, 1.2, 1.0, 2.0), 0, 1)                # single crumbs fried darker
@@ -134,7 +141,7 @@ class f02(KDay):
     def build(s):
         s.day(); schnmat(); T = .886; s.c = (-1.05, .26, T); s.pl = plate_of(s.c, 3); s.bad = [o for o in s.pl[1:]]
         for o in s.bad: o.data.materials.append(M['schnbad'])
-        s.st = []; emit('stink', (.45, .85, .25), 2.2); s.fl, _ = fly(2.4); area((-1.2, 1.4, 1.9), (-1.05, .26, .9), .6, 24, (1.0, .88, .70))
+        s.st = []; emit('stink', (.45, .85, .25), 2.2); s.fl, _ = fly(2.4); area((-1.2, 1.4, 1.9), (-1.05, .26, .9), .6, 24, (1.0, .88, .70)); area((-1.55, .05, 1.10), (-1.05, .26, .92), .25, 9, (1.0, .82, .60))
         s.mix = []
         for o in s.bad:
             m = o.data.materials; o.data.attributes.new('rot', 'FLOAT', 'POINT')

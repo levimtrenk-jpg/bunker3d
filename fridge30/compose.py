@@ -40,7 +40,7 @@ def paste(fr, l, cx, cy, sc=1.0, al=1.0):
     if sc != 1.0: l = l.resize((max(1, int(l.width * sc)), max(1, int(l.height * sc))), Image.LANCZOS)
     if al < 1: l = l.copy(); l.putalpha(l.getchannel('A').point(lambda p: int(p * al)))
     fr.alpha_composite(l, (int(cx - l.width / 2), int(cy - l.height / 2)))
-T1, T2 = (text(['YOUR', 'FRIEND'], 118, 16, set()), text(['LOVES', 'SCHNITZEL'], 96, 16, {'SCHNITZEL'})) if EN else (text(['החבר', 'שלכם'], 138, 16, set()), text(['מת', 'על', 'שניצלים'], 140, 16, {'שניצלים'}))
+T1, T2 = (text(['YOUR', 'FRIEND', 'LOVES'], 104, 16, set()), text(['CRISPY', 'CHICKEN'], 104, 16, {'CRISPY', 'CHICKEN'})) if EN else (text(['החבר', 'שלכם'], 138, 16, set()), text(['מת', 'על', 'שניצלים'], 140, 16, {'שניצלים'}))
 def pill(word):
     """part label: black pill, yellow border, yellow letters"""
     k = ('pill', word)
@@ -78,7 +78,7 @@ def one0(i, tt=None):
     return (overlay(im.convert('RGBA'), i / FPS) if tt is None else tt(im.convert('RGBA'))).convert('RGB').tobytes()
 TR = bool(os.environ.get('TRIAL')); MIX = TMP + '/mix.wav'
 if TR:          # trial: another opening. the rotting eggplants (shot 3, a little slower) under the trial line, then the film goes on from shot 4
-    S3, S4 = (next(q[1] for q in SH if q[0] == n) for n in ('f02', 'f03')); L = 4.2; NF = round((END - S4 + L) * FPS)
+    S3, S4 = (next(q[1] for q in SH if q[0] == n) for n in ('f02', 'f03')); L = 4.6 if EN else 4.2; NF = round((END - S4 + L) * FPS)
     TT1, TT2 = (text(['ONE', 'DAY'], 138, 16, set()), text(['IN', 'THE', 'HEAT'], 130, 16, {'HEAT'})) if EN else (text(['יום', 'אחד'], 138, 16, set()), text(['בחום'], 160, 16, {'בחום'}))
     def ttl(fr, t):
         o = 1 - ease((t - L + .2) / .2)
