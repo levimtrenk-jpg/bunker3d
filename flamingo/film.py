@@ -43,7 +43,7 @@ class f01(Pond):
         area((-1.8, -1.5, 2.2), (0, .6, .9), 1.5, 55, (1.0, .9, .8)); area((2.5, 2.0, 1.5), (0, .8, 1.0), 1.0, 60, (.8, .85, 1.0))
     def frame(s, t, d):
         s.set(t); k = rel('f01', 'לכחול'); u = ease((t - .2) / 1.3); s.fl.neck('up', 'look', u, (0, .02 * math.sin(t * 1.3), 0)); bl = float(ss(t, k - .05, k + .12)); setpk(1.0, bl)
-        kcam([(0, V(.40, -.95, .50), V(-.05, .85, .80), 30), (k - .1, V(.32, -.80, .48), V(-.05, .85, .86), 30), (d, V(.36, -.88, .50), V(-.05, .85, .88), 30)], t, focus=(-.1, .85, .9), fstop=6, shake=.004)
+        kcam([(0, V(.42, -1.00, .62), V(-.05, .85, 1.06), 30), (k - .1, V(.34, -.86, .60), V(-.05, .85, 1.10), 30), (d, V(.38, -.94, .62), V(-.05, .85, 1.12), 30)], t, focus=(-.1, .85, .9), fstop=6, shake=.004)
 @shot
 class f02(Pond):
     """a grey chick on its mud nest; the camera rises past the pink parent standing over it"""
