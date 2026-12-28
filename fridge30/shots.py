@@ -1,16 +1,20 @@
 # "you invented the fridge": 15 shots, all in one real-size kitchen. runs inside the jar film namespace (see film.py)
 import numpy as np
 def schnmat():
-    """breaded schnitzel: golden crumbs, darker fried edges, rough and matte"""
+    """breaded schnitzel after the pan: loose crumbs that catch the light, dark fried tips, pale dents, uneven gold, a little oil"""
     if 'schn' in M: return
-    plain('schn', (.84, .47, .09), .78, (.58, .27, .05), 420, 1.8, .0022, spec=.25, haze=False, dirt=(.42, .19, .05), dk=.30, dsc=40)
-    plain('schnbad', (.46, .40, .16), .82, (.30, .28, .10), 260, 1.2, .0016, spec=.2, haze=False, dirt=(.16, .20, .06), dk=.7, dsc=30)
+    for name, gold, dark, pale in (('schn', (.80, .34, .025), (.34, .11, .01), (.95, .60, .12)), ('schnbad', (.50, .44, .20), (.24, .22, .08), (.62, .58, .34))):
+        m, n = look.new(name); v = coord(n, 'rest'); vo = n('ShaderNodeTexVoronoi', feature='F1', i={'Scale': 520, 'Randomness': 1.0}); n.link(v, vo.inputs['Vector']); vo2 = n('ShaderNodeTexVoronoi', feature='F1', i={'Scale': 1500}); n.link(v, vo2.inputs['Vector'])
+        cr = n.ramp(vo.outputs['Distance'], .05, .55); fine = n.ramp(vo2.outputs['Distance'], .05, .6); patch = n.ramp(n.noise(v, 22, 4, .6, .4), .30, .72); tip = n.ramp(vo.outputs['Color'], .52, .70)
+        c = n.mix(patch, gold, tuple(.5 * (g + d) for g, d in zip(gold, dark))); c = n.mix(n.m('MULTIPLY', tip, .85), c, dark); c = n.mix(n.m('MULTIPLY', n.m('SUBTRACT', 1.0, cr), .35), c, pale); c = n.mix(n.m('MULTIPLY', cr, .30), c, dark)
+        b = n('ShaderNodeBsdfPrincipled', i={'Specular IOR Level': .42, 'Subsurface Weight': .05}); n.link(c, b.inputs['Base Color']); oil = n.ramp(n.noise(v, 14, 3, .5), .55, .75, .78, .38); n.link(oil, b.inputs['Roughness'])
+        q = n('ShaderNodeBump', i={'Strength': 1.0, 'Distance': .0022}); h = n.m('ADD', n.m('MULTIPLY', n.m('SUBTRACT', 1.0, cr), 1.0), n.m('MULTIPLY', n.m('SUBTRACT', 1.0, fine), .35)); n.link(h, q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal']); out(n, b.outputs[0], False)
 _SV = {}
 def schnv(seed):
     """one cutlet: a flat irregular oval with fried bumps, about 17 x 11 cm and 1.3 cm thick"""
     if seed in _SV: return _SV[seed]
-    S0, F0 = sphere(48, 22); g = np.random.default_rng(seed); a = np.arctan2(S0[:, 1], S0[:, 0]); k = 1 + .10 * np.sin(2 * a + g.uniform(0, 6)) + .06 * np.sin(3 * a + g.uniform(0, 6)) + .05 * fb3(S0 * 2.2 + seed * 3, 2)
-    v = S0 * (.085 * g.uniform(.92, 1.08), .055 * g.uniform(.92, 1.08), .0085); v[:, :2] *= k[:, None]; v[:, 2] += .0022 * fb3(S0 * 14 + seed, 3) + .005 * np.sin(v[:, 0] * 22 + seed) + .004 * np.cos(v[:, 1] * 26 + 2 * seed) + .006 * (v[:, 0] / .09) ** 2
+    S0, F0 = sphere(120, 40); g = np.random.default_rng(seed); a = np.arctan2(S0[:, 1], S0[:, 0]); k = 1 + .10 * np.sin(2 * a + g.uniform(0, 6)) + .06 * np.sin(3 * a + g.uniform(0, 6)) + .05 * fb3(S0 * 2.2 + seed * 3, 2) + .035 * fb3(S0 * 9 + seed, 2) + .015 * fb3(S0 * 30 + seed, 2)
+    v = S0 * (.085 * g.uniform(.92, 1.08), .055 * g.uniform(.92, 1.08), .0085); v[:, :2] *= k[:, None]; v[:, 2] *= (1 + .35 * fb3(S0 * 3 + seed, 2)) * (.55 + .45 * np.clip(1.6 - np.hypot(S0[:, 0], S0[:, 1]) * 1.1, 0, 1)); v[:, 2] += .0022 * fb3(S0 * 14 + seed, 3) + .0014 * np.sign(S0[:, 2]) * np.clip(fb3(S0 * 60 + seed, 2), 0, 1) + .005 * np.sin(v[:, 0] * 22 + seed) + .004 * np.cos(v[:, 1] * 26 + 2 * seed) + .006 * (v[:, 0] / .09) ** 2
     _SV[seed] = (v, F0); return _SV[seed]
 def schnitzel(name, seed, loc, R=None, mat='schn'):
     v, f = schnv(seed); o = poly(name, v, f, mat); m = Matrix.Translation(Vector(loc)) @ Matrix((R if R is not None else np.eye(3)).tolist()).to_4x4(); o.matrix_world = m; return o
