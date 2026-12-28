@@ -88,7 +88,7 @@ class f05(Studio):
     def frame(s, t, d):
         s.set(t); fr = -.05 + 1.15 * ease(t / (d * .95)); fval('fea', 'fr', fr); m = s.F.matrix_world
         for o, q, sd in zip(s.sp, s.off, s.side): u = fr + .04 - .25 * q; o.location = m @ Vector((u * .30, sd * .05 * max(0, min(1, (fr - u) * 3)), 0)); o.hide_render = not (0 < u < 1.0)
-        kcam([(0, V(.10, -.55, .16), V(.13, 0, -.03), 50), (d, V(.17, -.50, .14), V(.16, 0, -.03), 50)], t, focus=m @ Vector((.15, 0, 0)), fstop=5, shake=.002)
+        c = np.array(m @ Vector((.15, 0, 0))); kcam([(0, c + V(-.05, -.38, .05), c + V(-.01, 0, 0), 50), (d, c + V(.03, -.35, .04), c + V(.02, 0, 0), 50)], t, focus=tuple(c), fstop=5, shake=.002)
 @shot
 class f06(Pond):
     """at the zoo: a flamingo by its pool, food tray of orange pellets; without the colour it pales almost to white"""
