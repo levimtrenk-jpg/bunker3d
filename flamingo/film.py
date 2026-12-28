@@ -57,10 +57,10 @@ class f02(Pond):
 class f03(Pond):
     """wide: the salt ponds of Eilat, red mountains behind, a flock wading; one in front sweeps its upside-down head through the water"""
     def build(s):
-        pondworld(s, near=(-8, 8, -3, 14), step=.05); s.fl = Flamingo('hero', 1.0, 1); s.fl.put((.2, 3.0, gd(.2, 3.0)), -70); flock(s, 34, (-14, 16, 5, 90), 3, [(.2, 3.0, 1.5)])
+        pondworld(s, near=(-8, 8, -3, 14), step=.05); s.fl = Flamingo('hero', 1.0, 1); s.fl.put((.35, 2.1, gd(.35, 2.1)), -70); flock(s, 40, (-12, 14, 3.2, 70), 3, [(.35, 2.1, 1.6), (-.6, -1, 2.5)])
     def frame(s, t, d):
         s.set(t); sw = .06 * math.sin(t * 3.2); s.fl.neck('look', 'feed', ease((t - .3) / 1.4), (0, sw * ease((t - 1.4) / .5), 0))
-        kcam([(0, V(-1.0, -1.6, 1.05), V(.8, 8, 1.8), 26), (d, V(-.4, -.8, .85), V(.5, 6, 1.0), 30)], t, focus=(.2, 3, .7), fstop=8, shake=.004)
+        kcam([(0, V(-.9, -1.0, .45), V(.6, 6, .95), 28), (d, V(-.55, -.45, .38), V(.5, 5, .70), 30)], t, focus=(.35, 2.1, .6), fstop=8, shake=.004)
 class Under(Shot):
     haze = None; expo = 0.0
 @shot

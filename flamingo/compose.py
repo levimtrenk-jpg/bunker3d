@@ -8,7 +8,7 @@ import follow_card12 as FC
 if EN: FC.english()
 if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TMP + '/mix.wav', FULL)
 if os.environ.get('AUDIO'): sys.exit()
-B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = {}; SH = [(q[0], q[1], q[2]) for q in SHT]; FORCE = {'הרי', 'בבריכות', 'יש', 'והכבד', 'ולכן', 'רק', 'כי', 'ובכלל', 'הכחול', 'הנוצה', 'אחרת', 'הוא'}          # caption height per shot: never on the action
+B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = {'f02': 1560, 'f06': 1560, 'f07': 1300, 'f09': 1500, 'f10': 1500, 'f12': 1560}; SH = [(q[0], q[1], q[2]) for q in SHT]; FORCE = {'הרי', 'בבריכות', 'יש', 'והכבד', 'ולכן', 'רק', 'כי', 'ובכלל', 'הכחול', 'הנוצה', 'אחרת', 'הוא'}          # caption height per shot: never on the action
 HOOK = at('הרי') - .05; KEY = set('אפור ורוד אוכל אילת סרטנים כתום בגזר והכבד לנוצות צבע ללבן אוכמניות שאוכמניות בכחול מתפרק כחול אמיתי השלדג אור מחזירה לבן'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
 if EN:
     import en; WA = [[a, b, w] for a, b, w in en.fit(CIN)[1]]; FORCE = {'But', 'So', 'In', 'At', 'Its', 'The', 'Their', 'And', 'Blueberries'}; KEY = set('grey pink eats Eilat shrimp orange carrots liver feathers color white blueberries blue breaks real kingfisher light reflects'.split())
