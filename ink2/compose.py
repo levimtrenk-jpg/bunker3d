@@ -36,9 +36,9 @@ def paste(fr, l, cx, cy, sc=1.0, al=1.0):
     if sc != 1.0: l = l.resize((max(1, int(l.width * sc)), max(1, int(l.height * sc))), Image.LANCZOS)
     if al < 1: l = l.copy(); l.putalpha(l.getchannel('A').point(lambda p: int(p * al)))
     fr.alpha_composite(l, (int(cx - l.width / 2), int(cy - l.height / 2)))
-TT1, TT2 = text(['אתם', 'לא', 'גנבים.'], 130, 15, {'גנבים.'}), text(['אז', 'למה', 'הוא', 'מצפצף?'], 112, 14, {'מצפצף?'})
+TT1, TT2 = text(['ככה', 'זה', 'נגמר'], 150, 16, {'נגמר'}), text(['בגלל', 'תג', 'אחד'], 130, 15, {'תג'}); TCUT = [q[1] for q in SHT if q[0] == 'k02'][0]; TSRC = [q[1] for q in SHT if q[0] == 'k12'][0]
 def trial_title(fr, t):
-    for l, y, t0 in ((TT1, 330, -.2), (TT2, 490, 1.38)):
+    for l, y, t0 in ((TT1, 330, -.2), (TT2, 490, .95)):
         if t >= t0: k = ease((t - t0) / .16); paste(fr, l, 540, y, .82 + .18 * k, min(1, k * 1.3))
     return fr
 T1, T2 = text(['הוא', 'יהרוס'], 150, 16, {'יהרוס'}), text(['אותה', 'בעצמו'], 150, 16, {'בעצמו'})
@@ -60,7 +60,7 @@ def labels(fr, t):
             paste(fr, pill(w), x, y, .7 + .3 * k, min(1, k * 1.4))
 def overlay(fr, t):
     if CLEAN: return fr
-    if TRIAL and t < at('כולם') - .06: return trial_title(fr, t)
+    if TRIAL and t < TCUT - .06: return trial_title(fr, t)
     if not FULL or not FC.visible(t, CIN, CTAP): labels(fr, t)
     if t < HOOK:
         o = 1 - ease((t - HOOK + .14) / .14)
@@ -74,10 +74,11 @@ def overlay(fr, t):
     return fr
 idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(f'{FR}/f[0-9]*.*')}; NF = round(DUR * FPS); miss = [i for i in range(NF) if i not in idx]; print('missing frames', len(miss), miss[:10])
 def one(i):
+    i0 = i; i = round(TSRC * FPS) + i if TRIAL and i < round(TCUT * FPS) else i
     k = i if i in idx else max((q for q in idx if q <= i), default=min(idx)); im = Image.open(idx[k]).convert('RGB').resize((W, H), Image.LANCZOS)
     if os.environ.get('SHARP', '1') == '1': im = im.filter(ImageFilter.UnsharpMask(2.0, 50, 2))
     if FULL and not CLEAN and CIN <= i / FPS < CTAP + FC.HOLD: a = ease((i / FPS - CIN) / FC.IN) * (1 - ease((i / FPS - CTAP - FC.HOLD + FC.OUT) / FC.OUT)); im = im.filter(ImageFilter.GaussianBlur(7 * a)) if a > .02 else im
-    return overlay(im.convert('RGBA'), i / FPS).convert('RGB').tobytes()
+    return overlay(im.convert('RGBA'), i0 / FPS).convert('RGB').tobytes()
 from multiprocessing import get_context
 step = int(os.environ.get('PV', 0))
 if step:
