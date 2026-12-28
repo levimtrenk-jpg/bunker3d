@@ -118,7 +118,7 @@ class f08(Studio):
     """inside: a blueberry sinks into the gut, its purple bleeds out in clouds that fade to nothing before the white feathers"""
     def build(s):
         studio((.20, .09, .05), .8); berrymat(); g = np.random.default_rng(4); s.b = poly('berry', *berry(V(0, 0, 0), .05, g), 'berry')
-        m, n = look.new('ink'); s.ink = m; vv = n('ShaderNodeValue'); vv.name = 'k'; vv.outputs[0].default_value = 1; c = n.mix(n.ramp(vv.outputs[0], .2, .9), (.6, .55, .5), (.35, .05, .55)); vo = n('ShaderNodeVolumePrincipled', i={'Anisotropy': .2}); n.link(c, vo.inputs['Color']); n.link(n.m('MULTIPLY', n.m('MULTIPLY', vv.outputs[0], 30.0), n.ramp(n.noise(n('ShaderNodeNewGeometry').outputs['Position'], 60, 4, .6), .45, .75)), vo.inputs['Density']); tr = n('ShaderNodeBsdfTransparent'); o = n('ShaderNodeOutputMaterial'); n.link(tr.outputs[0], o.inputs[0]); n.link(vo.outputs[0], o.inputs[1])
+        m, n = look.new('ink'); s.ink = m; vv = n('ShaderNodeValue'); vv.name = 'k'; vv.outputs[0].default_value = 1; c = n.mix(n.ramp(vv.outputs[0], .2, .9), (.55, .52, .48), (.22, .015, .55)); vo = n('ShaderNodeVolumePrincipled', i={'Anisotropy': .2}); n.link(c, vo.inputs['Color']); n.link(n.m('MULTIPLY', n.m('MULTIPLY', vv.outputs[0], 30.0), n.ramp(n.noise(n('ShaderNodeNewGeometry').outputs['Position'], 60, 4, .6), .45, .75)), vo.inputs['Density']); tr = n('ShaderNodeBsdfTransparent'); o = n('ShaderNodeOutputMaterial'); n.link(tr.outputs[0], o.inputs[0]); n.link(vo.outputs[0], o.inputs[1])
         sv, sf = sphere(10, 7); s.P0 = g.normal(0, .015, (90, 3)); s.Vv = g.normal(0, 1, (90, 3)) * (.04, .015, .03) + V(.11, 0, .01); s.R = g.uniform(.008, .016, 90); s.blobs = []; s.sv, s.sf = sv, sf
         v, f, fu = feather(.40, .10, 80); feathermat2('wfea', (.86, .84, .80), (.86, .84, .80)); fo = poly('wf', v, f, 'wfea', tags=dict(fu=fu)); fo.location = (.42, .10, -.12); fo.rotation_euler = (A_(70), A_(-10), A_(100))
         area((-.2, -.5, .5), (0, 0, 0), .6, 40, (1, .85, .7)); area((.6, .4, .3), (.3, 0, 0), .6, 15, (1, .7, .5))
@@ -150,7 +150,7 @@ class f10(River):
         riverworld(s); s.k = kingfisher(); s.k.put((.05, .15, .60 + .065), (-.6, -1, 0)); s.l = area((.6, -1.0, 1.2), (0, .15, .65), .3, 60, (1, .95, .88))
     def frame(s, t, d):
         s.set(t); a = A_(-60 + 80 * ease(t / d)); s.l.location = (.05 + .9 * math.cos(a), .15 + .9 * math.sin(a), 1.1); s.l.rotation_euler = (Vector((.05, .15, .66)) - s.l.location).to_track_quat('-Z', 'Y').to_euler()
-        kcam([(0, V(.30, -.18, .78), V(.03, .14, .675), 85), (d, V(-.05, -.32, .78), V(.03, .15, .675), 85)], t, focus=(.03, .15, .68), fstop=4, shake=.002)
+        kcam([(0, V(.34, .40, .84), V(.04, .15, .68), 70), (d, V(.20, .50, .86), V(.04, .15, .68), 70)], t, focus=(.04, .15, .69), fstop=4.5, shake=.002)
 @shot
 class f11(Studio):
     """macro of a kingfisher feather: the feather itself is brown; white light goes in, only blue comes back out"""

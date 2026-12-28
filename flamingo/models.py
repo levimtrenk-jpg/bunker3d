@@ -111,7 +111,7 @@ def nest(loc, r=.38, h=.24):
     for tt in np.linspace(.9, 0, 8): rr = r * .55 * tt; P.append(np.stack([loc[0] + rr * np.cos(a), loc[1] + rr * np.sin(a), loc[2] + h - .05 * (1 - tt ** 2) + 0 * a], -1))
     P = np.array(P).reshape(-1, 3); k = len(P) // n; i = np.arange(k * n).reshape(k, n); f = np.stack([i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]], -1).reshape(-1, 4); return poly('nest', P, f, 'mud'), loc[2] + h - .05
 def berrymat():
-    m, n = look.new('berry'); v = n.attr('rest', True); lw = n('ShaderNodeLayerWeight', i={'Blend': .45}); c = n.mix(n.ramp(lw.outputs['Facing'], .2, .9), (.030, .040, .14), (.12, .15, .30)); c = n.mix(n.ramp(n.noise(v, 140, 4, .6), .4, .7), c, (.05, .05, .16))
+    m, n = look.new('berry'); v = n.attr('rest', True); lw = n('ShaderNodeLayerWeight', i={'Blend': .45}); c = n.mix(n.ramp(lw.outputs['Facing'], .2, .9), (.012, .016, .060), (.07, .085, .18)); c = n.mix(n.ramp(n.noise(v, 140, 4, .6), .4, .7), c, (.025, .025, .08))
     b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .48, 'Specular IOR Level': .45, 'Subsurface Weight': .1, 'Subsurface Radius': (.3, .1, .6), 'Subsurface Scale': .002}); n.link(c, b.inputs['Base Color']); q = n('ShaderNodeBump', i={'Strength': .2, 'Distance': .0003}); n.link(n.noise(v, 400, 3), q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal']); out(n, b.outputs[0]); return m
 def berry(c, r, g, R=None):
     """one blueberry: slightly flat sphere with a five-pointed crown"""
@@ -131,7 +131,7 @@ def kingfisher(scale=.60):
     for k, o in list(b.obs.items()) + [(o.name, o) for o in b.obs.get('body', [])]:
         if not hasattr(o, 'data') or o.data is None or 'col' not in o.data.attributes: continue
         v = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', v); v = v.reshape(-1, 3).astype(float); dz = v[:, 2] - (.004 + .25 * v[:, 0]); head = np.linalg.norm(v - H0, axis=1) < .034
-        C = np.tile(V(.004, .22, .42), (len(v), 1)); C[dz < -.012] = V(.72, .26, .05); hv = (v - H0) @ Rh; cheek = head & (hv[:, 2] < .004) & (hv[:, 2] > -.010); C[cheek] = V(.80, .32, .06); thr = head & (hv[:, 2] <= -.010) | ((v[:, 0] > .07) & (dz < -.012) & (v[:, 2] > .06)); C[thr] = V(.80, .78, .72)
+        C = np.tile(V(.0, .17, .50), (len(v), 1)); C[dz < -.012] = V(.72, .26, .05); hv = (v - H0) @ Rh; fr_ = hv[:, 0] > -.004; cheek = head & fr_ & (hv[:, 2] < .004) & (hv[:, 2] > -.010); C[cheek] = V(.80, .32, .06); thr = head & fr_ & (hv[:, 2] <= -.010) | ((v[:, 0] > .07) & (dz < -.012) & (v[:, 2] > .06)); C[thr] = V(.80, .78, .72)
         back = (v[:, 0] < -.04) & (v[:, 2] > .0) & (np.abs(v[:, 1]) < .02); C[back] = V(.05, .55, .72)
         if k in ('wl', 'wr'): C = np.tile(V(.006, .16, .30), (len(v), 1)); C[(v[:, 0] > -.02) & (v[:, 2] > .02)] = V(.02, .30, .46)
         if k == 'tail': C = np.tile(V(.006, .14, .34), (len(v), 1))
