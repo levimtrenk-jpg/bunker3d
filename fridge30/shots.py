@@ -32,11 +32,11 @@ def _worley(P, cell, rng, hmin, hmax, rmin, rmax):
                 o = np.stack([u(1), u(2), u(3)], -1); d = np.linalg.norm(q - (c + o), axis=1) * cell; r = rmin + (rmax - rmin) * u(4); ht = hmin + (hmax - hmin) * u(5)
                 best = np.maximum(best, ht * np.clip(1 - (d / r) ** 2, 0, 1) ** .75)
     return best
-def schnv(seed):
+def schnv(seed, lo=False):
     """one cutlet as it comes out of the pan: a flat uneven teardrop about 18 x 11 cm, 7-10 mm thick, thinner at the edge,
     a little wavy, the coating made of thousands of crumbs (2-3 mm) with fine crumbs between them, puffed blisters where it lifted off the meat, a ragged edge"""
-    if seed in _SV: return _SV[seed]
-    nr, na = 112, 640; u = np.linspace(.004, 1, nr); t = np.linspace(0, 2 * np.pi, na, endpoint=False); U, T_ = np.meshgrid(u, t, indexing='ij'); zt = np.sqrt(np.clip(1 - U ** 2, 0, 1))
+    if (seed, lo) in _SV: return _SV[(seed, lo)]
+    nr, na = (56, 320) if lo else (112, 640); u = np.linspace(.004, 1, nr); t = np.linspace(0, 2 * np.pi, na, endpoint=False); U, T_ = np.meshgrid(u, t, indexing='ij'); zt = np.sqrt(np.clip(1 - U ** 2, 0, 1))
     top = np.stack([U * np.cos(T_), U * np.sin(T_), zt], -1).reshape(-1, 3); bot = np.stack([U[:-1] * np.cos(T_[:-1]), U[:-1] * np.sin(T_[:-1]), -zt[:-1]], -1).reshape(-1, 3); S0 = np.vstack([top, bot])
     it = np.arange(nr * na).reshape(nr, na); ib = np.vstack([nr * na + np.arange((nr - 1) * na).reshape(nr - 1, na), it[-1:]])
     q = lambda I, flip: (lambda f: f[:, ::-1] if flip else f)(np.stack([I[:-1], np.roll(I, -1, 1)[:-1], np.roll(I, -1, 1)[1:], I[1:]], -1).reshape(-1, 4))
@@ -56,22 +56,31 @@ def schnv(seed):
     rim = np.clip(1 - np.abs(S0[:, 2]) / .55, 0, 1) ** 1.2
     spk = np.clip(_worley(P, 5.0, seed * 31 + 17, -1.4, 1.2, 1.0, 2.0), 0, 1)                # single crumbs fried darker
     patch = np.clip(.5 + .7 * fb3(S0 * 3.2 + seed * 5, 4) + .25 * rim, 0, 1)
-    _SV[seed] = (v, F0, dict(cr=np.clip((crumbs - .4) / 1.6, 0, 1), rim=rim, patch=patch, spk=spk)); return _SV[seed]
-def schnitzel(name, seed, loc, R=None, mat='schn'):
-    v, f, tg = schnv(seed); o = poly(name, v, f, mat, tags=tg); m = Matrix.Translation(Vector(loc)) @ Matrix((R if R is not None else np.eye(3)).tolist()).to_4x4(); o.matrix_world = m; return o
+    _SV[(seed, lo)] = (v, F0, dict(cr=np.clip((crumbs - .4) / 1.6, 0, 1), rim=rim, patch=patch, spk=spk)); return _SV[(seed, lo)]
+def schnitzel(name, seed, loc, R=None, mat='schn', lo=False):
+    v, f, tg = schnv(seed, lo); o = poly(name, v, f, mat, tags=tg); m = Matrix.Translation(Vector(loc)) @ Matrix((R if R is not None else np.eye(3)).tolist()).to_4x4(); o.matrix_world = m; return o
 def biter(name, seed=77):
     v, f, tg = schnv(seed); v = np.c_[v[:, 2], v[:, 1], v[:, 0] + .075]; return poly(name, v, f, 'schn', tags=tg)
 def dome(name, c, r, h, mat, pw=1.6):
     a = np.linspace(0, 6.2832, 65)[:-1]; q = np.linspace(0, 1, 25); V_ = [(c[0] + r * u * math.cos(t), c[1] + r * u * math.sin(t), c[2] + h * (1 - u ** pw)) for u in q for t in a]; n = len(a)
     F = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(q) - 1) for j in range(n)]; return poly(name, np.array(V_), F, mat)
-def heap(c, n=150, r=.55, h=.42, seed=3):
+def heap(c, n=150, r=.55, h=.42, seed=3, front=.05):
     """a mound of schnitzels that really lie on each other: the places come from a Blender rigid body drop (heapsim.py -> heap_sim.npz),
     each cutlet fell onto the core and the ones under it and came to rest; nothing floats"""
-    schnmat(); O = []; base = [schnitzel(f'sv{i}', 40 + i, (0, 0, -50)) for i in range(6)]
+    schnmat(); O = []; base = [schnitzel(f'sv{i}', 40 + i, (0, 0, -50)) for i in range(6)]; bl = [schnitzel(f'sl{i}', 40 + i, (0, 0, -50), lo=True) for i in range(6)]
     plain('schncore', (.20, .075, .014), rough=.7, var=(.32, .12, .02), sc=60, bump=.8, dist=.003) if 'schncore' not in M else None; O.append(dome('core', (c[0], c[1], c[2] - .01), r * .9, h * .90, 'schncore', 1.25))
     q = np.load(R1 + '/fridge30/heap_sim.npz'); T, B = q['T'], q['B']
+    D = q['D'] if 'D' in q.files else None; EX = [(np.array([min(v.co[a] for v in b.data.vertices) for a in range(3)]), np.array([max(v.co[a] for v in b.data.vertices) for a in range(3)])) for b in base]
     for i, (m, k) in enumerate(zip(T, B)):
-        o = inst(base[int(k)], (0, 0, 0), (0, 0, 0)); o.matrix_world = Matrix.Translation(Vector(c)) @ Matrix(m.tolist()); O.append(o)
+        o = inst(base[int(k)], (0, 0, 0), (0, 0, 0)); W = Matrix.Translation(Vector(c)) @ Matrix(m.tolist()); o.matrix_world = W; O.append(o)
+        if D is None or m[1, 3] > front or D[i].max() < .004: continue       # soft cutlet: a 4x4 lattice lets it sag onto whatever is under it (lighter mesh, it gets its own copy)
+        o.data = bl[int(k)].data
+        lo, hi = EX[int(k)]; sz = (hi - lo) * np.array([1.18, 1.18, 1.6]); ce = (hi + lo) / 2; ld = bpy.data.lattices.new(f'lt{i}'); ld.points_u = ld.points_v = 4; ld.points_w = 2
+        ld.interpolation_type_u = ld.interpolation_type_v = 'KEY_BSPLINE'; lt = link(bpy.data.objects.new(f'lt{i}', ld)); lt.matrix_world = W @ Matrix.Translation(Vector(ce)) @ Matrix.Diagonal((*sz, 1)); lt.hide_render = True
+        for w in range(2):
+            for v_ in range(4):
+                for u_ in range(4): pt = ld.points[u_ + 4 * v_ + 16 * w]; pt.co_deform.z = pt.co.z - min(.8 * D[i, u_, v_], .035) / sz[2]
+        md = o.modifiers.new('sag', 'LATTICE'); md.object = lt
     return O
 def kid(loc, yaw, sit=None):
     """the friend: a boy in a t-shirt and jeans"""
