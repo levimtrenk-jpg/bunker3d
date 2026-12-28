@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path[:0] = [D, R + '/common']; import sound
 FR, OUTF, DUR = sys.argv[1], sys.argv[2], float(sys.argv[3]); W, H, FPS = 1080, 1920, 30; TMP = '/tmp/hsc' + ('_en' if os.environ.get('EN') else '') + ('_tr' if os.environ.get('TRIAL') else ''); os.makedirs(TMP, exist_ok=True); INS, SPL = 0.0, 999.0; T = lambda v: v + (INS if v > SPL else 0); EN, TRIAL, NPROF = bool(os.environ.get('EN')), bool(os.environ.get('TRIAL')), os.environ.get('NPROF', '')
 import follow_card12 as FC; EN and FC.english(); CIN = float(os.environ.get('CIN', 46.0));          # voice v3: the follow card comes after the last word (card test: this video has it at the end)
- CTAP = CIN + FC.TAP; OPEN, CUT0 = (3.0, 2.98) if TRIAL else (0.0, 0.0); SH = OPEN - CUT0          # film clock -> video clock: +SH
+CTAP = CIN + FC.TAP; OPEN, CUT0 = (3.0, 2.98) if TRIAL else (0.0, 0.0); SH = OPEN - CUT0          # film clock -> video clock: +SH
 TW = [[0, .1, '']] * 4
 if EN: _w = json.load(open(D + '/words_en.json')); WD = [(a, b, w) for a, b, w, f in _w['words'] if not f]; CTAP = next(a for a, b, w, f in _w['words'] if w == 'Follow!') + .06; TW = _w['trial']
 else: WD = [(T(a), T(b), w) for w, a, b in json.load(open(D + '/words_v3.json'))]
@@ -32,8 +32,8 @@ if not os.environ.get('NOAUDIO'):
         if abs(float(q['input_i']) + 14) < .15: break
         g += -14 - float(q['input_i'])
 if os.environ.get('AUDIO'): sys.exit()
-NEW = set('על מילגרם נתן לאנשים באמצע'.split()); KEY = set('ישר צעדים כולם בעולם חברים זרים נעלם 1967 מטורף כולנו סטנלי מילגרם מכתבים אמריקה איש רחוקה כתובת אסור לחבר קרוב חבר שישה מאה אלפים מיליון העולם פייסבוק שלושה וחצי לכוכב מפורסם רחוקים'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w); iskey = lambda w: w.lower().strip('.,?!:') in KEY if EN else w in KEY or w[1:] in KEY
-HOOK_END = 2.94 if not EN else 2.36; pages, cur = [], []
+NEW = set('על מילגרם נתן לאנשים באמצע'.split()); KEY = set('vanished 1967 crazy milgram america man city directly friend six steps hundred thousand everyone earth strangers ישר צעדים כולם בעולם חברים זרים נעלם 1967 מטורף כולנו סטנלי מילגרם מכתבים אמריקה איש רחוקה כתובת אסור לחבר קרוב חבר שישה מאה אלפים מיליון העולם פייסבוק שלושה וחצי לכוכב מפורסם רחוקים'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w); iskey = lambda w: w.lower().strip('.,?!:') in KEY if EN else w in KEY or w[1:] in KEY
+HOOK_END = 2.94 if not EN else 2.50; pages, cur = [], []
 for a, b, w in WD:
     if a < HOOK_END - .02: continue
     if cur and (len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > (15 if EN else 13) or len(cur) == 3 or re.search(r'[.,?!:]$', cur[-1][2]) or a - cur[-1][1] > .30 or (w in NEW and a < 12)): pages.append(cur); cur = []
@@ -73,7 +73,7 @@ def tag(t, size=64, pin=70):
     """pin 0 = the plate alone: the leader line to a place at its side is drawn on the frame"""
     f = ImageFont.truetype(FNT, size); bb = ImageDraw.Draw(Image.new('RGBA', (8, 8))).textbbox((0, 0), t, font=f); w_, h_ = bb[2] - bb[0] + 64, bb[3] - bb[1] + 44; im = Image.new('RGBA', (w_, h_ + pin), (0, 0, 0, 0)); d = ImageDraw.Draw(im); (d.line((w_ / 2, h_ - 4, w_ / 2, h_ + pin - 12), fill=YEL, width=6), d.ellipse((w_ / 2 - 10, h_ + pin - 20, w_ / 2 + 10, h_ + pin), fill=YEL)) if pin else 0; d.rounded_rectangle((0, 0, w_ - 1, h_ - 1), 24, fill=(12, 12, 12, 225), outline=YEL, width=5); d.text((32 - bb[0], 22 - bb[1]), t, font=f, fill=YEL); return im
 LAB = json.load(open(D + '/labels.json')) if os.path.exists(D + '/labels.json') else []          # [text, from, to, [[t, x, y] ...]]: the pin point follows the place on screen
-LEN = {'חיפה': 'Haifa', 'ירושלים': 'Jerusalem', 'בבל': 'Babylon'}; HT = [(('שישה', 'זרים'), -.2), (('ומכתב', 'אחד'), .9)] if TRIAL else [(('מכתב', 'נעלם'), -.2), (('ב-1967',), .92)]
+LEN = {'חיפה': 'Haifa', 'ירושלים': 'Jerusalem', 'בבל': 'Babylon'}; HT = ([(('6', 'strangers'), -.2), (('1', 'letter'), .9)] if TRIAL else [(('A', 'letter', 'vanished'), -.2), (('in', '1967'), .92)]) if EN else [(('שישה', 'זרים'), -.2), (('ומכתב', 'אחד'), .9)] if TRIAL else [(('מכתב', 'נעלם'), -.2), (('ב-1967',), .92)]
 T1, T2 = text(list(HT[0][0]), 128, 14, False, 850), text(list(HT[1][0]), 128, 14, True, 850); HE_ = OPEN if TRIAL else HOOK_END
 def flat(t_, size=50):
     """last-second line, no pointer"""
