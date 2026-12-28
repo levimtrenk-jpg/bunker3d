@@ -96,7 +96,7 @@ class f02(KDay):
     def build(s):
         s.day(); schnmat(); T = .886; s.c = (-1.05, .26, T); s.pl = plate_of(s.c, 3); s.bad = [o for o in s.pl[1:]]
         for o in s.bad: o.data.materials.append(M['schnbad'])
-        s.st = [Vapour((s.c[0] + dx, s.c[1], T + .05), .28, .20, ph, col=(.55, .78, .30), k=.85, name='fireA', sp=.6) for dx, ph in ((-.03, 0), (.04, 11))]; s.fl, _ = fly(2.4); area((-1.2, 1.4, 1.9), (-1.05, .26, .9), .6, 40, (1.0, .88, .70))
+        s.st = []; emit('stink', (.45, .85, .25), 2.2); s.fl, _ = fly(2.4); area((-1.2, 1.4, 1.9), (-1.05, .26, .9), .6, 40, (1.0, .88, .70))
         s.mix = []
         for o in s.bad:
             m = o.data.materials; o.data.attributes.new('rot', 'FLOAT', 'POINT')
@@ -105,7 +105,10 @@ class f02(KDay):
     def frame(s, t, d):
         s.set(t); wt = rel('f02', 'מסריחים'); u = .22 * ease((t - .6) / (wt - .2)); s.rv.outputs[0].default_value = u
         c = kcam([(0, V(-.84, -.12, 1.20), V(-1.05, .26, .92), 40), (d, V(-.88, -.04, 1.15), V(-1.05, .26, .925), 44)], t, focus=(-1.05, .26, .92), fstop=4.5, shake=.002)
-        for i, v in enumerate(s.st): v.frame(t, c, .9 * ease((t - wt + .25) / .5))
+        [D.objects.remove(o) for o in s.st]; s.st = []; k = ease((t - wt + .3) / .5)
+        if k > .02:
+            for i, dx in enumerate((-.04, .0, .04)):
+                q = np.linspace(0, 1, 30); ph = 5 * t + 2 * i; P = np.stack([s.c[0] + dx + .012 * np.sin(14 * q - ph), s.c[1] + .006 * np.cos(11 * q - ph), s.c[2] + .05 + .16 * k * q], -1); s.st.append(poly('stk', *tube(P, .0022 * np.sin(np.pi * q) ** .7 + 1e-4, 8), 'stink')); s.st[-1].visible_shadow = False
         k = ease((t - .3) / 1.0); p = V(-1.0 + .5 * (1 - k), .20 - .2 * (1 - k), .93 + .25 * (1 - k) + .01 * math.sin(40 * t) * (1 - k)); s.fl.location = p; s.fl.rotation_euler = (0, 0, 2.2 + .4 * math.sin(3 * t))
 @shot
 class f03(KDay):
@@ -128,14 +131,13 @@ class f04(KDay):
     def frame(s, t, d):
         s.set(t); [D.objects.remove(o) for o in s.cu]; s.cu = []; c0 = s.ib.root.location; tb = rel('f04', 'נמאס'); mt = min(1, t / max(.5, tb)); L = []
         for i, q in enumerate(s.g):
-            m = max(0, 1 - mt * (1.1 + .5 * q[5])) if t < tb + .2 else (1.0 if q[4] < .5 else 0)
+            cy = ((t - tb) / 1.05) % 1 if t >= tb else 0; m = max(0, 1 - mt * (1.1 + .5 * q[5])) if t < tb else (max(0, 1 - max(0, cy - .30) / .70 * (1.1 + .5 * q[5])) if q[4] < .6 else 0)
             if m < .08: continue
-            v, f = cube(i % 12); p = V(c0[0] - .26 + .52 * q[0], c0[1] - .24 + .44 * q[1], s.z + .016 * m + .03 * (i // 30) * m + (0 if t < tb else .25 * max(0, 1 - ease((t - tb - .2) / .35))))
+            v, f = cube(i % 12); p = V(c0[0] - .26 + .52 * q[0], c0[1] - .24 + .44 * q[1], s.z + .016 * m + .03 * (i // 30) * m + (0 if t < tb else .25 * max(0, 1 - ease(cy / .25))))
             L.append((v * m @ rot(*(q[2:5] * 360)).T + p, f))
         if L: s.cu.append(poly('cubes', *merge(L), 'ice'))
-        w = min(1, mt * 1.2) * (t < tb + .2); 
-        if w > .02: s.cu.append(poly('pud', *box((c0[0], c0[1] - .02, s.z + .002 + .004 * w), (.56 * w ** .3, .52 * w ** .3, .004 * w)), 'water'))
-        if t > tb - .1: k = ease((t - tb + .1) / .35); s.cu.append(poly('bagd', *box((c0[0] + .25, c0[1] - .45, s.z - .55 + .55 * k), (.18, .12, .26), None, .04), 'bag'))
+        w = min(1, mt * 1.2) if t < tb else min(1, max(0, cy - .3) / .6); 
+        if w > .02: s.cu.append(poly('pud', *box((c0[0], c0[1] - .02, s.z + .009), (.56 * w ** .3, .52 * w ** .3, .002)), 'ice'))
         kcam([(0, V(-.40, -1.05, 1.62), V(.0, .12, 1.18), 38), (d, V(-.30, -.92, 1.55), V(.0, .12, 1.16), 40)], t, focus=(0, .0, 1.20), fstop=6, shake=.002)
 # ---------- the coil in the icebox
 JMAP = {'s14': ('f08', {'מועכים': ('שדוחס', 0), 'חזק': ('ושולח', 0)}), 's15': ('f09', {'נוזל': ('נוזל', 1)}), 's16': ('f11', {'קירות': ('הקירות', 0), 'מדפים': ('ושמים', 0), 'ודלת': ('הדלת', 0)}), 's18': ('f13', {'זו': ('תרמוסטט', 0)})}
