@@ -10,6 +10,7 @@ on:
       limit: { default: '999' }
       frm: { default: '0-99999' }
       fast: { default: '1' }
+      en: { default: '' }
       tag: { default: 'a' }
       jobs: { default: '[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]' }
       n: { default: '20' }
@@ -35,6 +36,7 @@ jobs:
           for b in dandruff-people handshakes-people; do git fetch -q --depth 1 origin $b && git archive FETCH_HEAD | tar -x -C dandruff/people; done
           git fetch -q --depth 1 origin pigeon-assets && git archive FETCH_HEAD | tar -x -C pigeon
           git fetch -q --depth 1 origin handshakes-assets && git archive FETCH_HEAD | tar -x -C handshakes
+          if [ -n "${{ inputs.en }}" ]; then git fetch -q --depth 1 origin handshakes-tex-en && git archive FETCH_HEAD | tar -x -C handshakes; fi
           cd handshakes; FAST=${{ inputs.fast }} THR=${{ inputs.thr }} FRM=${{ inputs.frm }} LIMIT=${{ inputs.limit }} python3 film67.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/${{ inputs.n }} "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true
           ls out | wc -l; test -n "$(ls out)"
       - uses: actions/upload-artifact@v4

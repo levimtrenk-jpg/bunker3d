@@ -3,24 +3,25 @@
 import json, subprocess, os, sys, re, math, glob, numpy as np, wave
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path[:0] = [D, R + '/common']; import sound
-FR, OUTF, DUR = sys.argv[1], sys.argv[2], float(sys.argv[3]); W, H, FPS = 1080, 1920, 30; TMP = '/tmp/hsc' + ('_en' if os.environ.get('EN') else '') + ('_tr' if os.environ.get('TRIAL') else ''); os.makedirs(TMP, exist_ok=True); INS, SPL = 2.10, 37.12; T = lambda v: v + (INS if v > SPL else 0); EN, TRIAL, NPROF = bool(os.environ.get('EN')), bool(os.environ.get('TRIAL')), os.environ.get('NPROF', '')
-import follow_card12 as FC; EN and FC.english(); CIN = SPL + .04; CTAP = CIN + FC.TAP; OPEN, CUT0 = (3.0, 2.34) if TRIAL else (0.0, 0.0); SH = OPEN - CUT0          # film clock -> video clock: +SH
+FR, OUTF, DUR = sys.argv[1], sys.argv[2], float(sys.argv[3]); W, H, FPS = 1080, 1920, 30; TMP = '/tmp/hsc' + ('_en' if os.environ.get('EN') else '') + ('_tr' if os.environ.get('TRIAL') else ''); os.makedirs(TMP, exist_ok=True); INS, SPL = 0.0, 999.0; T = lambda v: v + (INS if v > SPL else 0); EN, TRIAL, NPROF = bool(os.environ.get('EN')), bool(os.environ.get('TRIAL')), os.environ.get('NPROF', '')
+import follow_card12 as FC; EN and FC.english(); CIN = float(os.environ.get('CIN', 46.0));          # voice v3: the follow card comes after the last word (card test: this video has it at the end)
+ CTAP = CIN + FC.TAP; OPEN, CUT0 = (3.0, 2.98) if TRIAL else (0.0, 0.0); SH = OPEN - CUT0          # film clock -> video clock: +SH
 TW = [[0, .1, '']] * 4
 if EN: _w = json.load(open(D + '/words_en.json')); WD = [(a, b, w) for a, b, w, f in _w['words'] if not f]; CTAP = next(a for a, b, w, f in _w['words'] if w == 'Follow!') + .06; TW = _w['trial']
-else: WD = [(T(a), T(b), w) for w, a, b in json.load(open(D + '/words_v1.json'))]
+else: WD = [(T(a), T(b), w) for w, a, b in json.load(open(D + '/words_v3.json'))]
 FNT = R + ('/popcorn/rubik-la.ttf' if EN else '/popcorn/rubik-he.ttf'); CAPY = 1190; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255)
 def rd(p): x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'], capture_output=True).stdout, np.float32).astype(float); return x
 if not os.environ.get('NOAUDIO'):
     n = int(DUR * 48000); vo = np.zeros(n); s = int(SPL * 48000)
     if EN: a = rd(D + '/voice_en.wav')[:n]; vo[:len(a)] += a
     else:
-        v = rd(D + '/voice_v1.mp3'); a = v[:s]; vo[:min(n, len(a))] += a[:n]; rms = lambda q: np.sqrt((q[np.abs(q) > .02] ** 2).mean())
-        if DUR > T(SPL + .1): b = v[s:]; o = int((SPL + INS) * 48000); m_ = min(len(b), n - o); vo[o:o + m_] += b[:m_]; f_ = rd(FC.VOICE); f_ = f_ * rms(v) / rms(f_); o = int(CIN * 48000); vo[o:o + len(f_)] += f_
+        v = rd(D + '/voice_v3.mp3'); vo[:min(n, len(v))] += v[:n]; rms = lambda q: np.sqrt((q[np.abs(q) > .02] ** 2).mean())          # ONE take, never cut
+        if DUR > CIN + .1: f_ = rd(FC.VOICE); f_ = f_ * rms(v) / rms(f_); o = int(CIN * 48000); m_ = min(len(f_), n - o); vo[o:o + m_] += f_[:m_]
     vo = vo * .9 / np.abs(vo).max(); fx = sound.track(DUR, T)
     if DUR > CTAP:
         for t_, p_, v_ in FC.sfx(CIN, CTAP): x_ = rd(p_); x_ = x_ / np.abs(x_).max() * v_ * .20; o = int(t_ * 48000); fx[o:o + len(x_)] += x_[:n - o]
     if TRIAL:
-        tv = rd(D + ('/voice_en_trial.wav' if EN else '/voice_trial.wav')); tv = tv * .9 / np.abs(tv).max(); c0 = int(CUT0 * 48000); o_ = np.zeros(int(OPEN * 48000)); o_[:len(tv)] += tv[:len(o_)]; vo = np.concatenate([o_, vo[c0:]]); fx = np.concatenate([sound.opening(OPEN), fx[c0:]]); n = len(vo)
+        tv = rd(D + ('/voice_en_trial.wav' if EN else '/voice_trial.mp3')); tv = tv * .9 / np.abs(tv).max(); c0 = int(CUT0 * 48000); o_ = np.zeros(int(OPEN * 48000)); o_[:len(tv)] += tv[:len(o_)]; vo = np.concatenate([o_, vo[c0:]]); fx = np.concatenate([sound.opening(OPEN), fx[c0:]]); n = len(vo)
     e = np.sqrt(np.convolve(vo ** 2, np.ones(4800) / 4800, 'same')); duck = 1 - .45 * np.clip(e / .08, 0, 1); k = int(.12 * 48000); duck = np.convolve(duck, np.ones(k) / k, 'same'); mix = vo + fx * duck * float(os.environ.get('FX', .78)); print('voice rms', np.sqrt((vo ** 2).mean()), 'fx rms', np.sqrt((fx ** 2).mean()))
     def wr(p, x): w = wave.open(p, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(48000); w.writeframes((np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes()); w.close()
     wr(TMP + '/raw.wav', mix * .7); wr(TMP + '/fx.wav', fx)
@@ -31,7 +32,7 @@ if not os.environ.get('NOAUDIO'):
         if abs(float(q['input_i']) + 14) < .15: break
         g += -14 - float(q['input_i'])
 if os.environ.get('AUDIO'): sys.exit()
-NEW = set('על מילגרם נתן לאנשים באמצע'.split()); KEY = set('נעלם 1967 מטורף כולנו סטנלי מילגרם מכתבים אמריקה איש רחוקה כתובת אסור לחבר קרוב חבר שישה מאה אלפים מיליון העולם פייסבוק שלושה וחצי לכוכב מפורסם רחוקים'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w); iskey = lambda w: w.lower().strip('.,?!:') in KEY if EN else w in KEY or w[1:] in KEY
+NEW = set('על מילגרם נתן לאנשים באמצע'.split()); KEY = set('ישר צעדים כולם בעולם חברים זרים נעלם 1967 מטורף כולנו סטנלי מילגרם מכתבים אמריקה איש רחוקה כתובת אסור לחבר קרוב חבר שישה מאה אלפים מיליון העולם פייסבוק שלושה וחצי לכוכב מפורסם רחוקים'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w); iskey = lambda w: w.lower().strip('.,?!:') in KEY if EN else w in KEY or w[1:] in KEY
 HOOK_END = 2.94 if not EN else 2.36; pages, cur = [], []
 for a, b, w in WD:
     if a < HOOK_END - .02: continue
@@ -72,7 +73,7 @@ def tag(t, size=64, pin=70):
     """pin 0 = the plate alone: the leader line to a place at its side is drawn on the frame"""
     f = ImageFont.truetype(FNT, size); bb = ImageDraw.Draw(Image.new('RGBA', (8, 8))).textbbox((0, 0), t, font=f); w_, h_ = bb[2] - bb[0] + 64, bb[3] - bb[1] + 44; im = Image.new('RGBA', (w_, h_ + pin), (0, 0, 0, 0)); d = ImageDraw.Draw(im); (d.line((w_ / 2, h_ - 4, w_ / 2, h_ + pin - 12), fill=YEL, width=6), d.ellipse((w_ / 2 - 10, h_ + pin - 20, w_ / 2 + 10, h_ + pin), fill=YEL)) if pin else 0; d.rounded_rectangle((0, 0, w_ - 1, h_ - 1), 24, fill=(12, 12, 12, 225), outline=YEL, width=5); d.text((32 - bb[0], 22 - bb[1]), t, font=f, fill=YEL); return im
 LAB = json.load(open(D + '/labels.json')) if os.path.exists(D + '/labels.json') else []          # [text, from, to, [[t, x, y] ...]]: the pin point follows the place on screen
-LEN = {'חיפה': 'Haifa', 'ירושלים': 'Jerusalem', 'בבל': 'Babylon'}; HT = [(('מכתב', 'נעלם'), -.2), (('ב-1967',), .92)]
+LEN = {'חיפה': 'Haifa', 'ירושלים': 'Jerusalem', 'בבל': 'Babylon'}; HT = [(('שישה', 'זרים'), -.2), (('ומכתב', 'אחד'), .9)] if TRIAL else [(('מכתב', 'נעלם'), -.2), (('ב-1967',), .92)]
 T1, T2 = text(list(HT[0][0]), 128, 14, False, 850), text(list(HT[1][0]), 128, 14, True, 850); HE_ = OPEN if TRIAL else HOOK_END
 def flat(t_, size=50):
     """last-second line, no pointer"""
@@ -115,7 +116,7 @@ def calm(k):
 def one(i):
     j = FI(i); k = j if j in idx else max((q for q in idx if q <= j), default=min(idx)); im = Image.fromarray(calm(k)).filter(ImageFilter.UnsharpMask(1.1, 30, 2)); t = j / FPS
     if DUR > CTAP and CIN <= t < CTAP + FC.HOLD: a = ease((t - CIN) / FC.IN) * (1 - ease((t - CTAP - FC.HOLD + FC.OUT) / FC.OUT)); im = im.filter(ImageFilter.GaussianBlur(4 * a)) if a > .02 else im
-    gk = .5 if 4.5 <= t < 5.88 or t > 32.5 else 0
+    gk = .5 if 4.48 <= t < 5.66 or t > 28.1 else 0
     return overlay((glow(im, gk) if gk else im).convert('RGBA')          # no fire in that shot: the sunset alone must not veil the city
                    , i / FPS).convert('RGB').tobytes()
 from multiprocessing import get_context

@@ -21,17 +21,46 @@ def shimmer(d, f=(1320, 1760, 2217, 2637)):
 def street(A, a, d, v=1.0): A(a, wind(d, 420), .022 * v, .05, .06); A(a, birds(d, max(2, int(d * 1.6))), .020 * v, .05, .06); A(a, bp(lib('cc0/ambience/AMBAir_Night_noisy_urban_ambience__air_only__interior_CS_USC.mp3', d), 60, 1500), .030 * v, .05, .06)
 def room(A, a, d, t0=0): A(a, bp(brown(d), 40, 260), .012, .05, .05); [A(a + q, tick(), .020 if i % 2 else .015) for i, q in enumerate(np.arange(t0, d, .5))]
 def track(dur, T=lambda v: v):
-    m = Mix(dur); A = lambda *a, **k: m.add(*a, **k)
+    """every shot gets its place's air and the noise of what happens in it; times come from film67 SHOTS (voice v3)"""
+    import re as _r; _f = open(D1 + '/film67.py').read(); S = {q[0]: q[1] for q in eval(_r.search(r'SHOTS = (\[.*?\)\])', _f, _r.S).group(1))}; E = {q[0]: q[2] for q in eval(_r.search(r'SHOTS = (\[.*?\)\])', _f, _r.S).group(1))}
+    m = Mix(dur); A = lambda *a, **k: m.add(*a, **k); L = lambda k: E[k] - S[k]
     # s01: the hand-over, the gust
-    street(A, 0, 3.0); A(.02, cloth(.45), .05, .02, .1); A(.36, rub(.16, 1200, 8000), .10); A(.44, lib('cc0/oga/paper_02.mp3', .35), .10); A(.50, sweep(.95, 170, 1500, .7, .3), .30, .02, .2); A(.56, paper(1.25, 19), .20, .01, .25); A(.62, norm(bp(white(1.6), 1800, 7000)) * np.clip(np.sin(np.linspace(0, 9, int(1.6 * SR))), .1, 1), .022, .2, .5); A(1.75, paper(.75, 30), .13, .06, .3); A(1.80, sweep(1.15, 1400, 260, .7, .3), .17, .05, .5)
+    street(A, 0, S['s02']); A(.02, cloth(.45), .05, .02, .1); A(.36, rub(.16, 1200, 8000), .10); A(.44, lib('cc0/oga/paper_02.mp3', .35), .10); A(.50, sweep(.95, 170, 1500, .7, .3), .30, .02, .2); A(.56, paper(1.25, 19), .20, .01, .25); A(.62, norm(bp(white(1.6), 1800, 7000)) * np.clip(np.sin(np.linspace(0, 9, int(1.6 * SR))), .1, 1), .022, .2, .5); A(1.75, paper(.75, 30), .13, .06, .3); A(1.80, sweep(1.15, 1400, 260, .7, .3), .17, .05, .5)
     # s02: the street full of people, the golden thread
-    street(A, 3.0, 2.88, .8); A(3.0, bp(lib('cc0/ambience/AMBAmus_large_agitated_crowd_in_tent_before_performance_CS_USC.mp3', 2.88), 220, 1500), .030, .15, .10); A(3.0, paper(1.5, 17), .07, .02, .7)
-    for i in range(26): A(3.02 + i * .108 + g.uniform(-.03, .03), step(), g.uniform(.02, .055))
-    A(4.50, sweep(1.0, 700, 3400, .5, .3), .045, .1, .3); A(4.55, shimmer(1.30), .050, .15, .5); [A(4.56 + q, space(tone(.5, f, 7, (1, .3)), 1.0, .5, 6000), .035, .003, .2) for q, f in ((0, 1318), (.10, 1568), (.34, 1976), (.50, 2349), (.72, 2637))]
+    a = S['s02']; d = L('s02'); street(A, a, d, .8); A(a, bp(lib('cc0/ambience/AMBAmus_large_agitated_crowd_in_tent_before_performance_CS_USC.mp3', d), 220, 1500), .030, .15, .10); A(a, paper(1.5, 17), .07, .02, .7)
+    for i in range(int(d / .108)): A(a + .02 + i * .108 + g.uniform(-.03, .03), step(), g.uniform(.02, .055))
+    A(a + 1.50, sweep(1.0, 700, 3400, .5, .3), .045, .1, .3); A(a + 1.55, shimmer(min(1.30, d - 1.5)), .050, .15, .5); [A(a + 1.56 + q, space(tone(.5, f, 7, (1, .3)), 1.0, .5, 6000), .035, .003, .2) for q, f in ((0, 1318), (.10, 1568), (.34, 1976), (.50, 2349), (.72, 2637))]
     # s03: his office
-    room(A, 5.88, 2.62, .12); A(5.92, rub(.28, 900, 8000), .13); A(6.02, lib('cc0/oga/paper_01.mp3', .5), .07); A(6.10, cloth(.7), .05, .1, .2); A(7.05, cloth(.35), .04); A(7.50, bp(lib('cc0/oga/paper_03.mp3', .12), 200, 5000), .10); A(7.93, bp(lib('cc0/oga/paper_03.mp3', .10), 200, 4500), .06)
+    a = S['s03']; room(A, a, L('s03'), .12); A(a + .04, rub(.28, 900, 8000), .13); A(a + .14, lib('cc0/oga/paper_01.mp3', .5), .07); A(a + .22, cloth(.7), .05, .1, .2); A(a + 1.17, cloth(.35), .04); A(a + 1.62, bp(lib('cc0/oga/paper_03.mp3', .12), 200, 5000), .10); A(a + 2.05, bp(lib('cc0/oga/paper_03.mp3', .10), 200, 4500), .06)
     # s04: into the hand of a farmer
-    street(A, 8.50, 1.92); A(8.52, cloth(.4), .05); A(8.90, rub(.20, 1000, 8000), .12); A(9.02, lib('cc0/oga/paper_04.mp3', .4), .09); A(9.35, cloth(.5), .04); A(9.62, rub(.3, 1000, 7000), .05); [A(8.6 + .42 * i, step(), .025) for i in range(4)]
+    a = S['s04']; street(A, a, L('s04')); A(a + .02, cloth(.4), .05); A(a + .40, rub(.20, 1000, 8000), .12); A(a + .52, lib('cc0/oga/paper_04.mp3', .4), .09); A(a + .85, cloth(.5), .04); A(a + 1.12, rub(.3, 1000, 7000), .05); [A(a + .1 + .42 * i, step(), .025) for i in range(4)]
     # s05: the pin
-    room(A, 10.42, max(.2, dur - 10.42), .2); A(10.44, cloth(.5), .06); t = np.arange(int(.14 * SR)) / SR; A(11.01, norm(np.sin(2 * np.pi * (150 - 300 * t) * t) * np.exp(-t * 42) + .5 * norm(bp(white(.14), 1500, 7000)) * np.exp(-t * 120)), .30, .001, .03); A(11.02, rub(.10, 1500, 8000), .08); A(11.10, sweep(.75, 900, 220, .7, .3), .10, .05, .3)
+    a = S['s05']; room(A, a, L('s05'), .2); A(a + .02, cloth(.5), .06); t = np.arange(int(.14 * SR)) / SR; A(a + .59, norm(np.sin(2 * np.pi * (150 - 300 * t) * t) * np.exp(-t * 42) + .5 * norm(bp(white(.14), 1500, 7000)) * np.exp(-t * 120)), .30, .001, .03); A(a + .60, rub(.10, 1500, 8000), .08); A(a + .68, sweep(.75, 900, 220, .7, .3), .10, .05, .3)
+    # s06: macro, the finger on the name
+    a = S['s06']; room(A, a, L('s06')); A(a + .3, rub(1.4, 700, 6000), .06, .1, .3); A(a + .1, lib('cc0/oga/paper_01.mp3', .5), .05)
+    # s07: the man in Boston comes out of his house
+    a = S['s07']; street(A, a, L('s07')); A(a + .1, bp(lib('cc0/oga/paper_04.mp3', .3), 120, 2500), .05); [A(a + .45 + .5 * i, step(), .035) for i in range(int((L('s07') - .5) / .5))]
+    # s08: the mail box, the letter goes back
+    a = S['s08']; street(A, a, L('s08')); A(a + .25, cloth(.4), .05); A(a + .55, rub(.25, 1200, 7000), .10); t = np.arange(int(.12 * SR)) / SR; A(a + .75, norm(bp(white(.12), 400, 4000)) * np.exp(-t * 60), .08); A(a + 1.05, rub(.3, 1000, 7000), .08)
+    # s09 s11 s12: hand to hand
+    for k in ('s09', 's11', 's12'):
+        a = S[k]; street(A, a, L(k)); A(a + .1, cloth(.5), .05); A(a + .45, rub(.18, 1200, 8000), .11); A(a + .55, lib('cc0/oga/paper_02.mp3', .3), .08); A(a + .9, cloth(.4), .04); [A(a + .2 + .45 * i, step(), .02) for i in range(3)]
+    # s10: the red thread on the map
+    a = S['s10']; room(A, a, L('s10')); A(a + .2, sweep(L('s10') - .4, 500, 2200, .4, .3), .05, .1, .3); [A(a + .25 + .32 * i, tick(), .05) for i in range(int((L('s10') - .4) / .32))]
+    # s13: lost in the gutter
+    a = S['s13']; street(A, a, L('s13'), .9); A(a + .1, paper(1.2, 16), .09, .05, .3); A(a + 1.4, bp(lib('cc0/oga/paper_03.mp3', .2), 150, 3000), .10); A(a + 1.55, sweep(.6, 900, 200, .6, .3), .06, .05, .3)
+    # s14: six people, hand to hand to the man in the hat
+    a = S['s14']; street(A, a, L('s14')); [(A(a + .25 + .5 * i, rub(.16, 1200, 8000), .08), A(a + .3 + .5 * i, cloth(.3), .035)) for i in range(6)]; A(a + L('s14') - .45, shimmer(.5), .05, .05, .2)
+    # s15 s16: you, a hundred, ten thousand
+    for k, q in (('s15', .6), ('s16', 1.0)):
+        a = S[k]; A(a, bp(lib('cc0/ambience/AMBAmus_large_agitated_crowd_in_tent_before_performance_CS_USC.mp3', L(k)), 200, 1800), .028 * q + .01, .2, .2); A(a + .3, sweep(min(1.6, L(k) - .4), 400, 3000, .5, .3), .05, .1, .3); A(a + .5, shimmer(L(k) - .7), .035, .3, .3)
+    # s23: the friend who knows everybody
+    a = S['s23']; street(A, a, L('s23'), .8); A(a, bp(lib('cc0/ambience/AMBAmus_large_agitated_crowd_in_tent_before_performance_CS_USC.mp3', L('s23')), 220, 1500), .025, .15, .2); A(a + .3, cloth(.6), .05); A(a + 1.0, shimmer(L('s23') - 1.2), .05, .2, .3); A(a + .95, sweep(1.2, 700, 3400, .5, .3), .04, .1, .3)
+    # s22: he holds the letter out to you
+    a = S['s22']; street(A, a, L('s22')); A(a + .15, cloth(.5), .06); A(a + .45, rub(.2, 1200, 8000), .10); A(a + .55, lib('cc0/oga/paper_02.mp3', .3), .08)
+    # s18: the whole world (a short near-silence before it, then one low boom)
+    a = S['s18']; A(a, bp(brown(L('s18')), 40, 300), .015, .3, .5); t = np.arange(int(1.4 * SR)) / SR; A(a + .05, norm(np.sin(2 * np.pi * (60 - 18 * t) * t) * np.exp(-t * 2.6)), .22, .005, .3); A(a + .1, shimmer(2.6), .045, .4, .8); A(a + .2, sweep(2.0, 300, 2400, .4, .4), .04, .3, .6)
     return m.y[:m.n]
+def opening(d):
+    """the trial's first seconds: the six people in the street"""
+    m = Mix(d); A = lambda *a, **k: m.add(*a, **k); street(A, 0, d); [(A(.25 + .5 * i, rub(.16, 1200, 8000), .08), A(.3 + .5 * i, cloth(.3), .035)) for i in range(int(d / .5))]; return m.y[:m.n]
