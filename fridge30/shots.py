@@ -1,0 +1,278 @@
+# "you invented the fridge": 15 shots, all in one real-size kitchen. runs inside the jar film namespace (see film.py)
+import numpy as np
+def schnmat():
+    """breaded schnitzel: golden crumbs, darker fried edges, rough and matte"""
+    if 'schn' in M: return
+    plain('schn', (.84, .47, .09), .78, (.58, .27, .05), 420, 1.8, .0022, spec=.25, haze=False, dirt=(.42, .19, .05), dk=.30, dsc=40)
+    plain('schnbad', (.46, .40, .16), .82, (.30, .28, .10), 260, 1.2, .0016, spec=.2, haze=False, dirt=(.16, .20, .06), dk=.7, dsc=30)
+_SV = {}
+def schnv(seed):
+    """one cutlet: a flat irregular oval with fried bumps, about 17 x 11 cm and 1.3 cm thick"""
+    if seed in _SV: return _SV[seed]
+    S0, F0 = sphere(48, 22); g = np.random.default_rng(seed); a = np.arctan2(S0[:, 1], S0[:, 0]); k = 1 + .10 * np.sin(2 * a + g.uniform(0, 6)) + .06 * np.sin(3 * a + g.uniform(0, 6)) + .05 * fb3(S0 * 2.2 + seed * 3, 2)
+    v = S0 * (.085 * g.uniform(.92, 1.08), .055 * g.uniform(.92, 1.08), .0085); v[:, :2] *= k[:, None]; v[:, 2] += .0022 * fb3(S0 * 14 + seed, 3) + .005 * np.sin(v[:, 0] * 22 + seed) + .004 * np.cos(v[:, 1] * 26 + 2 * seed) + .006 * (v[:, 0] / .09) ** 2
+    _SV[seed] = (v, F0); return _SV[seed]
+def schnitzel(name, seed, loc, R=None, mat='schn'):
+    v, f = schnv(seed); o = poly(name, v, f, mat); m = Matrix.Translation(Vector(loc)) @ Matrix((R if R is not None else np.eye(3)).tolist()).to_4x4(); o.matrix_world = m; return o
+def biter(name, seed=77):
+    v, f = schnv(seed); v = np.c_[v[:, 2], v[:, 1], v[:, 0] + .075]; return poly(name, v, f, 'schn')
+def dome(name, c, r, h, mat):
+    a = np.linspace(0, 6.2832, 65)[:-1]; q = np.linspace(0, 1, 25); V_ = [(c[0] + r * u * math.cos(t), c[1] + r * u * math.sin(t), c[2] + h * (1 - u ** 1.6)) for u in q for t in a]; n = len(a)
+    F = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(q) - 1) for j in range(n)]; return poly(name, np.array(V_), F, mat)
+def heap(c, n=150, r=.55, h=.42, seed=3):
+    """a mound of schnitzels, the top ones lying flat enough to sit on"""
+    schnmat(); g = np.random.default_rng(seed); O = []; base = [schnitzel(f'sv{i}', 40 + i, (0, 0, -50)) for i in range(6)]
+    O.append(dome('core', (c[0], c[1], c[2] - .01), r * .9, h * .93, 'schn'))
+    for i in range(n):
+        u = math.sqrt(g.uniform(0, 1)); an = g.uniform(0, 6.28); x, y = r * u * math.cos(an), r * u * math.sin(an); z = h * (1 - u ** 1.6) * g.uniform(.82, 1.0) + .006
+        sl = math.degrees(math.atan(h * 1.6 * u ** .6 / r)) * .7; R = rot(0, 0, math.degrees(an)) @ rot(0, sl * g.uniform(.4, 1.1), 0) @ rot(g.uniform(-12, 12), g.uniform(-12, 12), g.uniform(0, 360)); o = inst(base[i % 6], (c[0] + x, c[1] + y, c[2] + z), (0, 0, 0)); o.matrix_world = Matrix.Translation(Vector((c[0] + x, c[1] + y, c[2] + z))) @ Matrix(R.tolist()).to_4x4(); O.append(o)
+    return O
+def kid(loc, yaw, sit=None):
+    """the friend: a boy in a t-shirt and jeans"""
+    g = Guy('boy', loc, yaw); 
+    for o in g.rig.children_recursive:
+        if o.name.endswith('_hair'): o.hide_render = False
+    return g
+class KDay(Kitchen):
+    """our kitchen by day, without the fridge until the end"""
+    haze = {}
+    def day(s, room=True):
+        s.tent = (3.6, 3.2, 0); HAZE.clear(); sky(hdr='kloofendal_48d_partly_cloudy_puresky_2k', topk=.4, light=.35, view=1.0, sun_az=60); s.sd = Vector((-.35, -.62, .70)).normalized(); woodmats(False); clothmat(haze=False); s.kitchen()
+        if room: s.room()
+        s.aw = _AW()
+@shot
+class f01(KDay):
+    """hook: the friend sits on a mountain of schnitzels and bites into one"""
+    def build(s):
+        s.day(); C = (0, -.45, 0); H = .78; s.hp = heap(C, 420, .95, H); top = H + .01; g = s.g = kid((C[0], C[1] + .03, 0), 0); w = g.w; fw = g.d((0, -1, 0)); lf = g.d((1, 0, 0))
+        dz = top + .06 - (g.mw @ g.pb['pelvis'].head).z; T = [i / 6 for i in range(16)]
+        g.pose([(q, dict(pelvis=(-6, 0, 0), spine_01=(-3 + 3 * math.sin(2.6 * q), 0, 0), spine_02=(2, 0, 0), neck_01=(4, 0, 0), head=(6 + 4 * math.sin(3.1 * q), 3 * math.sin(1.7 * q), 0)), (0, 0, dz)) for q in T])
+        for sd, k in (('l', 1), ('r', -1)): g.step(sd, [(0, k * .03, -.46, top - .26)])
+        look.S.frame_set(1); bpy.context.view_layer.update(); m = Vector([float(x) for x in g.pt('head')]) + g.d((0, -.10, .035)); s.m = m
+        s.sc = biter('bite'); hm = lambda k: m + g.d((-.135 - .02 * k, -.02, -.125 - .02 * k)); fd = (UP * .9 + fw * .2).normalized(); pd = (fw * .9 - lf * .2).normalized(); el = w((-.21, -.05, top + .26)); g.arm('r', [(0, hm(1), fd, pd, el), (.55, hm(0), fd, pd, el), (.95, hm(.5), fd, pd, el), (1.45, hm(0), fd, pd, el), (2.2, hm(1), fd, pd, el)]); g.grip('r', 70, 40)
+        g.arm('l', [(0, w((.22, -.20, top + .03)), DN + fw * .3, -lf * .3 + DN * .7, w((.25, .02, top + .25)))]); g.fingers('l', dict(thumb=20, index=30, middle=32, ring=34, pinky=36))
+        g.hold('r', [s.sc], .55, 0.0, (.06, .02)); C_ = FACE(hface.SMILE); g.face([(0, FACE(dict(jawOpen=.35))), (.50, FACE(dict(jawOpen=.55, mouthFunnel=.2))), (.70, FACE(dict(jawOpen=.0))), (.95, FACE(dict(jawOpen=.25))), (1.2, C_), (1.5, FACE(dict(jawOpen=.2), hface.SMILE)), (1.8, C_)])
+        area((-1.2, -2.4, 1.6), (0, -.5, .7), 1.0, 30, (1.0, .88, .74)); area((1.6, -1.2, 1.3), (0, -.5, .7), .8, 10, (.75, .85, 1.0))
+    def frame(s, t, d):
+        s.set(t); kcam([(0, V(.45, -2.20, .42), V(.0, -.45, 1.02), 30), (d, V(.30, -1.95, .50), V(.0, -.45, 1.08), 32)], t, focus=(0, -.5, 1.3), fstop=6, shake=.004)
+def icemat():
+    if 'ice' in M: return
+    m, n = look.new('ice'); b = n('ShaderNodeBsdfPrincipled', i={'Base Color': (.90, .95, 1.0, 1), 'Transmission Weight': .92, 'Roughness': .16, 'Subsurface Weight': .05, 'IOR': 1.31, 'Specular IOR Level': .5}); v = coord(n, 'rest'); q = n('ShaderNodeBump', i={'Strength': .25, 'Distance': .002}); n.link(n.noise(v, 60, 4, .6), q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal']); out(n, b.outputs[0], False)
+    plain('water', (.80, .90, .95), .05, sc=10, bump=.1, spec=.5, haze=False); plain('plate', (.92, .90, .86), .35, (.84, .82, .78), 30, .15, .0005, spec=.5, haze=False)
+_IC = {}
+def cube(seed, a=.040):
+    """an ice cube with soft melted corners"""
+    if seed not in _IC: S0, F0 = sphere(20, 14); p = np.sign(S0) * np.abs(S0) ** .35; p = p / np.max(np.abs(p), 1)[:, None] * (np.abs(S0).max(1)[:, None] ** .2); g = np.random.default_rng(seed); _IC[seed] = (p * a / 2 * (1 + .04 * fb3(S0 * 2 + seed, 2))[:, None] * g.uniform(.9, 1.1, 3), F0)
+    return _IC[seed]
+class Icebox:
+    """an old oak icebox, the same size as the fridge it becomes: 72 x 66 x 178 cm, zinc lined, brass latch, door on the right"""
+    W, DP, HT, TH = .72, .66, 1.78, .062
+    def __init__(s, loc=(0, .15, 0)):
+        metals(); plain('zinc', (.50, .51, .52), .58, (.40, .41, .42), 18, .12, .0006, metal=.7, haze=False, dirt=(.30, .28, .25), dk=.35, dsc=5); s.root = link(D.objects.new('icebox', None)); s.root.location = loc; W, DP, H_, T_ = s.W, s.DP, s.HT, s.TH; s.part = {}
+        def add(k, *P):
+            r = s.part.setdefault(k, link(D.objects.new(k, None))); r.parent = s.root
+            for (v, f), m in P: o = poly(k, v, f, m, smooth=False); o.parent = r
+            return r
+        z0 = .10; zc = (z0 + H_) / 2; h = H_ - z0
+        for k, sx in (('left', -1), ('right', 1)): add(k, (box((sx * (W / 2 - T_ / 2), 0, zc), (T_, DP, h), None, .006), 'oak'), (box((sx * (W / 2 - T_ - .002), 0, zc), (.004, DP - .02, h - .02)), 'zinc'))
+        add('back', (box((0, DP / 2 - T_ / 2, zc), (W - 2 * T_, T_, h), None, .004), 'oak'), (box((0, DP / 2 - T_ - .002, zc), (W - 2 * T_, .004, h - .02)), 'zinc'))
+        add('top', (box((0, 0, H_ - .025), (W + .04, DP + .03, .05), None, .01), 'oak')); add('bottom', (box((0, 0, z0 + T_ / 2), (W - 2 * T_, DP, T_)), 'oak'), (box((0, 0, z0 + T_ + .002), (W - 2 * T_ - .02, DP - .02, .004)), 'zinc'), *[(box((x * (W / 2 - .05), y * (DP / 2 - .05), z0 / 2), (.06, .06, z0), None, .01), 'oak') for x in (-1, 1) for y in (-1, 1)])
+        s.iz = z0 + T_; s.sz = [.62, 1.18]
+        for i, z in enumerate(s.sz): add(f'shelf{i}', *[(box((x, .0, z), (.012, DP - T_ - .04, .008)), 'zinc') for x in np.linspace(-(W / 2 - T_ - .01), W / 2 - T_ - .01, 15)], (box((0, -DP / 2 + .03, z), (W - 2 * T_, .02, .02)), 'zinc'))
+        s.hg = link(D.objects.new('ihinge', None)); s.hg.parent = s.root; s.hg.location = (W / 2, -DP / 2, 0); cx = -W / 2; dz = (z0 + H_ - .05) / 2; dh = H_ - .05 - z0
+        Dd = [(box((cx, -.025, dz), (W, .05, dh), None, .008), 'oak')] + [(box((cx + sx * (W / 2 - .05), -.052, dz), (.07, .006, dh - .02), None, .003), 'oak') for sx in (-1, 1)] + [(box((cx, -.052, z), (W - .10, .006, .07), None, .003), 'oak') for z in (z0 + .06, dz, H_ - .11)] + [(box((cx - W / 2 + .05, -.075, 1.05), (.030, .05, .16), None, .006), 'brass'), (box((cx - W / 2 + .05, -.10, 1.05), (.022, .02, .10), None, .006), 'brass')] + [(box((cx + W / 2 - .01, -.03, z), (.03, .06, .12), None, .006), 'brass') for z in (.35, 1.45)] + [(box((cx, .004, dz), (W - .10, .008, dh - .10)), 'zinc')]
+        s.door = []
+        for (v, f), m in Dd: o = poly('idoor', v, f, m, smooth=False); o.parent = s.hg; s.door.append(o)
+    def open(s, deg): s.hg.rotation_euler = (0, 0, math.radians(deg))
+    def wpos(s, p): return Vector(p) + s.root.location
+def plate_of(loc, n=4, seed=5, mat='schn', stack=True):
+    """a white plate with a few cutlets on it"""
+    icemat(); v, f = lathe_cut([(0, 0), (.085, 0), (.095, .004), (.125, .016), (.128, .019), (.121, .018), (.092, .008), (0, .006)], None, 60); P = [poly('plate', v + V(*loc), f, 'plate')]; g = np.random.default_rng(seed)
+    for i in range(n): a = 35 + 70 * i + g.uniform(-10, 10); r_ = .03 * (i > 0); P.append(schnitzel(f'pl{i}', 60 + i, (loc[0] + r_ * math.cos(math.radians(a)), loc[1] + r_ * math.sin(math.radians(a)), loc[2] + .018 + .009 * i), rot(g.uniform(-5, 5), g.uniform(-5, 5), a) * .74, mat))
+    return P
+@shot
+class f02(KDay):
+    """the cutlets on the counter by the sunny window go grey and green and start to stink; a fly lands"""
+    def build(s):
+        s.day(); schnmat(); T = .886; s.c = (-1.05, .26, T); s.pl = plate_of(s.c, 3); s.bad = [o for o in s.pl[1:]]
+        for o in s.bad: o.data.materials.append(M['schnbad'])
+        s.st = [Vapour((s.c[0] + dx, s.c[1], T + .05), .28, .20, ph, col=(.55, .78, .30), k=.85, name='fireA', sp=.6) for dx, ph in ((-.03, 0), (.04, 11))]; s.fl, _ = fly(2.4); area((-1.2, 1.4, 1.9), (-1.05, .26, .9), .6, 40, (1.0, .88, .70))
+        s.mix = []
+        for o in s.bad:
+            m = o.data.materials; o.data.attributes.new('rot', 'FLOAT', 'POINT')
+        mm = M['schn'].copy(); mm.name = 'schnrot'; n = NT(mm); b = next(q for q in mm.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'); c = b.inputs['Base Color'].links[0].from_socket; s.rv = n('ShaderNodeValue'); s.rv.outputs[0].default_value = 0; n.link(n.mix(n.m('MULTIPLY', s.rv.outputs[0], n.ramp(n.noise(coord(n, 'rest'), 30, 4, .7), .3, .6)), c, (.34, .32, .17)), b.inputs['Base Color'])
+        for o in s.bad: o.data.materials[0] = mm
+    def frame(s, t, d):
+        s.set(t); wt = rel('f02', 'מסריחים'); u = .22 * ease((t - .6) / (wt - .2)); s.rv.outputs[0].default_value = u
+        c = kcam([(0, V(-.84, -.12, 1.20), V(-1.05, .26, .92), 40), (d, V(-.88, -.04, 1.15), V(-1.05, .26, .925), 44)], t, focus=(-1.05, .26, .92), fstop=4.5, shake=.002)
+        for i, v in enumerate(s.st): v.frame(t, c, .9 * ease((t - wt + .25) / .5))
+        k = ease((t - .3) / 1.0); p = V(-1.0 + .5 * (1 - k), .20 - .2 * (1 - k), .93 + .25 * (1 - k) + .01 * math.sin(40 * t) * (1 - k)); s.fl.location = p; s.fl.rotation_euler = (0, 0, 2.2 + .4 * math.sin(3 * t))
+@shot
+class f03(KDay):
+    """the friend opens a wooden icebox full of ice and lays the plate on the shelf"""
+    def build(s):
+        s.day(); icemat(); schnmat(); s.ib = Icebox(); s.ib.open(105); z = s.ib.sz[1] + .006; g = np.random.default_rng(2); c0 = s.ib.root.location
+        for i in range(90): v, f = cube(i % 12); p = (c0[0] + g.uniform(-.26, .26), c0[1] + g.uniform(-.24, .20), z + .016 + .03 * (i // 30) + g.uniform(0, .01)); o = poly('cube', v @ rot(*g.uniform(0, 360, 3)).T + V(*p), f, 'ice')
+        s.pl = plate_of((0, 0, 0), 3); s.pr = link(D.objects.new('plroot', None))
+        for o in s.pl: o.parent = s.pr
+        s.z0 = s.ib.sz[0] + .006; area((-1.0, -1.6, 1.9), (0, .15, 1.0), 1.0, 30, (1.0, .9, .78)); area((0, -.35, 1.70), (0, .15, .8), .4, 6, (.85, .92, 1.0))
+    def frame(s, t, d):
+        s.set(t); u = ease((t - .2) / 1.4); c0 = s.ib.root.location; s.pr.location = (c0[0] + .05 * (1 - u), c0[1] - .05 - .55 * (1 - u), s.z0 + .25 * (1 - u) * (1 - u) + .002); s.pr.rotation_euler = (0, 0, .4 * (1 - u))
+        kcam([(0, V(-.55, -1.55, 1.30), V(.0, .12, .95), 34), (d, V(-.42, -1.30, 1.18), V(.0, .12, .85), 36)], t, focus=(0, -.05, .75), fstop=7, shake=.003)
+@shot
+class f04(KDay):
+    """time-lapse: the ice melts into a puddle, and bag after bag of fresh ice drops in"""
+    def build(s):
+        s.day(); icemat(); s.ib = Icebox(); s.ib.open(105); s.z = s.ib.sz[1] + .006; s.g = np.random.default_rng(2).uniform(0, 1, (90, 6)); s.cu = []; s.pd = None; area((-1.0, -1.6, 1.9), (0, .15, 1.0), 1.0, 30, (1.0, .9, .78))
+        plain('bag', (.90, .94, .98), .25, sc=40, bump=.4, dist=.002, spec=.5, haze=False)
+    def frame(s, t, d):
+        s.set(t); [D.objects.remove(o) for o in s.cu]; s.cu = []; c0 = s.ib.root.location; tb = rel('f04', 'נמאס'); mt = min(1, t / max(.5, tb)); L = []
+        for i, q in enumerate(s.g):
+            m = max(0, 1 - mt * (1.1 + .5 * q[5])) if t < tb + .2 else (1.0 if q[4] < .5 else 0)
+            if m < .08: continue
+            v, f = cube(i % 12); p = V(c0[0] - .26 + .52 * q[0], c0[1] - .24 + .44 * q[1], s.z + .016 * m + .03 * (i // 30) * m + (0 if t < tb else .25 * max(0, 1 - ease((t - tb - .2) / .35))))
+            L.append((v * m @ rot(*(q[2:5] * 360)).T + p, f))
+        if L: s.cu.append(poly('cubes', *merge(L), 'ice'))
+        w = min(1, mt * 1.2) * (t < tb + .2); 
+        if w > .02: s.cu.append(poly('pud', *box((c0[0], c0[1] - .02, s.z + .002 + .004 * w), (.56 * w ** .3, .52 * w ** .3, .004 * w)), 'water'))
+        if t > tb - .1: k = ease((t - tb + .1) / .35); s.cu.append(poly('bagd', *box((c0[0] + .25, c0[1] - .45, s.z - .55 + .55 * k), (.18, .12, .26), None, .04), 'bag'))
+        kcam([(0, V(-.40, -1.05, 1.62), V(.0, .12, 1.18), 38), (d, V(-.30, -.92, 1.55), V(.0, .12, 1.16), 40)], t, focus=(0, .0, 1.20), fstop=6, shake=.002)
+# ---------- the coil in the icebox
+JMAP = {'s14': ('f08', {'מועכים': ('שדוחס', 0), 'חזק': ('ושולח', 0)}), 's15': ('f09', {'נוזל': ('נוזל', 1)}), 's16': ('f11', {'קירות': ('הקירות', 0), 'מדפים': ('ושמים', 0), 'ודלת': ('הדלת', 0)}), 's18': ('f13', {'זו': ('תרמוסטט', 0)})}
+_frel = rel
+def rel(name, word, n=0):
+    if name in JMAP: nm, m = JMAP[name]; w, k = m.get(word, (word, n)); return _frel(nm, w, k)
+    return _frel(name, word, n)
+class _AW:
+    def frame(s, *a, **k): pass
+def port(src, cname, new, base, rep=()):
+    """take a shot class from the jar film, swap its desert for our kitchen, register it under a new name"""
+    t = open(JD + '/' + src).read(); a = t.index(f'class {cname}('); b = t.find('\n@shot', a); b = len(t) if b < 0 else b; c = t[a:b].replace(f'class {cname}(', f'class {new}({base}, ', 1)
+    for x, y in rep: assert x in c, x; c = c.replace(x, y)
+    exec(c, globals()); shot(globals()[new])
+class KCut(KDay):
+    YB = .15 + Icebox.DP / 2 - Icebox.TH - .022
+    def box_(s, door=105, ice=True):
+        s.day(); metals(); coppermat(); icemat(); schnmat(); s.ib = Icebox(); s.ib.open(door); s.P, _ = coilpath(.42, .50, 6, s.YB, 1.22); s.co = None
+        s.pl = plate_of((0, .10, s.ib.sz[0] + .006), 3); area((-1.0, -1.6, 1.9), (0, .15, 1.0), 1.0, 26, (1.0, .9, .78)); area((-.15, -.30, 1.66), (0, .3, 1.3), .25, 5, (.85, .92, 1.0))
+    def coil(s, u, fr=0.0):
+        if s.co: D.objects.remove(s.co)
+        n = max(4, int(len(s.P) * u)); s.co = poly('coil', *tube(s.P[:n], .0105, 16), 'copper', rest=None); s.co.data.attributes.new('fr', 'FLOAT', 'POINT'); settag(s.co, 'fr', np.full(len(s.co.data.vertices), fr)); return s.P[n - 1]
+def liquidmat():
+    if 'cool' not in M: plain('cool', (.08, .62, .58), .08, (.05, .45, .44), 12, .1, spec=.6, emi=(.10, .80, .72), es=.35, haze=False); gasmat('gasw')
+@shot
+class f05(KCut):
+    """a copper pipe runs itself round and round the back wall, then a bottle pours a strange blue liquid into it"""
+    def build(s):
+        s.box_(); liquidmat(); v, f = lathe_cut([(0, 0), (.032, 0), (.034, .006), (.034, .13), (.018, .17), (.011, .20), (.012, .215), (0, .215)], None, 40); s.bt = poly('bottle', v, f, 'shelfglass' if 'shelfglass' in M else 'ice'); s.lq = poly('blq', *(lambda v, f: (v * (.92, .92, 1), f))(*lathe_cut([(0, .004), (.030, .004), (.030, .10), (0, .10)], None, 32)), 'cool'); s.lq.parent = s.bt; s.st = None; s.tp = rel('f05', 'נוזל')
+    def frame(s, t, d):
+        s.set(t); e = s.coil(.08 + .92 * ease((t + .1) / (s.tp - .1))); e0 = s.P[-1]; k = ease((t - s.tp + .1) / .4); m = Matrix.Translation(Vector(e0) + Vector((.05, -.04, .20 + .06 * (1 - k)))) @ Matrix.Rotation(math.radians(-118 * k), 4, 'Y'); s.bt.matrix_world = m; s.bt.hide_render = t < s.tp - .5; s.lq.scale = (1, 1, max(.05, 1 - .8 * ease((t - s.tp - .2) / 1.6)))
+        if s.st: D.objects.remove(s.st); s.st = None
+        if t > s.tp + .15: a = m @ Vector((0, 0, .215)); q = np.array([tuple(a), tuple(a + (Vector(e0) + Vector((0, 0, .01)) - a) * .5 + Vector((0, 0, -.01))), tuple(Vector(e0) + Vector((0, 0, .01)))]); s.st = poly('pour', *tube(q, .0045, 10), 'cool')
+        kcam([(0, V(-.55, -1.10, 1.62), V(-.08, .30, 1.44), 36), (d, V(-.45, -.92, 1.56), V(-.10, .30, 1.42), 38)], t, focus=(-.1, .34, 1.40), fstop=6, shake=.002)
+@shot
+class f06(KCut):
+    """heat leaves the cutlets as orange sparks, flows up into the pipe, and frost spreads over the copper"""
+    def build(s):
+        s.box_(); s.coil(1.0); s.rn = np.random.default_rng(4).uniform(0, 1, (260, 6)); s.sp = []; s.tw = rel('f06', 'שואב'); ball('spark', (1.0, .30, .02), 2.6); ball('spark2', (1.0, .50, .10), 2.2)
+    def frame(s, t, d):
+        s.set(t); fr = .55 * ease((t - s.tw - .2) / 1.6); settag(s.co, 'fr', np.full(len(s.co.data.vertices), fr)); [D.objects.remove(o) for o in s.sp]; s.sp = []; S0 = sphere(8, 6); L = [[], []]; c0 = s.ib.root.location
+        for a, b, c, e, f, h in s.rn:
+            w = (t - s.tw + .3 - 2.2 * a) / (.9 + .4 * b)
+            if not 0 < w < 1: continue
+            p0 = V(c0[0] - .22 + .44 * c, c0[1] - .18 + .36 * e, s.ib.sz[0] + .03 + .15 * f); q = V(c0[0] - .2 + .4 * c, s.YB - .02, 1.25 + .45 * e); k = w * w * (3 - 2 * w); p = p0 * (1 - k) + q * k; p[0] += .05 * math.sin(6 * w + 9 * h); L[int(h > .5)].append((S0[0] * (.004 + .004 * f) * math.sin(math.pi * w) ** .5 + p, S0[1]))
+        for i, q in enumerate(L):
+            if q: s.sp.append(poly('sparks', *merge(q), ('spark', 'spark2')[i])); s.sp[-1].visible_shadow = False
+        kcam([(0, V(-.70, -1.45, 1.30), V(.0, .25, 1.00), 34), (d, V(-.58, -1.28, 1.36), V(.0, .25, 1.10), 36)], t, focus=(0, .10, 1.0), fstop=7, shake=.002)
+@shot
+class f07(KCut):
+    """the frost fades, and the liquid, now gas, streams out of the open end of the pipe: you'd have to refill it again"""
+    def build(s):
+        s.box_(); s.coil(1.0, .55); s.tg = rel('f07', 'לגז'); liquidmat(); ball('gasb', (.30, .95, .85), 1.6); ball('gasb2', (.55, 1.0, .95), 1.3); s.rn = np.random.default_rng(8).uniform(0, 1, (240, 6)); s.gs = []; e = s.P[-1]
+        v, f = lathe_cut([(0, 0), (.032, 0), (.034, .006), (.034, .13), (.018, .17), (.011, .20), (.012, .215), (0, .215)], None, 40); s.bt = poly('bottle', v + V(e[0] + .16, e[1] - .12, s.ib.sz[1] + .006), f, 'shelfglass' if 'shelfglass' in M else 'ice')
+    def frame(s, t, d):
+        s.set(t); settag(s.co, 'fr', np.full(len(s.co.data.vertices), .55 * (1 - ease((t - s.tg) / 1.0)))); [D.objects.remove(o) for o in s.gs]; s.gs = []; e = np.array(s.P[-1]); dr = np.array(s.P[-1]) - np.array(s.P[-3]); dr = dr / (np.linalg.norm(dr) + 1e-9); S0 = sphere(8, 6); L = [[], []]; on = ease((t - s.tg + .3) / .4)
+        for a, b, c, f, h, q in s.rn[: int(240 * on)]:
+            w = (t * .55 + a) % 1; p = e + dr * .02 + (dr * .10 + V(0, -.25, .10)) * w + V((b - .5) * .30, (c - .5) * .22, (f - .3) * .30) * w ** 1.3; L[int(h > .6)].append((S0[0] * (.0030 + .0035 * q) * (1 - .6 * w) + p, S0[1]))
+        for i, q in enumerate(L):
+            if q: s.gs.append(poly('gas', *merge(q), ('gasb', 'gasb2')[i])); s.gs[-1].visible_shadow = False
+        kcam([(0, V(-.62, -.85, 1.48), V(-.16, .30, 1.30), 38), (d, V(-.52, -.72, 1.44), V(-.14, .30, 1.30), 40)], t, focus=(-.22, .30, 1.28), fstop=5.6, shake=.002)
+@shot
+class f08(KCut):
+    """a pump drops into the bottom of the box; its piston squeezes the gas until it glows hot, and pushes it up the pipe"""
+    def build(s):
+        s.box_(); s.coil(1.0); s.pz = s.ib.iz + .004; s.p = Pump((0, .12, s.pz), .55, False, 7, 160); s.T1, s.T2 = rel('f08', 'שדוחס'), rel('f08', 'ושולח'); e = s.P[0]; P, _ = rpath([(.0, .12 + .06, s.pz + .30), (.0, s.YB, s.pz + .34), (.0, s.YB, e[2] - .10), (e[0], s.YB, e[2] - .10), tuple(e)], .05); s.up = poly('uppipe', *tube(P, .0105, 16), 'copper'); s.up.data.attributes.new('fr', 'FLOAT', 'POINT'); area((-.6, -.9, .7), (0, .12, .3), .4, 9, (1.0, .82, .62)); area((.05, -.35, .55), (0, .12, .3), .15, 1.4, (1, .95, .9))
+    def frame(s, t, d):
+        s.set(t); u = ease((t + .1) / .5); s.p.root.location = (0, .12, s.pz + .45 * (1 - u) + .004 * math.exp(-9 * max(0, t - .4)) * math.sin(50 * max(0, t - .4))); s.up.hide_render = t < .35
+        k = [(0, 2.1), (.6, 3.1), (s.T1 - .05, 3.35), (s.T1 + .42, 5.72), (s.T2 - .02, 5.80), (s.T2 + .20, 6.24), (d + .1, 6.26)]; ph = float(K([(a, V(b, 0, 0)) for a, b in k], t)[0][0]); s.p.set(ph, t, None, 0.0)
+        kcam([(0, V(-.38, -.78, .62), V(.0, .12, .36), 36), (s.T1, V(-.26, -.62, .50), V(.0, .12, .33), 38), (d, V(-.14, -.50, .42), V(.0, .12, .32), 40)], t, focus=(0, .02, .33), fstop=6, shake=.002)
+class Studio(Shot):
+    """a dark soft backdrop for macro rides: nothing but the subject and its own light"""
+    haze = {}; expo = -.2
+    def camp(s, *a, **k):
+        HAZE.clear(); sky(hdr='kloofendal_48d_partly_cloudy_puresky_2k', topk=.3, light=.10, view=.02, sun_az=60); woodmats(False); s.aw = _AW(); plain('stud', (.035, .040, .045), .8, (.02, .025, .03), 3, .1, haze=False); poly('backd', *box((1.8, 1.4, 1.0), (9, .05, 5)), 'stud'); poly('floord', *box((1.8, 0, -.03), (9, 4, .05)), 'stud')
+        area((1.5, -2.2, 2.0), (1.5, 0, .6), 2.0, 22, (1.0, .9, .8)); area((1.5, 1.0, 1.8), (1.5, 0, .6), 1.5, 9, (.6, .75, 1.0))
+port('scenes_c.py', 's15', 'f09', 'Studio', [("; log((X, .02, -.05), (X, .02, s.Z - R - w + .004), .024, int(X * 9), 'pole', 16, .01)", "")])
+port('scenes_c.py', 's16', 'f11', 'KDay', [("s.tent = (2.9, 2.4, 0); s.camp(jar=False, av=[(0, .1, .7)])", "s.day()"), ("(d, V(-.62, -2.55, 1.28), V(.05, .15, .94), 37)", "(d - .9, V(-.62, -2.55, 1.28), V(.05, .15, .94), 37), (d, V(-.30, -.55, 1.10), V(.36, -.18, 1.05), 40)")])
+class Thermo:
+    def thermo(s):
+        """a thermostat knob on the fridge foot, its pointer clicks to the cold mark and the pump stops"""
+        s.ts = rel('f13', 'שמכבה'); v, f = lathe_cut([(0, 0), (.032, 0), (.034, .004), (.034, .018), (.028, .024), (0, .024)], None, 40); y = .15 - s.f.DP / 2 - .006; s.kn = poly('knob', v[:, [0, 2, 1]] * (1, -1, 1), f, 'chrome' if 'chrome' in M else 'steel'); s.kn.location = (-.20, y, .19); emit('kmark', (1.0, .25, .05), 4); s.km = poly('kptr', *box((0, -.025, .018), (.004, .002, .014)), 'kmark'); s.km.parent = s.kn
+        plain('dialp', (.85, .86, .88), .5, haze=False); poly('dialplate', *(lambda v, f: (v[:, [0, 2, 1]] * (1, -1, 1) + V(-.20, y + .004, .19), f))(*lathe_cut([(0, 0), (.050, 0), (.050, .003), (0, .003)], None, 40)), 'dialp'); [poly('tick', *box((-.20 + .043 * math.sin(math.radians(a)), y - .0005, .19 + .043 * math.cos(math.radians(a))), (.003, .002, .008)), 'kmark' if a > 50 else 'rubber') for a in range(-120, 121, 30)]
+    def on(s, t): return 1 - ease((t - s.ts - .10) / .25)
+    def ph(s, t): return 2 * math.pi * 2.3 * (t if t < s.ts + .1 else s.ts + .1 + (1 - math.exp(-3 * (t - s.ts - .1))) / 3)
+    def dial(s, t): k = ease((t - s.ts + .05) / .12); s.kn.rotation_euler = (0, math.radians(-60 + 140 * k), 0)
+port('scenes_c.py', 's18', 'f13', 'Thermo, KDay', [("s.g = area((-.9, -1.5, 1.2), (0, -.1, .9), .5, 1.6, (.50, .66, 1.0))", "s.g = area((-.9, -1.5, 1.2), (0, -.1, .9), .5, 1.6, (.50, .66, 1.0)); s.thermo(); s.aw = _AW()"), ("[D.objects.remove(o) for o in s.rg]; s.rg = []", "[D.objects.remove(o) for o in s.rg]; s.rg = []; s.dial(t)"), ("s.p.set(-t * 2 * math.pi * 2.3, t)", "s.p.set(-s.ph(t), t)"), ("k = math.sin(math.pi * w) ** .8;", "k = math.sin(math.pi * w) ** .8 * s.on(t);"), ("j = .0009 * math.sin(2 * math.pi * 14 * t);", "j = .0009 * math.sin(2 * math.pi * 14 * t) * s.on(t);")])
+@shot
+class f10(KCut):
+    """the door is shut, but the sun and the warm kitchen keep pushing heat through the wooden walls: orange sparks creep in"""
+    def build(s):
+        s.box_(0); s.coil(1.0, .5); s.rn = np.random.default_rng(9).uniform(0, 1, (420, 6)); s.sp = []; ball('spark', (1.0, .30, .02), 2.6); ball('spark2', (1.0, .50, .10), 2.2)
+    def frame(s, t, d):
+        s.set(t); [D.objects.remove(o) for o in s.sp]; s.sp = []; S0 = sphere(8, 6); L = [[], []]; c0 = np.array(s.ib.root.location)
+        for a, b, c, e, f, h in s.rn:
+            w = (t * .45 + a) % 1; side = int(b * 3); z = .25 + 1.45 * c
+            if side == 0: p0, q = np.array([-1.10 - .3 * e, -.2 - .3 * f, z]), np.array([-.38, c0[1] - .25 + .5 * e, z])
+            elif side == 1: p0, q = np.array([1.0 + .3 * e, -.25 - .3 * f, z]), np.array([.38, c0[1] - .25 + .5 * e, z])
+            else: p0, q = np.array([-.3 + .6 * e, -1.2 - .3 * f, z]), np.array([-.3 + .6 * e, c0[1] - .36, z])
+            k = w * w * (3 - 2 * w); p = p0 * (1 - k) + q * k; p[2] += .04 * math.sin(7 * w + 9 * h); fd = min(1, (1 - w) * 6) * min(1, w * 5); L[int(h > .5)].append((S0[0] * (.004 + .004 * f) * fd + p, S0[1]))
+        for i, q in enumerate(L):
+            if q: s.sp.append(poly('sparks', *merge(q), ('spark', 'spark2')[i])); s.sp[-1].visible_shadow = False
+        kcam([(0, V(-1.10, -2.35, 1.35), V(.0, .10, .95), 34), (d, V(-.90, -2.10, 1.30), V(.0, .10, .95), 36)], t, focus=(0, -.2, .95), fstop=8, shake=.003)
+@shot
+class f12(KDay):
+    """the electricity meter on the wall: its disc spins faster and faster and the numbers roll"""
+    def build(s):
+        s.day(); metals(); icemat(); x, y, z = -.40, .515, 1.50; s.mc = (x, y, z); plain('meterb', (.55, .57, .58), .55, (.45, .47, .48), 30, .3, haze=False); plain('alu', (.75, .76, .78), .32, (.6, .6, .62), 80, .2, metal=1.0, haze=False); emit('red', (1.0, .1, .05), 2.0); plain('drum', (.03, .03, .03), .6, haze=False); plain('digit', (.92, .92, .9), .5, haze=False)
+        poly('meterbox', *box((x, y - .02, z), (.22, .05, .34), None, .012), 'meterb'); v, f = lathe_cut([(0, 0), (.095, 0), (.095, .07), (.08, .085), (0, .09)], None, 48); fridgemats(); poly('dome', v[:, [0, 2, 1]] * (1, -1, 1) + V(x, y - .045, z + .02), f, 'shelfglass'); poly('face', *box((x, y - .046, z + .02), (.17, .004, .17)), 'digit')
+        s.dk = poly('disc', *(lambda v, f: (v, f))(*lathe_cut([(0, 0), (.075, 0), (.075, .003), (0, .003)], None, 48)), 'alu'); s.dk.location = (x, y - .085, z - .02); poly('dmark', *box((.06, 0, .0035), (.02, .006, .001)), 'red').parent = s.dk
+        s.dr = []
+        for i in range(5):
+            v, f = lathe_cut([(0, -.006), (.011, -.006), (.011, .006), (0, .006)], None, 20); o = poly(f'drum{i}', v[:, [2, 1, 0]], f, 'drum'); o.location = (x - .045 + .022 * i, y - .085, z + .065); s.dr.append(o)
+            for k in range(10): a = k * 2 * math.pi / 10; q = poly('dg', *box((0, -.0112 * math.cos(a), .0112 * math.sin(a)), (.008, .001, .002)), 'digit'); q.rotation_euler = (a, 0, 0); q.parent = o
+        area((x - .6, y - 1.2, z + .5), (x, y, z), .5, 14, (1.0, .9, .8))
+    def frame(s, t, d):
+        s.set(t); sp = 1 + 12 * ease(t / (d * .6)); a = 2 * math.pi * (1.5 * t + 6 * max(0, t - .3) ** 2 * ease(t / d)); s.dk.rotation_euler = (0, 0, a)
+        for i, o in enumerate(s.dr): o.rotation_euler = (a / (10 ** (4 - i)) * 6 if i < 4 else a * 1.2, 0, 0)
+        x, y, z = s.mc; kcam([(0, V(x - .10, y - .62, z + .16), V(x, y, z + .02), 40), (d, V(x - .05, y - .46, z + .10), V(x, y, z + .03), 44)], t, focus=(x, y - .09, z + .02), fstop=5, shake=.002)
+def eat(s, g, m, top, keys=(0, .55, .95, 1.45, 2.2)):
+    """the right hand brings a cutlet to the mouth, bites, chews"""
+    w = g.w; fw = g.d((0, -1, 0)); lf = g.d((1, 0, 0)); s.sc = biter('bite'); hm = lambda k: m + g.d((-.135 - .02 * k, -.02, -.125 - .02 * k)); fd = (UP * .9 + fw * .2).normalized(); pd = (fw * .9 - lf * .2).normalized(); el = w((-.21, -.05, top)); g.arm('r', [(keys[i], hm(k), fd, pd, el) for i, k in enumerate((1, 0, .5, 0, 1))]); g.grip('r', 70, 40)
+    g.hold('r', [s.sc], keys[1], 0.0, (.06, .02)); C_ = FACE(hface.SMILE); g.face([(0, FACE(dict(jawOpen=.35))), (.50, FACE(dict(jawOpen=.55, mouthFunnel=.2))), (.70, FACE(dict(jawOpen=.0))), (.95, FACE(dict(jawOpen=.25))), (1.2, C_), (1.5, FACE(dict(jawOpen=.2), hface.SMILE)), (1.8, C_)])
+class KFr(KDay):
+    def fr(s, door=0):
+        s.day(); s.f = Fridge((0, .15, 0)); s.f.light(1 if door > 5 else 0); s.f.open(door); schnmat(); icemat(); s.pl = plate_of((-.05, .12, s.f.sz[0] + .010), 4)
+        g = s.g = kid((-.62, -.48, 0), -18); look.S.frame_set(1); bpy.context.view_layer.update(); T = [i / 6 for i in range(30)]; g.pose([(q, dict(spine_02=(2 + 2 * math.sin(2.3 * q), 0, 0), head=(4 + 3 * math.sin(3.1 * q), 6 * math.sin(1.3 * q), 0)), (0, 0, .006 * math.sin(4 * q))) for q in T])
+        look.S.frame_set(1); bpy.context.view_layer.update(); m = Vector([float(x) for x in g.pt('head')]) + g.d((0, -.10, .035)); eat(s, g, m, 1.18)
+        g.arm('l', [(0, g.w((.24, -.02, .86)), DN, -g.d((1, 0, 0)), g.w((.26, .06, 1.10)))])
+        area((-1.2, -2.2, 1.8), (-.3, -.3, 1.0), 1.0, 24, (1.0, .9, .78))
+@shot
+class f14(KFr):
+    """the friend eats a cold cutlet, grinning, by the open fridge"""
+    def build(s): s.fr(95)
+    def frame(s, t, d): s.set(t); kcam([(0, V(-.95, -1.95, 1.42), V(-.30, -.10, 1.22), 34), (d, V(-.80, -1.62, 1.40), V(-.36, -.20, 1.30), 37)], t, focus=(-.6, -.5, 1.35), fstop=5.6, shake=.003)
+@shot
+class f15(KFr):
+    """we pull back: the kitchen, the fridge, the happy friend. you invented the fridge"""
+    def build(s): s.fr(0)
+    def frame(s, t, d): s.set(t); kcam([(0, V(-.75, -1.55, 1.38), V(-.25, -.10, 1.15), 34), (d, V(-.40, -3.05, 1.45), V(-.15, .0, 1.05), 30)], t, focus=(-.4, -.4, 1.1), fstop=9, shake=.003)
