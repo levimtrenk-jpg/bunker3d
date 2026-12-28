@@ -11,7 +11,7 @@ if os.environ.get('AUDIO'): sys.exit()
 B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = {}; SH = [(q[0], q[1], q[2]) for q in SHT]; FORCE = {'אבל', 'ולכן', 'חכם', 'גאוני', 'הפתרון', 'שם', 'בשביל', 'רק', 'ועכשיו', 'מזל'}          # caption height per shot: never on the action
 HOOK = at('אבל') - .05; KEY = set('שניצלים השניצלים מסריחים קרח חכם צינורות נוזל מתאדה החום קרים גאוני לגז מדחס החום נוזל מבחוץ בקצף גומי חשמל תרמוסטט קר משוגע מקרר'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
 if EN:
-    import en; WA = [[a, b, w] for a, b, w in en.fit(CIN)[1]]; FORCE = {'Why', 'Because', 'But', 'So'}; KEY = set('food desert power rotten cool Why clay heat freeze pot sand weeks milk cold liquid boils frost gas escapes pipe Squeeze Hard walls fridge kitchen sweating water'.split())
+    import en; WA = [[a, b, w] for a, b, w in en.fit(CIN)[1]]; FORCE = {'Why', 'Because', 'But', 'So'}; KEY = set('schnitzels stink ice Smart pipes liquid evaporates heat cold Genius gas compressor squeezes foam rubber power thermostat crazy fridge'.split())
 else: WA = [[T(a), T(b), w] for a, b, w in WORDS]
 LIM = 15 if EN else 13; pages, cur = [], []
 for a, b, w in WA:
@@ -40,7 +40,7 @@ def paste(fr, l, cx, cy, sc=1.0, al=1.0):
     if sc != 1.0: l = l.resize((max(1, int(l.width * sc)), max(1, int(l.height * sc))), Image.LANCZOS)
     if al < 1: l = l.copy(); l.putalpha(l.getchannel('A').point(lambda p: int(p * al)))
     fr.alpha_composite(l, (int(cx - l.width / 2), int(cy - l.height / 2)))
-T1, T2 = (text(['YOUR', 'FRIEND'], 138, 16, set()), text(['LOVES', 'SCHNITZEL'], 128, 16, {'SCHNITZEL'})) if EN else (text(['החבר', 'שלכם'], 138, 16, set()), text(['מת', 'על', 'שניצלים'], 140, 16, {'שניצלים'}))
+T1, T2 = (text(['YOUR', 'FRIEND'], 118, 16, set()), text(['LOVES', 'SCHNITZEL'], 96, 16, {'SCHNITZEL'})) if EN else (text(['החבר', 'שלכם'], 138, 16, set()), text(['מת', 'על', 'שניצלים'], 140, 16, {'שניצלים'}))
 def pill(word):
     """part label: black pill, yellow border, yellow letters"""
     k = ('pill', word)
@@ -78,8 +78,8 @@ def one0(i, tt=None):
     return (overlay(im.convert('RGBA'), i / FPS) if tt is None else tt(im.convert('RGBA'))).convert('RGB').tobytes()
 TR = bool(os.environ.get('TRIAL')); MIX = TMP + '/mix.wav'
 if TR:          # trial: another opening. the rotting eggplants (shot 3, a little slower) under the trial line, then the film goes on from shot 4
-    S3, S4 = (next(q[1] for q in SH if q[0] == n) for n in ('s03', 's04')); L = 3.3; NF = round((END - S4 + L) * FPS)
-    TT1, TT2 = (text(['FORTY', 'DEGREES'], 138, 16, set()), text(['IN', 'THE', 'DESERT'], 130, 16, {'DESERT'})) if EN else (text(['ארבעים', 'מעלות'], 138, 16, set()), text(['במדבר'], 178, 18, {'במדבר'}))
+    S3, S4 = (next(q[1] for q in SH if q[0] == n) for n in ('f02', 'f03')); L = 4.2; NF = round((END - S4 + L) * FPS)
+    TT1, TT2 = (text(['ONE', 'DAY'], 138, 16, set()), text(['IN', 'THE', 'HEAT'], 130, 16, {'HEAT'})) if EN else (text(['יום', 'אחד'], 138, 16, set()), text(['בחום'], 160, 16, {'בחום'}))
     def ttl(fr, t):
         o = 1 - ease((t - L + .2) / .2)
         for l, y, t0 in ((TT1, 330, -.2), (TT2, 490, .45)):
