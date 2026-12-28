@@ -16,7 +16,7 @@ def mountains():
     Z = (90 + 520 * ss(t, 0, .55)) * (.55 + .45 * fb(X / 900, Y / 900, 4)) + 110 * np.abs(fb(X / 420 + 3, Y / 420, 3)) * ss(t, .05, .4) + 28 * fb(X / 90, Y / 90, 3) - 40; Z = Z * (1 - .6 * ss(np.abs(X + 300), 2400, 3500)); return poly('mtn', np.stack([X.ravel(), Y.ravel(), Z.ravel()], -1), grid(n, 140), 'redrock')
 def pondworld(s, az=58, el=26, near=(-6, 6, -4, 10), step=.04, water=True):
     sky(hdr='kloofendal_48d_partly_cloudy_puresky_2k', topk=.4, top=(.45, .62, .95), light=.65, view=1.0, sat=1.15, tint=(1.03, 1.0, .96), sun_az=az + 180, src_az=0, hi=.6, gam=1.0); s.sun = sun(az + 180, el, 5.0, (1.0, .87, .70), .6)
-    plain('saltsand', (.66, .55, .42), .92, (.50, .40, .29), 14, 1.6, .008, kind='world', dirt=(.90, .88, .84), dk=.22, dsc=2.2); x0, x1, y0, y1 = near; X, Y = np.meshgrid(np.arange(x0, x1, step), np.arange(y0, y1, step)); g = poly('gnear', np.stack([X.ravel(), Y.ravel(), gd(X, Y).ravel()], -1), grid(X.shape[1], X.shape[0]), 'saltsand')
+    plain('saltsand', (.50, .40, .30), .92, (.36, .28, .20), 14, 1.6, .008, kind='world', dirt=(.90, .88, .84), dk=.22, dsc=2.2); x0, x1, y0, y1 = near; X, Y = np.meshgrid(np.arange(x0, x1, step), np.arange(y0, y1, step)); g = poly('gnear', np.stack([X.ravel(), Y.ravel(), gd(X, Y).ravel()], -1), grid(X.shape[1], X.shape[0]), 'saltsand')
     X, Y = np.meshgrid(np.linspace(-900, 900, 300), np.linspace(-60, 1500, 300)); Z = gd(X, Y); Z[(np.abs(X) < -x0 - .5) & (Y > y0 + .5) & (Y < y1 - .5)] -= .3; poly('gfar', np.stack([X.ravel(), Y.ravel(), Z.ravel()], -1), grid(300, 300), 'saltsand'); mountains()
     if water:
         m, n = look.new('brine'); v = n('ShaderNodeNewGeometry').outputs['Position']; b = n('ShaderNodeBsdfPrincipled', i={'Base Color': (.14, .11, .13, 1), 'Roughness': .025, 'IOR': 1.34, 'Specular IOR Level': .55}); q = n('ShaderNodeBump', i={'Strength': .25, 'Distance': .004}); n.link(n.m('ADD', n.noise(vmul(n, v, (1, 1.6, 1)), 3.0, 4, .5), n.m('MULTIPLY', n.noise(v, 14, 3), .4)), q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal'])
@@ -40,7 +40,7 @@ class f01(Pond):
     """hook: a flamingo at the edge of the salt pond looks down at a bowl heaped with blueberries; for a moment it is all blue"""
     def build(s):
         pondworld(s); s.fl = Flamingo('hero', 1.0, 1); s.fl.put((-.35, .9, gd(-.35, .9)), -12); s.bw, s.B = bowl((.20, .78, float(gd(.20, .78)) - .005)); flock(s, 9, (-10, 10, 9, 45), 7)
-        area((-1.8, -1.5, 2.2), (0, .6, .9), 1.5, 120, (1.0, .9, .8)); area((2.5, 2.0, 1.5), (0, .8, 1.0), 1.0, 60, (.8, .85, 1.0))
+        area((-1.8, -1.5, 2.2), (0, .6, .9), 1.5, 55, (1.0, .9, .8)); area((2.5, 2.0, 1.5), (0, .8, 1.0), 1.0, 60, (.8, .85, 1.0))
     def frame(s, t, d):
         s.set(t); k = rel('f01', 'לכחול'); u = ease((t - .2) / 1.3); s.fl.neck('up', 'look', u, (0, .02 * math.sin(t * 1.3), 0)); bl = float(ss(t, k - .05, k + .12)); setpk(1.0, bl)
         kcam([(0, V(.40, -.95, .50), V(-.05, .85, .80), 30), (k - .1, V(.32, -.80, .48), V(-.05, .85, .86), 30), (d, V(.36, -.88, .50), V(-.05, .85, .88), 30)], t, focus=(-.1, .85, .9), fstop=6, shake=.004)
@@ -108,7 +108,7 @@ class f06(Pond):
 class f07(Pond):
     """the flamingo dips its bill into the bowl and gulps blueberries"""
     def build(s):
-        pondworld(s); s.fl = Flamingo('hero', 1.0, 1); s.fl.put((-.35, .55, gd(-.35, .55)), -10); s.bw, s.B = bowl((.14, .42, float(gd(.14, .42)) - .005)); flock(s, 9, (-10, 10, 9, 45), 7); area((-1.8, -1.5, 2.2), (0, .6, .9), 1.5, 120, (1.0, .9, .8))
+        pondworld(s); s.fl = Flamingo('hero', 1.0, 1); s.fl.put((-.35, .55, gd(-.35, .55)), -10); s.bw, s.B = bowl((.14, .42, float(gd(.14, .42)) - .005)); flock(s, 9, (-10, 10, 9, 45), 7); area((-1.8, -1.5, 2.2), (0, .6, .9), 1.5, 55, (1.0, .9, .8))
     def frame(s, t, d):
         s.set(t); u = ease(t / .7) if t < 1.2 else 1 - .25 * ease((t - 1.2) / .3) + .25 * ease((t - 1.6) / .3); s.fl.neck('look', 'bowl', u, (0, 0, .01 * math.sin(t * 12) * (t > .7))); n = int(14 * max(0, t - .6) / (d - .6))
         for i, b in enumerate(s.B): b.hide_render = i < n
@@ -167,7 +167,7 @@ class f11(Studio):
 class f12(Pond):
     """the payoff: bowl licked clean, the flamingo has faded almost to white, standing in the pink pond"""
     def build(s):
-        pondworld(s); s.fl = Flamingo('hero', 1.0, 1); s.fl.put((0, .9, gd(0, .9)), -95); s.bw, s.B = bowl((.05, .30, float(gd(.05, .30)) - .005), 6); flock(s, 9, (-10, 10, 9, 45), 7); area((-1.8, -1.5, 2.2), (0, .6, .9), 1.5, 120, (1.0, .9, .8)); area((2.5, 2.0, 1.5), (0, .8, 1.0), 1.0, 60, (.8, .85, 1.0))
+        pondworld(s); s.fl = Flamingo('hero', 1.0, 1); s.fl.put((0, .9, gd(0, .9)), -95); s.bw, s.B = bowl((.05, .30, float(gd(.05, .30)) - .005), 6); flock(s, 9, (-10, 10, 9, 45), 7); area((-1.8, -1.5, 2.2), (0, .6, .9), 1.5, 55, (1.0, .9, .8)); area((2.5, 2.0, 1.5), (0, .8, 1.0), 1.0, 60, (.8, .85, 1.0))
     def frame(s, t, d):
         s.set(t); k = rel('f12', 'לבן'); kb = rel('f12', 'כחול'); setpk(.55 - .47 * float(ss(t, k - 1.2, k + .2)), .0); s.fl.neck('look', 'up', ease((t - .3) / 1.5), (0, .015 * math.sin(t), 0))
         kcam([(0, V(.80, -1.05, .60), V(-.05, .55, .82), 30), (d, V(1.10, -1.55, .70), V(-.05, .6, .88), 30)], t, focus=(0, .8, .95), fstop=6, shake=.004)
