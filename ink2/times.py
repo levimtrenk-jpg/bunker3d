@@ -11,3 +11,4 @@ _c = [(n, a - (.07 if a else 0), u) for n, a, u in _c]; S = [(n, a, (_c[i + 1][1
 def rel(n, w, k=0): return at(w, k) - next(q[1] for q in S if q[0] == n)
 if __name__ == '__main__':
     for q in S: print(q[0], round(q[1], 2), round(q[2] - q[1], 2))
+SPL, INS = 999.0, 0.0
