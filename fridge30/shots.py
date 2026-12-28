@@ -1,32 +1,66 @@
 # "you invented the fridge": 15 shots, all in one real-size kitchen. runs inside the jar film namespace (see film.py)
 import numpy as np
 def schnmat():
-    """breaded schnitzel after the pan: loose crumbs that catch the light, dark fried tips, pale dents, uneven gold, a little oil"""
+    """fried breadcrumb coating: every crumb is real relief in the mesh (attribute cr = how high it stands, rim = the thin fried edge).
+    crumb tops fry dark brown, the gaps between crumbs stay pale gold, the edge is darkest, a few oily spots shine"""
     if 'schn' in M: return
-    for name, gold, dark, pale in (('schn', (.80, .34, .025), (.34, .11, .01), (.95, .60, .12)), ('schnbad', (.50, .44, .20), (.24, .22, .08), (.62, .58, .34))):
-        m, n = look.new(name); v = coord(n, 'rest'); vo = n('ShaderNodeTexVoronoi', feature='F1', i={'Scale': 520, 'Randomness': 1.0}); n.link(v, vo.inputs['Vector']); vo2 = n('ShaderNodeTexVoronoi', feature='F1', i={'Scale': 1500}); n.link(v, vo2.inputs['Vector'])
-        cr = n.ramp(vo.outputs['Distance'], .05, .55); fine = n.ramp(vo2.outputs['Distance'], .05, .6); patch = n.ramp(n.noise(v, 22, 4, .6, .4), .30, .72); tip = n.ramp(vo.outputs['Color'], .52, .70)
-        c = n.mix(patch, gold, tuple(.5 * (g + d) for g, d in zip(gold, dark))); c = n.mix(n.m('MULTIPLY', tip, .85), c, dark); c = n.mix(n.m('MULTIPLY', n.m('SUBTRACT', 1.0, cr), .35), c, pale); c = n.mix(n.m('MULTIPLY', cr, .30), c, dark)
-        b = n('ShaderNodeBsdfPrincipled', i={'Specular IOR Level': .42, 'Subsurface Weight': .05}); n.link(c, b.inputs['Base Color']); oil = n.ramp(n.noise(v, 14, 3, .5), .55, .75, .78, .38); n.link(oil, b.inputs['Roughness'])
-        q = n('ShaderNodeBump', i={'Strength': 1.0, 'Distance': .0022}); h = n.m('ADD', n.m('MULTIPLY', n.m('SUBTRACT', 1.0, cr), 1.0), n.m('MULTIPLY', n.m('SUBTRACT', 1.0, fine), .35)); n.link(h, q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal']); out(n, b.outputs[0], False)
+    for name, gold, dark, pale, edge in (('schn', (.68, .31, .035), (.30, .10, .012), (.86, .55, .12), (.20, .065, .010)), ('schnbad', (.50, .44, .20), (.26, .23, .09), (.64, .60, .36), (.22, .20, .09))):
+        m, n = look.new(name); v = coord(n, 'rest'); cr = n.attr('cr'); rim = n.attr('rim'); pt = n.attr('patch'); sp = n.attr('spk')
+        fine = n('ShaderNodeTexVoronoi', feature='F1', i={'Scale': 2600, 'Randomness': 1.0}); n.link(v, fine.inputs['Vector']); fr = n.ramp(fine.outputs['Distance'], .05, .65)
+        c = n.mix(n.ramp(n.m('ADD', pt, n.m('MULTIPLY', n.noise(v, 45, 4, .6), .45)), .45, 1.15), gold, tuple(.35 * g + .65 * d for g, d in zip(gold, dark)))
+        c = n.mix(n.ramp(cr, .55, 1.0, 0, .55), c, dark); c = n.mix(n.ramp(cr, .25, .55, 0, .45), c, pale); c = n.mix(n.ramp(cr, .12, .0, 0, .35), c, tuple(x * .75 for x in gold)); c = n.mix(n.ramp(sp, .05, .5, 0, .92), c, dark); c = n.mix(n.ramp(rim, .35, 1.0, 0, .9), c, edge)
+        c = n.mix(n.m('MULTIPLY', n.m('SUBTRACT', 1.0, fr), .07), c, pale)
+        b = n('ShaderNodeBsdfPrincipled', i={'Specular IOR Level': .5, 'Subsurface Weight': .06, 'Subsurface Radius': (1, .5, .2), 'Subsurface Scale': .002}); n.link(c, b.inputs['Base Color'])
+        n.link(n.ramp(n.m('ADD', n.m('MULTIPLY', cr, .3), n.noise(v, 18, 3, .5)), .55, 1.0, .62, .36), b.inputs['Roughness'])
+        q = n('ShaderNodeBump', i={'Strength': .45, 'Distance': .0006}); n.link(n.m('SUBTRACT', 1.0, fr), q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal']); out(n, b.outputs[0], False)
 _SV = {}
+def _worley(P, cell, rng, hmin, hmax, rmin, rmax):
+    """bumps of random size around one random point per cell: crumbs"""
+    q = P / cell; c0 = np.floor(q).astype(np.int64); best = np.zeros(len(P))
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                c = c0 + (dx, dy, dz); h = (c[:, 0] * 73856093) ^ (c[:, 1] * 19349663) ^ (c[:, 2] * 83492791) ^ rng; h = (h * 2654435761) & 0xffffffff
+                u = lambda k: ((h * (k * 2246822519 + 1)) >> 7 & 0xffff) / 65535.0
+                o = np.stack([u(1), u(2), u(3)], -1); d = np.linalg.norm(q - (c + o), axis=1) * cell; r = rmin + (rmax - rmin) * u(4); ht = hmin + (hmax - hmin) * u(5)
+                best = np.maximum(best, ht * np.clip(1 - (d / r) ** 2, 0, 1) ** .75)
+    return best
 def schnv(seed):
-    """one cutlet: a flat irregular oval with fried bumps, about 17 x 11 cm and 1.3 cm thick"""
+    """one cutlet as it comes out of the pan: a flat uneven teardrop about 18 x 11 cm, 7-10 mm thick, thinner at the edge,
+    a little wavy, the coating made of thousands of crumbs (2-3 mm) with fine crumbs between them, puffed blisters where it lifted off the meat, a ragged edge"""
     if seed in _SV: return _SV[seed]
-    S0, F0 = sphere(120, 40); g = np.random.default_rng(seed); a = np.arctan2(S0[:, 1], S0[:, 0]); k = 1 + .10 * np.sin(2 * a + g.uniform(0, 6)) + .06 * np.sin(3 * a + g.uniform(0, 6)) + .05 * fb3(S0 * 2.2 + seed * 3, 2) + .035 * fb3(S0 * 9 + seed, 2) + .015 * fb3(S0 * 30 + seed, 2)
-    v = S0 * (.085 * g.uniform(.92, 1.08), .055 * g.uniform(.92, 1.08), .0085); v[:, :2] *= k[:, None]; v[:, 2] *= (1 + .35 * fb3(S0 * 3 + seed, 2)) * (.55 + .45 * np.clip(1.6 - np.hypot(S0[:, 0], S0[:, 1]) * 1.1, 0, 1)); v[:, 2] += .0022 * fb3(S0 * 14 + seed, 3) + .0014 * np.sign(S0[:, 2]) * np.clip(fb3(S0 * 60 + seed, 2), 0, 1) + .005 * np.sin(v[:, 0] * 22 + seed) + .004 * np.cos(v[:, 1] * 26 + 2 * seed) + .006 * (v[:, 0] / .09) ** 2
-    _SV[seed] = (v, F0); return _SV[seed]
+    nr, na = 112, 640; u = np.linspace(.004, 1, nr); t = np.linspace(0, 2 * np.pi, na, endpoint=False); U, T_ = np.meshgrid(u, t, indexing='ij'); zt = np.sqrt(np.clip(1 - U ** 2, 0, 1))
+    top = np.stack([U * np.cos(T_), U * np.sin(T_), zt], -1).reshape(-1, 3); bot = np.stack([U[:-1] * np.cos(T_[:-1]), U[:-1] * np.sin(T_[:-1]), -zt[:-1]], -1).reshape(-1, 3); S0 = np.vstack([top, bot])
+    it = np.arange(nr * na).reshape(nr, na); ib = np.vstack([nr * na + np.arange((nr - 1) * na).reshape(nr - 1, na), it[-1:]])
+    q = lambda I, flip: (lambda f: f[:, ::-1] if flip else f)(np.stack([I[:-1], np.roll(I, -1, 1)[:-1], np.roll(I, -1, 1)[1:], I[1:]], -1).reshape(-1, 4))
+    F0 = np.vstack([q(it, True), q(ib, False)]); g = np.random.default_rng(seed); a = np.arctan2(S0[:, 1], S0[:, 0])
+    k = 1 + .10 * np.sin(2 * a + g.uniform(0, 6)) + .07 * np.sin(3 * a + g.uniform(0, 6)) + .04 * np.sin(5 * a + g.uniform(0, 6)) + .05 * fb3(S0 * 2.2 + seed * 3, 2) + .03 * fb3(S0 * 9 + seed, 2)
+    tear = 1 + .16 * np.cos(a)                                      # one end wider, like a breast cut
+    A, B, C = .090 * g.uniform(.92, 1.08), .056 * g.uniform(.92, 1.08), .0055
+    v = S0 * (A, B, C); v[:, :2] *= (k * tear)[:, None]
+    rr = np.hypot(S0[:, 0], S0[:, 1]); v[:, 2] *= (1 + .30 * fb3(S0 * 3 + seed, 2)) * (.62 + .38 * np.clip((1.0 - rr) * 3.0, 0, 1) ** .5)
+    nrm = S0 / np.array([A, B, C]); nrm /= np.linalg.norm(nrm, axis=1)[:, None]
+    P = v * 1000.0
+    blis = np.clip(fb3(S0 * 4.5 + seed * 7, 3) * 1.6 + .1, 0, None) * 1.4          # coating lifted off in puffs (mm)
+    c1 = np.maximum(_worley(P, 2.8, seed * 31 + 7, .5, 1.6, 1.8, 2.8), _worley(P + 1.4, 2.8, seed * 31 + 9, .4, 1.4, 1.6, 2.6)); c2 = _worley(P, 1.3, seed * 31 + 11, .2, .55, .7, 1.1); c3 = _worley(P, 6.0, seed * 31 + 13, .4, 1.4, 3.0, 4.5)
+    crumbs = np.maximum(c1, c2) + .45 * c3
+    d = (blis + crumbs) / 1000.0; v = v + nrm * d[:, None]
+    v[:, 2] += .004 * np.sin(v[:, 0] * 20 + seed) + .003 * np.cos(v[:, 1] * 24 + 2 * seed) + .009 * (v[:, 0] / .09) ** 2 * g.uniform(.4, 1.3) + .006 * np.clip(v[:, 1] / .05 - .3, 0, None) ** 2 * g.uniform(-1, 1)      # it is not flat: it sags and curls
+    rim = np.clip(1 - np.abs(S0[:, 2]) / .55, 0, 1) ** 1.2
+    spk = np.clip(_worley(P, 5.0, seed * 31 + 17, -1.4, 1.2, 1.0, 2.0), 0, 1)                # single crumbs fried darker
+    patch = np.clip(.5 + .7 * fb3(S0 * 3.2 + seed * 5, 4) + .25 * rim, 0, 1)
+    _SV[seed] = (v, F0, dict(cr=np.clip((crumbs - .4) / 1.6, 0, 1), rim=rim, patch=patch, spk=spk)); return _SV[seed]
 def schnitzel(name, seed, loc, R=None, mat='schn'):
-    v, f = schnv(seed); o = poly(name, v, f, mat); m = Matrix.Translation(Vector(loc)) @ Matrix((R if R is not None else np.eye(3)).tolist()).to_4x4(); o.matrix_world = m; return o
+    v, f, tg = schnv(seed); o = poly(name, v, f, mat, tags=tg); m = Matrix.Translation(Vector(loc)) @ Matrix((R if R is not None else np.eye(3)).tolist()).to_4x4(); o.matrix_world = m; return o
 def biter(name, seed=77):
-    v, f = schnv(seed); v = np.c_[v[:, 2], v[:, 1], v[:, 0] + .075]; return poly(name, v, f, 'schn')
+    v, f, tg = schnv(seed); v = np.c_[v[:, 2], v[:, 1], v[:, 0] + .075]; return poly(name, v, f, 'schn', tags=tg)
 def dome(name, c, r, h, mat):
     a = np.linspace(0, 6.2832, 65)[:-1]; q = np.linspace(0, 1, 25); V_ = [(c[0] + r * u * math.cos(t), c[1] + r * u * math.sin(t), c[2] + h * (1 - u ** 1.6)) for u in q for t in a]; n = len(a)
     F = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(q) - 1) for j in range(n)]; return poly(name, np.array(V_), F, mat)
 def heap(c, n=150, r=.55, h=.42, seed=3):
     """a mound of schnitzels, the top ones lying flat enough to sit on"""
     schnmat(); g = np.random.default_rng(seed); O = []; base = [schnitzel(f'sv{i}', 40 + i, (0, 0, -50)) for i in range(6)]
-    O.append(dome('core', (c[0], c[1], c[2] - .01), r * .9, h * .93, 'schn'))
+    plain('schncore', (.20, .075, .014), rough=.7, var=(.32, .12, .02), sc=60, bump=.8, dist=.003) if 'schncore' not in M else None; O.append(dome('core', (c[0], c[1], c[2] - .01), r * .9, h * .90, 'schncore'))
     for i in range(n):
         u = math.sqrt(g.uniform(0, 1)); an = g.uniform(0, 6.28); x, y = r * u * math.cos(an), r * u * math.sin(an); z = h * (1 - u ** 1.6) * g.uniform(.82, 1.0) + .006
         sl = math.degrees(math.atan(h * 1.6 * u ** .6 / r)) * .7; R = rot(0, 0, math.degrees(an)) @ rot(0, sl * g.uniform(.4, 1.1), 0) @ rot(g.uniform(-12, 12), g.uniform(-12, 12), g.uniform(0, 360)); o = inst(base[i % 6], (c[0] + x, c[1] + y, c[2] + z), (0, 0, 0)); o.matrix_world = Matrix.Translation(Vector((c[0] + x, c[1] + y, c[2] + z))) @ Matrix(R.tolist()).to_4x4(); O.append(o)
@@ -48,7 +82,7 @@ class KDay(Kitchen):
 class f01(KDay):
     """hook: the friend sits on a mountain of schnitzels and bites into one"""
     def build(s):
-        s.day(); C = (0, -.45, 0); H = .78; s.hp = heap(C, 420, .95, H); top = H + .01; g = s.g = kid((C[0], C[1] + .03, 0), 0); w = g.w; fw = g.d((0, -1, 0)); lf = g.d((1, 0, 0))
+        s.day(); C = (0, -.45, 0); H = .78; s.hp = heap(C, 680, .95, H); top = H + .01; g = s.g = kid((C[0], C[1] + .03, 0), 0); w = g.w; fw = g.d((0, -1, 0)); lf = g.d((1, 0, 0))
         dz = top + .06 - (g.mw @ g.pb['pelvis'].head).z; T = [i / 6 for i in range(16)]
         g.pose([(q, dict(pelvis=(-6, 0, 0), spine_01=(-3 + 3 * math.sin(2.6 * q), 0, 0), spine_02=(2, 0, 0), neck_01=(4, 0, 0), head=(6 + 4 * math.sin(3.1 * q), 3 * math.sin(1.7 * q), 0)), (0, 0, dz)) for q in T])
         for sd, k in (('l', 1), ('r', -1)): g.step(sd, [(0, k * .03, -.46, top - .26)])
@@ -100,7 +134,7 @@ class f02(KDay):
     def build(s):
         s.day(); schnmat(); T = .886; s.c = (-1.05, .26, T); s.pl = plate_of(s.c, 3); s.bad = [o for o in s.pl[1:]]
         for o in s.bad: o.data.materials.append(M['schnbad'])
-        s.st = []; emit('stink', (.45, .85, .25), 2.2); s.fl, _ = fly(2.4); area((-1.2, 1.4, 1.9), (-1.05, .26, .9), .6, 40, (1.0, .88, .70))
+        s.st = []; emit('stink', (.45, .85, .25), 2.2); s.fl, _ = fly(2.4); area((-1.2, 1.4, 1.9), (-1.05, .26, .9), .6, 24, (1.0, .88, .70))
         s.mix = []
         for o in s.bad:
             m = o.data.materials; o.data.attributes.new('rot', 'FLOAT', 'POINT')
