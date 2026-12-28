@@ -43,12 +43,12 @@ def schnv(seed):
     F0 = np.vstack([q(it, True), q(ib, False)]); g = np.random.default_rng(seed); a = np.arctan2(S0[:, 1], S0[:, 0])
     k = 1 + .10 * np.sin(2 * a + g.uniform(0, 6)) + .07 * np.sin(3 * a + g.uniform(0, 6)) + .04 * np.sin(5 * a + g.uniform(0, 6)) + .05 * fb3(S0 * 2.2 + seed * 3, 2) + .04 * fb3(S0 * 9 + seed, 2) + .025 * fb3(S0 * 26 + seed, 2)
     tear = 1 + .16 * np.cos(a)                                      # one end wider, like a breast cut
-    A, B, C = .090 * g.uniform(.92, 1.08), .056 * g.uniform(.92, 1.08), .0055
+    A, B, C = .090 * g.uniform(.92, 1.08), .056 * g.uniform(.92, 1.08), .0088
     v = S0 * (A, B, C); v[:, :2] *= (k * tear)[:, None]
-    rr = np.hypot(S0[:, 0], S0[:, 1]); v[:, 2] *= (1 + .30 * fb3(S0 * 3 + seed, 2)) * (.62 + .38 * np.clip((1.0 - rr) * 3.0, 0, 1) ** .5)
+    rr = np.hypot(S0[:, 0], S0[:, 1]); v[:, 2] *= (1 + .30 * fb3(S0 * 3 + seed, 2)) * (.80 + .20 * np.clip((1.0 - rr) * 3.0, 0, 1) ** .5)
     nrm = S0 / np.array([A, B, C]); nrm /= np.linalg.norm(nrm, axis=1)[:, None]
     P = v * 1000.0
-    blis = np.clip(fb3(S0 * 4.5 + seed * 7, 3) * 1.6 + .1, 0, None) * 1.6 + 5.0 * (1 - np.abs(fb3(S0 * 6 + seed * 11, 3))) ** 3 + 2.0 * (1 - np.abs(fb3(S0 * 13 + seed * 13, 2))) ** 4 + 4.0 * np.clip(fb3(S0 * 2.6 + seed * 17, 3) + .2, 0, None) * (S0[:, 2] > 0)          # puffs, lumps, and the coating wrinkled into ridges (mm)
+    blis = np.clip(fb3(S0 * 4.5 + seed * 7, 3) * 1.6 + .1, 0, None) * 2.6 + 6.0 * (1 - np.abs(fb3(S0 * 6 + seed * 11, 3))) ** 3 + 2.2 * (1 - np.abs(fb3(S0 * 13 + seed * 13, 2))) ** 4 + 6.0 * np.clip(fb3(S0 * 2.6 + seed * 17, 3) + .25, 0, None) * (S0[:, 2] > 0) + 2.5 * np.clip(fb3(S0 * 2.6 + seed * 19, 3) + .2, 0, None) * (S0[:, 2] < 0)          # puffs, lumps, and the coating wrinkled into ridges (mm)
     c1 = np.maximum(_worley(P, 2.8, seed * 31 + 7, .5, 1.6, 1.8, 2.8), _worley(P + 1.4, 2.8, seed * 31 + 9, .4, 1.4, 1.6, 2.6)); c2 = _worley(P, 1.3, seed * 31 + 11, .2, .55, .7, 1.1); c3 = _worley(P, 6.0, seed * 31 + 13, .4, 1.4, 3.0, 4.5)
     crumbs = np.maximum(c1, c2) + .45 * c3
     rim0 = np.clip(1 - np.abs(S0[:, 2]) / .45, 0, 1); d = (blis * (1 - .7 * rim0) + crumbs * (1 - .85 * rim0) + .5 * c2 * rim0) / 1000.0; v = v + nrm * d[:, None]
@@ -61,16 +61,17 @@ def schnitzel(name, seed, loc, R=None, mat='schn'):
     v, f, tg = schnv(seed); o = poly(name, v, f, mat, tags=tg); m = Matrix.Translation(Vector(loc)) @ Matrix((R if R is not None else np.eye(3)).tolist()).to_4x4(); o.matrix_world = m; return o
 def biter(name, seed=77):
     v, f, tg = schnv(seed); v = np.c_[v[:, 2], v[:, 1], v[:, 0] + .075]; return poly(name, v, f, 'schn', tags=tg)
-def dome(name, c, r, h, mat):
-    a = np.linspace(0, 6.2832, 65)[:-1]; q = np.linspace(0, 1, 25); V_ = [(c[0] + r * u * math.cos(t), c[1] + r * u * math.sin(t), c[2] + h * (1 - u ** 1.6)) for u in q for t in a]; n = len(a)
+def dome(name, c, r, h, mat, pw=1.6):
+    a = np.linspace(0, 6.2832, 65)[:-1]; q = np.linspace(0, 1, 25); V_ = [(c[0] + r * u * math.cos(t), c[1] + r * u * math.sin(t), c[2] + h * (1 - u ** pw)) for u in q for t in a]; n = len(a)
     F = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(q) - 1) for j in range(n)]; return poly(name, np.array(V_), F, mat)
 def heap(c, n=150, r=.55, h=.42, seed=3):
-    """a mound of schnitzels, the top ones lying flat enough to sit on"""
-    schnmat(); g = np.random.default_rng(seed); O = []; base = [schnitzel(f'sv{i}', 40 + i, (0, 0, -50)) for i in range(6)]
-    plain('schncore', (.20, .075, .014), rough=.7, var=(.32, .12, .02), sc=60, bump=.8, dist=.003) if 'schncore' not in M else None; O.append(dome('core', (c[0], c[1], c[2] - .01), r * .9, h * .90, 'schncore'))
-    for i in range(n):
-        u = math.sqrt(g.uniform(0, 1)); an = g.uniform(0, 6.28); x, y = r * u * math.cos(an), r * u * math.sin(an); z = h * (1 - u ** 1.6) * g.uniform(.82, 1.0) + .006
-        sl = math.degrees(math.atan(h * 1.6 * u ** .6 / r)) * .7; R = rot(0, 0, math.degrees(an)) @ rot(0, sl * g.uniform(.4, 1.1), 0) @ rot(g.uniform(-12, 12), g.uniform(-12, 12), g.uniform(0, 360)); o = inst(base[i % 6], (c[0] + x, c[1] + y, c[2] + z), (0, 0, 0)); o.matrix_world = Matrix.Translation(Vector((c[0] + x, c[1] + y, c[2] + z))) @ Matrix(R.tolist()).to_4x4(); O.append(o)
+    """a mound of schnitzels that really lie on each other: the places come from a Blender rigid body drop (heapsim.py -> heap_sim.npz),
+    each cutlet fell onto the core and the ones under it and came to rest; nothing floats"""
+    schnmat(); O = []; base = [schnitzel(f'sv{i}', 40 + i, (0, 0, -50)) for i in range(6)]
+    plain('schncore', (.20, .075, .014), rough=.7, var=(.32, .12, .02), sc=60, bump=.8, dist=.003) if 'schncore' not in M else None; O.append(dome('core', (c[0], c[1], c[2] - .01), r * .9, h * .90, 'schncore', 1.25))
+    q = np.load(R1 + '/fridge30/heap_sim.npz'); T, B = q['T'], q['B']
+    for i, (m, k) in enumerate(zip(T, B)):
+        o = inst(base[int(k)], (0, 0, 0), (0, 0, 0)); o.matrix_world = Matrix.Translation(Vector(c)) @ Matrix(m.tolist()); O.append(o)
     return O
 def kid(loc, yaw, sit=None):
     """the friend: a boy in a t-shirt and jeans"""
@@ -89,7 +90,7 @@ class KDay(Kitchen):
 class f01(KDay):
     """hook: the friend sits on a mountain of schnitzels and bites into one"""
     def build(s):
-        s.day(); C = (0, -.45, 0); H = .78; s.hp = heap(C, 680, .95, H); top = H + .01; g = s.g = kid((C[0], C[1] + .03, 0), 0); w = g.w; fw = g.d((0, -1, 0)); lf = g.d((1, 0, 0))
+        s.day(); C = (0, -.45, 0); H = .645; s.hp = heap(C, 680, .95, H); top = float(np.load(R1 + '/fridge30/heap_sim.npz')['top']); s.dz_ = top - .79; g = s.g = kid((C[0], C[1] + .03, 0), 0); w = g.w; fw = g.d((0, -1, 0)); lf = g.d((1, 0, 0))
         dz = top + .06 - (g.mw @ g.pb['pelvis'].head).z; T = [i / 6 for i in range(16)]
         g.pose([(q, dict(pelvis=(-6, 0, 0), spine_01=(-3 + 3 * math.sin(2.6 * q), 0, 0), spine_02=(2, 0, 0), neck_01=(4, 0, 0), head=(6 + 4 * math.sin(3.1 * q), 3 * math.sin(1.7 * q), 0)), (0, 0, dz)) for q in T])
         for sd, k in (('l', 1), ('r', -1)): g.step(sd, [(0, k * .03, -.46, top - .26)])
@@ -99,7 +100,7 @@ class f01(KDay):
         g.hold('r', [s.sc], .55, 0.0, (.06, .02)); C_ = FACE(hface.SMILE); g.face([(0, FACE(dict(jawOpen=.35))), (.50, FACE(dict(jawOpen=.55, mouthFunnel=.2))), (.70, FACE(dict(jawOpen=.0))), (.95, FACE(dict(jawOpen=.25))), (1.2, C_), (1.5, FACE(dict(jawOpen=.2), hface.SMILE)), (1.8, C_)])
         area((-1.2, -2.4, 1.6), (0, -.5, .7), 1.0, 30, (1.0, .88, .74)); area((1.6, -1.2, 1.3), (0, -.5, .7), .8, 10, (.75, .85, 1.0))
     def frame(s, t, d):
-        s.set(t); kcam([(0, V(.45, -2.20, .42), V(.0, -.45, 1.02), 30), (d, V(.30, -1.95, .50), V(.0, -.45, 1.08), 32)], t, focus=(0, -.5, 1.3), fstop=6, shake=.004)
+        s.set(t); z_ = s.dz_; kcam([(0, V(.45, -2.20, .42 + z_ * .6), V(.0, -.45, 1.02 + z_), 30), (d, V(.30, -1.95, .50 + z_ * .6), V(.0, -.45, 1.08 + z_), 32)], t, focus=(0, -.5, 1.3 + z_), fstop=6, shake=.004)
 def icemat():
     if 'ice' in M: return
     m, n = look.new('ice'); b = n('ShaderNodeBsdfPrincipled', i={'Base Color': (.90, .95, 1.0, 1), 'Transmission Weight': .92, 'Roughness': .16, 'Subsurface Weight': .05, 'IOR': 1.31, 'Specular IOR Level': .5}); v = coord(n, 'rest'); q = n('ShaderNodeBump', i={'Strength': .25, 'Distance': .002}); n.link(n.noise(v, 60, 4, .6), q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal']); out(n, b.outputs[0], False)
