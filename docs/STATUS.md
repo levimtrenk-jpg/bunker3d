@@ -154,3 +154,4 @@ YouTube (Buffer, max 1/day): handshakes 30.12 10:00, flamingo 31.12 10:00. vidIQ
 ## 29.12 20:28 — Ascent end cards rebuilt
 - ascent/endcard.py BG_VIDEO smart|scroll comment|link OUT [APPEND]. Levi keeps the word "רוצה" (not sure yet about the name Ascent).
 - TikTok: link cards only. Hebrew Instagram: comment cards only. Remind Levi to verify. Needs a working link before upload.
+- 29.12 20:36 Levi chose only the "smart" pair: ascent smart comment -> Hebrew Instagram, smart link -> TikTok. The "scroll" pair is not used.
