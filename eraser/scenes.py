@@ -64,7 +64,10 @@ def sheet(w=17.0, d=24.0, c=(0, 1.0), rz=-6, hole=None, seed=0, z=.06):
     Z = z + .9 * np.clip((X / w + Y / d - .55) * 2.2, 0, 1) ** 2 + .015 * np.sin(X * .9 + 1) * np.sin(Y * .7); v = np.stack([X, Y, Z], -1).reshape(-1, 3); I = np.arange(nx * ny).reshape(ny, nx); f = np.stack([I[:-1, :-1], I[:-1, 1:], I[1:, 1:], I[1:, :-1]], -1).reshape(-1, 4)
     if hole:
         hx, hy, hr = hole; cv = v[f].mean(1); a = np.arctan2(cv[:, 1] - hy, cv[:, 0] - hx); r = hr * (1 + .28 * np.sin(3 * a + 1) + .18 * np.sin(7 * a) + .10 * np.sin(13 * a + 2)); f = f[np.hypot((cv[:, 0] - hx) / 1.35, cv[:, 1] - hy) > r]
-    o = mesh('page', v, f.tolist(), 'paper', rest=v); o.location = (c[0], c[1], 0); o.rotation_euler.z = math.radians(rz); return o
+    vr = v
+    if hole:
+        dx_, dy_ = (v[:, 0] - hx) / 1.35, v[:, 1] - hy; a_ = np.arctan2(dy_, dx_); rb = hr * (1 + .28 * np.sin(3 * a_ + 1) + .18 * np.sin(7 * a_) + .10 * np.sin(13 * a_ + 2)); near = np.clip(1 - (np.hypot(dx_, dy_) - rb) / .75, 0, 1); vr = v.copy(); vr[:, 2] += near ** 2 * (.20 + .34 * np.clip(np.sin(2 * a_ + .7), 0, 1))
+    o = mesh('page', vr, f.tolist(), 'paper', rest=v); o.location = (c[0], c[1], 0); o.rotation_euler.z = math.radians(rz); return o
 def on_page(o, c=(0, 1.0), rz=-6): o.location = (c[0], c[1], 0); o.rotation_euler.z = math.radians(rz); return o
 def pencil(L=13.0):
     """tip at the origin, body up +z"""
@@ -120,6 +123,21 @@ class s1(Page):
         s.h.pose(M_ @ Vector((.5, 0, .7)), (-.55, .28, -.55), (.35, -.25, .9))
         cam([(0, V(-6.5, -21, 19), V(-.2, .1, .9), 52), (d, V(-4.5, -17.5, 15.5), V(.1, .1, .9), 58)], t, focus=V(x + .4, -.4, .9), fstop=7)
 @shot
+class s1b(Page):
+    """rubbing harder: the page buckles into creases, the blue line does not move at all"""
+    def build(s):
+        s.lay(rim=1.3); s.pg = sheet(); s.line = ribbon_path('ink', scribble(-6.4, 6.0, .4), .16, 'inkline', .10); s.e = eraser(); s.h = hold(); crumbs((-1.6, -1.1), 55, (1.6, .5), z=.09)
+        P = np.empty(len(s.pg.data.vertices) * 3, np.float32); s.pg.data.vertices.foreach_get('co', P); s.P = P.reshape(-1, 3)
+        L = s.line.data; Q = np.empty(len(L.vertices) * 3, np.float32); L.vertices.foreach_get('co', Q); s.Q = Q.reshape(-1, 3)
+        look.area((-10, -4, 5), (0, 0, 0), 2, 420, WARM); look.area((9, 6, 7), (0, 0, 0), 4, 220, COLD)
+    def fold(s, x, y, k):
+        d = np.hypot((x - .2) / 3.4, (y + .2) / 2.2); return k * np.exp(-d * d) * (.42 * (1 - np.abs(np.sin(x * 2.2 + y * .9 + np.sin(y * 2.1 + x * .6)))) ** 2 + .24 * (1 - np.abs(np.sin(x * 1.2 - y * 2.6 + np.sin(x * 1.7) + 1))) ** 3 + .02 * np.sin(x * 9 + y * 6))
+    def frame(s, t, d):
+        k = .25 + .95 * ease(t / d); o = s.pg; c, sn = math.cos(o.rotation_euler.z), math.sin(o.rotation_euler.z); P = s.P.copy(); wx = o.location.x + c * P[:, 0] - sn * P[:, 1]; wy = o.location.y + sn * P[:, 0] + c * P[:, 1]; P[:, 2] += s.fold(wx, wy, k); o.data.vertices.foreach_set('co', P.astype(np.float32).ravel()); o.data.update()
+        Q = s.Q.copy(); Q[:, 2] += s.fold(Q[:, 0], Q[:, 1], k); s.line.data.vertices.foreach_set('co', Q.astype(np.float32).ravel()); s.line.data.update()
+        x = -.2 + 2.0 * math.sin(2 * math.pi * 2.6 * t); M_ = Matrix.Translation((x, .25, -.06 + .14 * k)) @ Matrix.Rotation(math.radians(14), 4, 'Z') @ Matrix.Rotation(math.radians(-34), 4, 'Y') @ Matrix.Translation((2.55, 0, .35)); s.e.matrix_world = M_; s.h.pose(M_ @ Vector((.5, 0, .7)), (-.55, .28, -.55), (.35, -.25, .9))
+        cam([(0, V(-9.5, -13.5, 7.5), V(-.2, .1, .7), 58), (d, V(-6.5, -11.5, 6.0), V(.1, .1, .8), 66)], t, focus=V(.2, -.2, .5), fstop=7)
+@shot
 class s2(Page):
     """with pencil it works: the eraser sweeps and the line is simply gone, the pencil lies beside it"""
     def build(s):
@@ -135,16 +153,34 @@ class s2(Page):
 class s6(Page):
     """the blue end grinds the page itself: fibres peel off, a hole opens"""
     def build(s):
-        s.lay(key=1.3, rim=1.25, exp=-.3); s.hx, s.hy = .9, -.2; sheet(hole=(s.hx, s.hy, 1.25)); ribbon_path('ink', scribble(-6.4, -.4, -.1), .15, 'inkline', .10); s.e = eraser(); s.h = hold('r')
+        s.lay(key=1.3, rim=1.25, exp=-.3); s.hx, s.hy = .9, -.2; pg = sheet(hole=(s.hx, s.hy, 1.25)); s.pg = pg; n_ = len(pg.data.vertices); A = np.empty(n_ * 3, np.float32); pg.data.vertices.foreach_get('co', A); B = np.empty(n_ * 3, np.float32); pg.data.attributes['rest'].data.foreach_get('vector', B); s.lifted, s.flat = A, B; ribbon_path('ink', scribble(-6.4, -.4, -.1), .15, 'inkline', .10); s.e = eraser(); s.h = hold('r')
         g = RNG(5); M_ = Matrix.Translation((0, 1.0, 0)) @ Matrix.Rotation(math.radians(-6), 4, 'Z')
-        for i in range(230):
-            a = g.random() * 6.3; r = 1.25 * (1 + .28 * math.sin(3 * a + 1) + .18 * math.sin(7 * a) + .10 * math.sin(13 * a + 2)) * g.uniform(.96, 1.12); p0 = np.array((s.hx + 1.35 * r * math.cos(a), s.hy + r * math.sin(a), .07)); u = np.linspace(0, 1, 9); L = g.uniform(.1, .55); d_ = np.array((-math.cos(a), -math.sin(a), 0)); lift = g.uniform(-.1, .45)
-            P = p0 + np.outer(u * L, d_) + np.c_[.05 * np.sin(u * 8 + i), .05 * np.cos(u * 7 + i), lift * u ** 2]; v, f = MC.kit_tube(P, np.linspace(.028, .006, 9), 5); v = np.array([M_ @ Vector(q) for q in v]); mesh('fib', v, f, 'white', rest=v)
+        rad = lambda a: 1.25 * (1 + .28 * math.sin(3 * a + 1) + .18 * math.sin(7 * a) + .10 * math.sin(13 * a + 2)); lift = lambda a: .20 + .34 * max(0, math.sin(2 * a + .7))
+        before = set(D.objects)          # everything from here on is the damage; it appears on the word 'ולפעמים'
+        N = 260; V_, F = [], []          # the torn lip: a bright ragged strip all round, thicker than the page
+        for k in range(N):
+            a = 2 * math.pi * k / N; r = rad(a); jag = g.uniform(-.16, .05) + .07 * math.sin(k * 2.3)
+            for rr, z in ((r + .14 + g.uniform(-.03, .05), lift(a) * .62 + .075), (r + jag, lift(a) + .06 + g.uniform(0, .05))): V_.append(M_ @ Vector((s.hx + 1.35 * rr * math.cos(a), s.hy + rr * math.sin(a), z)))
+        F = [(2 * k, 2 * ((k + 1) % N), 2 * ((k + 1) % N) + 1, 2 * k + 1) for k in range(N)]; V_ = np.array(V_); mesh('lip', V_, F, 'white', rest=V_)
+        for i in range(260):
+            a = g.random() * 6.3; r = rad(a) - g.uniform(-.02, .06); p0 = np.array((s.hx + 1.35 * r * math.cos(a), s.hy + r * math.sin(a), lift(a) + .07)); u = np.linspace(0, 1, 4); P = p0 + np.outer(u * g.uniform(.05, .17), (-math.cos(a), -math.sin(a), g.uniform(-.6, .4)))
+            v, f = MC.kit_tube(P, np.linspace(.014, .003, 4), 4); v = np.array([M_ @ Vector(q) for q in v]); mesh('fib', v, f, 'white', rest=v)
+        nu, nv = 16, 12; FV = []          # the flap that the eraser pushed back, curled over itself
+        for j in range(nv):
+            q = j / (nv - 1)
+            for i in range(nu):
+                p = i / (nu - 1); a = 3.5 + 1.15 * p; r = rad(a); w_ = math.sin(math.pi * p) ** .7; L = 1.15 * q * w_; ang = q * 2.5
+                x = s.hx + 1.35 * r * math.cos(a) + math.cos(a) * L * math.cos(ang); y = s.hy + r * math.sin(a) + math.sin(a) * L * math.cos(ang); FV.append((x, y, lift(a) + .07 + .55 * w_ * math.sin(ang * .75) * q))
+        rest_ = np.array(FV); FW = np.array([M_ @ Vector(q) for q in FV]); FF = [(j * nu + i, j * nu + i + 1, (j + 1) * nu + i + 1, (j + 1) * nu + i) for j in range(nv - 1) for i in range(nu - 1)]; mesh('flap', FW, FF, 'paper', rest=rest_)
+        s.tear = list(set(D.objects) - before)
+        K = 90; ring = [(s.hx + 1.35 * (rad(a) + .3) * math.cos(a), s.hy + (rad(a) + .3) * math.sin(a), .064) for a in np.linspace(0, 2 * math.pi, K, endpoint=False)]; PV = np.array([(s.hx, s.hy, .064)] + ring); s.patch = mesh('patch', np.array([M_ @ Vector(q) for q in PV]), [(0, 1 + i, 1 + (i + 1) % K) for i in range(K)], 'paper', smooth=False, rest=PV)
         crumbs((2.4, -1.3), 60, (.9, .6), (.03, .09), 'white', 9, .09); crumbs((2.0, -1.0), 22, (.8, .6), (.04, .08), 'blue', 11, .09)
         look.area((-7, -10, 11), (0, 0, 0), 3, 480, WARM); look.area((8, 6, 5), (1, 0, 0), 2.5, 340, COLD)
     def frame(s, t, d):
         M0 = Matrix.Translation((0, 1.0, 0)) @ Matrix.Rotation(math.radians(-6), 4, 'Z'); c = M0 @ Vector((s.hx, s.hy, .0)); x = c.x + 1.9 + .55 * math.sin(2 * math.pi * 2.2 * t)
         M_ = Matrix.Translation((x, c.y - .15, .05)) @ Matrix.Rotation(math.radians(-10), 4, 'Z') @ Matrix.Rotation(math.radians(38), 4, 'Y') @ Matrix.Translation((-2.55, 0, -.02)); s.e.matrix_world = M_
+        torn = t >= rel('s6', 'ולפעמים'); s.patch.hide_render = torn; s.pg.data.vertices.foreach_set('co', s.lifted if torn else s.flat); s.pg.data.update()
+        for o in s.tear: o.hide_render = not torn
         s.h.pose(M_ @ Vector((-1.3, 0, .75)), (-.62, -.20, -.66), (.55, .10, .83))
         cam([(0, V(-4.5, -17.0, 16.0), V(c.x + .5, c.y - .2, .5), 62), (d, V(-2.5, -13.0, 12.5), V(c.x + .3, c.y - .2, .3), 74)], t, focus=V(c.x + .5, c.y - .3, .4), fstop=7)
 @shot
@@ -217,8 +253,17 @@ class s3(Macro):
         for o, x, y, z, ph in s.G:
             u = ease((t - .15 - ph * 1.1) / .5); o.location = (x, y, z + (1 - u) * 7); o.scale = (1, 1, 1) if t > .1 + ph * 1.1 else (1e-3,) * 3
         cam([(0, V(-9, -32, 27), V(0, 3.5, -2.0), 58), (d, V(-4, -23, 18), V(.3, 2.5, -1.6), 66)], t, focus=V(0, 1.6, -.2), fstop=8)
+def usedrubber():
+    """the pink end after a day at school: grain, scratches, and grey graphite rubbed into the working end"""
+    m = look.rubber('used', (.66, .17, .20), (.82, .40, .42)); n = look.NT(m); b = next(q for q in m.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'); src = b.inputs['Base Color'].links[0].from_socket
+    r = n.attr('rest', True); x = n('ShaderNodeSeparateXYZ'); n.link(r, x.inputs[0]); near = n.ramp(n.m('ADD', x.outputs[2], n.m('MULTIPLY', n.noise(r, 3.2, 5, .7), .9)), 1.05, .30); sm = n.ramp(n.noise(n.sc(r, (1.5, 9, 9)), 1.0, 4, .7), .38, .66)
+    n.link(n.mix(n.m('MULTIPLY', near, n.m('ADD', sm, .25)), src, (.035, .030, .034)), b.inputs['Base Color'])
 def block(seed=2):
-    v, f = rbox((0, 0, 0), (5.6, 5.4, 3.4), 56, .9, .09, 2.6, seed); return weld(mesh('block', v, f, 'pink', rest=v * .35))
+    """pink end of the eraser at paper scale. local: working edge at the origin, body going up and to +x"""
+    usedrubber(); v, f = rbox((2.3, 0, 1.25), (4.6, 4.2, 2.5), 60, .34, .028, 3.0, seed); v[:, 0] += .45 * (v[:, 2] - 1.25); o = weld(mesh('block', v, f, 'used', rest=v - (0, 0, 0)))
+    v2, f2 = rbox((5.9, 0, 1.25), (2.6, 4.2, 2.5), 40, .34, .028, 3.0, seed + 1); v2[:, 0] += .45 * (v2[:, 2] - 1.25); o2 = weld(mesh('blockb', v2, f2, 'blue', rest=v2)); o2.parent = o
+    c = D.curves.new('br', 'FONT'); c.body = 'the.dan.studio'; c.size = .72; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.font = D.fonts.load(R2 + '/popcorn/rubik-la.ttf', check_existing=True); c.materials.append(D.materials['white'] if 'white' in D.materials else look.M['white']); t = D.objects.new('br', c); look.S.collection.objects.link(t); t.location = (3.0, -2.14, 1.35); t.rotation_euler = (math.radians(90), 0, 0); t.parent = o
+    return o
 @shot
 class s4(Macro):
     """the rubber passes: the grains stick to it and roll away inside crumbs"""
@@ -228,8 +273,8 @@ class s4(Macro):
         for i in range(190):
             o = flake(g, g.uniform(.12, .40)); s.stick.append((o, g.uniform(-4.1, 4.3), g.uniform(.0, 7.0), g.uniform(-.2, .25), g.normal(), g.normal()))
         s.cr = []
-        for i in range(150):
-            o = flake(g, g.uniform(.07, .2)); o.parent = s.b; o.location = (g.uniform(-2.5, 2.5), -2.72, -1.55 + abs(g.normal()) * .55); o.rotation_euler = (math.pi / 2 + g.normal() * .2, g.normal() * .2, g.random() * 6.3)
+        for i in range(110):
+            o = flake(g, g.uniform(.06, .17)); o.parent = s.b; o.location = (abs(g.normal()) * 1.1 + .15, -2.13, .1 + abs(g.normal()) * .45); o.rotation_euler = (math.pi / 2 + g.normal() * .2, g.normal() * .2, g.random() * 6.3)
         for i in range(30):
             u = np.linspace(0, 1, 26); L = g.uniform(1.4, 3.6); r = g.uniform(.22, .55); a = 1.57 + g.normal() * .45; P = np.c_[L * (u - .5) * math.cos(a) + .18 * np.sin(u * 13 + i), L * (u - .5) * math.sin(a), .16 * np.cos(u * 11 + i)]
             v, f = MC.kit_tube(P, r * np.sin(np.pi * (u * .92 + .04)) ** .6 * (1 + .25 * np.sin(u * 19 + i)), 10); o = mesh('cr', v, f, 'crumb', rest=v + i); kids = []
@@ -237,9 +282,9 @@ class s4(Macro):
                 j = g.integers(4, 22); q = flake(g, g.uniform(.09, .2)); q.parent = o; dirv_ = Vector((g.normal(), g.normal() * .4, abs(g.normal()) + .2)).normalized(); q.location = Vector(P[j]) + dirv_ * r * .85; q.rotation_euler = dirv_.to_track_quat('Z', 'Y').to_euler()
             s.cr.append((o, g.uniform(.0, 1.0), g.uniform(.1, 6.5), g.random() * 6.3))
     def frame(s, t, d):
-        bx = -6.0 + 11.0 * ease(t / d); s.b.location = (bx, 2.9, 2.25 + .06 * math.sin(20 * t)); s.b.rotation_euler = (0, math.radians(-4), 0)
-        for o, x, y, z, ph in s.G: o.location = (x, y, z); o.scale = (1e-3,) * 3 if x < bx + 2.6 else (1, 1, 1)
-        for o, dx, y, z, a, b in s.stick: o.location = (bx + dx * .66, y * .78, .55 + z); o.rotation_euler = (a * .5 + math.pi, b * .5, a * 3)
+        bx = -6.0 + 9.0 * ease(t / d); s.b.location = (bx - .2, 2.4, .55 + .05 * math.sin(20 * t)); s.b.rotation_euler = (0, math.radians(-33), math.radians(-6))
+        for o, x, y, z, ph in s.G: o.location = (x, y, z); o.scale = (1e-3,) * 3 if x < bx + .6 else (1, 1, 1)
+        for o, dx, y, z, a, b in s.stick: o.location = (bx + .2 + abs(dx) * .28, y * .62 + .2, .45 + abs(z) + abs(dx) * .12); o.rotation_euler = (a * .5 + math.pi, b * .5 - .5, a * 3)
         for o, ph, y, rz in s.cr:
             x = bx - 3.0 - ph * 9; vis = x > -14; o.location = (x, y, top(s.H, x, y) + .35); o.rotation_euler = (0, 0, .25 * math.sin(rz)); o.scale = (1, 1, 1) if vis else (1e-3,) * 3
         cam([(0, V(-8, -29, 20), V(-1.0, 2.5, -.6), 55), (d, V(-1, -28, 19), V(.3, 2.5, -.6), 58)], t, focus=V(bx - 1.0, .8, .6), fstop=9)
@@ -255,7 +300,7 @@ class s5(Macro):
         rx, rz = 1.2 + 2.3 * u, 1.0 + 4.4 * u; dist = np.sqrt((P[:, 0] / rx) ** 2 + (np.minimum(P[:, 2], 0) / rz) ** 2 + (np.maximum(P[:, 1] - 3, 0) / 3) ** 2) + wob * .10; a.data.foreach_set('value', np.clip((1.06 - dist) / .16, 0, 1).astype(np.float32)); s.f.data.update()
         s.pool.location = (0, 2.4, .15); s.pool.scale = (.72 * (1 - .4 * u), .72 * (1 - .4 * u), .6 * (1 - .6 * u))
         for k, (o, p) in enumerate(zip(s.dr, ((-.6, .2, -.7 - 2.2 * u), (1.7, .0, -1.0 - 3.0 * u), (-2.2, .1, -.6 - 2.0 * u), (.9, .0, -1.8 - 3.4 * u), (.4, 2.4, .75)))): o.location = p; o.scale = (1, .8, 1.35) if k < 4 else (1.6 * (1 - u), 1.4 * (1 - u), .8 * (1 - u) + .01)
-        s.b.location = (-10 + 8.6 * ease((t - .8) / (d - .8)), 3.0, 2.7); s.b.rotation_euler = (0, math.radians(-6), 0)
+        s.b.location = (-11 + 9.6 * ease((t - .8) / (d - .8)), 2.6, 1.0); s.b.rotation_euler = (0, math.radians(-33), math.radians(-6))
         cam([(0, V(-5, -30, 17), V(0, 2, -1.6), 56), (d, V(2, -29, 12.0), V(0, 1.5, -2.2), 58)], t, focus=V(0, .2, -1.5), fstop=8)
 # ---------------- the freezer ----------------
 @shot
@@ -279,10 +324,24 @@ class s8:
             o = mesh('ndl', np.vstack(V_), F, 'frost', smooth=False); return o
         needles(5200, lambda: (np.array((g.uniform(-16.5, 16.5), 12.0, g.uniform(-2.8, 17))), (0, -1, 0))); needles(2600, lambda: (np.array((g.choice([-16.5, 16.5]), g.uniform(-9, 12), g.uniform(-2.8, 16))), (1 if g.random() < .5 else -1, 0, 0))); needles(2400, lambda: (np.array((g.uniform(-16.5, 16.5), g.uniform(-9, 11), -.2)) if g.random() < .25 else np.array((g.uniform(-16.5, 16.5), g.uniform(-9, 11), -2.9)), (0, 0, 1)), (.08, .3))
         edge = lambda: (np.array((g.choice([-1, 1]) * (6.7 - abs(g.normal()) * .5), g.uniform(-5.7, 3.7), -.02)) if g.random() < .5 else np.array((g.uniform(-6.7, 6.7), -1.0 + g.choice([-1, 1]) * (4.7 - abs(g.normal()) * .4), -.02)), (0, 0, 1)); needles(1500, edge, (.05, .26), .022)
-        for p, sc_, rz in (((-10.5, 3.5, 1.1), 2.6, .4), ((-12.0, -.5, .9), 2.2, 1.1), ((10.8, 4.5, 1.2), 2.8, -.3), ((12.3, .2, .85), 2.0, .8), ((-9.2, 6.8, .9), 2.3, .2)): v, f = rbox((0, 0, 0), (sc_, sc_, sc_), 18, .5, .06, 2.0, int(sc_ * 10)); o = weld(mesh('cube', v, f, 'ice', rest=v)); o.location = p; o.rotation_euler = (0, 0, rz)
-        def bag(c, m, sz, seed): slab(c, sz, m, 1.0, .25, seed)
-        bag((9.5, 9.0, 1.6), 'blue', (7, 3.4, 3.6), 4); bag((-9.8, 9.4, 1.2), 'crumb', (6, 3.0, 2.8), 9); pbsdf('pea', (.10, .36, .06), .6, 0, .3, .3, 3, .5, .03); slab((0, 10.0, .25), (9, 4.2, 1.0), 'white', .4, .05, 3)
-        pv, pf = sphere(.46, 14, 9); pv = np.array(pv); P_ = [np.array((g.uniform(-3.9, 3.9), g.uniform(8.4, 11.4), .95 + g.random() ** 2 * 1.3)) for _ in range(150)]; mesh('peas', np.vstack([pv + p for p in P_]), [tuple(q + len(pv) * i for q in f_) for i in range(len(P_)) for f_ in pf], 'pea')
+        m, n = look.new('pea'); p = n('ShaderNodeNewGeometry').outputs['Position']; c = n.mix(n.ramp(n.noise(p, 1.1, 3, .6), .35, .65), (.075, .25, .020), (.20, .46, .055)); c = n.mix(n.m('MULTIPLY', n.ramp(n.noise(p, 5.5, 5, .75), .52, .68), .85), c, (.78, .84, .88)); b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .58, 'Specular IOR Level': .35}); n.link(c, b.inputs['Base Color']); bp = n('ShaderNodeBump', i={'Strength': .9, 'Distance': .05}); n.link(n.noise(p, 7, 4, .65), bp.inputs['Height']); n.link(bp.outputs[0], b.inputs['Normal']); out(n, b.outputs[0])
+        pbsdf('bagm', (.70, .73, .72), .30, 0, .55, .12, .8, 1.0, .16); pbsdf('bagg', (.03, .22, .09), .34, 0, .5, .2, 1.0, 1.0, .14); pbsdf('tray', (.02, .20, .55), .42, 0, .4, .25, 2, .5, .02); pbsdf('seal', (.16, .17, .19), .75, 0, .2, .2, 3, .5, .02)
+        pv, pf = sphere(1.0, 16, 10); pv = noisy(np.array(pv), .05, 3.0, 4)
+        def peas(P_, rr):
+            mesh('peas', np.vstack([pv * r_ + p_ for p_, r_ in zip(P_, rr)]), [tuple(q + len(pv) * i for q in f_) for i in range(len(P_)) for f_ in pf], 'pea')
+        P_ = []
+        for i in range(330):          # a heap that pours out of the bag's mouth
+            u = g.random(); x = -.4 + 4.6 * u + g.normal() * .45; y = 8.8 + g.normal() * (.5 + .9 * u); top_ = max(.0, 2.0 - 2.1 * u); P_.append(np.array((min(x, 5.2), y, .12 + g.random() * top_)))
+        peas(P_, g.uniform(.25, .34, len(P_))); peas([np.array((g.uniform(-2.5, 6), g.uniform(5.4, 7.4), .10)) for _ in range(22)], g.uniform(.25, .33, 22))
+        v, f = rbox((6.2, 9.3, 2.6), (5.4, 3.4, 5.2), 46, 1.5, .34, 1.6, 31); weld(mesh('bag', v, f, 'bagm', rest=v)); v, f = rbox((6.3, 9.15, 2.6), (5.0, 3.5, 2.2), 40, 1.0, .34, 1.6, 31); weld(mesh('band', v, f, 'bagg', rest=v))
+        tx = -6.4          # ice tray: a blue frame of cells, a cloudy cube standing proud in each
+        slab((tx, 8.6, .15), (8.6, 4.4, .5), 'tray', .12)
+        for k in range(6): slab((tx - 4.25 + 1.7 * k, 8.6, .85), (.24, 4.4, 1.0), 'tray', .08)
+        for yy in (6.5, 8.6, 10.7): slab((tx, yy, .85), (8.7, .24, 1.0), 'tray', .08)
+        for k in range(5):
+            for yy in (7.55, 9.65): v, f = rbox((0, 0, 0), (1.34, 1.72, 1.25), 16, .3, .05, 2.2, k + int(yy)); o = weld(mesh('cube', v, f, 'ice', rest=v)); o.location = (tx - 3.4 + 1.7 * k, yy, 1.05 + g.uniform(-.06, .12))
+        for x in (-13.6, 13.6): slab((x, -10.5, 6), (1.5, 1.4, 22), 'seal', .6); slab((x * 1.14, -10.3, 6), (2.6, 1.0, 22), 'wall', .3)
+        for x, y, sc_ in ((-11.2, 2.6, 1.9), (11.6, 1.8, 1.6), (-10.2, -2.4, 1.2)): v, f = rbox((0, 0, 0), (sc_, sc_, sc_), 18, .45, .07, 2.0, int(sc_ * 10)); o = weld(mesh('cube', v, f, 'ice', rest=v)); o.location = (x, y, sc_ / 2 - .2); o.rotation_euler = (0, 0, x)
         look.area((0, -3, 19), (0, 1, 0), 9, 4200, (.80, .90, 1.0)); look.area((-13, -14, 8), (0, 0, 0), 5, 1500, (.55, .75, 1.0)); look.area((14, -10, 6), (0, 0, 0), 4, 900, (1.0, .86, .66)); look.area((0, 9, 9), (0, 0, 3), 6, 900, (.45, .70, 1.0)); look.S.view_settings.exposure += -.35
     def frame(s, t, d):
         fade('frz', 7.0 - 15.0 * ease((t - .1) / (d * .82)), 1.0)
@@ -294,7 +353,7 @@ def main():
         if still: u_ = float(u[0]) if u else q[3]; todo.append((nm, f0 + round((f1 - f0 - 1) * u_), f'{nm}{"_" + u[0] if u else ""}.png'))
         else: a, b = map(int, os.environ.get('FRM', '0-99999').split('-')); todo += [(nm, f, f'f{f:04d}.png') for f in range(f0, f1) if f % int(os.environ.get('STEP', 1)) == 0 and a <= f <= b]
     if still: todo = todo[k::n]
-    else: q = -(-len(todo) // n); todo = todo[k * q:(k + 1) * q]
+    else: todo = todo[k::n]          # every machine takes every n-th frame: the heavy paper shots are shared out
     cur = None
     import time
     for nm, f, fn in todo:
