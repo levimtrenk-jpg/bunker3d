@@ -225,3 +225,6 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - Actions need an actor: a person with a tool (spray can) doing it, not material appearing by itself.
 - Watch the finished video second by second before calling it ready.
 - 29.12 uploads: a PENDING scheduled post is not an upload. Check the status right after publish time; Metricool free tier has a monthly post limit.
+
+## 29.12 21:04 — desal full video rejected by Levi
+Big problems, not small bugs: too little motion, camera moves, shots, realism and detail; structure is weak. Wanted: put the viewer inside a story (you and a friend stranded on an island, salty sea, sand bucket seen in cutaway), lots of action. Lesson: a static subject with a slow push-in is not motion; approve a story + shot list with a real action per shot before any render.
