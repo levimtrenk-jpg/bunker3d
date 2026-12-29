@@ -5,7 +5,7 @@ import times4 as FT; from times4 import S as TIMES, rel as frel, at as _at
 sp = importlib.util.spec_from_file_location('jarfilm', R1 + '/jar/film.py'); JF = importlib.util.module_from_spec(sp); sys.modules['jarfilm'] = JF; sp.loader.exec_module(JF)
 G = JF.__dict__; JD = R1 + '/jar'
 for q in ('s05.py', 'scenes_b.py', 'scenes_c.py'): exec(compile(open(f'{JD}/{q}').read(), q, 'exec'), G)
-G['rel'] = frel; G['JD'] = R1 + '/jar'; G['TIMES'] = TIMES; G['FT'] = FT
+G['rel'] = lambda n, w, k=0: frel({'f07': 'w07'}.get(n, n), w, k); G['JD'] = R1 + '/jar'; G['TIMES'] = TIMES; G['FT'] = FT
 exec(compile(open(f'{FD}/shots.py').read(), 'shots.py', 'exec'), G)
 exec(compile(open(f'{FD}/shots3.py').read(), 'shots3.py', 'exec'), G)
 G['at'] = _at; exec(compile(open(f'{FD}/shots4.py').read(), 'shots4.py', 'exec'), G)

@@ -145,5 +145,69 @@ class w08(Loop):
     def frame(s, t, d):
         s.set(t); s.flow(t); kcam([(0, V(.62, -1.75, .55), V(.24, -.80, .52), 42), (d, V(.02, -1.60, 1.12), V(.20, -.80, .82), 44)], t, focus=(.23, s.y, .7), fstop=5, shake=.003)
 _f13 = REG['v13'].frame
-def _frame13(s, t, d): _f13(s, max(-.35, t - 1.25), d - 1.25)
+def _frame13(s, t, d): _f13(s, t, d)
 REG['v13'].frame = _frame13
+# ---------- fix round 2: embers instead of hair-like heat, clean knob and handle, brighter ice, blue boil in the kitchen
+def embers(rn, t, path, r=.0034):
+    """small glowing dots with a short fading tail that ride along path(u, row)"""
+    S0 = sphere(8, 6); A, B = [], []
+    for q in rn:
+        w = (t * (.42 + .3 * q[1]) + q[0]) % 1; k = math.sin(math.pi * w) ** .6 * (.45 + .55 * q[4]); p = path(w, q); A.append((S0[0] * r * k + p, S0[1])); H = np.array([path(max(0, w - .045 * j / 5), q) for j in range(6)]); B.append(tube(H, r * .62 * k * (1 - np.arange(6) / 5.2), 6)[:2])
+    O = [poly('emb', *merge(A), 'emb1'), poly('embt', *merge(B), 'emb2')]
+    for o in O: o.visible_shadow = False
+    return O
+def embmats():
+    if 'emb1' not in M: emit('emb1', (1.0, .30, .03), 5.0); emit('emb2', (1.0, .10, .005), 1.7)
+_flow1 = Loop.flow
+def _flow2(s, t):
+    embmats(); keep = s.rn; s.rn = s.rn[:1] * 0 + 9.0; _flow1(s, t); s.rn = keep
+    o = s.ob.pop(); D.objects.remove(o)
+    s.ob += embers(np.random.default_rng(12).uniform(0, 1, (170, 5)), t, lambda w, q: V(.05 + .36 * q[2] + .012 * math.sin(9 * w + 7 * q[3]), s.y - .02 - .10 * w * q[1], .43 + .52 * q[3] + .30 * w))
+Loop.flow = _flow2
+def _w06(s, t, d):
+    embmats(); s.set(t); s.liquid(t + 2, 1.0); s.rm.set(.14 + .42 * ease((t - .3) / (d - .4)), .013); y1 = s.q[0][1] - .02; k = lambda x: x * x * (3 - 2 * x)
+    s.ob += embers(np.random.default_rng(4).uniform(0, 1, (260, 6)), t, lambda w, q: V(-.11 + .22 * q[2], -.58 + .16 * q[3], .435) * (1 - k(w)) + V(-.34 + .68 * q[2], y1, .52 + .40 * q[5]) * k(w) + V(.018 * math.sin(9 * w + 9 * q[5]), 0, .03 * math.sin(math.pi * w)), .0038)
+    kcam([(0, V(.42, -1.42, 1.12), V(.02, -.40, .58), 38), (d, V(-.30, -1.02, .92), V(-.03, -.30, .64), 44)], t, focus=(0, -.36, .62), fstop=5, shake=.003)
+REG['w06'].frame = _w06
+def after(name, fn):
+    c = REG[name]; b = c.build
+    def build(s): b(s); fn(s)
+    c.build = build
+def _knob(s): _plain('bakel', (.02, .02, .022), .38, (.03, .03, .032), 40, .1, .0002, spec=.5, haze=False); s.kn.data.materials[0] = M['bakel']
+def _hand(s):
+    _plain('chrome', (.80, .81, .82), .34, haze=False, metal=.75, var=(.78, .79, .80), bump=.02)
+    for o in s.door[1:]: o.data.materials[0] = M['chrome']
+after('v12', _knob); after('v13', _hand)
+def _ice(s):
+    b = next(q for q in M['ice'].node_tree.nodes if q.type == 'BSDF_PRINCIPLED'); b.inputs['Transmission Weight'].default_value = .90; b.inputs['Base Color'].default_value = (.93, .97, 1, 1); b.inputs['Roughness'].default_value = .10; b.inputs['Subsurface Weight'].default_value = .06; area((.1, -.55, 1.55), (0, -.5, .5), .5, 16, (.86, .94, 1.0))
+after('v04', _ice)
+def _mist(s): emit('mist', (.80, .93, 1.0), 1.1); s.mr = np.random.default_rng(3).uniform(0, 1, (900, 4))
+after('v08', _mist)
+_puffs0 = puffs
+def puffs(name, P, R, mat, k=8, m=6):
+    if name == 'mistp': R = [r * .42 for r in R]; k, m = 10, 7
+    return _puffs0(name, P, R, mat, k, m)
+@shot
+class w07(f07, KDay):
+    """inside the pipe: the blue liquid boils away; the kitchen glows soft behind it"""
+    haze = {}; expo = -.1
+    def camp(s, *a, **k): s.day()
+    def build(s):
+        f07.build(s); _plain('cool', (.02, .30, .85), .10, (.04, .55, .98), 30, .25, spec=.7, emi=(.03, .30, .9), es=.35, haze=False)
+        for n, c, e in (('gasb', (.55, .85, 1.0), 1.3), ('gasb2', (.85, .97, 1.0), 1.2), ('bub', (.80, .95, 1.0), .8)): ball(n, c, e)
+        area((-.2, -.5, 1.1), (0, 0, .6), .4, 9, (1.0, .9, .78))
+@shot
+class w13(Chill):
+    """cold at last: the camera glides in under the frosted pipe to cutlets with a touch of rime, cold mist rolling over them"""
+    def build(s):
+        s.chill(); s.rm.set(.62, .014); plain('frost', None); g = np.random.default_rng(3); P, N = [], []
+        for o in s.pl[1:]:
+            a = coords(o); a = a @ np.array(o.matrix_world.to_3x3()).T + np.array(o.matrix_world.translation); a = a[a[:, 2] > np.percentile(a[:, 2], 55)]; P.append(a[g.integers(0, len(a), 420)])
+        P = np.vstack(P); needles('rimec', P, np.tile((0, 0, 1.0), (len(P), 1)), g.uniform(.002, .006, len(P)), 4)
+        m_, n = look.new('coldm'); lw = n('ShaderNodeLayerWeight', i={'Blend': .5}); e = n('ShaderNodeEmission', i={'Color': (.80, .92, 1, 1), 'Strength': .8}); t_ = n('ShaderNodeBsdfTransparent'); x = n('ShaderNodeMixShader'); n.link(n.m('MULTIPLY', n.m('POWER', n.m('SUBTRACT', 1.0, lw.outputs['Facing']), 2.0), .10), x.inputs[0]); n.link(t_.outputs[0], x.inputs[1]); n.link(e.outputs[0], x.inputs[2]); look.out(n, x.outputs[0], False); s.cr = np.random.default_rng(9).uniform(0, 1, (70, 5)); s.cm = None
+    def frame(s, t, d):
+        s.set(t); s.liquid(t + 3, 1.0); S0 = sphere(14, 10); L = []
+        if s.cm: D.objects.remove(s.cm)
+        for a, b, c, e, f in s.cr: w = (t * .35 + a) % 1; L.append((S0[0] * (.03 + .05 * f) * min(1, 5 * w, 4 * (1 - w)) + V(-.38 + .76 * b + .06 * math.sin(3 * w + 6 * c), -.22 - .50 * w, .78 - .36 * w ** .5 + .02 * e), S0[1]))
+        s.cm = poly('coldp', *merge(L), 'coldm'); s.cm.visible_shadow = False
+        kcam([(0, V(.30, -1.55, 1.25), V(.0, -.42, .62), 36), (d, V(-.12, -.98, .74), V(.0, -.48, .45), 46)], t, focus=(0, -.52, .45), fstop=4, shake=.003)
