@@ -25,7 +25,7 @@ def build(DUR, FULL):
     a, b = S['s9']; add(a + .1, fx('paper_02', 1.2, dur=.5), .08); add(a + b * 0 + 1.55, fx('sfx100v2_hit_01', 1.2, dur=.25), .11)
     return mix[:int(DUR * SR)]
 def _v(DUR, trial=None):
-    mix = np.zeros(int((DUR + 5) * SR), np.float32); v = B.load(D + '/voice_fast.wav'); i = int(HEAD * SR); mix[i:i + len(v)] += env(v, .002, .01); return mix[:int(DUR * SR)]
+    mix = np.zeros(int((DUR + 5) * SR), np.float32); v = B.load(D + '/voice_fast.wav'); i = int(HEAD * SR); v = v[:len(mix) - i]; mix[i:i + len(v)] += env(v, .002, .01); return mix[:int(DUR * SR)]
 B.voice = _v; B.build = build; B.TRIAL = False
 def master(DUR, out):
     import subprocess; B.master(DUR, out + '.m.wav', True, 1.0); subprocess.check_call(['ffmpeg', '-y', '-v', 'error', '-i', out + '.m.wav', '-af', 'aresample=192000,alimiter=limit=0.76:attack=2:release=40:level=false,aresample=48000', out])

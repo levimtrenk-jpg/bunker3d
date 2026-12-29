@@ -96,3 +96,8 @@ Buffer, Israel time: handshakes IG Trial 10:00 + TikTok 10:00, IG reel 11:30. Fl
 Fixed: regular reel had been scheduled before the Trial on both. No YouTube post for either yet.
 Levi: quality low, motion not smooth (frames rendered at 15fps and blended to 30) - discuss after 13:00, before new renders.
 YouTube (Buffer, max 1/day): handshakes 30.12 10:00, flamingo 31.12 10:00. vidIQ is connected only to the English channel.
+
+## 29.12 14:05 - main chat took over all video work (Levi approved)
+- New rule: every video goes to YouTube at the same time as Instagram + TikTok. Buffer YT limit 1/day -> asked Levi to connect the Hebrew channel to vidIQ.
+- Eraser: sound clip fix in eraser/sound.py; 10 s sample (15 fps blended) sent to Levi, waiting.
+- Pizza: scenes render true 30 fps (no STEP in pizza.yml). Full render waits for Levi's yes. 30.12 IG/TikTok queue still empty.
