@@ -156,3 +156,7 @@ YouTube (Buffer, max 1/day): handshakes 30.12 10:00, flamingo 31.12 10:00. vidIQ
 - TikTok: link cards only. Hebrew Instagram: comment cards only. Remind Levi to verify. Needs a working link before upload.
 - 29.12 20:36 Levi chose only the "smart" pair: ascent smart comment -> Hebrew Instagram, smart link -> TikTok. The "scroll" pair is not used.
 - 29.12 21:00 desal full video composed (54.1s, -14 LUFS), sent to Levi. Waiting for upload approval. Frames: fa/fb + fc (d05 re-render, wheel fix) + d01/d03 from sample.
+
+## 29.12 ~21:40 — island video (replaces rejected desal)
+Script approved (12 lines, stranded on an island; sand filter fails, then boil). Code island/scene.py (shots a-d), workflow island.yml (inputs tag; branches island-TAG-a..d). Friend character "pal" added to humans-lib.
+Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, footprints, motion, sharper faces, wave edge, voice.
