@@ -2,6 +2,7 @@
 #   python3 scenes.py OUT WIDTH SAMPLES JOB/NJOBS "shots" [still]
 import sys, os, math; D2 = os.path.dirname(os.path.abspath(__file__)); R2 = os.path.dirname(D2); sys.path[:0] = [D2, R2 + '/shoptag']
 from times import S as TIMES, rel
+from mathutils.bvhtree import BVHTree
 import macro as MC; from macro import *
 import parts as PT
 MC.TIMES = TIMES; REG = MC.REG; REG.clear(); shot = MC.shot
@@ -126,16 +127,26 @@ class s1(Page):
 class s1b(Page):
     """rubbing harder: the page buckles into creases, the blue line does not move at all"""
     def build(s):
-        s.lay(rim=1.3); s.pg = sheet(); s.line = ribbon_path('ink', scribble(-6.4, 6.0, .4), .16, 'inkline', .10); s.e = eraser(); s.h = hold(); crumbs((-1.6, -1.1), 55, (1.6, .5), z=.09)
+        s.lay(rim=1.3); s.pg = sheet(); s.line = ribbon_path('ink', scribble(-6.4, 6.0, .4, 1600), .16, 'inkline', .10); s.e = eraser(); s.h = hold(); s.cr = crumbs((-1.6, -1.1), 55, (1.6, .5), z=.09)
         P = np.empty(len(s.pg.data.vertices) * 3, np.float32); s.pg.data.vertices.foreach_get('co', P); s.P = P.reshape(-1, 3)
         L = s.line.data; Q = np.empty(len(L.vertices) * 3, np.float32); L.vertices.foreach_get('co', Q); s.Q = Q.reshape(-1, 3)
+        s.faces = [list(p.vertices) for p in s.pg.data.polygons]; s.C = []
+        for o in s.cr:
+            C = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', C); s.C.append(C.reshape(-1, 3)); o.data.polygons.foreach_set('use_smooth', np.ones(len(o.data.polygons), bool)); md = o.modifiers.new('sub', 'SUBSURF'); md.levels = md.render_levels = 2
         look.area((-10, -4, 5), (0, 0, 0), 2, 420, WARM); look.area((9, 6, 7), (0, 0, 0), 4, 220, COLD)
     def fold(s, x, y, k):
-        d = np.hypot((x - .2) / 3.4, (y + .2) / 2.2); return k * np.exp(-d * d) * (.42 * (1 - np.abs(np.sin(x * 2.2 + y * .9 + np.sin(y * 2.1 + x * .6)))) ** 2 + .24 * (1 - np.abs(np.sin(x * 1.2 - y * 2.6 + np.sin(x * 1.7) + 1))) ** 3 + .02 * np.sin(x * 9 + y * 6))
+        d = np.hypot((x - .2) / 3.4, (y + .2) / 2.2); soft = lambda a: 1 - np.sqrt(np.sin(a) ** 2 + .035); return k * np.exp(-d * d) * (.40 * soft(x * 2.2 + y * .9 + np.sin(y * 2.1 + x * .6)) ** 2 + .22 * soft(x * 1.2 - y * 2.6 + np.sin(x * 1.7) + 1) ** 2)
     def frame(s, t, d):
         k = .25 + .95 * ease(t / d); o = s.pg; c, sn = math.cos(o.rotation_euler.z), math.sin(o.rotation_euler.z); P = s.P.copy(); wx = o.location.x + c * P[:, 0] - sn * P[:, 1]; wy = o.location.y + sn * P[:, 0] + c * P[:, 1]; P[:, 2] += s.fold(wx, wy, k); o.data.vertices.foreach_set('co', P.astype(np.float32).ravel()); o.data.update()
-        Q = s.Q.copy(); Q[:, 2] += s.fold(Q[:, 0], Q[:, 1], k); s.line.data.vertices.foreach_set('co', Q.astype(np.float32).ravel()); s.line.data.update()
-        x = -.2 + 2.0 * math.sin(2 * math.pi * 2.6 * t); M_ = Matrix.Translation((x, .25, -.06 + .14 * k)) @ Matrix.Rotation(math.radians(14), 4, 'Z') @ Matrix.Rotation(math.radians(-34), 4, 'Y') @ Matrix.Translation((2.55, 0, .35)); s.e.matrix_world = M_; s.h.pose(M_ @ Vector((.5, 0, .7)), (-.55, .28, -.55), (.35, -.25, .9))
+        T_ = BVHTree.FromPolygons([tuple(map(float, q)) for q in np.c_[wx, wy, P[:, 2]]], s.faces)
+        def surf(x, y):
+            h = T_.ray_cast(Vector((float(x), float(y), 20.0)), Vector((0, 0, -1)))[0]; return h.z if h else .06
+        Q = s.Q.copy(); Q[:, 2] = [surf(q[0], q[1]) + .035 for q in Q]; s.line.data.vertices.foreach_set('co', Q.astype(np.float32).ravel()); s.line.data.update()
+        for q, C in zip(s.cr, s.C):
+            C2 = C.copy(); m_ = C.mean(0); C2[:, 2] += surf(m_[0], m_[1]) - .06; q.data.vertices.foreach_set('co', C2.astype(np.float32).ravel()); q.data.update()
+        x = -.2 + 2.0 * math.sin(2 * math.pi * 2.6 * t); M_ = Matrix.Translation((x, .25, 0)) @ Matrix.Rotation(math.radians(14), 4, 'Z') @ Matrix.Rotation(math.radians(-34), 4, 'Y') @ Matrix.Translation((2.55, 0, .35)); s.e.matrix_world = M_; bpy.context.view_layer.update()
+        W_ = [ch.matrix_world @ v.co for ch in s.e.children for v in ch.data.vertices]; W_.sort(key=lambda v: v.z); gap = min(v.z - surf(v.x, v.y) for v in W_[:2500])
+        M_ = Matrix.Translation((0, 0, -gap - .012)) @ M_; s.e.matrix_world = M_; s.h.pose(M_ @ Vector((.5, 0, .7)), (-.55, .28, -.55), (.35, -.25, .9))
         cam([(0, V(-9.5, -13.5, 7.5), V(-.2, .1, .7), 58), (d, V(-6.5, -11.5, 6.0), V(.1, .1, .8), 66)], t, focus=V(.2, -.2, .5), fstop=7)
 @shot
 class s2(Page):
@@ -153,7 +164,7 @@ class s2(Page):
 class s6(Page):
     """the blue end grinds the page itself: fibres peel off, a hole opens"""
     def build(s):
-        s.lay(key=1.3, rim=1.25, exp=-.3); s.hx, s.hy = .9, -.2; pg = sheet(hole=(s.hx, s.hy, 1.25)); s.pg = pg; n_ = len(pg.data.vertices); A = np.empty(n_ * 3, np.float32); pg.data.vertices.foreach_get('co', A); B = np.empty(n_ * 3, np.float32); pg.data.attributes['rest'].data.foreach_get('vector', B); s.lifted, s.flat = A, B; ribbon_path('ink', scribble(-6.4, -.4, -.1), .15, 'inkline', .10); s.e = eraser(); s.h = hold('r')
+        s.lay(key=1.3, rim=1.25, exp=-.3); s.hx, s.hy = .9, -.2; sheet(c=(.45, 1.25), rz=-8.5, z=.008); pg = sheet(hole=(s.hx, s.hy, 1.25)); s.pg = pg; n_ = len(pg.data.vertices); A = np.empty(n_ * 3, np.float32); pg.data.vertices.foreach_get('co', A); B = np.empty(n_ * 3, np.float32); pg.data.attributes['rest'].data.foreach_get('vector', B); s.lifted, s.flat = A, B; ribbon_path('ink', scribble(-6.4, -.4, -.1), .15, 'inkline', .10); s.e = eraser(); s.h = hold('r')
         g = RNG(5); M_ = Matrix.Translation((0, 1.0, 0)) @ Matrix.Rotation(math.radians(-6), 4, 'Z')
         rad = lambda a: 1.25 * (1 + .28 * math.sin(3 * a + 1) + .18 * math.sin(7 * a) + .10 * math.sin(13 * a + 2)); lift = lambda a: .20 + .34 * max(0, math.sin(2 * a + .7))
         before = set(D.objects)          # everything from here on is the damage; it appears on the word 'ולפעמים'
@@ -227,7 +238,7 @@ def fibremat():
     m, n = look.new('fibre'); v = n.attr('rest', True); ink = n('ShaderNodeAttribute', attribute_name='glow').outputs['Fac']
     a = n.noise(v, .35, 3, .6); fine = n.noise(n.sc(v, (1, 1, 1)), 9, 4, .7); c = n.mix(n.ramp(a, .35, .65), (.66, .58, .43), (.84, .79, .66)); c = n.mix(n.m('MULTIPLY', n.ramp(fine, .45, .72), .5), c, (.45, .37, .25))
     blue = n.mix(n.m('MULTIPLY', n.ramp(fine, .4, .7), .6), (.012, .040, .46), (.004, .012, .20)); c = n.mix(n.ramp(ink, .08, .75), c, blue)
-    b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .74, 'Specular IOR Level': .25, 'Sheen Weight': .35}); n.link(c, b.inputs['Base Color']); bp = n('ShaderNodeBump', i={'Strength': .9, 'Distance': .06}); n.link(fine, bp.inputs['Height']); n.link(bp.outputs[0], b.inputs['Normal']); out(n, b.outputs[0]); return m
+    b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .74, 'Specular IOR Level': .25, 'Sheen Weight': .35}); n.link(c, b.inputs['Base Color']); n.link(n.m('SUBTRACT', .74, n.m('MULTIPLY', ink, .55)), b.inputs['Roughness']); bp = n('ShaderNodeBump', i={'Strength': .9, 'Distance': .06}); n.link(fine, bp.inputs['Height']); n.link(bp.outputs[0], b.inputs['Normal']); out(n, b.outputs[0]); return m
 def flake(g, r, mat='graph'):
     k = 7; a = np.sort(g.random(k) * 6.3); R_ = r * g.uniform(.55, 1.25, k); h = r * g.uniform(.18, .4)
     v = np.vstack([np.c_[R_ * np.cos(a), R_ * np.sin(a), np.zeros(k)], np.c_[R_ * .7 * np.cos(a + .3), R_ * .7 * np.sin(a + .3), np.full(k, h)]]); f = [tuple(range(k))[::-1], tuple(range(k, 2 * k))] + [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)]
@@ -295,9 +306,14 @@ class s5(Macro):
         s.world_(); s.b = block(3); g = RNG(12)
         v, f = rbox((0, 0, 0), (5.2, 4.6, .9), 30, .44, .05, 1.4, 5); s.pool = weld(mesh('pool', v, f, 'drop', rest=v))
         s.dr = [mesh('dr', *sphere(r), 'drop') for r in (.55, .26, .22, .17, .34)]
+        g = RNG(31); sv, sf = sphere(1.0, 12, 8); s.sv = np.array(sv); s.sf = sf; s.bl = np.c_[g.uniform(-3.6, 3.6, 1500), g.uniform(.15, 1.5, 1500), -g.uniform(0, 5.6, 1500)]; s.br = g.uniform(.16, .42, 1500); s.liq = None
     def frame(s, t, d):
         u = ease(t / (d * .8)); P = s.fv; a = s.f.data.attributes['glow']; wob = .9 * np.sin(P[:, 0] * 1.1 + P[:, 2] * 1.7) + .7 * np.sin(P[:, 2] * 2.6 - P[:, 1] * .9)
         rx, rz = 1.2 + 2.3 * u, 1.0 + 4.4 * u; dist = np.sqrt((P[:, 0] / rx) ** 2 + (np.minimum(P[:, 2], 0) / rz) ** 2 + (np.maximum(P[:, 1] - 3, 0) / 3) ** 2) + wob * .10; a.data.foreach_set('value', np.clip((1.06 - dist) / .16, 0, 1).astype(np.float32)); s.f.data.update()
+        B = s.bl; inside = (B[:, 0] / (rx * .9)) ** 2 + (B[:, 2] / (rz * .9)) ** 2 < 1; idx = np.flatnonzero(inside)
+        if s.liq: bpy.data.objects.remove(s.liq)
+        V_ = np.vstack([s.sv * s.br[i] + B[i] for i in idx]); F_ = [tuple(q + len(s.sv) * j for q in f_) for j in range(len(idx)) for f_ in s.sf]; s.liq = mesh('liq', V_, F_, 'drop', rest=V_)
+        md = s.liq.modifiers.new('r', 'REMESH'); md.mode = 'VOXEL'; md.voxel_size = .09; md.use_smooth_shade = True; md = s.liq.modifiers.new('s', 'SMOOTH'); md.iterations = 8; md.factor = .6
         s.pool.location = (0, 2.4, .15); s.pool.scale = (.72 * (1 - .4 * u), .72 * (1 - .4 * u), .6 * (1 - .6 * u))
         for k, (o, p) in enumerate(zip(s.dr, ((-.6, .2, -.7 - 2.2 * u), (1.7, .0, -1.0 - 3.0 * u), (-2.2, .1, -.6 - 2.0 * u), (.9, .0, -1.8 - 3.4 * u), (.4, 2.4, .75)))): o.location = p; o.scale = (1, .8, 1.35) if k < 4 else (1.6 * (1 - u), 1.4 * (1 - u), .8 * (1 - u) + .01)
         s.b.location = (-11 + 9.6 * ease((t - .8) / (d - .8)), 2.6, 1.0); s.b.rotation_euler = (0, math.radians(-33), math.radians(-6))
