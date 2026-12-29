@@ -63,7 +63,10 @@ def glass_(full=True, salt=True, name='gl'):
     v, f = lathe_cut([(0, -.062), (.028, -.062), (.031, -.058), (.037, .058), (.0362, .060), (.0345, .058), (.029, -.052), (0, -.052)], None, 48); O = [poly(name, v, f, 'shelfglass')]
     if full:
         v, f = lathe_cut([(0, -.051), (.0285, -.051), (.0335, .030), (0, .030)], None, 40); O.append(poly(name + 'w', v, f, 'seaw'))
-        if salt: g = G_(4); emit('saltg', (.95, .97, 1.0), .85); O.append(cubes([np.array((g.uniform(-.022, .022), g.uniform(-.022, .022), g.uniform(-.042, .024))) for _ in range(40)], .0115, 'saltg', 5))
+        if salt:
+            g = G_(4); emit('saltg', (.97, .98, 1.0), .55)
+            def pts(n, z0, z1, rr): a = g.uniform(0, 6.28, n); q = rr * np.sqrt(g.uniform(size=n)); return np.c_[q * np.cos(a), q * np.sin(a), g.uniform(z0, z1, n)]
+            O.append(cubes(list(pts(420, -.046, .027, .0255)), .0027, 'saltg', 5)); O.append(cubes(list(pts(330, -.0505, -.040, .026)), .0042, 'saltg', 6))
     return O
 def yard(s, seed=3):
     """the family yard: a pool full of sea water, wall, hedge, bougainvillea, a solar water heater on the neighbours' roof"""
@@ -95,30 +98,109 @@ def kid(loc, yaw):
         if o.name.endswith('_hair'): o.hide_render = False
     return g
 def thirsty(extra=None): return FACE(dict(eyeSquintLeft=.55, eyeSquintRight=.55, browInnerUp=.6, jawOpen=.20, mouthFrownLeft=.25, mouthFrownRight=.25), extra or {})
+# ---- animation helpers
+BRANDF = R1 + '/popcorn/rubik-la.ttf'
+def coords(o): a = np.zeros(len(o.data.vertices) * 3); o.data.vertices.foreach_get('co', a); return a.reshape(-1, 3)
+def setco(o, a): o.data.vertices.foreach_set('co', a.astype(np.float32).ravel()); o.data.update()
+class Grains:
+    """many small cubes in one mesh that move on their own: pos(t) gives every centre, hidden ones are parked under the floor"""
+    def __init__(s, pts, sc, mat, seed):
+        pts = np.asarray(pts, float); s.o = cubes(list(pts), sc, mat, seed); s.n = len(pts); s.k = len(s.o.data.vertices) // s.n; s.rel = coords(s.o) - np.repeat(pts, s.k, 0)
+    def put(s, pts, hide=None):
+        p = np.array(pts, float)
+        if hide is not None: p[hide] = (0, 0, -40)
+        setco(s.o, s.rel + np.repeat(p, s.k, 0))
+def brandplate(loc, w=.26, h=.055, size=.033, yaw=0):
+    """the channel name engraved on a small brass plate"""
+    poly('plate', *box(loc, (w, .008, h), rot(0, 0, yaw), .006), 'brass')
+    c = bpy.data.curves.new('brand', 'FONT'); c.body = 'the.dan.studio'; c.size = size; c.align_x = c.align_y = 'CENTER'; c.font = bpy.data.fonts.load(BRANDF, check_existing=True)
+    o = bpy.data.objects.new('brand', c); look.S.collection.objects.link(o); o.data.materials.append(M['ink']); o.location = Vector(loc) + Vector((0, -.0062, 0)); o.rotation_euler = (math.radians(90), 0, math.radians(yaw)); o.visible_shadow = False
+def FK(**k): return FACE(k)
 @shot
 class d01(Shot):
-    """thirsty, and all there is is a pool of sea water"""
+    """thirsty: looks into an empty glass; the camera climbs and all there is is a pool of sea water"""
     haze = {}; expo = -.38
     def build(s):
-        yard(s); g = s.g = kid((.02, .80, 0), -8); w = g.w; lf, fw, bk = g.d((1, 0, 0)), g.d((0, -1, 0)), g.d((0, 1, 0))
-        P = dict(spine_01=(5, 0, 0), spine_02=(5, 0, 0), spine_03=(3, 0, 0), neck_01=(8, 0, 0), head=(9, 0, 6)); g.pose([(0, P, (0, 0, 0)), (3.0, P, (0, 0, 0))]); look.S.frame_set(1); bpy.context.view_layer.update(); fh = Vector(g.pt('head')) + g.d((0, -.125, .105))
-        g.arm('r', [(0, fh - lf * .135, lf + UP * .12 + bk * .2, bk, w((-.70, .0, 1.48)))]); g.fingers('r', dict(thumb=14, index=16, middle=18, ring=22, pinky=28))
-        g.arm('l', [(0, w((.11, -.33, .93)), fw * .8 - lf * .5 + UP * .1, -lf * .8 + bk * .5, w((.36, -.02, .86)))]); g.grip('l', 48, 34); s.gl = glass_(False); g.hold('l', s.gl, 0)
-        g.face([(0, thirsty())])
-        scan('towel2', 'Fabric085', .12, 'world', tint=(2.4, .9, .35), sat=.4, bump=1, dist=.004, haze=False); poly('towel', *box((-.95, 1.15, .012), (.85, .50, .03), rot(0, 0, 18), .012), 'towel2')
-        v, f = lathe_cut([(0, 0), (.035, 0), (.037, .008), (.037, .17), (.016, .215), (.016, .235), (0, .235)], None, 32); o = poly('bottle', v, f, 'shelfglass'); o.location = (.72, .72, .045); o.rotation_euler = (0, math.radians(90), math.radians(24))
-    def frame(s, t, d): s.set(t); kcam([(0, V(-.55, -1.72, 1.80), V(.03, .42, .86), 38), (d, V(-.36, -1.55, 1.72), V(.03, .46, .90), 39)], t, focus=(0, .72, 1.15), fstop=7, shake=.002)
+        yard(s); g = s.g = kid((.02, .48, .04), -18); w = g.w; lf, fw, bk = g.d((1, 0, 0)), g.d((0, -1, 0)), g.d((0, 1, 0))
+        g.recolor('casualsuit', .56, top=(.50, .17, .035), k=.92, cre=.55)
+        A = dict(pelvis=(0, 4, 0), spine_01=(4, -3, 0), spine_02=(4, -2, 0), spine_03=(3, 0, 0), neck_01=(8, 0, -3), head=(12, -5, -10))
+        B = dict(A, neck_01=(7, 0, -2), head=(8, -8, -14), spine_02=(2, -2, 0)); C = dict(A, spine_02=(7, -2, 0), neck_01=(12, 0, 3), head=(19, 2, 6))
+        g.pose([(0, A, (.02, 0, -.008)), (.55, B, (.02, 0, -.006)), (1.15, B, (.02, 0, -.006)), (1.9, C, (.01, -.01, -.012)), (3.2, dict(C, head=(21, 4, 10)), (.01, -.012, -.014))])
+        g.step('l', [(0, .035, -.055, 0)]); g.step('r', [(0, -.015, .02, 0)]); look.S.frame_set(1); bpy.context.view_layer.update()
+        f0, n0 = np.array((-.65, -.75, .12)), np.array((-.65, .65, .25))
+        def tilt(v, a): a = math.radians(a); return (v[0], v[1] * math.cos(a) + v[2] * math.sin(a), -v[1] * math.sin(a) + v[2] * math.cos(a))
+        def L(t, p, a): return (t, w(p), g.d(tilt(f0, a)), g.d(tilt(n0, a)), w((.42, .06, .78)))
+        g.arm('l', [L(0, (.10, -.27, .86), 0)]); g.grip('l', 50, 34); s.gl = glass_(False); g.hold('l', s.gl, 0)
+        g.arm('l', [L(.55, (.07, -.30, .945), 26), L(1.1, (.072, -.303, .94), 30), L(1.85, (.125, -.23, .80), -6), L(3.2, (.13, -.22, .775), -8)])
+        g.arm('r', [(0, w((-.235, -.03, .62)), DN + fw * .10, lf + bk * .2, w((-.34, .22, .86))), (1.2, w((-.235, -.035, .63)), DN + fw * .12, lf + bk * .2, w((-.34, .22, .86))), (3.2, w((-.215, -.07, .64)), DN + fw * .18, lf + bk * .2, w((-.34, .22, .86)))])
+        g.fingers('r', dict(thumb=12, index=14, middle=22, ring=28, pinky=34))
+        T = dict(jawOpen=.13, eyeSquintLeft=.3, eyeSquintRight=.3, eyeBlinkLeft=.22, eyeBlinkRight=.22)
+        bl = dict(T, eyeBlinkLeft=1, eyeBlinkRight=1)
+        g.face([(0, thirsty(T)), (.30, thirsty(T)), (.38, thirsty(bl)), (.48, thirsty(dict(jawOpen=.2))), (1.45, thirsty(dict(jawOpen=.16))), (1.55, thirsty(bl)), (1.67, thirsty(T)), (3.2, thirsty(dict(T, jawOpen=.2, mouthFrownLeft=.5, mouthFrownRight=.5)))])
+        scan('towel2', 'Fabric085', .12, 'world', tint=(.5, .9, 1.6), sat=.5, bump=1, dist=.004, haze=False); poly('towel', *box((-.80, 1.05, .012), (.75, .46, .03), rot(0, 0, 18), .012), 'towel2')
+        v, f = lathe_cut([(0, 0), (.035, 0), (.037, .008), (.037, .17), (.016, .215), (.016, .235), (0, .235)], None, 32); o = poly('bottle', v, f, 'shelfglass'); o.location = (.50, .52, .085); o.rotation_euler = (0, math.radians(90), math.radians(24))
+        area((-1.6, -.4, 1.7), (0, .48, 1.1), .6, 14, (1.0, .86, .66))
+        s.weeds = [(o, o.location.copy()) for o in look.S.collection.all_objects if o.name.startswith('weed')]
+    def frame(s, t, d):
+        s.set(t)
+        for i, (o, p) in enumerate(s.weeds): o.location = p + Vector((.018 * math.sin(1.7 * t + i), .012 * math.sin(1.3 * t + 2.3 * i), 0))
+        kcam([(0, V(-.30, -.66, 1.50), V(.03, .36, 1.03), 50), (1.05, V(-.34, -.74, 1.52), V(.03, .36, 1.00), 50), (2.25, V(-.48, -1.20, 1.76), V(.02, .34, .74), 43), (d, V(-.56, -1.34, 1.90), V(.0, .14, .46), 40)], t, focus=(0, .42 - .25 * ss(t, 1.6, 2.8), .95 - .7 * ss(t, 1.8, 3.0)), fstop=6.5, shake=.002)
 @shot
 class d02(Shot):
-    """one sip of the salt water and his face says it all"""
+    """he drinks it, his face says it all, and the water pours back out of him"""
     haze = {}; expo = -.38
     def build(s):
         yard(s); g = s.g = kid((.02, .80, 0), -8); w = g.w; lf, fw, bk = g.d((1, 0, 0)), g.d((0, -1, 0)), g.d((0, 1, 0))
-        P = dict(spine_02=(2, 0, 0), neck_01=(2, 0, 0), head=(1, 0, -5)); g.pose([(0, P, (0, 0, 0)), (3.0, P, (0, 0, 0))]); look.S.frame_set(1); bpy.context.view_layer.update(); s.m = m = Vector(g.pt('head')) + g.d((0, -.125, .020))
-        g.arm('l', [(0, m + g.d((.105, -.135, -.135)), -lf * .75 + fw * .15 + UP * .25, bk * .9 - lf * .2, w((.30, -.10, .80)))]); g.grip('l', 52, 36); s.gl = glass_(True); g.hold('l', s.gl, 0)
-        g.arm('r', [(0, w((-.150, -.02, .66)), DN + fw * .05, lf, w((-.22, .28, .90)))])
-        g.face([(0, FACE(dict(eyeSquintLeft=.65, eyeSquintRight=.65, browDownLeft=.8, browDownRight=.8, noseSneerLeft=.9, noseSneerRight=.9, mouthFrownLeft=.9, mouthFrownRight=.9, jawOpen=.14, mouthUpperUpLeft=.5, mouthUpperUpRight=.5, mouthStretchLeft=.45, mouthStretchRight=.45)))])
-    def frame(s, t, d): s.set(t); m = np.array(s.m); kcam([(0, m + V(-.34, -1.22, .08), m + V(.03, 0, -.085), 62), (d, m + V(-.26, -1.06, .06), m + V(.028, 0, -.075), 64)], t, focus=tuple(m + V(.02, -.09, -.02)), fstop=4.0, shake=.0012)
+        g.recolor('casualsuit', .56, top=(.50, .17, .035), k=.92, cre=.55)
+        A = dict(spine_02=(2, 0, 0), neck_01=(4, 0, -2), head=(7, 2, -6))
+        D = dict(spine_02=(-3, 0, 0), spine_03=(-3, 0, 0), neck_01=(-6, 0, 0), head=(-9, 0, -2))
+        Y = dict(spine_02=(-2, 0, 0), spine_03=(-2, 0, 0), neck_01=(5, 4, -6), head=(7, 9, -13), clavicle_l=(0, -9, 0), clavicle_r=(0, 9, 0))
+        Z = dict(spine_02=(6, 0, 0), spine_03=(3, 0, 0), neck_01=(7, 2, -2), head=(10, 4, -5), clavicle_l=(0, 2, 0), clavicle_r=(0, -2, 0))
+        g.pose([(0, A, (0, 0, 0)), (.62, D, (0, 0, 0)), (1.12, D, (0, 0, 0)), (1.42, Y, (0, .006, 0)), (2.1, dict(Y, head=(8, -6, 12)), (0, .006, 0)), (2.7, Z, (0, -.01, -.008)), (4.4, dict(Z, head=(14, 6, -8)), (0, -.012, -.012))])
+        look.S.frame_set(1); bpy.context.view_layer.update(); hd = Vector(g.pt('head')); s.m = m = hd + g.d((0, -.125, .020))
+        f0, n0 = np.array((-.75, -.15, .25)), np.array((-.2, .9, 0.0))
+        def tilt(v, a): a = math.radians(a); return (v[0], v[1] * math.cos(a) + v[2] * math.sin(a), -v[1] * math.sin(a) + v[2] * math.cos(a))
+        def L(t, p, a, el=(.34, -.04, .76)): return (t, p, g.d(tilt(f0, a)), g.d(tilt(n0, a)), w(el))
+        low = m + g.d((.125, -.125, -.175))
+        g.arm('l', [L(0, low, 0)]); g.grip('l', 52, 36); s.gl = glass_(True); g.hold('l', s.gl, 0)
+        g.arm('l', [L(.14, low, 0), L(1.55, low + g.d((.01, -.015, -.05)), -4), L(4.4, low + g.d((.035, -.02, -.20)), -10)])
+        def atmouth(t, a, wrist):
+            # put the rim of the glass to the lips
+            for it in range(3):
+                g.arm('l', [L(t, wrist, a, (.34, -.14, .98))]); look.S.frame_set(int(1 + t * 30)); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+                th = next(o for o in g.rig.children_recursive if 'teeth' in o.name).evaluated_get(dg); me = th.to_mesh(); P = np.array([th.matrix_world @ v.co for v in me.vertices]); th.to_mesh_clear(); mouth = Vector(P.mean(0)) + g.d((0, -.022, -.006))
+                mx = s.gl[0].evaluated_get(dg).matrix_world; rim = [mx @ Vector((.037 * math.cos(q), .037 * math.sin(q), .060)) for q in np.linspace(0, 6.283, 40)]; near = min(rim, key=lambda p: (p - mouth).length); wrist = wrist + (mouth - near)
+            return wrist
+        wr = atmouth(.62, 34, m + g.d((.10, -.07, -.09))); g.arm('l', [L(.62, wr, 34, (.34, -.14, .98))]); wr2 = atmouth(1.12, 50, wr); g.arm('l', [L(1.12, wr2, 50, (.34, -.14, .98))])
+        g.arm('r', [(0, w((-.150, -.02, .66)), DN + fw * .05, lf, w((-.22, .28, .90))), (1.3, w((-.155, -.03, .67)), DN + fw * .08, lf, w((-.22, .28, .90))), (1.75, w((-.17, -.13, .80)), DN + fw * .7, lf, w((-.30, .18, .92))), (4.4, w((-.11, -.16, .80)), fw * .5 + lf * .6 + DN * .3, bk, w((-.30, .10, .90)))])
+        g.fingers('r', dict(thumb=14, index=18, middle=26, ring=32, pinky=38))
+        calm = dict(browInnerUp=.3, jawOpen=.10, eyeBlinkLeft=.15, eyeBlinkRight=.15)
+        sip = dict(eyeBlinkLeft=.75, eyeBlinkRight=.75, jawOpen=.14, mouthFunnel=.25)
+        yuck = dict(eyeBlinkLeft=.97, eyeBlinkRight=.93, eyeSquintLeft=.8, eyeSquintRight=.8, browDownLeft=.55, browDownRight=.55, browInnerUp=.55, noseSneerLeft=.85, noseSneerRight=.85, mouthFrownLeft=.75, mouthFrownRight=.75, jawOpen=.33, tongueOut=.75, mouthUpperUpLeft=.35, mouthUpperUpRight=.35, mouthStretchLeft=.25, mouthStretchRight=.25, cheekSquintLeft=.7, cheekSquintRight=.7)
+        pant = dict(eyeSquintLeft=.45, eyeSquintRight=.45, eyeBlinkLeft=.3, eyeBlinkRight=.3, browInnerUp=.85, jawOpen=.38, tongueOut=.5, mouthFrownLeft=.45, mouthFrownRight=.45)
+        g.face([(0, FK(**calm)), (.45, FK(**sip)), (1.12, FK(**sip)), (1.38, FK(**yuck)), (2.15, FK(**yuck)), (2.55, FK(**pant)), (2.95, FK(**dict(pant, jawOpen=.24))), (3.35, FK(**pant)), (3.75, FK(**dict(pant, jawOpen=.24))), (4.4, FK(**dict(pant, eyeBlinkLeft=.6, eyeBlinkRight=.6)))])
+        area((-1.2, -.5, 1.6), (0, .8, 1.25), .5, 8, (1.0, .86, .68))
+        # sweat: drops come out of his skin, hang and fall
+        look.S.frame_set(int(1 + 2.6 * 30)); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); hb = g.rig.evaluated_get(dg).pose.bones['head']; s.H = H = g.rig.matrix_world @ hb.matrix
+        body = next(o for o in g.rig.children_recursive if o.name.endswith('.body')); ev = body.evaluated_get(dg); me = ev.to_mesh(); P = np.array([ev.matrix_world @ v.co for v in me.vertices]); N = np.array([ev.matrix_world.to_3x3() @ v.normal for v in me.vertices]); ev.to_mesh_clear()
+        h0 = np.array(H.translation); front = np.array(g.d((0, -1, 0))); rel = P - h0; sel = np.where((rel @ front > .055) & (rel[:, 2] > -.075) & (rel[:, 2] < .14) & ((N @ front > .25) | (np.abs(N @ np.array(g.d((1, 0, 0)))) > .5)))[0]; rg = G_(12)
+        idx = []
+        for i in rg.permutation(sel):
+            if all(np.linalg.norm(P[i] - P[j]) > .016 for j in idx): idx.append(i)
+            if len(idx) >= 46: break
+        sm = bpy.data.materials.new('sweat'); sm.use_nodes = True; q = next(n for n in sm.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); q.inputs['Base Color'].default_value = (.72, .86, 1.0, 1); q.inputs['Transmission Weight'].default_value = .92; q.inputs['Roughness'].default_value = .03; q.inputs['IOR'].default_value = 1.33; q.inputs['Emission Color'].default_value = (.35, .55, .8, 1); q.inputs['Emission Strength'].default_value = .10; M['sweat'] = sm
+        sv, sf = sphere(16, 12); s.drops = []
+        for k, i in enumerate(idx):
+            o = poly('sw', sv * np.array((.0034, .0034, .0050)) * rg.uniform(.8, 1.35), sf, 'sweat'); s.drops.append((o, H.inverted() @ Vector(P[i] + N[i] * .0035), 1.55 + 2.2 * (k / len(idx)) ** 1.15, Vector(N[i]) * rg.uniform(.02, .10), rg.uniform(.22, .55)))
+        s.gw = coords(s.gl[1])
+    def frame(s, t, d):
+        s.set(t); lvl = .030 - .026 * ss(t, .6, 1.15); a = s.gw.copy(); a[a[:, 2] > 0, 2] = lvl; setco(s.gl[1], a)
+        dg = bpy.context.evaluated_depsgraph_get(); H = s.g.rig.matrix_world @ s.g.rig.evaluated_get(dg).pose.bones['head'].matrix
+        for o, loc, t0, vel, hang in s.drops:
+            u = t - t0; o.hide_render = u < 0; o.hide_viewport = False
+            if u < 0: continue
+            q = max(0.0, u - hang); p = H @ loc + vel * q + Vector((0, 0, -.012 * min(u, hang) / hang - 1.6 * q * q)); o.location = p; k = min(1.0, .35 + u * 3); o.scale = (k, k, k * (1 + min(q * 3, .9)))
+        m = np.array(s.m); kcam([(0, m + V(-.34, -1.30, .09), m + V(.035, 0, -.095), 58), (1.2, m + V(-.30, -1.18, .07), m + V(.03, 0, -.085), 60), (2.0, m + V(-.20, -1.05, .05), m + V(.02, 0, -.065), 66), (d, m + V(-.08, -.98, .03), m + V(.012, 0, -.070), 68)], t, focus=tuple(m + V(.02, -.06, -.02)), fstop=4.5, shake=.0012)
 def seaweeds_on(top, r, c, seed=2):
     g = G_(seed)
     for i in range(34): a, q = g.uniform(0, 6.28), r * .8 * math.sqrt(g.uniform()); ribbon((c[0] + q * math.cos(a) - .05, c[1] + q * math.sin(a), top + g.uniform(-.012, .03)), g.uniform(.07, .17), g.uniform(.010, .022), seed + i, up=False, wave=.035)
@@ -142,9 +224,27 @@ class d03(Shot):
         pipe([(c[0], c[1] - .02, .36), (c[0], c[1] - .02, .29), (c[0], c[1] - .50, .29)], .032, 'dsteel', False)
         v, f = lathe_cut([(0, .02), (.20, .02), (.235, .19), (.222, .192), (.19, .035), (0, .035)], None, 60); poly('tub', v + V(c[0], c[1] - .52, 0), f, 'shelfglass'); v, f = lathe_cut([(0, .036), (.188, .036), (.21, .13), (0, .13)], None, 48); poly('tubw', v + V(c[0], c[1] - .52, 0), f, 'seaw', False)
         cyl((c[0], c[1] - .50, .28), (c[0], c[1] - .52, .13), .014, 'seaw', 14)
-        cubes([np.array((c[0] + g_.normal(0, .075), c[1] - .52 + g_.normal(0, .075), g_.uniform(.05, .135))) for _ in range(46)], .017, 'saltc', 11); cubes([np.array((c[0] + g_.normal(0, .007), c[1] - .505 - .015 * q, .27 - .14 * q)) for q in np.linspace(0, 1, 9)], .014, 'saltc', 12)
+        emit('salts', (.97, .98, 1.0), .7)
+        n = 560; lane = c[0] + np.repeat(np.linspace(-.17, .17, 8), 70) + g_.normal(0, .011, n); s.lx = lane; s.ly = c[1] - np.sqrt(np.maximum(R * R - (lane - c[0]) ** 2, 0)) - .004; s.ph = g_.uniform(0, 1, n); s.col = Grains(np.c_[lane, s.ly, .39 + .595 * s.ph], .0066, 'salts', 11)
+        n = 280; a_ = g_.uniform(0, 6.28, n); q = .178 * np.sqrt(g_.uniform(size=n)); s.bx = np.c_[c[0] + q * np.cos(a_), c[1] - .52 + q * np.sin(a_), g_.uniform(-.004, .003, n)]; s.bt = np.sort(g_.uniform(0, 1, n)); s.bowl = Grains(s.bx, .0052, 'salts', 12)
+        n = 60; s.st = g_.uniform(0, 1, n); s.sx = np.c_[c[0] + g_.normal(0, .009, n), c[1] - .515 + g_.normal(0, .010, n)]; s.stream = Grains(np.c_[s.sx, .13 + .155 * s.st], .0066, 'salts', 13)
+        # the water coming in: droplets riding down the inlet and splashing
+        n = 140; s.iph = g_.uniform(0, 1, n); s.ix = np.c_[g_.normal(c[0] - .10, .016, n), g_.normal(c[1] - .03, .016, n) - .02]; s.inl = Grains(np.c_[s.ix, 1.30 + .36 * s.iph], .0075, 'seaw', 14)
+        n = 110; s.pa = g_.uniform(0, 6.28, n); s.pv = g_.uniform(.04, .15, n); s.pp = g_.uniform(0, 1, n); s.spl = Grains(np.zeros((n, 3)) + (c[0] - .10, c[1] - .03, 1.31), .0065, 'seaw', 15)
+        brandplate((c[0], c[1] - R - .030, .362), .25, .042, .027)
         area((-.9, -.8, 1.3), (0, .8, .8), .7, 10, (1.0, .92, .82))
-    def frame(s, t, d): s.set(t); kcam([(0, V(-.72, -2.05, 1.62), V(.0, .76, .84), 40), (d, V(-.48, -1.78, 1.50), V(.0, .74, .82), 42)], t, focus=(0, .58, .80), fstop=9, shake=.0018)
+        s.tubw = next(o for o in look.S.collection.all_objects if o.name.startswith('tubw')); s.tc = coords(s.tubw); s.weeds = [(o, o.location.copy()) for o in look.S.collection.all_objects if o.name.startswith('weed')]
+    def frame(s, t, d):
+        s.set(t); c = s.c
+        for i, (o, p) in enumerate(s.weeds): o.location = p + Vector((.007 * math.sin(3.1 * t + i), .005 * math.sin(2.4 * t + 2 * i), .006 * math.sin(2.0 * t + i)))
+        # the salt front leaves the top of the sand at "salt", reaches the floor about a second later and keeps coming
+        front = .985 - max(0.0, t - 1.55) * .62; z = .985 - ((s.ph + t * .30) % 1.0) * .595; s.col.put(np.c_[s.lx, s.ly, z], z < front)
+        u = (s.st + t * 1.9) % 1.0; z = .285 - .155 * u; s.stream.put(np.c_[s.sx, z], (z < .285 - max(0.0, t - 2.55) * .8) | (t < 2.55))
+        lvl = .058 + .078 * ss(t, .2, d); a = s.tc.copy(); top = a[:, 2] > .09; a[top, 2] = lvl; setco(s.tubw, a)
+        k = ss(t, 2.75, d + .2); p = s.bx.copy(); p[:, 2] = lvl + .004 + p[:, 2] + .002 * np.sin(5 * t + p[:, 0] * 90); s.bowl.put(p, s.bt > k)
+        u = (s.iph + t * 1.7) % 1.0; s.inl.put(np.c_[s.ix, 1.66 - .36 * u])
+        u = (s.pp + t * 2.3) % 1.0; q = u * .22; s.spl.put(np.c_[c[0] - .10 + s.pv * q * 4.5 * np.cos(s.pa), c[1] - .03 + s.pv * q * 4.5 * np.sin(s.pa), 1.305 + q * .55 - q * q * 2.4])
+        kcam([(0, V(-.56, -1.62, 2.02), V(-.04, .88, 1.34), 44), (1.0, V(-.62, -1.80, 1.78), V(-.02, .84, 1.12), 43), (2.1, V(-.62, -1.85, 1.50), V(.0, .76, .84), 42), (3.3, V(-.46, -1.48, 1.08), V(.0, .58, .46), 45), (d, V(-.36, -1.24, .92), V(.0, .49, .30), 47)], t, focus=(0, .60 - .15 * ss(t, 2.2, 3.4), 1.15 - .55 * ss(t, .8, 2.2) - .42 * ss(t, 2.4, 3.6)), fstop=8, shake=.0018)
 class Dark(Shot):
     """a dark soft backdrop for close rides: only the subject and its own light"""
     haze = {}; expo = -.15
@@ -199,7 +299,7 @@ def plantyard(s, az=215):
     for z, m_ in ((2.95, 'pumpblue'), (3.3, 'pumpgreen'), (.35, 'dsteel')): pipe([(-10, 7.6 if z < 1 else 8.0, z), (10, 7.6 if z < 1 else 8.0, z)], .11, m_, False)
 @shot
 class d05(Shot):
-    """a huge pump pushes, the needle is far in the red, next to it a car wheel to compare"""
+    """a huge pump pushes, the needle is far in the red, """
     haze = {}; expo = -.40
     def build(s):
         plantyard(s); poly('plinth', *box((0, 1.0, .09), (2.0, .80, .18), None, .03), 'concrete'); poly('skid', *box((0, 1.0, .21), (1.85, .62, .06), None, .01), 'dsteel')
@@ -215,9 +315,8 @@ class d05(Shot):
         for a in np.linspace(0, 2 * np.pi, 12, endpoint=False): disc((-.36, 1.0 + .26 * math.cos(a), z + .26 * math.sin(a)), (1, 0, 0), .022, .05, 'dsteel', 6)
         pipe([(-.34, 1.0, z), (-.72, 1.0, z), (-.72, 1.0, -.05)], .105, 'pumpblue'); pipe([(-.22, 1.0, z + .34), (-.22, 1.0, 1.42), (-1.35, 1.0, 1.42), (-1.35, 2.4, 1.42)], .105, 'pumpblue')
         cyl((-.22, .90, 1.23), (-.22, .66, 1.23), .022, 'brass', 14); gauge((-.22, .60, 1.40), .21, 112)
-        tyre((.42, .22, .335), .31, -20)
         area((-1.4, -1.0, 1.9), (0, .9, .8), 1.0, 26, (1.0, .9, .78)); area((1.9, -.2, 1.2), (.3, .8, .6), .7, 10, (.7, .84, 1.0))
-    def frame(s, t, d): s.set(t); kcam([(0, V(-.55, -3.20, 1.68), V(.08, .80, .82), 40), (d, V(-.38, -2.85, 1.60), V(.03, .76, .86), 41)], t, focus=(0, .55, .85), fstop=7, shake=.002)
+    def frame(s, t, d): s.set(t); kcam([(0, V(-.55, -3.05, 1.38), V(.03, .80, .86), 40), (d, V(-.38, -2.70, 1.30), V(-.02, .76, .90), 41)], t, focus=(0, .55, .85), fstop=7, shake=.002)
 def vessels(x0, x1, y0, z0, ncol, nrow, dx=.36, dz=.30, r=.115):
     for j in range(nrow):
         z = z0 + j * dz
