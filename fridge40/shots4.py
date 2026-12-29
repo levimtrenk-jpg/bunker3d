@@ -222,3 +222,5 @@ after('w07', _clear)
 def _w07b(s, t, d):
     _w07(s, t, d); kcam([(0, V(-.44, -.50, .80), V(-.05, .0, .615), 40), (d * .55, V(-.10, -.40, .74), V(.02, .0, .610), 42), (d, V(.22, -.36, .69), V(.06, .0, .615), 44)], t, focus=(.0, -.03, .60), fstop=2.8, shake=.0015); look.S.cycles.transparent_max_bounces = 32
 REG['w07'].frame = _w07b
+_gas0 = gasmat
+def gasmat(name='gas', cold=((.08, .42, 1.0), 1.3), hot=((1.0, .20, .004), 2.3)): return _gas0(name, cold, hot)
