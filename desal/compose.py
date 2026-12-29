@@ -2,7 +2,7 @@
 import os, sys, json, glob, re, subprocess, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D); sys.path[:0] = [D]
-AU = os.environ.get('AUDIO_DIR', '/mnt/project-files/desalination/audio'); FR, OUT = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; SPEED = 1.08; CUT = 12.54; END = 11.9; SR = 48000; TMP = '/tmp/desal_c'; os.makedirs(TMP, exist_ok=True)
+AU = os.environ.get('AUDIO_DIR', D + '/audio'); FR, OUT = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30; SPEED = 1.08; CUT = 13.08; END = 12.1; SR = 48000; TMP = '/tmp/desal_c'; os.makedirs(TMP, exist_ok=True)
 from dtimes import S as SHOTS
 def ff(args, x=None): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', *args, '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], input=x, capture_output=True, check=True).stdout, np.float32).copy()
 # ---- sound: one narration take at one speed, effects only on what is seen
@@ -14,8 +14,8 @@ def sound():
         a, b = int(fin * SR), int(fout * SR); x[:a] *= np.linspace(0, 1, a); x[-b:] *= np.linspace(1, 0, b); i = int(at * SR); k = min(len(x), N - i); mix[i:i + k] += x[:k]
     fx('pool', 0.0, -23, END, .15, .3)          # the yard: lapping water
     fx('gulp', 3.55, -13, None, .01, .08)          # the sip
-    fx('drips', 4.75, -18, 2.45, .05, .3)          # the water pouring back out of him
-    fx('pour', 7.31, -17, 4.55, .05, .35)          # into the sand, out into the bowl
+    fx('drips', 4.80, -18, 2.45, .05, .3)          # the water pouring back out of him
+    fx('pour', 7.38, -17, 4.60, .05, .35)          # into the sand, out into the bowl
     raw = TMP + '/raw.wav'; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-i', '-', raw], input=mix.astype(np.float32).tobytes(), check=True)
     q = subprocess.run(['ffmpeg', '-hide_banner', '-i', raw, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr; m = json.loads(q[q.rindex('{'):q.rindex('}') + 1])
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', f"loudnorm=I=-14:TP=-1.5:LRA=11:linear=true:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}", '-ar', str(SR), '-ac', '2', TMP + '/mix.wav'], check=True)
