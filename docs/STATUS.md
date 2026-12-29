@@ -95,3 +95,4 @@ Updated: 2026-12-11 (chat "monkey"). Each chat updates only its own section and 
 Buffer, Israel time: handshakes IG Trial 10:00 + TikTok 10:00, IG reel 11:30. Flamingo IG Trial + TikTok 17:00, IG reel 18:30.
 Fixed: regular reel had been scheduled before the Trial on both. No YouTube post for either yet.
 Levi: quality low, motion not smooth (frames rendered at 15fps and blended to 30) - discuss after 13:00, before new renders.
+YouTube (Buffer, max 1/day): handshakes 30.12 10:00, flamingo 31.12 10:00. vidIQ is connected only to the English channel.
