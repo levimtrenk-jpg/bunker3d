@@ -1,0 +1,31 @@
+name: island
+on:
+  workflow_dispatch:
+    inputs:
+      res: { default: '1080' }
+      smp: { default: '32' }
+      tag: { default: 's1' }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    strategy:
+      fail-fast: false
+      matrix: { s: [a,b,c,d] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          for i in 1 2 3 4 5; do sudo apt-get update -qq && break || sleep 20; done
+          sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0
+          for i in 1 2 3; do pip install -q bpy==5.3.0 numpy numba pillow && break || sleep 15; done
+      - run: |
+          git fetch -q --depth 1 origin pigeon-assets && git archive FETCH_HEAD | tar -x -C pigeon
+          mkdir -p /tmp/hlib && git fetch -q --depth 1 origin humans-lib && git archive FETCH_HEAD | tar -x -C /tmp/hlib
+          mkdir -p out && python3 island/scene.py out/${{ matrix.s }}.png ${{ matrix.s }} ${{ inputs.res }} ${{ inputs.smp }} | grep -E "DONE|Error|Trace|line"
+          python3 -c "from PIL import Image; Image.open('out/${{ matrix.s }}.png').convert('RGB').save('out/${{ matrix.s }}.jpg', quality=95)"
+          rm out/*.png
+      - run: |
+          cd out && git init -q -b x && git add . && git -c user.name=film-bot -c user.email=bot@users.noreply.github.com commit -qm stills
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" x:island-${{ inputs.tag }}-${{ matrix.s }}
