@@ -166,3 +166,9 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 - Line A: fridge v4 = fridge40/film4.py + times4.py + shots4.py (look pass over shots3), workflow fridge4.yml, branches fr4-frames-TAG-N. 18 stills sent, waiting for OK -> 10 s sample. Known: hand behind the foam can (14), pump gas turquoise (9), compose.py still needs the times4 cut list.
 - Line B: Levi picked the reel DhRj4aaMAbQ (history of saying hello to computers). Script in docs/scripts/hello_he.md, waiting for OK. Own visuals, no Mac/iPhone look, no copied characters.
 - Ideas list lives in the control-board artifact DB (collection ideas).
+
+## 30.12 ~01:15
+- Fridge v4: 10 s sample sent (fridge_sample.mp4; compose4.py/sound4.py/times4.py). Waiting for OK -> full: fridge4.yml res 1080 smp 16, split lines A+B.
+- Achoo (line B): script approved docs/scripts/achoo_he.md; achoo/scene.py = close-up (blast|pre), stills via film2 workflow remote-still.yml -> branches still-TAG-VARIANT. Blast at 1080/64 is slow (>15 min a frame): must be made much cheaper before animating. tousle() = new real hair, reuse for every kid.
+- Dan clip: skateboard + spraying the channel name; model not started, reference dan/ref_profile.jpg.
+- Pizza: finished, sent, waiting for his OK to upload 30.12.
