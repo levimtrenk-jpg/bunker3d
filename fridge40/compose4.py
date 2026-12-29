@@ -8,7 +8,7 @@ import follow_card12 as FC
 if EN: FC.english()
 if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TMP + '/mix.wav', False)
 if os.environ.get('AUDIO'): sys.exit()
-B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = {}; SH = [(q[0], q[1], q[2]) for q in SHT]; FORCE = {'אבל', 'ולכן', 'חכם', 'גאוני', 'הפתרון', 'שם', 'בשביל', 'רק', 'ועכשיו', 'מזל'}          # caption height per shot: never on the action
+B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = {'w02': 1420, 'w05': 1310, 'w06': 1310, 'w13': 1420, 'v10': 1440, 'v13': 1420}; SH = [(q[0], q[1], q[2]) for q in SHT]; FORCE = {'אבל', 'ולכן', 'חכם', 'גאוני', 'הפתרון', 'שם', 'בשביל', 'רק', 'ועכשיו', 'מזל'}          # caption height per shot: never on the action
 HOOK = at('אבל') - .05; KEY = set('שניצלים השניצלים מסריחים קרח נמס צינור נוזל במינוס קר החום לבעבע לגז משאבה דוחסת נוזל דק מבחוץ קצף בידוד להפסיק חיישן קרים מקרר'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
 if EN:
     import en; WA = [[a, b, w] for a, b, w in en.fit(CIN)[1]]; FORCE = {'Why', 'Because', 'But', 'So'}; KEY = set('chicken stinks ice melts pipe liquid zero cold heat bubble gas pump squeezes thin outside foam insulation stop sensor fridge'.split())
@@ -61,7 +61,7 @@ def overlay(fr, t):
     labels(fr, t)
     if t < HOOK:
         o = 1 - ease((t - HOOK + .14) / .14)
-        for l, y, t0 in ((T1, 330, -.2), (T2, 490, -.2)):
+        for l, y, t0 in ((T1, 268, -.2), (T2, 408, -.2)):
             if t >= t0: k = ease((t - t0) / .16); paste(fr, l, 540, y, .82 + .18 * k, min(1, k * 1.3) * o)
         return fr
     for a, b, w in caps:
