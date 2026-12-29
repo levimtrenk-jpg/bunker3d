@@ -228,3 +228,6 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 
 ## 29.12 21:04 — desal full video rejected by Levi
 Big problems, not small bugs: too little motion, camera moves, shots, realism and detail; structure is weak. Wanted: put the viewer inside a story (you and a friend stranded on an island, salty sea, sand bucket seen in cutaway), lots of action. Lesson: a static subject with a slow push-in is not motion; approve a story + shot list with a real action per shot before any render.
+
+## 29.12 - proposed a video that already existed ("hello to computers" = shalom/)
+Cause: picked from the ideas list without checking what was made. Fix: before ANY topic or script, read docs/DONE-VIDEOS.md; add every finished video there the same day.
