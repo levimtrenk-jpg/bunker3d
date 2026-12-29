@@ -107,3 +107,8 @@ YouTube (Buffer, max 1/day): handshakes 30.12 10:00, flamingo 31.12 10:00. vidIQ
 - Hebrew YouTube (UCZr9EVfzP99GC_5c8pw_9bg) uploads through Metricool brand 8772227 (no new connection needed). IG/TikTok through Buffer. Buffer YouTube posts for letters/flamingo moved to drafts (avoid duplicates).
 - 29.12: letters (YT 14:50), flamingo 17:00, fridge40 20:00.
 - 30.12 needs 3 approved videos (pizza, eraser, desal candidates).
+
+## 29.12 15:00 - fridge40 pulled, keep improving it (Levi)
+- Fridge NOT uploaded today: Buffer 6b33a937fca14a42e2eae867 / 6b33a93808b98c8bb3fdef0b and Metricool uuid 3782328472112480384 are drafts. 20:00 slot = pizza (Levi chose), needs his OK on the finished video.
+- Fix list: f12 "pump doesn't stop" shows a socket-like object, not the pump; f14/f15 schnitzel through the face, hand not holding; black squares on cabinet (0:25); floating object left edge (0:09); pump floating + black hole (0:18); schnitzels look like sponge, flat green smell lines; fridge-shaped cabinet at 0:04 spoils the reveal (ask before changing); ice and foam look flat.
+- Stills to Levi before any render.
