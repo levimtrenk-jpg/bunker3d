@@ -118,3 +118,8 @@ YouTube (Buffer, max 1/day): handshakes 30.12 10:00, flamingo 31.12 10:00. vidIQ
 - Many different shots and scenes, strong opening, smooth constant motion, angles, lots of detail, real shadows/realism (level of the pen video).
 - X-ray / opened-from-behind view: whole pipe system through the fridge, gas moving, clear and tangible.
 - The "gas goes in" moment was a corner of the cabinet with a strange object entering: unreadable. Every step must be obvious (whole context first, then close-up).
+
+## 29.12 16:30 fridge v3
+- fridge40/shots3.py: v03 hammer, v04 ice, v05b pipe bending, v05 see-through loop, v07 compressor, v08 frost spray, v09 warm air, v10 foam can, v11 frost pile, v12 thermostat, v13 door reveal. Local stills: `FAST=1 python3 film.py OUT 270 8 0/1 "v03@.45" still` (one scene per run; heap f01 runs out of memory locally).
+- Stills sheet sent to Levi (13 scenes), awaiting his notes. Scenes 1-2 still old (f01/f02); f02 green marks need replacing.
+- Pizza composed (36s), awaiting Levi's OK for 20:00.
