@@ -19,16 +19,16 @@ def build(DUR, FULL):
     s = S['f02']; bz = lambda d, f0, f1: env(filt(np.sign(tone(d, f0, f1)) * .4 + tone(d, f0 * 2, f1 * 2) * .2, 2600, 180), .08, .1); add(s + .25, bz(1.2, 168, 212), .07); add(s + rel('f02', 'מסריחים') - .1, nz(.9, 200, 1200, .2, .5), .04)
     # 3: the icebox door creaks open, the plate slides onto the zinc shelf, ice clinks
     s = S['f03']; add(s + .05, fx('door_open', 1.0, dur=1.0), .16); add(s + 1.55, fx('dishes_01', 1.1, dur=.3), .14); [add(s + .9 + .12 * i, fx('glass_0%d' % (1 + i % 5), 1.4, dur=.2), .04) for i in range(4)]
-    # 4: time-lapse melting: drips; then a bag of ice thumps in
-    s = S['f04']; [add(s + .2 + .23 * i + .05 * g.random(), fx('plop_0%d' % (1 + i % 2), 1.3 + .3 * g.random(), dur=.2), .05) for i in range(int((rel('f04', 'נמאס')) / .23))]; tb = s + rel('f04', 'נמאס'); add(tb + .25, fx('sfx100v2_hit_02', .7, dur=.4), .15); add(tb + .25, fx('glass_03', .9, dur=.4), .07)
+    # 4: time-lapse melting: drips off the shelf
+    s = S['f04']; [add(s + .15 + .16 * i + .05 * g.random(), fx('plop_0%d' % (1 + i % 2), 1.3 + .3 * g.random(), dur=.2), .05) for i in range(int((S['f05'] - s - .2) / .16))]
     if FULL or DUR > S['f05'] + .1:
         s = S['f05']; [add(s + .05 + .18 * i, fx('metal_0%d' % (1 + i % 9), 1.6, dur=.15), .035) for i in range(8)]; tp = s + rel('f05', 'נוזל'); add(tp + .15, nz(1.4, 300, 2500, .1, .4), .05)
         s = S['f06']; tw = s + rel('f06', 'שואב'); add(tw - .1, swoosh(1.2, 700), .10); add(tw + .4, nz(1.6, 2500, 9000, .3, .6), .03)
-        s = S['f07']; tg = s + rel('f07', 'לגז'); add(tg - .2, fx('sfx100v2_air_01', 1.0, dur=1.6), .12)
-        s = S['f08']; t1 = s + rel('f08', 'שדוחס'); add(s + .35, fx('sfx100v2_hit_01', .8, dur=.3), .14); add(t1, fx('machine_01', 1.0, dur=1.4), .10); add(t1 + .3, tone(.6, 80, 55, 4), .10)
+        s = S['f07']; tb = s + rel('f07', 'לבעבע'); tg = s + rel('f07', 'לגז'); [add(tb + .09 * i + .04 * g.random(), fx('plop_0%d' % (1 + i % 2), 1.6 + .6 * g.random(), dur=.15), .035) for i in range(int((S['f08'] - tb) / .09))]; add(tg - .2, fx('sfx100v2_air_01', 1.0, dur=1.6), .12)
+        s = S['f08']; t1 = s + rel('f08', 'דוחסת'); add(s + .35, fx('sfx100v2_hit_01', .8, dur=.3), .14); add(t1, fx('machine_01', 1.0, dur=1.4), .10); add(t1 + .3, tone(.6, 80, 55, 4), .10)
         s = S['f09']; add(s, nz(S['f10'] - s, 200, 3000, .3, .5), .05); add(s + rel('f09', 'נוזל', 1), fx('plop_02', .9, dur=.3), .06)
         s = S['f10']; add(s, nz(S['f11'] - s, 1500, 6000, .3, .5), .025)
-        s = S['f11']; [add(s + q, fx('door_close_0%d' % (1 + i % 4), 1.0, dur=.5), .14) for i, q in enumerate((.1, rel('f11', 'הקירות') - .1, rel('f11', 'הקירות') + .1))]; add(s + rel('f11', 'הדלת') - .1, fx('door_close_02', .9, dur=.6), .18)
+        s = S['f11']; tsp = s + rel('f11', 'משפריץ'); add(tsp - .05, nz(rel('f11', 'בידוד') - rel('f11', 'משפריץ') + .3, 1200, 7000, .08, .3), .07); [add(tsp + .3 + .25 * i, fx('plop_01', .8 + .2 * g.random(), dur=.2), .04) for i in range(6)]
         s = S['f12']; add(s, hum(S['f13'] - s, 110, 1.0), .04); [add(s + .3 + .18 * i * (1 - i / 30), (nz(.03, 1800 + 300 * (i % 4), 6000, .002, .02) if EN else (fx('click-soft', (1.05, 1.32, 1.18, 1.45, 1.1, 1.27, 1.39)[i % 7], dur=.06) * (.6 + .4 * ((i * 7) % 5) / 4) if os.path.exists(B.SX + 'click-soft.mp3') else nz(.03, 2000, 6000, .002, .02))), .03) for i in range(14)]
         s = S['f13']; ts = s + rel('f13', 'שמכבה'); add(s, hum(ts - s + .3, 98, 1.0), .05); add(ts, fx('switch_02', 1.0, dur=.2), .18)
         s = S['f14']; [add(s + t, fx('paper_02', 1.6, dur=.18, hp=900), .09) for t in (.55, 1.45)]
@@ -44,8 +44,6 @@ def voice_en(DUR, trial=None):
         x = np.interp(np.arange(int(len(x) * SR / NR.SR)) * NR.SR / SR, np.arange(len(x)), x)
         x = x.astype(np.float32); i = int(t * SR)
         if i < len(m): x = x[:len(m) - i]; m[i:i + len(x)] += x
-    f = B.load(D + '/en/follow.wav'); r = lambda a: np.sqrt(np.mean(a[np.abs(a) > .02] ** 2)); i = int(CIN * SR)
-    if i < len(m): f = f[:len(m) - i] * r(m) / r(f); m[i:i + len(f)] += f
     return m[:int(DUR * SR)]
 B.voice = voice_en if EN else voice; B.build = build
 def master(DUR, out, FULL, sv=2.2):
