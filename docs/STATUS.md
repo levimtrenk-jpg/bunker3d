@@ -101,3 +101,9 @@ YouTube (Buffer, max 1/day): handshakes 30.12 10:00, flamingo 31.12 10:00. vidIQ
 - New rule: every video goes to YouTube at the same time as Instagram + TikTok. Buffer YT limit 1/day -> asked Levi to connect the Hebrew channel to vidIQ.
 - Eraser: sound clip fix in eraser/sound.py; 10 s sample (15 fps blended) sent to Levi, waiting.
 - Pizza: scenes render true 30 fps (no STEP in pizza.yml). Full render waits for Levi's yes. 30.12 IG/TikTok queue still empty.
+
+## 29.12 14:40 - upload rule (Levi)
+- Exactly 3 regular uploads every day, never fewer. Each video goes to all networks at the same time. Trial Reels are optional, do not count, do not list them to him.
+- Hebrew YouTube (UCZr9EVfzP99GC_5c8pw_9bg) uploads through Metricool brand 8772227 (no new connection needed). IG/TikTok through Buffer. Buffer YouTube posts for letters/flamingo moved to drafts (avoid duplicates).
+- 29.12: letters (YT 14:50), flamingo 17:00, fridge40 20:00.
+- 30.12 needs 3 approved videos (pizza, eraser, desal candidates).
