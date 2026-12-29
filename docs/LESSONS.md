@@ -219,3 +219,8 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - Search references for EVERYTHING in every shot, as many as possible (photos, models, libraries, tutorials). Build as exact as possible at the highest level of realism and texture. Make a reference sheet per shot before building.
 
 - 29.12: two chats edited the same videos at once. Before touching a video, check git log and gh run list for another active session. Objects on a deformed page must be placed from the page surface (raycast), not from the formula.
+
+## 29.12 fridge40 (Levi)
+- Mechanism videos: never a tight corner close-up without context. Show the whole machine (see-through / from behind), then push in on the part; the flow must be visibly continuous.
+- Actions need an actor: a person with a tool (spray can) doing it, not material appearing by itself.
+- Watch the finished video second by second before calling it ready.

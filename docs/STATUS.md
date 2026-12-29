@@ -112,3 +112,9 @@ YouTube (Buffer, max 1/day): handshakes 30.12 10:00, flamingo 31.12 10:00. vidIQ
 - Fridge NOT uploaded today: Buffer 6b33a937fca14a42e2eae867 / 6b33a93808b98c8bb3fdef0b and Metricool uuid 3782328472112480384 are drafts. 20:00 slot = pizza (Levi chose), needs his OK on the finished video.
 - Fix list: f12 "pump doesn't stop" shows a socket-like object, not the pump; f14/f15 schnitzel through the face, hand not holding; black squares on cabinet (0:25); floating object left edge (0:09); pump floating + black hole (0:18); schnitzels look like sponge, flat green smell lines; fridge-shaped cabinet at 0:04 spoils the reveal (ask before changing); ice and foam look flat.
 - Stills to Levi before any render.
+
+## 29.12 - Levi's fridge v3 brief
+- Foam: a real person comes with a foam spray can and sprays into the wall; foam must look like real expanding foam.
+- Many different shots and scenes, strong opening, smooth constant motion, angles, lots of detail, real shadows/realism (level of the pen video).
+- X-ray / opened-from-behind view: whole pipe system through the fridge, gas moving, clear and tangible.
+- The "gas goes in" moment was a corner of the cabinet with a strange object entering: unreadable. Every step must be obvious (whole context first, then close-up).
