@@ -53,7 +53,7 @@ def overlay(fr, t):
         return fr
     for a, b, w in caps:
         if a <= t < b: k = ease((t - a) / .09); paste(fr, text(w), 540, next(CAPS.get(n, 1290) for n, s0, s1 in SH if (a + b) / 2 < s1), .90 + .10 * k, min(1, .4 + .6 * k)); break
-    if t >= FPOP: FP.draw_pop(fr, t - FPOP)
+    if t >= FPOP: FP.draw_pop(fr, t - FPOP, cy=1450)
     return fr
 idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(f'{FR}/f[0-9]*.*')}; NF = round(DUR * FPS); miss = [i for i in range(NF) if i not in idx]; print('missing frames', len(miss), miss[:10])
 def one(i):

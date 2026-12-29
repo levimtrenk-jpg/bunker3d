@@ -127,3 +127,7 @@ YouTube (Buffer, max 1/day): handshakes 30.12 10:00, flamingo 31.12 10:00. vidIQ
 ## 29.12 17:10 Hebrew YouTube route broken
 - Letters YouTube 14:50 (Metricool 491996141) FAILED: "Metricool account limit". Buffer automatic YouTube publish refused (Free plan). vidIQ: only English YouTube connected; sent Levi a fresh connect link for the Hebrew channel.
 - Flamingo YouTube (Metricool 491995974) PUBLISHING at 17:07 - verify. Pizza YouTube route depends on the above.
+
+## 29.12 17:35
+- Eraser full composed (eraser_he.mp4, 32.8s), sent to Levi for approval (follow pop moved below captions).
+- Flamingo 17:00: IG HE+EN + TikTok sent; Hebrew YouTube FAILED (Metricool limit), same as letters. Both wait for Hebrew YT in vidIQ.
