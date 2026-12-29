@@ -145,3 +145,8 @@ YouTube (Buffer, max 1/day): handshakes 30.12 10:00, flamingo 31.12 10:00. vidIQ
 - Output desal_sample_he.mp4 (12.2s, d01-d03 with fixed water drops). Open: drops read as sweat, but extra water really leaves via urine; fix before full render.
 - Full render needs d04-d10 retimed to word times.
 - Buffer refuses new automatic YouTube posts on Free plan (checked 29.12).
+
+## 29.12 19:55 — Ascent end clips rules (Levi) + line B
+- TikTok: only the two "מחכה לכם קישור בפרופיל" clips. Hebrew Instagram only: the two "תגיבו אסנט" clips. When appending, remind Levi to verify it was done right.
+- Voice source: ElevenLabs flow "ascent-cta" (waWvWZe74NJI0iFYAQ9t). Recorded comment clips say "תגיבו רוצה ... אשלח לכם את האפליקציה" (NOT אסנט) — asked him to approve re-record; video files not here (asked him to attach).
+- Line B (film2) was idle, not broken. Now renders line A shots too: film2 workflow remote-desal.yml.
