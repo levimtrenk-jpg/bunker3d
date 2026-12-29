@@ -87,3 +87,6 @@ Updated: 2026-12-11 (chat "monkey"). Each chat updates only its own section and 
 - Sea: sea/sfilm.py diorama world (terrain+river+lake+palms+jungle) + close sets; voice sea/voice_v1.mp3 (67 s raw, TEMPO 1.15 -> 62.2 s, 933 frames); stills /mnt/project-files/sea/סטילס; sample "למה הים מלוח - דוגמה 10 שניות.mp4" (sea-film run 49967911539). Known weak: toy-like palms, steam reads as streaks, river quads visible.
 - Cancer: script v3 for approval at /mnt/project-files/cancer/סרטן - תסריט לאישור.md (no line work yet).
 - STT checked for both voices (scribe text matches script).
+
+## Eraser short (chat handover 29.12, main Claude chat)
+- Stills fixed (s1b surface following, page under tear, liquid ink); latest branches eraser-stills-c (all) and -f (s1b,s5), -e (s6). Waiting for Levi approval before the 10 s sample. No full render without it.

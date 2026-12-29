@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { s: [s1b, s5] }
+      matrix: { s: [s1, s1b, s2, s3, s4, s5, s6, s7, s8, s9] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -217,3 +217,5 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 
 ## RULE (Levi 23.12 17:07, every video from now on)
 - Search references for EVERYTHING in every shot, as many as possible (photos, models, libraries, tutorials). Build as exact as possible at the highest level of realism and texture. Make a reference sheet per shot before building.
+
+- 29.12: two chats edited the same videos at once. Before touching a video, check git log and gh run list for another active session. Objects on a deformed page must be placed from the page surface (raycast), not from the formula.
