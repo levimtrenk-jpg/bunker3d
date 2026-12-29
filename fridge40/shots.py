@@ -103,7 +103,7 @@ class f01(KDay):
         s.day(); C = (0, -.45, 0); H = .645; s.hp = heap(C, 1000, .95, H); top = float(np.load(R1 + '/fridge40/heap_sim.npz')['top']); s.dz_ = top - .79; g = s.g = kid((C[0], C[1] + .03, 0), 0); w = g.w; fw = g.d((0, -1, 0)); lf = g.d((1, 0, 0))
         dz = top + .06 - (g.mw @ g.pb['pelvis'].head).z; T = [i / 6 for i in range(16)]
         g.pose([(q, dict(pelvis=(-6, 0, 0), spine_01=(-3 + 3 * math.sin(2.6 * q), 0, 0), spine_02=(2, 0, 0), neck_01=(4, 0, 0), head=(6 + 4 * math.sin(3.1 * q), 3 * math.sin(1.7 * q), 0)), (0, 0, dz)) for q in T])
-        for sd, k in (('l', 1), ('r', -1)): g.step(sd, [(0, k * .03, -.46, top - .26)])
+        for sd, k in (('l', 1), ('r', -1)): g.step(sd, [(0, k * .07, -.50, top - .17)])
         look.S.frame_set(1); bpy.context.view_layer.update(); m = Vector([float(x) for x in g.pt('head')]) + g.d((0, -.10, .035)); s.m = m
         s.sc = biter('bite'); hm = lambda k: m + g.d((-.135 - .02 * k, -.02, -.125 - .02 * k)); fd = (UP * .9 + fw * .2).normalized(); pd = (fw * .9 - lf * .2).normalized(); el = w((-.21, -.05, top + .26)); g.arm('r', [(0, hm(1), fd, pd, el), (.55, hm(0), fd, pd, el), (.95, hm(.5), fd, pd, el), (1.45, hm(0), fd, pd, el), (2.2, hm(1), fd, pd, el)]); g.grip('r', 70, 40)
         g.arm('l', [(0, w((.22, -.20, top + .03)), DN + fw * .3, -lf * .3 + DN * .7, w((.25, .02, top + .25)))]); g.fingers('l', dict(thumb=20, index=30, middle=32, ring=34, pinky=36))
@@ -181,20 +181,23 @@ class f03(KDay):
         kcam([(0, V(-.55, -1.55, 1.30), V(.0, .12, .95), 34), (d, V(-.42, -1.30, 1.18), V(.0, .12, .85), 36)], t, focus=(0, -.05, .75), fstop=7, shake=.003)
 @shot
 class f04(KDay):
-    """time-lapse: the ice melts into a puddle, and bag after bag of fresh ice drops in"""
+    """time-lapse: the ice on the shelf shrinks and melts into a spreading puddle, water drips off the shelf edge"""
     def build(s):
-        s.day(); icemat(); s.ib = Icebox(); s.ib.open(105); s.z = s.ib.sz[1] + .006; s.g = np.random.default_rng(2).uniform(0, 1, (90, 6)); s.cu = []; s.pd = None; area((-1.0, -1.6, 1.9), (0, .15, 1.0), 1.0, 30, (1.0, .9, .78))
-        plain('bag', (.90, .94, .98), .25, sc=40, bump=.4, dist=.002, spec=.5, haze=False)
+        s.day(); icemat(); s.ib = Icebox(); s.ib.open(105); s.z = s.ib.sz[1] + .006; s.g = np.random.default_rng(2).uniform(0, 1, (70, 6)); s.cu = []; s.pd = None; area((-1.0, -1.6, 1.9), (0, .15, 1.0), 1.0, 30, (1.0, .9, .78))
+        plain('water', (.80, .90, .95), .05, sc=10, bump=.1, spec=.5, haze=False) if 'water' not in M else None
     def frame(s, t, d):
-        s.set(t); [D.objects.remove(o) for o in s.cu]; s.cu = []; c0 = s.ib.root.location; tb = rel('f04', 'נמס'); mt = min(1, t / max(.5, tb)); L = []
+        s.set(t); [D.objects.remove(o) for o in s.cu]; s.cu = []; c0 = s.ib.root.location; mt = ease(t / (d * .95)); L = []
         for i, q in enumerate(s.g):
-            cy = ((t - tb) / 1.05) % 1 if t >= tb else 0; m = max(0, 1 - mt * (1.1 + .5 * q[5])) if t < tb else (max(0, 1 - max(0, cy - .30) / .70 * (1.1 + .5 * q[5])) if q[4] < .6 else 0)
+            m = max(0, 1 - mt * (.75 + .6 * q[5]))
             if m < .08: continue
-            v, f = cube(i % 12); p = V(c0[0] - .26 + .52 * q[0], c0[1] - .24 + .44 * q[1], s.z + .016 * m + .03 * (i // 30) * m + (0 if t < tb else .25 * max(0, 1 - ease(cy / .25))))
-            L.append((v * m @ rot(*(q[2:5] * 360)).T + p, f))
+            v, f = cube(i % 12); p = V(c0[0] - .26 + .52 * q[0], c0[1] - .24 + .44 * q[1], s.z + .019 * m); L.append((v * m @ rot(q[2] * 20, q[3] * 20, q[4] * 360).T + p, f))   # every cube sits on the shelf and shrinks
         if L: s.cu.append(poly('cubes', *merge(L), 'ice'))
-        w = min(1, mt * 1.2) if t < tb else min(1, max(0, cy - .3) / .6); 
-        if w > .02: s.cu.append(poly('pud', *box((c0[0], c0[1] - .02, s.z + .009), (.56 * w ** .3, .52 * w ** .3, .002)), 'ice'))
+        w = mt; s.cu.append(poly('pud', *box((c0[0], c0[1] - .02, s.z + .0012), (.58 * w ** .4 + .01, .50 * w ** .4 + .01, .0024)), 'water'))
+        S0 = sphere(8, 6); dr = []
+        for j in range(14):                                                    # drops fall off the front edge of the shelf
+            ph = (t * 1.6 + j * .37) % 1; x = c0[0] - .25 + .5 * ((j * .61) % 1); z = s.z - .01 - .55 * ph * ph
+            if mt > .15: dr.append((S0[0] * .005 * (1, 1, 1.5) + V(x, c0[1] - .30, z), S0[1]))
+        if dr: s.cu.append(poly('drops', *merge(dr), 'water'))
         kcam([(0, V(-.40, -1.05, 1.62), V(.0, .12, 1.18), 38), (d, V(-.30, -.92, 1.55), V(.0, .12, 1.16), 40)], t, focus=(0, .0, 1.20), fstop=6, shake=.002)
 # ---------- the coil in the icebox
 JMAP = {'s14': ('f08', {'מועכים': ('דוחסת', 0), 'חזק': ('לצינור', 0)}), 's15': ('f09', {'נוזל': ('נוזל', 1)}), 's16': ('f11', {'קירות': ('לקירות', 0), 'מדפים': ('בידוד', 0), 'ודלת': ('בידוד', 0)}), 's18': ('f13', {'זו': ('חיישן', 0)})}
@@ -281,7 +284,7 @@ class Thermo:
     def on(s, t): return 1 - ease((t - s.ts - .10) / .25)
     def ph(s, t): return 2 * math.pi * 2.3 * (t if t < s.ts + .1 else s.ts + .1 + (1 - math.exp(-3 * (t - s.ts - .1))) / 3)
     def dial(s, t): k = ease((t - s.ts + .05) / .12); s.kn.rotation_euler = (0, math.radians(-60 + 140 * k), 0)
-port('scenes_c.py', 's18', 'f13', 'Thermo, KDay', [("s.g = area((-.9, -1.5, 1.2), (0, -.1, .9), .5, 1.6, (.50, .66, 1.0))", "s.g = area((-.9, -1.5, 1.2), (0, -.1, .9), .5, 1.6, (.50, .66, 1.0)); s.thermo(); s.aw = _AW()"), ("[D.objects.remove(o) for o in s.rg]; s.rg = []", "[D.objects.remove(o) for o in s.rg]; s.rg = []; s.dial(t)"), ("s.p.set(-t * 2 * math.pi * 2.3, t)", "s.p.set(-s.ph(t), t)"), ("k = math.sin(math.pi * w) ** .8;", "k = math.sin(math.pi * w) ** .8 * s.on(t);"), ("j = .0009 * math.sin(2 * math.pi * 14 * t);", "j = .0009 * math.sin(2 * math.pi * 14 * t) * s.on(t);")])
+port('scenes_c.py', 's18', 'f13', 'Thermo, KDay', [("s.g = area((-.9, -1.5, 1.2), (0, -.1, .9), .5, 1.6, (.50, .66, 1.0))", "s.g = area((-.9, -1.5, 1.2), (0, -.1, .9), .5, 1.6, (.50, .66, 1.0)); s.thermo(); s.aw = _AW()"), ("[D.objects.remove(o) for o in s.rg]; s.rg = []", "[D.objects.remove(o) for o in s.rg]; s.rg = []; s.dial(t)"), ("s.p.set(-t * 2 * math.pi * 2.3, t)", "s.p.set(-s.ph(t), t)"), ("k = math.sin(math.pi * w) ** .8;", "k = math.sin(math.pi * w) ** .8 * s.on(t);"), ("j = .0009 * math.sin(2 * math.pi * 14 * t);", "j = .0009 * math.sin(2 * math.pi * 14 * t) * s.on(t);"), ("kcam([(0, V(-.85, -2.45, 1.22), V(.0, .1, .92), 36), (T1 - .15, V(-.66, -2.10, .92), V(.0, .1, .70), 36), (T1 + .60, V(-.14, -.78, .300), V(.02, .0, .188), 40), (d, V(-.05, -.66, .275), V(.02, .0, .186), 41)], t, focus=(.02, -.1, .19) if t > T1 + .1 else (0, -.2, .9), fstop=7, shake=.003)", "kcam([(0, V(-.34, -.92, .36), V(-.09, .0, .19), 38), (d, V(-.24, -.76, .31), V(-.10, .0, .19), 40)], t, focus=(-.12, -.12, .19), fstop=7, shake=.002)")])
 @shot
 class f10(KCut):
     """the door is shut, but the sun and the warm kitchen keep pushing heat through the wooden walls: orange sparks creep in"""
@@ -323,7 +326,7 @@ class KFr(KDay):
         s.day(); s.f = Fridge((0, .15, 0)); s.f.light(1 if door > 5 else 0); s.f.open(door); schnmat(); icemat(); s.pl = plate_of((-.05, .12, s.f.sz[0] + .010), 4)
         g = s.g = kid((-.62, -.48, 0), -18); look.S.frame_set(1); bpy.context.view_layer.update(); T = [i / 6 for i in range(30)]; g.pose([(q, dict(spine_02=(2 + 2 * math.sin(2.3 * q), 0, 0), head=(4 + 3 * math.sin(3.1 * q), 6 * math.sin(1.3 * q), 0)), (0, 0, .006 * math.sin(4 * q))) for q in T])
         look.S.frame_set(1); bpy.context.view_layer.update(); m = Vector([float(x) for x in g.pt('head')]) + g.d((0, -.10, .035)); eat(s, g, m, 1.18)
-        g.arm('l', [(0, g.w((.24, -.02, .86)), DN, -g.d((1, 0, 0)), g.w((.26, .06, 1.10)))])
+        g.arm('l', [(0, g.w((.19, .02, .66)), DN, -g.d((1, 0, 0)), g.w((.18, .05, .90)))])            # relaxed arm hanging at the side
         area((-1.2, -2.2, 1.8), (-.3, -.3, 1.0), 1.0, 24, (1.0, .9, .78))
 @shot
 class f14(KFr):
@@ -343,25 +346,26 @@ class f07(Studio):
     def build(s):
         s.camp(); metals(); coppermat(); liquidmat(); ball('gasb', (.30, .95, .85), 1.6); ball('gasb2', (.55, 1.0, .95), 1.3); ball('bub', (.55, 1.0, .95), .9); ball('spark', (1.0, .30, .02), 2.6)
         s.Z = .62; s.R = .086; s.tb, s.tg, s.te = rel('f07', 'לבעבע'), rel('f07', 'לגז'), rel('f07', 'נגמר')
-        v, f = lathe_cut([(s.R, -1.0), (s.R + .013, -1.0), (s.R + .013, 1.0), (s.R, 1.0)], (math.radians(-120), math.radians(-35)), 120); poly('pipecut', v[:, [2, 1, 0]] + V(0, 0, s.Z), f, 'copper', smooth=True)
+        v, f = lathe_cut([(s.R, -.60), (s.R + .013, -.60), (s.R + .013, .60), (s.R, .60)], (math.radians(-125), math.radians(-30)), 160); poly('pipecut', v[:, [2, 1, 0]] + V(0, 0, s.Z), f, 'copper', smooth=True)
         for e_ in (math.radians(-150), math.radians(-12)): pass
-        s.g = np.random.default_rng(11).uniform(0, 1, (520, 8)); s.dy = []; s.lq = None
+        s.g = np.random.default_rng(11).uniform(0, 1, (520, 8)); s.dy = []; s.lq = None; area((-.6, -.9, 1.3), (0, 0, .6), .8, 14, (1.0, .9, .8)); area((.8, -.6, .9), (0, 0, .6), .5, 5, (.7, .85, 1.0))
     def lev(s, t): return 1 - ease((t - s.tb - .2) / (s.te + .4 - s.tb))                       # how full the pipe still is
     def frame(s, t, d):
         s.set(t); [D.objects.remove(o) for o in s.dy]; s.dy = []; R = s.R - .001; k = max(.03, .92 * s.lev(t))
         if s.lq: D.objects.remove(s.lq)
-        v, f = lathe_cut([(0, -.99), (R, -.99), (R, .99), (0, .99)], None, 64); v = v[:, [2, 1, 0]]; v[:, 2] = np.maximum(v[:, 2], -R + 2 * R * k - R) if False else v[:, 2]
-        zt = -R + 2 * R * k; v[:, 2] = np.minimum(v[:, 2], zt); s.lq = poly('liq', v + V(0, 0, s.Z), f, 'cool')                                   # the liquid: the pipe's round inside, cut flat at its level
+        zt = -R + 2 * R * k; aa = math.asin(max(-.999, min(.999, zt / R))); A = np.linspace(math.pi - aa, 2 * math.pi + aa, 48); C = np.c_[R * np.cos(A), R * np.sin(A)]   # the liquid: the round bottom of the pipe up to its flat level
+        X = np.linspace(-.58, .58, 2); v = np.array([(x, c[0], c[1]) for x in X for c in C]); n_ = len(C); f = [(i, i + 1, n_ + i + 1, n_ + i) for i in range(n_ - 1)] + [(n_ - 1, 0, n_, 2 * n_ - 1), tuple(range(n_))[::-1], tuple(range(n_, 2 * n_))]
+        s.lq = poly('liq', v + V(0, 0, s.Z), f, 'cool', smooth=False)
         S0 = sphere(10, 7); L = [[], [], [], []]; on = ease((t - s.tb + .15) / .5)
         for q in s.g[: int(len(s.g) * on)]:
-            x = -.85 + 1.7 * q[0]; ph = (t * (.9 + .8 * q[1]) + q[2]) % 1; zb = -R + .01 + (zt + R - .02) * ph                                     # a bubble rises from the bottom and swells
+            x = -.52 + 1.04 * q[0]; ph = (t * (.9 + .8 * q[1]) + q[2]) % 1; zb = -R + .01 + (zt + R - .02) * ph                                     # a bubble rises from the bottom and swells
             if ph < .9 and zt > -R + .02: L[2].append((S0[0] * (.003 + .012 * ph * q[3]) + V(x + .02 * math.sin(9 * ph + 7 * q[4]), (q[5] - .5) * R * 1.2, zb + s.Z), S0[1])); continue
             w = (ph - .9) / .1 if zt > -R + .02 else ph; gz = zt + (R - zt) * .6 * w; gx = x + .35 * w + .25 * ((t - s.tg) if t > s.tg else 0) % 1.7                              # burst: gas goes up and streams along the pipe
-            if gx > .95: continue
+            if gx > .58: continue
             L[int(q[6] > .6)].append((S0[0] * (.005 + .006 * q[7]) * (1 - .4 * w) + V(gx, (q[5] - .5) * R * 1.3, gz + s.Z), S0[1]))
         for i, (q, mt) in enumerate(zip(L, ('gasb', 'gasb2', 'bub', 'spark'))):
             if q: s.dy.append(poly('g', *merge(q), mt)); s.dy[-1].visible_shadow = False
-        kcam([(0, V(-.28, -.46, .74), V(.0, .02, .61), 38), (d, V(.10, -.36, .71), V(.20, .02, .61), 40)], t, focus=(.05, -.04, .61), fstop=4.5, shake=.0015)
+        kcam([(0, V(-.62, -.80, .98), V(.0, .0, .60), 38), (d, V(-.40, -.62, .86), V(.05, .0, .60), 42)], t, focus=(.0, -.05, .60), fstop=6, shake=.0015)
 @shot
 class f11(Studio):
     """a cut through the box's wall: wood outside, zinc inside, the cold pipe in the gap. a spray nozzle comes in and yellow foam pours in,
@@ -373,7 +377,7 @@ class f11(Studio):
         poly('botw', *box((0, .02, s.z0 - .012), (s.x1 - s.x0, .145, .024)), 'oak'); P = [(-.40, .02, .30 + .12 * i) for i in range(7)]; Q = []
         for i in range(6): a, b = P[i], P[i + 1]; Q += [(a[0] if i % 2 == 0 else .40, .02, a[2]), (.40 if i % 2 == 0 else -.40, .02, a[2])]
         s.co = poly('coil', *tube(np.array(Q), .0105, 14), 'copper'); s.can = poly('can', *(lambda v, f: (v * (1, 1, 1), f))(*lathe_cut([(0, 0), (.032, 0), (.034, .01), (.034, .20), (.020, .24), (.006, .26), (.006, .40), (0, .40)], None, 40)), 'steel' if 'steel' in M else 'chrome')
-        s.g = np.random.default_rng(5).uniform(0, 1, (300, 6)); s.dy = []; s.fm = None
+        s.g = np.random.default_rng(5).uniform(0, 1, (300, 6)); s.dy = []; s.fm = None; area((-1.2, -1.2, 1.6), (-.1, 0, .6), 1.0, 22, (1.0, .9, .8)); area((.9, -1.0, 1.0), (0, 0, .6), .6, 6, (.7, .85, 1.0))
     def fill(s, t): return ease((t - s.ts - .15) / (s.tb - s.ts + .2))
     def frame(s, t, d):
         s.set(t); [D.objects.remove(o) for o in s.dy]; s.dy = []; k = s.fill(t); zt = s.z0 + (s.z1 - s.z0) * k
