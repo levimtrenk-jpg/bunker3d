@@ -1,0 +1,132 @@
+# v3: "you" build the machine around the cold cutlets. One plank box collects every part; it only looks like a fridge at the very end.
+class PBox:
+    """a rough plank box, waist high, open at the top: 90 x 62 x 100 cm"""
+    W, DP, HT, TH, N = .90, .62, 1.00, .028, 6
+    def __init__(s, loc=(0, -.05, 0)):
+        metals(); plain('pine', (.64, .43, .22), .78, (.54, .34, .16), 22, .5, .0012, haze=False, dirt=(.22, .12, .05), dk=.45, dsc=7); s.c = Vector(loc); s.P = {}; g = np.random.default_rng(11); W, D_, H, T = s.W, s.DP, s.HT, s.TH; ph = H / s.N
+        def plank(k, cen, size, nails):
+            o = poly(k, *box((0, 0, 0), size, None, .006), 'pine', smooth=False); o.location = s.c + Vector(cen); L = [o]
+            for nx, ny, nz in nails:
+                v, f = lathe_cut([(0, 0), (.0095, 0), (.0085, .004), (0, .005)], None, 12); n = poly(k + 'n', v[:, [0, 2, 1]] * (1, -1, 1), f, 'steel', smooth=False); n.parent = o; n.location = (nx, ny, nz); L.append(n)
+            s.P[k] = L
+        for i in range(s.N):
+            z = .02 + ph * i + ph / 2; h = ph - .008; j = g.uniform(-.006, .006)
+            plank(f'front{i}', (j, -D_ / 2 + T / 2, z), (W, T, h), [(sx * (W / 2 - .035), -T / 2, 0) for sx in (-1, 1)])
+            plank(f'back{i}', (-j, D_ / 2 - T / 2, z), (W, T, h), [(sx * (W / 2 - .035), T / 2, 0) for sx in (-1, 1)])
+            for sx in (-1, 1): plank(f'side{i}_{sx}', (sx * (W / 2 - T / 2), j, z), (T, D_ - 2 * T - .004, h), [])
+        plank('floor', (0, 0, .03), (W - 2 * T, D_ - 2 * T, .02), [])
+    def show(s, k, on):
+        for o in s.P[k]: o.hide_render = not on
+    def place(s, k, off, tilt=0.0):
+        o = s.P[k][0]
+        if 'home' not in o: o['home'] = tuple(o.location)
+        o.location = Vector(o['home']) + Vector(off); o.rotation_euler = (0, tilt, 0)
+def hammer_obj():
+    """a claw hammer: ash handle, forged head; the grip is at the origin, the head up +Z"""
+    metals(); r = link(D.objects.new('hammer', None))
+    for v, f, m in ((*box((0, 0, .10), (.030, .024, .30), None, .010), 'oak'), (*box((0, 0, .265), (.150, .040, .048), None, .012), 'iron'), (*box((.082, 0, .265), (.022, .034, .040), None, .004), 'steel')):
+        o = poly('ham', v, f, m); o.parent = r
+    return r
+@shot
+class v03(KDay):
+    """you run in, and hammer the planks into a box: nail by nail, sawdust flying"""
+    HITS = (.55, 1.15, 1.75, 2.35, 2.95)
+    def build(s):
+        s.day(); plain('saw', (.72, .52, .28), .9, (.55, .38, .18), 30, .2, haze=False); s.b = PBox(); b = s.b
+        g = s.g = Guy('man', (.80, -.20, 0), -68); look.S.frame_set(1); bpy.context.view_layer.update()
+        s.top = [f'front{i}' for i in range(2, b.N)]; s.ham = hammer_obj(); s.rn = np.random.default_rng(5).uniform(0, 1, (60, 5)); s.sw = []
+        T = [i / 8 for i in range(34)]
+        def lean(q):
+            h = max((math.exp(-((q - x) / .10) ** 2) for x in s.HITS), default=0); return dict(pelvis=(6, 0, 0), spine_01=(9 + 7 * h, 0, 0), spine_02=(7 + 4 * h, 0, 0), neck_01=(6, 0, 0), head=(10, 0, 0))
+        g.pose([(q, lean(q), (0, 0, -.02)) for q in T])
+        for sd, k in (('l', 1), ('r', -1)): g.step(sd, [(0, k * .14, -.04 - .10 * k, 0)])
+        area((-1.3, -2.0, 2.1), (0, -.1, .7), 1.0, 34, (1.0, .90, .76)); area((1.7, -1.0, 1.5), (.3, -.1, .9), .7, 12, (.72, .84, 1.0)); area((.3, 1.0, 1.9), (0, 0, .9), .5, 9, (1.0, .80, .58))
+        keys = []
+        for i in range(int(4.2 * 30)):
+            q = i / 30; grip, ang = s.swing(q); keys.append((q, grip + Vector((0, .085, .028)), Vector((0, -1, 0)), Vector((0, 0, -1)), grip + Vector((.20, .16, -.02))))
+        g.arm('l', keys); g.fingers('l', dict(thumb=42, index=70, middle=75, ring=78, pinky=80))
+    def nail(s, i): return s.b.c + Vector((s.b.W / 2 - .09, -s.b.DP / 2 + s.b.TH / 2, .02 + s.b.HT / s.b.N * (i + 1) + .004))
+    def cur(s, t):
+        c = 0
+        while c < len(s.HITS) - 1 and t > s.HITS[c] + .15: c += 1
+        return c
+    def swing(s, t):
+        """grip point and wind-up angle of the hammer at time t: wind up, strike, small bounce"""
+        c = s.cur(t); h = s.HITS[c]; w = t - h; tgt = s.nail(min(2 + c, s.b.N - 1))
+        if c and w < -.45: tgt = s.nail(min(1 + c, s.b.N - 1)).lerp(tgt, ease((t - s.HITS[c - 1] - .15) / .15))
+        ang = 70 * ease((w + .50) / .30) if w < -.12 else 70 * (1 - ((w + .12) / .12) ** 2) if w < 0 else 22 * math.sin(math.pi * min(1, w / .28))
+        return tgt + Vector((.265, 0, .078 + .07 * ang / 70)), ang
+    def frame(s, t, d):
+        s.set(t); b = s.b
+        # each hit seats one more plank: it arrives just before the blow
+        for k, h in zip(s.top, s.HITS):
+            u = ease((t - (h - .46)) / .32); b.show(k, t > h - .46); j = .008 * math.exp(-14 * max(0, t - h)) * math.sin(70 * max(0, t - h)); b.place(k, (0, -.30 * (1 - u), .22 * (1 - u) ** 2 + j), .22 * (1 - u))
+        grip, ang = s.swing(t); s.ham.location = grip; s.ham.rotation_euler = (0, -math.radians(90 - ang), 0)
+        for o in s.sw: D.objects.remove(o)
+        s.sw = []; L = []; S0 = sphere(6, 4)
+        for x in s.HITS:
+            q = t - x
+            if 0 <= q < .55:
+                p0 = s.nail(min(2 + s.HITS.index(x), b.N - 1))
+                for aa, bb, cc, dd, ee in s.rn:
+                    p = p0 + Vector(((aa - .5) * 1.1 * q, -(.25 + .5 * bb) * q, (.2 + .7 * cc) * q - 2.4 * q * q)); L.append((S0[0] * (.004 + .006 * dd) * (1 - q / .55) * (1.6, 1, .5) + np.array(p), S0[1]))
+        if L: s.sw.append(poly('saw', *merge(L), 'saw'))
+        kcam([(0, V(-.85, -2.60, 1.62), V(.26, -.15, .92), 34), (d, V(-.50, -2.15, 1.45), V(.30, -.20, .90), 37)], t, focus=(.3, -.33, 1.0), fstop=6, shake=.004)
+
+def canister():
+    """a can of expanding foam, held upside down: red body, label, valve and a long straw. origin = where the hand grips, straw points along -Z"""
+    metals(); plain('canred', (.55, .03, .02), .35, (.45, .02, .02), 8, .1, metal=.5, haze=False); plain('canwhite', (.85, .84, .80), .5, haze=False); plain('straw', (.80, .12, .05), .4, haze=False)
+    r = link(D.objects.new('can', None))
+    def add(prof, m, z=0):
+        v, f = lathe_cut(prof, None, 40); o = poly('canp', v + V(0, 0, z), f, m); o.parent = r
+    add([(0, -.10), (.020, -.10), (.040, -.085), (.043, -.075), (.043, .15), (.038, .165), (0, .165)], 'canred'); add([(.0436, -.03), (.0436, .09)], 'canwhite')
+    add([(.040, -.088), (.046, -.084), (.046, -.078), (.040, -.074)], 'steel'); add([(0, -.135), (.012, -.135), (.012, -.10)], 'steel')
+    o = poly('straw', *tube(np.array([(0, 0, -.13), (0, 0, -.20), (0, 0, -.30)]), .0055, 10), 'straw'); o.parent = r
+    return r
+def foam_obj(name, C, R, seed, mat='foam'):
+    """one body of expanding foam: many blobs melted into a single lumpy skin"""
+    g = np.random.default_rng(seed); S0 = sphere(12, 8); L = [(S0[0] * r + c, S0[1]) for c, r in zip(C, R)]
+    o = poly(name, *merge(L), mat); m = o.modifiers.new('melt', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = .009; m.use_smooth_shade = True
+    tx = D.textures.get('foamtx') or D.textures.new('foamtx', 'CLOUDS'); tx.noise_scale = .035; tx.noise_depth = 3; dp = o.modifiers.new('lump', 'DISPLACE'); dp.texture = tx; dp.strength = .022; dp.mid_level = .5; dp.texture_coords = 'GLOBAL'
+    return o
+@shot
+class v10(KDay):
+    """you spray foam into the wall: it pours from the straw, swells, fills the gap and bulges over the top"""
+    GAP = .11
+    def build(s):
+        s.day(); plain('liner', (.50, .53, .55), .55, (.40, .43, .46), 30, .15, .0004, metal=.6, haze=False); plain('foam', (.93, .78, .42), .85, (.80, .60, .26), 40, .8, .002, spec=.25, haze=False)
+        s.b = b = PBox((0, -.45, 0)); W, D_, H, T = b.W, b.DP, b.HT, b.TH
+        for i in range(b.N):                                                   # front wall cut open so the gap inside the wall is seen
+            o = b.P[f'front{i}'][0]; o.scale = (.34, 1, 1); o.location.x = b.c.x - W / 2 + .17 * W
+            for n in b.P[f'front{i}'][1:]: n.hide_render = True
+        s.y = b.c.y - D_ / 2 + T + s.GAP / 2; s.x0, s.x1 = b.c.x - W / 2 + .06, b.c.x + W / 2 - .06
+        poly('liner', *box((b.c.x, b.c.y - D_ / 2 + T + s.GAP + .006, H / 2 + .02), (W - 2 * T, .012, H - .03)), 'liner', smooth=False)
+        g = s.g = Guy('man', (.26, .03, 0), -6); look.S.frame_set(1); bpy.context.view_layer.update()
+        g.pose([(i / 6, dict(pelvis=(5, 0, 0), spine_01=(8, 0, 0), spine_02=(8 + 1.5 * math.sin(i * .5), 0, 0), neck_01=(8, 0, 0), head=(14, 0, 0)), (0, 0, -.03)) for i in range(30)])
+        for sd, k in (('l', 1), ('r', -1)): g.step(sd, [(0, k * .14, -.04 - .10 * k, 0)])
+        s.can = canister(); keys = []
+        for i in range(int(4.2 * 30)):
+            q = i / 30; gp = s.grip(q); keys.append((q, gp + Vector((.040, .085, .035)), Vector((-.25, -1, -.1)), Vector((-1, .25, 0)), gp + Vector((.22, .16, -.02))))
+        g.arm('l', keys); g.fingers('l', dict(thumb=25, index=40, middle=48, ring=52, pinky=55))
+        s.rn = np.random.default_rng(6).uniform(0, 1, (340, 6)); s.ob = []
+        area((-1.3, -2.0, 2.1), (0, -.1, .7), 1.0, 30, (1.0, .90, .76)); area((1.7, -1.0, 1.5), (.3, -.1, .9), .7, 12, (.72, .84, 1.0)); area((.25, -1.1, 1.3), (.1, -.3, .6), .35, 7, (1.0, .92, .82))
+    def aim(s, t): return s.x0 + .16 + (s.x1 - s.x0 - .22) * (.5 - .5 * math.cos(math.pi * ease((t - .2) / 3.0) * 1.0))
+    def level(s, t): return .08 + .93 * ease((t - .35) / 3.0)
+    def grip(s, t): return Vector((s.aim(t) + .015 * math.sin(7 * t), s.y, min(1.17, .66 + .48 * s.level(t)) + .28))
+    def frame(s, t, d):
+        s.set(t); gp = s.grip(t); s.can.location = gp
+        for o in s.ob: D.objects.remove(o)
+        s.ob = []; H = s.b.HT; lv = s.level(t) * H; C, R = [], []
+        xa = s.x0 + .30 * (s.x1 - s.x0) - .02
+        for a, b_, c, e, f, h in s.rn:
+            x = xa + (s.x1 - xa) * a; near = math.exp(-((x - s.aim(t)) / .16) ** 2); top = min(lv * (1 + .16 * near), H + .02); z = .05 + c * max(0, top - .08); r = .030 + .030 * e
+            C.append(np.array((x, s.y + (b_ - .5) * (s.GAP - 2 * r * .7), min(z, top - r * .4)))); R.append(r)
+        if lv > H * .96:                                                      # it swells out over the rim
+            k = (lv - H * .96) / (H * .05)
+            for a, b_, c, e, f, h in s.rn[:40]: C.append(np.array((xa + (s.x1 - xa) * a, s.y + (b_ - .5) * s.GAP, H + .01 + .03 * c * min(1, k)))); R.append(.015 + .030 * e * min(1, k))
+        s.ob.append(foam_obj('fill', C, R, 3))
+        if .2 < t < 3.45:                                                     # the rope of foam from the straw to the pile
+            a = np.array(gp) + (0, 0, -.30); zt = min(lv + .03, H + .03); u = np.linspace(0, 1, 22)
+            P = np.stack([a[0] + .014 * np.sin(11 * u - 16 * t) * u, a[1] + .014 * np.cos(9 * u - 13 * t) * u, a[2] + (zt - a[2]) * u], -1)
+            s.ob.append(foam_obj('jet', list(P), list(.0125 + .011 * u + .004 * np.sin(17 * u - 30 * t)), 4))
+        kcam([(0, V(-.55, -2.55, 1.75), V(.05, -.45, .84), 34), (d, V(-.25, -2.10, 1.62), V(.07, -.50, .86), 37)], t, focus=(.05, -.7, .85), fstop=6, shake=.003)
