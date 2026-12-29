@@ -136,3 +136,7 @@ YouTube (Buffer, max 1/day): handshakes 30.12 10:00, flamingo 31.12 10:00. vidIQ
 - Eraser approved by Levi for 29.12 20:00: Buffer IG 6b33d76f131484acae096514, TikTok 6b33d7718c7ad6599fd1f297. Pizza moved to 30.12.
 - Jar (clay pot, 54s) composed from jar-frames-full-* + p16 (compose.py), jar_he.mp4 sent for approval. Same theme as fridge40 (ends on a fridge) - not both on the same day.
 - Ascent end clips (4 files, from Duet folder, not visible here): Levi mentioned adding; needs the files + trigger word.
+
+## 29.12 18:01 - jar CANCELLED for good (Levi)
+- "The jar (כד במדבר): cancel completely, never make/upload it. It was meant to be the fridge video and we upgraded it (fridge40)." Do not propose it again, HE or EN (jar/, jar-frames-* stay only as history).
+- 30.12: pizza + fridge v3 (when ready) + one more (proposed: desal).
