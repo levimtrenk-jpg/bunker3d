@@ -140,3 +140,8 @@ YouTube (Buffer, max 1/day): handshakes 30.12 10:00, flamingo 31.12 10:00. vidIQ
 ## 29.12 18:01 - jar CANCELLED for good (Levi)
 - "The jar (כד במדבר): cancel completely, never make/upload it. It was meant to be the fridge video and we upgraded it (fridge40)." Do not propose it again, HE or EN (jar/, jar-frames-* stay only as history).
 - 30.12: pizza + fridge v3 (when ready) + one more (proposed: desal).
+
+## 29.12 18:57 — desal 10s sample sent, waiting approval
+- Output desal_sample_he.mp4 (12.2s, d01-d03 with fixed water drops). Open: drops read as sweat, but extra water really leaves via urine; fix before full render.
+- Full render needs d04-d10 retimed to word times.
+- Buffer refuses new automatic YouTube posts on Free plan (checked 29.12).
