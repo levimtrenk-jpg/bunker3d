@@ -90,8 +90,8 @@ class w02(KDay):
         look.S.frame_set(1); bpy.context.view_layer.update(); m = Vector([float(x) for x in g.pt('head')]) + g.d((0, -.10, .035))
         lean = lambda k: dict(pelvis=(-1 - 3 * k, 0, 0), spine_01=(2 - 6 * k, 0, 0), spine_02=(3 - 7 * k, 0, 0), neck_01=(6 - 5 * k, 6 * k, 0), head=(10 - 7 * k, 24 * k, 0))
         T = [0, .35, .7, ts - .12, ts + .08, ts + .22, ts + .5, 2.6]; Kk = [0, .02, -.25, -.30, .3, 1.12, .95, 1.0]; g.pose([(a, lean(b), (0, 0, 0)) for a, b in zip(T, Kk)])
-        rot_ = M['schn'].copy(); rot_.name = 'schnrot4'; n4 = NT(rot_); b4 = next(q for q in rot_.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'); c4 = b4.inputs['Base Color'].links[0].from_socket; v4 = coord(n4, 'rest'); c4 = n4.mix(n4.m('MULTIPLY', n4.ramp(n4.noise(v4, 26, 5, .7), .44, .60), .85), c4, (.30, .34, .22)); c4 = n4.mix(n4.m('MULTIPLY', n4.ramp(n4.noise(v4, 60, 4, .7), .58, .66), .9), c4, (.62, .68, .62)); n4.link(c4, b4.inputs['Base Color']); s.sc = schnitzel('badone', 63, (0, 0, 0), None, rot_); near = m + g.d((-.08, -.15, -.11)); far = m + g.d((-.27, -.34, -.17)); fd = (UP * .85 + fw * .35).normalized(); pd = (-fw * .2 - lf * .9).normalized(); el = w((-.24, -.02, (m.z - g.mw.translation.z) - .42))
-        g.arm('r', [(0, m + g.d((-.16, -.22, -.22)), fd, pd, el), (.6, near, fd, pd, el), (ts - .05, near, fd, pd, el), (ts + .28, far, fd, pd, el), (2.6, far + Vector((0, 0, -.02)), fd, pd, el)]); g.grip('r', 70, 40); g.hold('r', [s.sc], .6, 0.0, (.06, .02))
+        rot_ = M['schn'].copy(); rot_.name = 'schnrot4'; n4 = NT(rot_); b4 = next(q for q in rot_.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'); c4 = b4.inputs['Base Color'].links[0].from_socket; v4 = coord(n4, 'rest'); c4 = n4.mix(n4.m('MULTIPLY', n4.ramp(n4.noise(v4, 26, 5, .7), .44, .60), .85), c4, (.30, .34, .22)); c4 = n4.mix(n4.m('MULTIPLY', n4.ramp(n4.noise(v4, 60, 4, .7), .58, .66), .9), c4, (.62, .68, .62)); n4.link(c4, b4.inputs['Base Color']); s.sc = schnitzel('badone', 63, (0, 0, 0), None, rot_); near = m + g.d((-.13, -.17, -.235)); far = m + g.d((-.27, -.34, -.17)); fd = (UP * .85 + fw * .35).normalized(); pd = (-fw * .2 - lf * .9).normalized(); el = w((-.24, -.02, (m.z - g.mw.translation.z) - .42))
+        g.arm('r', [(0, m + g.d((-.20, -.22, -.34)), fd, pd, el), (.6, near, fd, pd, el), (ts - .05, near, fd, pd, el), (ts + .28, far, fd, pd, el), (2.6, far + Vector((0, 0, -.02)), fd, pd, el)]); g.grip('r', 70, 40); g.hold('r', [s.sc], .6, 0.0, (.06, .02))
         s0 = w((.19, .02, .62)); g.arm('l', [(0, s0, DN, -lf, w((.22, .05, .85))), (ts, s0, DN, -lf, w((.22, .05, .85))), (ts + .35, m + g.d((.055, -.055, -.02)), UP, fw, w((.30, -.12, .92)))]); g.fingers('l', dict(thumb=18, index=22, middle=24, ring=28, pinky=30))
         dis = FACE(dict(eyeSquintLeft=.9, eyeSquintRight=.9, noseSneerLeft=1.0, noseSneerRight=1.0, mouthFrownLeft=.8, mouthFrownRight=.8, browDownLeft=.8, browDownRight=.8, mouthUpperUpLeft=.6, mouthUpperUpRight=.6, jawOpen=.12)); g.face([(0, FACE(hface.SMILE)), (.7, FACE(dict(browInnerUp=.4))), (ts - .1, FACE(dict(browInnerUp=.5))), (ts + .15, dis), (2.6, dis)])
         s.fl = [fly(1.5)[0] for _ in range(5)]; s.m = m; m_, n = look.new('foul'); lw = n('ShaderNodeLayerWeight', i={'Blend': .5}); e = n('ShaderNodeEmission', i={'Color': (.42, .50, .16, 1), 'Strength': .55}); t_ = n('ShaderNodeBsdfTransparent'); x = n('ShaderNodeMixShader'); n.link(n.m('MULTIPLY', n.m('POWER', n.m('SUBTRACT', 1.0, lw.outputs['Facing']), 2.0), .13), x.inputs[0]); n.link(t_.outputs[0], x.inputs[1]); n.link(e.outputs[0], x.inputs[2]); look.out(n, x.outputs[0], False)
@@ -224,3 +224,11 @@ def _w07b(s, t, d):
 REG['w07'].frame = _w07b
 _gas0 = gasmat
 def gasmat(name='gas', cold=((.08, .42, 1.0), 1.3), hot=((1.0, .20, .004), 2.3)): return _gas0(name, cold, hot)
+# ---------- fix round 3: the sniffed cutlet stays under the nose, the builder's free arm hangs at his side
+def _w02low(s):
+    pass
+def _free(sd):
+    def f(s):
+        g = s.g; k = 1 if sd == 'l' else -1; g.arm(sd, [(0, g.w((k * .29, .06, .80)), DN, -k * g.d((1, 0, 0)), g.w((k * .33, .16, 1.08)))]); g.fingers(sd, dict(thumb=22, index=28, middle=32, ring=36, pinky=40))
+    return f
+after('v03', _free('r')); after('v05b', _free('l'))
