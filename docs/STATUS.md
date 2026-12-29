@@ -160,3 +160,9 @@ YouTube (Buffer, max 1/day): handshakes 30.12 10:00, flamingo 31.12 10:00. vidIQ
 ## 29.12 ~21:40 — island video (replaces rejected desal)
 Script approved (12 lines, stranded on an island; sand filter fails, then boil). Code island/scene.py (shots a-d), workflow island.yml (inputs tag; branches island-TAG-a..d). Friend character "pal" added to humans-lib.
 Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, footprints, motion, sharper faces, wave edge, voice.
+
+## 29.12 ~23:50 - two lines running again (Levi)
+- Desalination/island: bottom of the list. docs/scripts/poop_he.md = approved script, waits in the queue.
+- Line A: fridge v4 = fridge40/film4.py + times4.py + shots4.py (look pass over shots3), workflow fridge4.yml, branches fr4-frames-TAG-N. 18 stills sent, waiting for OK -> 10 s sample. Known: hand behind the foam can (14), pump gas turquoise (9), compose.py still needs the times4 cut list.
+- Line B: Levi picked the reel DhRj4aaMAbQ (history of saying hello to computers). Script in docs/scripts/hello_he.md, waiting for OK. Own visuals, no Mac/iPhone look, no copied characters.
+- Ideas list lives in the control-board artifact DB (collection ideas).
