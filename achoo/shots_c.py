@@ -49,7 +49,7 @@ class Held(Shot):
     def man(s):
         street(); sky(hdr='kloofendal_48d_partly_cloudy_puresky_2k', sun_az=70, light=.28, view=.85, sat=1.2, top=(.35, .60, .98), topk=.4, gam=1.0); sun(-150, 40, 5.0, (1.0, .86, .66), 1.2); sun(50, 40, 5.5, (1.0, .84, .58), .6); g = s.g = Guy(s.WHO, (0, 0, 0), 0); scan('tee', 'Fabric085', .10, 'obj', tint=(.35, .75, 1.35), sat=.2, bump=1.0, dist=.0012, haze=False, sheen=.2); tee(g); teethfix(g); g.pose([(0, {}, (0, 0, 0))]); s.k = skin_cu(g, .3)
         for o in hface.meshes(g.rig):
-            for kb in o.data.shape_keys.key_blocks: kb.slider_max = 2.0
+            for kb in o.data.shape_keys.key_blocks: kb.slider_max = 6.0
         look.S.frame_set(1); bpy.context.view_layer.update(); H = np.array(g.rig.matrix_world @ g.rig.pose.bones['head'].matrix); body = next(o for o in g.rig.children_recursive if o.name.endswith('.body')); a = verts(body); c = np.where((a[:, 2] > H[2, 3] - .03) & (a[:, 2] < H[2, 3] + .08) & (abs(a[:, 0] - H[0, 3]) < .06), a[:, 1], 9); s.N = a[int(np.argmin(c))]; area(tuple(s.N + V(-.5, -.9, .5)), tuple(s.N), .4, 5, (1, .94, .86)); return g
     def pinch(s, t0, t1, tend, rest):
         """right hand comes up and pinches the nose shut: the wrist is moved until thumb and finger tips really meet the nostrils"""
@@ -61,11 +61,11 @@ class Held(Shot):
 class b12(Held):
     """a sneeze is coming, and he grabs his nose"""
     def build(s):
-        g = s.man(); a = rel('b12', 'לעצור'); s.pinch(a - .22, a + .10, 3.0, g.w((-.25, -.26, 1.12))); P0 = FACE(PRE); P1 = FACE({**PRE, 'eyeBlinkLeft': .85, 'eyeBlinkRight': .8, 'noseSneerLeft': .9, 'noseSneerRight': 1.0, 'jawOpen': .42}); C = FACE(dict(eyeBlinkLeft=1.0, eyeBlinkRight=1.0, eyeSquintLeft=1, eyeSquintRight=1, browDownLeft=.8, browDownRight=.8, mouthPressLeft=1, mouthPressRight=1, cheekPuff=.7, mouthClose=0, jawOpen=0)); s.a = a; g.face([(0, P0), (a - .3, P1), (a, P1), (a + .14, C), (3.0, {**C, 'cheekPuff': 1.0})])
+        g = s.man(); a = rel('b12', 'לעצור'); s.pinch(a - .22, a + .10, 3.0, g.w((-.25, -.26, 1.12))); P0 = FACE(PRE); P1 = FACE({**PRE, 'eyeBlinkLeft': .85, 'eyeBlinkRight': .8, 'noseSneerLeft': .9, 'noseSneerRight': 1.0, 'jawOpen': .42}); C = FACE(dict(eyeBlinkLeft=1.0, eyeBlinkRight=1.0, eyeSquintLeft=1, eyeSquintRight=1, browDownLeft=.8, browDownRight=.8, mouthPressLeft=1, mouthPressRight=1, cheekPuff=1.6, mouthClose=0, jawOpen=0)); s.a = a; g.face([(0, P0), (a - .3, P1), (a, P1), (a + .14, C), (3.0, {**C, 'cheekPuff': 2.6})])
     def frame(s, t, d): s.set(t); n0 = s.N; u = ease((t - s.a - .05) / .3); s.k(.7 * u, .75 * u); kcam([(0, n0 + V(-.38, -1.02, -.02), n0 + V(0, .02, -.045), 46), (s.a, n0 + V(-.32, -.92, -.02), n0 + V(0, .02, -.045), 46), (d, n0 + V(-.24, -.74, -.03), n0 + V(0, .02, -.035), 48)], t, focus=tuple(n0 + V(0, .01, .02)), fstop=3.5, shake=.002 + .003 * u)
 @shot
 class b13(Held):
     """nose and mouth shut: his face swells and trembles"""
     def build(s):
-        g = s.man(); s.pinch(0, .02, 3.0, None); C = lambda k: FACE(dict(eyeBlinkLeft=1.0 - .75 * k, eyeBlinkRight=1.0 - .75 * k, eyeWideLeft=.8 * k, eyeWideRight=.8 * k, eyeSquintLeft=1 - k, eyeSquintRight=1 - k, browDownLeft=.8 * (1 - k), browDownRight=.8 * (1 - k), browInnerUp=.9 * k, mouthPressLeft=1, mouthPressRight=1, cheekPuff=1.3 + .7 * k)); s.C = C; g.face([(0, C(0)), (.7, C(.1)), (1.15, C(1.0)), (2.6, C(1.1))])
-    def frame(s, t, d): s.set(t); n0 = s.N; tr = .0007 + .0016 * ease(t / d); s.k(.6, .75 + .35 * ease(t / d)); kcam([(0, n0 + V(.16, -.56, -.02), n0 + V(0, .03, -.012), 48), (d, n0 + V(.10, -.42, .0), n0 + V(0, .03, -.004), 48)], t, focus=tuple(n0 + V(0, .01, .01)), fstop=4.5, shake=.0008); o = look.S.camera; o.location = V(*o.location) + V(math.sin(83 * t), 0, math.sin(97 * t)) * tr
+        g = s.man(); s.pinch(0, .02, 3.0, None); C = lambda k: FACE(dict(eyeBlinkLeft=1.0 - .75 * k, eyeBlinkRight=1.0 - .75 * k, eyeWideLeft=.8 * k, eyeWideRight=.8 * k, eyeSquintLeft=1 - k, eyeSquintRight=1 - k, browDownLeft=.8 * (1 - k), browDownRight=.8 * (1 - k), browInnerUp=.9 * k, mouthPressLeft=1, mouthPressRight=1, cheekPuff=2.6 + 1.6 * k)); s.C = C; g.face([(0, C(0)), (.7, C(.1)), (1.15, C(1.0)), (2.6, C(1.1))])
+    def frame(s, t, d): s.set(t); n0 = s.N; tr = .0007 + .0016 * ease(t / d); s.k(.6, .75 + .35 * ease(t / d)); kcam([(0, n0 + V(.20, -.60, -.02), n0 + V(0, .03, -.012), 48), (d, n0 + V(.17, -.46, .0), n0 + V(0, .03, -.004), 48)], t, focus=tuple(n0 + V(0, .01, .01)), fstop=4.5, shake=.0008); o = look.S.camera; o.location = V(*o.location) + V(math.sin(83 * t), 0, math.sin(97 * t)) * tr
