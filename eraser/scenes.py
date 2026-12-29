@@ -2,8 +2,8 @@
 #   python3 scenes.py OUT WIDTH SAMPLES JOB/NJOBS "shots" [still]
 import sys, os, math; D2 = os.path.dirname(os.path.abspath(__file__)); R2 = os.path.dirname(D2); sys.path[:0] = [D2, R2 + '/shoptag']
 from times import S as TIMES, rel
-from mathutils.bvhtree import BVHTree
 import macro as MC; from macro import *
+from mathutils.bvhtree import BVHTree
 import parts as PT
 MC.TIMES = TIMES; REG = MC.REG; REG.clear(); shot = MC.shot
 FONT = D2 + '/hand.ttf'; heb = lambda s: s[::-1]
