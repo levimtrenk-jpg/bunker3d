@@ -70,17 +70,18 @@ def heap(c, n=150, r=.55, h=.42, seed=3, front=.05):
     schnmat(); O = []; base = [schnitzel(f'sv{i}', 40 + i, (0, 0, -50)) for i in range(6)]; bl = [schnitzel(f'sl{i}', 40 + i, (0, 0, -50), lo=True) for i in range(6)]
     plain('schncore', (.20, .075, .014), rough=.7, var=(.32, .12, .02), sc=60, bump=.8, dist=.003) if 'schncore' not in M else None; O.append(dome('core', (c[0], c[1], c[2] - .01), r * .9, h * .90, 'schncore', 1.25))
     q = np.load(R1 + '/fridge30/heap_sim.npz'); T, B = q['T'], q['B']
+    if 'core' in q.files: cr_, ch_, cp_ = q['core']; O[-1].hide_render = True; O.append(dome('core2', (c[0], c[1], c[2] - .01), float(cr_), float(ch_), 'schncore', float(cp_)))
+    if 'H' in q.files:                                                   # inner filler just under the top cutlets (crumb surface), replaces the bare dome
+        O[-1].hide_render = True; X = q['HX']; n_ = len(X); Hv = np.array([(c[0] + x, c[1] + y, c[2] + q['H'][a, b]) for a, x in enumerate(X) for b, y in enumerate(X)])
+        Hf = [(a * n_ + b, a * n_ + b + 1, (a + 1) * n_ + b + 1, (a + 1) * n_ + b) for a in range(n_ - 1) for b in range(n_ - 1)]; O.append(poly('fill', Hv, Hf, 'schn'))
     D = q['D'] if 'D' in q.files else None; EX = [(np.array([min(v.co[a] for v in b.data.vertices) for a in range(3)]), np.array([max(v.co[a] for v in b.data.vertices) for a in range(3)])) for b in base]
     for i, (m, k) in enumerate(zip(T, B)):
-        o = inst(base[int(k)], (0, 0, 0), (0, 0, 0)); W = Matrix.Translation(Vector(c)) @ Matrix(m.tolist()); o.matrix_world = W; O.append(o)
-        if D is None or m[1, 3] > front or D[i].max() < .004: continue       # soft cutlet: a 4x4 lattice lets it sag onto whatever is under it (lighter mesh, it gets its own copy)
-        o.data = bl[int(k)].data
-        lo, hi = EX[int(k)]; sz = (hi - lo) * np.array([1.18, 1.18, 1.6]); ce = (hi + lo) / 2; ld = bpy.data.lattices.new(f'lt{i}'); ld.points_u = ld.points_v = 4; ld.points_w = 2
-        ld.interpolation_type_u = ld.interpolation_type_v = 'KEY_BSPLINE'; lt = link(bpy.data.objects.new(f'lt{i}', ld)); lt.matrix_world = W @ Matrix.Translation(Vector(ce)) @ Matrix.Diagonal((*sz, 1)); lt.hide_render = True
-        for w in range(2):
-            for v_ in range(4):
-                for u_ in range(4): pt = ld.points[u_ + 4 * v_ + 16 * w]; pt.co_deform.z = pt.co.z - min(.8 * D[i, u_, v_], .035) / sz[2]
-        md = o.modifiers.new('sag', 'LATTICE'); md.object = lt
+        W4 = Matrix.Translation(Vector(c)) @ Matrix(m.tolist())
+        if D is None: o = inst(base[int(k)], (0, 0, 0), (0, 0, 0)); o.matrix_world = W4; O.append(o); continue
+        lo, hi = EX[int(k)]; ce = (hi + lo) / 2; sz = (hi - lo) * 1.18; lx = ce[0] + (np.arange(4) / 3 - .5) * sz[0]; ly = ce[1] + (np.arange(4) / 3 - .5) * sz[1]
+        v, f, tg = schnv(40 + int(k), True); u = np.clip((v[:, 0] - lx[0]) / (lx[1] - lx[0]), 0, 2.999); w = np.clip((v[:, 1] - ly[0]) / (ly[1] - ly[0]), 0, 2.999); u0, w0 = u.astype(int), w.astype(int); fu, fw = u - u0, w - w0
+        L_ = -D[i]; dz = L_[u0, w0] * (1 - fu) * (1 - fw) + L_[u0 + 1, w0] * fu * (1 - fw) + L_[u0, w0 + 1] * (1 - fu) * fw + L_[u0 + 1, w0 + 1] * fu * fw   # the same bend the pile was built with
+        v2 = v.copy(); v2[:, 2] += dz; o = poly(f'hp{i}', v2, f, 'schn', tags=tg); o.matrix_world = W4; O.append(o)
     return O
 def kid(loc, yaw, sit=None):
     """the friend: a boy in a t-shirt and jeans"""
@@ -109,6 +110,7 @@ class f01(KDay):
         g.hold('r', [s.sc], .55, 0.0, (.06, .02)); C_ = FACE(hface.SMILE); g.face([(0, FACE(dict(jawOpen=.35))), (.50, FACE(dict(jawOpen=.55, mouthFunnel=.2))), (.70, FACE(dict(jawOpen=.0))), (.95, FACE(dict(jawOpen=.25))), (1.2, C_), (1.5, FACE(dict(jawOpen=.2), hface.SMILE)), (1.8, C_)])
         area((-1.2, -2.4, 1.6), (0, -.5, .7), 1.0, 30, (1.0, .88, .74)); area((1.6, -1.2, 1.3), (0, -.5, .7), .8, 10, (.75, .85, 1.0))
     def frame(s, t, d):
+        if os.environ.get('HPCAM'): s.set(t); kcam([(0, V(.95, -2.05, .30), V(.25, -.80, .30), 55), (d, V(.95, -2.05, .30), V(.25, -.80, .30), 55)], t, focus=(.45, -1.2, .3), fstop=8, shake=0); return
         s.set(t); z_ = s.dz_; kcam([(0, V(.45, -2.20, .42 + z_ * .6), V(.0, -.45, 1.02 + z_), 30), (d, V(.30, -1.95, .50 + z_ * .6), V(.0, -.45, 1.08 + z_), 32)], t, focus=(0, -.5, 1.3 + z_), fstop=6, shake=.004)
 def icemat():
     if 'ice' in M: return
