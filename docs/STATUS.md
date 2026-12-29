@@ -131,3 +131,8 @@ YouTube (Buffer, max 1/day): handshakes 30.12 10:00, flamingo 31.12 10:00. vidIQ
 ## 29.12 17:35
 - Eraser full composed (eraser_he.mp4, 32.8s), sent to Levi for approval (follow pop moved below captions).
 - Flamingo 17:00: IG HE+EN + TikTok sent; Hebrew YouTube FAILED (Metricool limit), same as letters. Both wait for Hebrew YT in vidIQ.
+
+## 29.12 18:00
+- Eraser approved by Levi for 29.12 20:00: Buffer IG 6b33d76f131484acae096514, TikTok 6b33d7718c7ad6599fd1f297. Pizza moved to 30.12.
+- Jar (clay pot, 54s) composed from jar-frames-full-* + p16 (compose.py), jar_he.mp4 sent for approval. Same theme as fridge40 (ends on a fridge) - not both on the same day.
+- Ascent end clips (4 files, from Duet folder, not visible here): Levi mentioned adding; needs the files + trigger word.
