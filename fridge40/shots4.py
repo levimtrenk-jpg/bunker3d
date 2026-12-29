@@ -211,3 +211,8 @@ class w13(Chill):
         for a, b, c, e, f in s.cr: w = (t * .35 + a) % 1; L.append((S0[0] * (.03 + .05 * f) * min(1, 5 * w, 4 * (1 - w)) + V(-.38 + .76 * b + .06 * math.sin(3 * w + 6 * c), -.22 - .50 * w, .78 - .36 * w ** .5 + .02 * e), S0[1]))
         s.cm = poly('coldp', *merge(L), 'coldm'); s.cm.visible_shadow = False
         kcam([(0, V(.30, -1.55, 1.25), V(.0, -.42, .62), 36), (d, V(-.12, -.98, .74), V(.0, -.48, .45), 46)], t, focus=(0, -.52, .45), fstop=4, shake=.003)
+def _w07(s, t, d):
+    f07.frame(s, t, d); kcam([(0, V(-.44, -.50, .80), V(-.05, .0, .615), 40), (d * .55, V(-.10, -.40, .74), V(.02, .0, .610), 42), (d, V(.22, -.36, .69), V(.06, .0, .615), 44)], t, focus=(.0, -.07, .60), fstop=1.1, shake=.0015)
+REG['w07'].frame = _w07
+def _more(s): s.g = np.random.default_rng(11).uniform(0, 1, (1500, 8)); s.g[:, 3] *= .8
+after('w07', _more)
