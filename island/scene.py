@@ -159,8 +159,8 @@ def repaint(rig):
                 im = nd.image; a = np.empty(len(im.pixels), np.float32); im.pixels.foreach_get(a); a = a.reshape(-1, 4)
                 r, g_, b = a[:, 0], a[:, 1], a[:, 2]; mx = np.maximum(np.maximum(r, g_), b); mn = np.minimum(np.minimum(r, g_), b); sat = (mx - mn) / (mx + 1e-6)
                 orange = (r > .35) & (r > g_ * 1.15) & (g_ > b * 1.1) & (sat > .4)
-                shirt = ((b > r * 1.7) & (sat > .55) & (b > .28)) | orange
-                lum = np.where(orange, .42, mx)
+                shirt = ((b > r * 1.7) & (sat > .55) & (b > .28)) | orange | ((mx > .55) & (sat < .25))
+                lum = np.where(orange | (sat < .25), .42, mx)
                 a[shirt, :3] = (lum[shirt, None] * np.array((.95, .42, .24), np.float32))
                 new = bpy.data.images.new(im.name + '_p', im.size[0], im.size[1], alpha=True); new.pixels.foreach_set(a.ravel()); new.pack(); nd.image = new
 def plant(rig, x, y, z=None):
@@ -262,6 +262,8 @@ def shot_d():
     o = pipe_('lid', [(-.29, 0, 0), (.29, 0, 0)], .012, 'tin', 8); o.hide_render = True
     lv = [(0, 0, .055)] + [(.31 * math.cos(t), .31 * math.sin(t), 0) for t in np.linspace(0, 2 * np.pi, 40, endpoint=False)]
     q = poly('lidd', np.array(lv), [(0, 1 + j, 1 + (j + 1) % 40) for j in range(40)], 'tin'); q.matrix_world = lid
+    for sx, sy in ((-.27, .16), (-.27, -.16), (.27, .18)):
+        top_ = lid @ Vector((sx, sy, -.012)); foot = Vector((c[0] + sx * 1.75, c[1] + sy * 2.3, z - .03)); pipe_('prop', [np.array(foot), np.array((foot + top_) / 2 + Vector((0, .02, 0))), np.array(top_)], [.018, .014, .012], 'wood', 8)
     for i in range(26):
         t = g.uniform(-1.0, 1.0); rr = g.uniform(.12, .29); p = lid @ Vector((rr * math.cos(t), rr * math.sin(t), -.008)); droplets(p, .002, 1, 0, 40 + i, (.007, .013))
     ex = np.array(lid @ Vector((.31, 0, -.01)))
@@ -307,8 +309,6 @@ def shot_c():
     layer(.20, .30, 'fsand', .0055, 3600, .9)
     m, n = look.new('clearw'); lw = n('ShaderNodeLayerWeight', i={'Blend': .3}); tr = n('ShaderNodeBsdfTransparent', i={'Color': (.72, .93, .96, 1)}); gl = n('ShaderNodeBsdfGlossy', i={'Roughness': .05}); x = n('ShaderNodeMixShader'); n.link(n.m('MULTIPLY', lw.outputs['Facing'], .55), x.inputs[0]); n.link(tr.outputs[0], x.inputs[1]); n.link(gl.outputs[0], x.inputs[2]); out(n, x.outputs[0], False)
     shell_('water', [(.001, .31), (.200, .31), (.205, .375), (.001, .378)], 'clearw')
-    pour = [c + (.23 - .20 * u, -.05, .655 - .29 * u * u) for u in np.linspace(0, 1, 26)]
-    pipe_('pour', pour, [.020 + .008 * math.sin(i * 1.9) for i in range(26)], 'clearw', 12)
     droplets(c + (.04, -.06, .39), (.05, .04, .015), 90, .03, 5, (.004, .011))
     pipe_('spout', [c + (0, -.10, .0), c + (0, -.11, -.07)], .016, 'bucket', 10)
     for i in range(5): droplets(c + (0, -.11, -.10 - .045 * i), .003, 1, 0, 50 + i, (.011, .016))
@@ -317,13 +317,22 @@ def shot_c():
     poly('cup', v + base_, [(i * nt + j, i * nt + (j + 1) % nt, (i + 1) * nt + (j + 1) % nt, (i + 1) * nt + j) for i in range(len(prof) - 1) for j in range(nt)], 'shell')
     poly('cupw', np.array([base_ + (.115 * math.cos(t), .115 * math.sin(t), .055) for t in np.linspace(0, 2 * np.pi, nt, endpoint=False)]), [tuple(range(nt))], 'clearw', False)
     for sx in (-.20, .20): rock(c + (sx, 0, -.20), .17, int(sx * 100 + 40), 1.05)
-    pour_c = c + (.25, -.04, .66)
-    pipe_('tinc', [pour_c + (.02, 0, -.03), pour_c + (.20, 0, .09)], [.075, .082], 'tin', 24, False)
     pal = person('pal', (.60, -6.22, 0), -30, '13_01', 1822); face(pal, hface.SMILE); plant(pal, .60, -6.22, z - .02)
-    reach(pal, 'r', (-.30, -.28, .90), (-.24, -.62, .90)); reach(pal, 'l', (.22, -.25, .92), (-.02, -.55, .92))
-    you = person('man', (-.62, -6.12, 0), 32, '13_01', 1822); face(you, hface.SURPRISE); plant(you, -1.0, -6.05, z - .02)
+    reach(pal, 'r', (-.30, -.22, .86), (-.16, -.55, .98)); reach(pal, 'l', (.24, -.22, .80), (.10, -.45, .70))
+    you = person('man', (-.50, -6.12, 0), 30, '13_01', 1822); face(you, hface.SURPRISE); plant(you, -.50, -6.12, z - .02)
+    bpy.context.scene.frame_set(1); bpy.context.view_layer.update()
+    hb = pal.matrix_world @ pal.pose.bones['hand_r'].head; mid = pal.matrix_world @ pal.pose.bones['middle_01_r'].head
+    grip = np.array((hb + mid) / 2) + (0, -.02, -.01)
+    lip = np.array((c[0] + .06, c[1] - .05, z + .36 + .66))
+    ax = grip - lip; ax /= np.linalg.norm(ax)
+    pipe_('tinc', [lip, lip + ax * .24], [.070, .062], 'tin', 24, False)
+    pipe_('tinrim', [lip + ax * .004 + .072 * (math.cos(t) * np.cross(ax, (0, 1, 0)) + math.sin(t) * np.cross(ax, np.cross(ax, (0, 1, 0)))) for t in np.linspace(0, 2 * math.pi, 40)], .006, 'tin', 6)
+    end = c + (.0, -.05, .378)
+    pour = [lip + (end - lip) * np.array((u, u, u * u)) for u in np.linspace(0, 1, 30)]
+    pipe_('pour', pour, [.017 + .006 * math.sin(i * 1.9) for i in range(30)], 'clearw', 12)
+    droplets(lip + (end - lip) * .55, (.02, .02, .05), 40, .01, 61, (.004, .009))
     area((-1.2, -8.2, z + 1.2), tuple(c + (0, 0, .2)), 26, 1.0, (1.0, .93, .84))
-    cam((.04, -8.45, z + .98), tuple(c + (.05, 0, .30)), 47, c + (0, -.12, .22), 3.5)
+    cam((.04, -8.55, z + 1.02), tuple(c + (.03, 0, .31)), 44, c + (0, -.12, .22), 3.5)
 
 if __name__ == '__main__':
     out_, shot, wd, smp = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
