@@ -52,8 +52,8 @@ def eraser(two=True):
     else:
         v, f = rbox((0, 0, .6), (5.2, 1.8, 1.2), 34, .2, .02, 5, 3, 0); v[:, 0] += .55 * (v[:, 2] - .6); O.append(weld(mesh('er', v, f, 'pink', rest=v)))
     return empty('eraser', O)
-def ribbon_path(name, pts, w, mat, z=.012):
-    p = np.asarray(pts, float); t = np.gradient(p, axis=0); t /= np.linalg.norm(t, axis=1)[:, None] + 1e-9; nrm = np.c_[-t[:, 1], t[:, 0]]; wv = w * (1 + .18 * np.sin(np.arange(len(p)) * .9) + .1 * np.sin(np.arange(len(p)) * 2.3))
+def ribbon_path(name, pts, w, mat, z=.012, wav=1.0):
+    p = np.asarray(pts, float); t = np.gradient(p, axis=0); t /= np.linalg.norm(t, axis=1)[:, None] + 1e-9; nrm = np.c_[-t[:, 1], t[:, 0]]; wv = w * (1 + wav * (.18 * np.sin(np.arange(len(p)) * .9) + .1 * np.sin(np.arange(len(p)) * 2.3)))
     wv[:4] *= np.linspace(.25, 1, 4)[:len(wv[:4])]; a = np.c_[p + nrm * wv[:, None] / 2, np.full(len(p), z)]; b = np.c_[p - nrm * wv[:, None] / 2, np.full(len(p), z)]; v = np.vstack([a, b]); n = len(p); f = [(i, n + i, n + i + 1, i + 1) for i in range(n - 1)]
     o = mesh(name, v, f, mat, smooth=False, rest=v); o.visible_shadow = False; return o
 def scribble(x0, x1, y, n=240, amp=.42, seed=2):
@@ -127,7 +127,7 @@ class s1(Page):
 class s1b(Page):
     """rubbing harder: the page buckles into creases, the blue line does not move at all"""
     def build(s):
-        s.lay(rim=1.3); s.pg = sheet(); s.line = ribbon_path('ink', scribble(-6.4, 6.0, .4, 1600), .16, 'inkline', .10); s.e = eraser(); s.h = hold(); s.cr = crumbs((-1.6, -1.1), 55, (1.6, .5), z=.09)
+        s.lay(rim=1.3); s.pg = sheet(); s.line = ribbon_path('ink', scribble(-6.4, 6.0, .4, 1600), .16, 'inkline', .10, 0.0); s.e = eraser(); s.h = hold(); s.cr = crumbs((-1.6, -1.1), 55, (1.6, .5), z=.09)
         P = np.empty(len(s.pg.data.vertices) * 3, np.float32); s.pg.data.vertices.foreach_get('co', P); s.P = P.reshape(-1, 3)
         L = s.line.data; Q = np.empty(len(L.vertices) * 3, np.float32); L.vertices.foreach_get('co', Q); s.Q = Q.reshape(-1, 3)
         s.faces = [list(p.vertices) for p in s.pg.data.polygons]; s.C = []
@@ -141,7 +141,7 @@ class s1b(Page):
         T_ = BVHTree.FromPolygons([tuple(map(float, q)) for q in np.c_[wx, wy, P[:, 2]]], s.faces)
         def surf(x, y):
             h = T_.ray_cast(Vector((float(x), float(y), 20.0)), Vector((0, 0, -1)))[0]; return h.z if h else .06
-        Q = s.Q.copy(); Q[:, 2] = [surf(q[0], q[1]) + .035 for q in Q]; s.line.data.vertices.foreach_set('co', Q.astype(np.float32).ravel()); s.line.data.update()
+        Q = s.Q.copy(); n_ = len(Q) // 2; h_ = np.array([surf(q[0], q[1]) for q in Q]); h_ = np.maximum(h_[:n_], h_[n_:]); h_ = np.maximum(h_, np.convolve(h_, np.ones(15) / 15, 'same')); Q[:n_, 2] = h_ + .04; Q[n_:, 2] = h_ + .04; s.line.data.vertices.foreach_set('co', Q.astype(np.float32).ravel()); s.line.data.update()
         for q, C in zip(s.cr, s.C):
             C2 = C.copy(); m_ = C.mean(0); C2[:, 2] += surf(m_[0], m_[1]) - .06; q.data.vertices.foreach_set('co', C2.astype(np.float32).ravel()); q.data.update()
         x = -.2 + 2.0 * math.sin(2 * math.pi * 2.6 * t); M_ = Matrix.Translation((x, .25, 0)) @ Matrix.Rotation(math.radians(14), 4, 'Z') @ Matrix.Rotation(math.radians(-34), 4, 'Y') @ Matrix.Translation((2.55, 0, .35)); s.e.matrix_world = M_; bpy.context.view_layer.update()
@@ -306,14 +306,14 @@ class s5(Macro):
         s.world_(); s.b = block(3); g = RNG(12)
         v, f = rbox((0, 0, 0), (5.2, 4.6, .9), 30, .44, .05, 1.4, 5); s.pool = weld(mesh('pool', v, f, 'drop', rest=v))
         s.dr = [mesh('dr', *sphere(r), 'drop') for r in (.55, .26, .22, .17, .34)]
-        g = RNG(31); sv, sf = sphere(1.0, 12, 8); s.sv = np.array(sv); s.sf = sf; s.bl = np.c_[g.uniform(-3.6, 3.6, 1500), g.uniform(.15, 1.5, 1500), -g.uniform(0, 5.6, 1500)]; s.br = g.uniform(.16, .42, 1500); s.liq = None
+        g = RNG(31); sv, sf = sphere(1.0, 12, 8); s.sv = np.array(sv); s.sf = sf; s.bl = np.c_[g.uniform(-3.6, 3.6, 620), g.uniform(.45, 1.3, 620), -g.uniform(0, 5.6, 620) ** 1.0]; s.br = g.uniform(.09, .25, 620); s.liq = None
     def frame(s, t, d):
         u = ease(t / (d * .8)); P = s.fv; a = s.f.data.attributes['glow']; wob = .9 * np.sin(P[:, 0] * 1.1 + P[:, 2] * 1.7) + .7 * np.sin(P[:, 2] * 2.6 - P[:, 1] * .9)
         rx, rz = 1.2 + 2.3 * u, 1.0 + 4.4 * u; dist = np.sqrt((P[:, 0] / rx) ** 2 + (np.minimum(P[:, 2], 0) / rz) ** 2 + (np.maximum(P[:, 1] - 3, 0) / 3) ** 2) + wob * .10; a.data.foreach_set('value', np.clip((1.06 - dist) / .16, 0, 1).astype(np.float32)); s.f.data.update()
         B = s.bl; inside = (B[:, 0] / (rx * .9)) ** 2 + (B[:, 2] / (rz * .9)) ** 2 < 1; idx = np.flatnonzero(inside)
         if s.liq: bpy.data.objects.remove(s.liq)
         V_ = np.vstack([s.sv * s.br[i] + B[i] for i in idx]); F_ = [tuple(q + len(s.sv) * j for q in f_) for j in range(len(idx)) for f_ in s.sf]; s.liq = mesh('liq', V_, F_, 'drop', rest=V_)
-        md = s.liq.modifiers.new('r', 'REMESH'); md.mode = 'VOXEL'; md.voxel_size = .09; md.use_smooth_shade = True; md = s.liq.modifiers.new('s', 'SMOOTH'); md.iterations = 8; md.factor = .6
+        md = s.liq.modifiers.new('r', 'REMESH'); md.mode = 'VOXEL'; md.voxel_size = .06; md.use_smooth_shade = True; md = s.liq.modifiers.new('s', 'SMOOTH'); md.iterations = 8; md.factor = .6
         s.pool.location = (0, 2.4, .15); s.pool.scale = (.72 * (1 - .4 * u), .72 * (1 - .4 * u), .6 * (1 - .6 * u))
         for k, (o, p) in enumerate(zip(s.dr, ((-.6, .2, -.7 - 2.2 * u), (1.7, .0, -1.0 - 3.0 * u), (-2.2, .1, -.6 - 2.0 * u), (.9, .0, -1.8 - 3.4 * u), (.4, 2.4, .75)))): o.location = p; o.scale = (1, .8, 1.35) if k < 4 else (1.6 * (1 - u), 1.4 * (1 - u), .8 * (1 - u) + .01)
         s.b.location = (-11 + 9.6 * ease((t - .8) / (d - .8)), 2.6, 1.0); s.b.rotation_euler = (0, math.radians(-33), math.radians(-6))
