@@ -90,3 +90,8 @@ Updated: 2026-12-11 (chat "monkey"). Each chat updates only its own section and 
 
 ## Eraser short (chat handover 29.12, main Claude chat)
 - Stills fixed (s1b surface following, page under tear, liquid ink); latest branches eraser-stills-c (all) and -f (s1b,s5), -e (s6). Waiting for Levi approval before the 10 s sample. No full render without it.
+
+## Uploads 29.12 (main Claude chat, 05:06)
+Buffer, Israel time: handshakes IG Trial 10:00 + TikTok 10:00, IG reel 11:30. Flamingo IG Trial + TikTok 17:00, IG reel 18:30.
+Fixed: regular reel had been scheduled before the Trial on both. No YouTube post for either yet.
+Levi: quality low, motion not smooth (frames rendered at 15fps and blended to 30) - discuss after 13:00, before new renders.
