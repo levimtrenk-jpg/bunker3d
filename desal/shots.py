@@ -546,13 +546,13 @@ def s05(s):
     s.nd = objs('needle')[0]; s.ndc = (-.22, .60 - .21 * .33, 1.40); s.ndb = s.nd.matrix_world.copy()
     s.motor = [(o, o.location.copy()) for o in objs('term', 'volute', 'foot', 'pfoot')]
     before = set(look.S.collection.all_objects)
-    tyre((.56, .10, .31), .30, 0); gauge((.58, -.02, .80), .12, -95, False)
+    tyre((.30, .10, .31), .30, 0); gauge((.32, -.02, .80), .12, -95, False)
     s.wheel = [o for o in look.S.collection.all_objects if o not in before]; s.wb = [o.matrix_world.copy() for o in s.wheel]
 def m05(s, t, d):
     k = ss(t, 1.9, 3.3); ang = -120 + 232 * k + (4 * math.sin(31 * t) * k); turn(s.nd, s.ndb, s.ndc, ang - 112)
     for o, p in s.motor: o.location = p + Vector((0, 0, .006 * k * math.sin(44 * t)))
     u = min(1.0, max(0.0, (t - 4.75) / .35)); sc = 0 if u <= 0 else 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2
-    C_ = Matrix.Translation(Vector((.57, .05, .5)))
+    C_ = Matrix.Translation(Vector((.31, .05, .5)))
     for o, b in zip(s.wheel, s.wb): o.hide_render = sc <= .02; o.matrix_world = C_ @ Matrix.Scale(max(sc, .001), 4) @ C_.inverted() @ b
 animated(d05)((s05, m05))
 # d06: the sheet winds itself up on "rolled", then the racks of tubes fill on "thousands"

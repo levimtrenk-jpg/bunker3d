@@ -91,6 +91,8 @@ def overlay(fr, t):
             k = ease((t - a + .03) / .09); l = text(w); s = .9 + .1 * k
             if s < 1: l = l.resize((int(l.width * s), int(l.height * s)), Image.LANCZOS)
             y = 1420 if t >= SHOTS[2][1] else 1210          # the filter shot: under the bowl, never over the salt
+            if SHOTS[4][1] + 4.7 <= t < SHOTS[4][2]: y = 390    # the wheel is at the bottom
+            if SHOTS[6][1] <= t < SHOTS[6][2]: y = 1345         # between the cylinder and the blue arrow
             fr.alpha_composite(l, (540 - l.width // 2, y - l.height // 2)); break
     return fr
 # ---- picture
