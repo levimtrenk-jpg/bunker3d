@@ -32,7 +32,7 @@ jobs:
           git fetch -q --depth 1 origin humans-lib && git archive FETCH_HEAD boy.blend man.blend | tar -x -C dandruff/people
           git fetch -q --depth 1 origin pigeon-assets && git archive FETCH_HEAD | tar -x -C pigeon
           cd fridge40; mkdir -p out
-          FRM=${{ inputs.frm }} STEP=${{ inputs.step }} FAST=1 LIMIT=${{ inputs.limit }} THR=${{ inputs.thr }} python3 film4.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/20 "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true
+          FRM=${{ inputs.frm }} STEP=${{ inputs.step }} INTER=1 FAST=1 LIMIT=${{ inputs.limit }} THR=${{ inputs.thr }} python3 film4.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/20 "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true
           python3 -c "
           from PIL import Image; import glob, os
           for f in glob.glob('out/*.png'): Image.open(f).convert('RGB').save(f[:-3] + 'jpg', quality=96, subsampling=0); os.remove(f)"

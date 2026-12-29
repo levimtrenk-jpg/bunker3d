@@ -17,6 +17,7 @@ if __name__ == '__main__':
         if still: u = float(at_[0]) if at_ else q[3]; todo.append((nm, f0 + round((f1 - f0 - 1) * u), f'{nm}{"_" + at_[0] if at_ else ""}.png'))
         else: R_ = [int(x) for x in os.environ.get('FRM', '0-99999').split('-')]; todo += [(nm, f, f'f{f:04d}.png') for f in range(f0, f1) if f % int(os.environ.get('STEP', 1)) == 0 and R_[0] <= f <= R_[1]]
     if still: todo = todo[k::n]
+    elif os.environ.get('INTER'): todo = todo[k::n]
     else: q = -(-len(todo) // n); todo = todo[k * q:(k + 1) * q]
     cur = None
     def quick():

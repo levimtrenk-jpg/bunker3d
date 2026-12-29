@@ -106,7 +106,7 @@ class v10(KDay):
         for sd, k in (('l', 1), ('r', -1)): g.step(sd, [(0, k * .14, -.04 - .10 * k, 0)])
         s.can = canister(); keys = []
         for i in range(int(4.2 * 30)):
-            q = i / 30; gp = s.grip(q); keys.append((q, gp + Vector((.040, .085, .035)), Vector((-.25, -1, -.1)), Vector((-1, .25, 0)), gp + Vector((.22, .16, -.02))))
+            q = i / 30; gp = s.grip(q); keys.append((q, gp + Vector((.052, .058, .030)), Vector((-.45, -1, -.05)), Vector((-1, .45, 0)), gp + Vector((.22, .16, -.02))))
         g.arm('l', keys); g.fingers('l', dict(thumb=25, index=40, middle=48, ring=52, pinky=55))
         s.rn = np.random.default_rng(6).uniform(0, 1, (340, 6)); s.ob = []
         area((-1.3, -2.0, 2.1), (0, -.1, .7), 1.0, 30, (1.0, .90, .76)); area((1.7, -1.0, 1.5), (.3, -.1, .9), .7, 12, (.72, .84, 1.0)); area((.25, -1.1, 1.3), (.1, -.3, .6), .35, 7, (1.0, .92, .82))

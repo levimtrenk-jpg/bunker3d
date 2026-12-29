@@ -175,7 +175,7 @@ def after(name, fn):
     c.build = build
 def _knob(s): _plain('bakel', (.02, .02, .022), .38, (.03, .03, .032), 40, .1, .0002, spec=.5, haze=False); s.kn.data.materials[0] = M['bakel']
 def _hand(s):
-    _plain('chrome', (.80, .81, .82), .34, haze=False, metal=.75, var=(.78, .79, .80), bump=.02)
+    _plain('chrome', (.16, .165, .17), .36, haze=False, metal=0, var=(.15, .155, .16), bump=.02, spec=.6)
     for o in s.door[1:]: o.data.materials[0] = M['chrome']
 after('v12', _knob); after('v13', _hand)
 def _ice(s):
@@ -232,3 +232,14 @@ def _free(sd):
         g = s.g; k = 1 if sd == 'l' else -1; g.arm(sd, [(0, g.w((k * .29, .06, .80)), DN, -k * g.d((1, 0, 0)), g.w((k * .33, .16, 1.08)))]); g.fingers(sd, dict(thumb=22, index=28, middle=32, ring=36, pinky=40))
     return f
 after('v03', _free('r')); after('v05b', _free('l'))
+
+# ---------- the friend gets real messy hair, fixed to his head
+exec(compile(open(R1 + '/common/tousle.py').read(), 'tousle.py', 'exec'))
+_kid0 = kid
+def kid(loc, yaw, sit=None):
+    g = _kid0(loc, yaw, sit); g.need_hair = True; return g
+def _hair(s):
+    g = getattr(s, 'g', None)
+    if g is None or not getattr(g, 'need_hair', False): return
+    look.S.frame_set(1); bpy.context.view_layer.update(); print('hair objs', [o.name for o in g.rig.children_recursive if 'hair' in o.name or 'short02' in o.name]); o = tousle(g.rig); hb = g.rig.matrix_world @ g.rig.pose.bones['head'].matrix; e = link(D.objects.new('headp', None)); e.matrix_world = hb; c = e.constraints.new('COPY_TRANSFORMS'); c.target = g.rig; c.subtarget = 'head'; bpy.context.view_layer.update(); o.parent = e; o.matrix_parent_inverse = hb.inverted()
+for _n in ('w01', 'w02', 'v13'): after(_n, _hair)
