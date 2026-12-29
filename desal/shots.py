@@ -187,11 +187,11 @@ class d02(Shot):
         idx = []
         for i in rg.permutation(sel):
             if all(np.linalg.norm(P[i] - P[j]) > .016 for j in idx): idx.append(i)
-            if len(idx) >= 46: break
-        sm = bpy.data.materials.new('sweat'); sm.use_nodes = True; q = next(n for n in sm.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); q.inputs['Base Color'].default_value = (.72, .86, 1.0, 1); q.inputs['Transmission Weight'].default_value = .92; q.inputs['Roughness'].default_value = .03; q.inputs['IOR'].default_value = 1.33; q.inputs['Emission Color'].default_value = (.35, .55, .8, 1); q.inputs['Emission Strength'].default_value = .10; M['sweat'] = sm
+            if len(idx) >= 26: break
+        sm = bpy.data.materials.new('sweat'); sm.use_nodes = True; q = next(n for n in sm.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); q.inputs['Base Color'].default_value = (.96, .98, 1.0, 1); q.inputs['Transmission Weight'].default_value = 1.0; q.inputs['Roughness'].default_value = .0; q.inputs['IOR'].default_value = 1.33; q.inputs['Emission Color'].default_value = (.35, .55, .8, 1); q.inputs['Emission Strength'].default_value = 0.0; M['sweat'] = sm
         sv, sf = sphere(16, 12); s.drops = []
         for k, i in enumerate(idx):
-            o = poly('sw', sv * np.array((.0034, .0034, .0050)) * rg.uniform(.8, 1.35), sf, 'sweat'); s.drops.append((o, H.inverted() @ Vector(P[i] + N[i] * .0035), 1.55 + 2.2 * (k / len(idx)) ** 1.15, Vector(N[i]) * rg.uniform(.02, .10), rg.uniform(.22, .55)))
+            o = poly('sw', sv * np.array((.0022, .0022, .0040)) * rg.uniform(.7, 1.3), sf, 'sweat'); o.visible_shadow = False; s.drops.append((o, H.inverted() @ Vector(P[i] + N[i] * .0014), 1.55 + 2.2 * (k / len(idx)) ** 1.15, Vector(N[i]) * rg.uniform(.004, .018), rg.uniform(.22, .55)))
         s.gw = coords(s.gl[1])
     def frame(s, t, d):
         s.set(t); lvl = .030 - .026 * ss(t, .6, 1.15); a = s.gw.copy(); a[a[:, 2] > 0, 2] = lvl; setco(s.gl[1], a)
