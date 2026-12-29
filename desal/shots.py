@@ -372,7 +372,7 @@ class d07(Dark):
         # rotor channels: each tube half salty (orange) pushing, half fresh sea (blue) being pushed, a small piston of mixing between
         for k in range(12):
             a = 2 * math.pi * k / 12 + .15; y, zz = .155 * math.cos(a), z + .155 * math.sin(a); m_ = .34 * math.sin(a * 1.0 + .6)
-            cyl((-L_ + .03, y, zz), (m_ * .55 - .02, y, zz), .036, 'dyel', 20); cyl((m_ * .55 + .02, y, zz), (L_ - .03, y, zz), .036, 'dropw', 20); disc((m_ * .55, y, zz), (1, 0, 0), .040, .032, 'whitepaint', 24)
+            c1 = cyl((-L_ + .03, y, zz), (m_ * .55 - .02, y, zz), .036, 'dyel', 20); c2 = cyl((m_ * .55 + .02, y, zz), (L_ - .03, y, zz), .036, 'dropw', 20); c3 = disc((m_ * .55, y, zz), (1, 0, 0), .040, .032, 'whitepaint', 24); CH.append((a, m_ * .55, c1, c2, c3))
         for x in (-L_ + .02, L_ - .02): disc((x, .0, z), (1, 0, 0), .21, .03, 'brass', 64)
         pipe([(-L_ - .08, 0, z + .13), (-.86, 0, z + .13), (-.86, 0, 1.55)], .062, 'dyel'); pipe([(L_ + .08, 0, z + .13), (.86, 0, z + .13), (.86, 0, 1.55)], .062, 'pumpblue'); pipe([(-L_ - .08, 0, z - .13), (-.86, 0, z - .13), (-.86, 0, -.6)], .062, 'dsteel'); pipe([(L_ + .08, 0, z - .13), (.86, 0, z - .13), (.86, 0, -.6)], .062, 'dropw')
         parrow([(-.36, -.34, z + .42), (-.10, -.34, z + .42), (.26, -.34, z + .42)], .020, 'aro'); parrow([(.36, -.34, z - .42), (.10, -.34, z - .42), (-.26, -.34, z - .42)], .020, 'arb')
@@ -516,3 +516,99 @@ class d10(Shot):
         poly('town', *merge(cols[::2]), 'townw', False); poly('town2', *merge(cols[1::2]), 'conc', False)
         for i in range(0, 520, 3): v_ = cols[i][0]; lo, hi_ = v_.min(0), v_.max(0); poly('tr', *box(((lo[0] + hi_[0]) / 2, (lo[1] + hi_[1]) / 2, hi_[2] + .15), ((hi_[0] - lo[0]) * .75, (hi_[1] - lo[1]) * .75, .3)), 'townr', False)
     def frame(s, t, d): s.set(t); kcam([(0, V(-21, -37, 20), V(8, 6, 0), 33), (d, V(-25, -45, 26), V(7, 8, 0), 31)], t, focus=(8, 4, 2), fstop=0, shake=.02)
+
+
+# ---- motion for shots 4-10 (word times inside each shot: see compose.py)
+CH = []
+def objs(*pre): return [o for o in look.S.collection.all_objects if o.name.split('.')[0] in pre]
+def blobs(o, n):
+    a = coords(o); k = len(a) // n; c = a[:n * k].reshape(n, k, 3).mean(1); return (o, a - np.repeat(c, k, 0), c, k)
+def bput(b, c): o, rel, _, k = b; setco(o, rel + np.repeat(c, k, 0))
+def wrapz(c, dz, lo, hi): q = c.copy(); q[:, 2] = lo + (c[:, 2] + dz - lo) % (hi - lo); return q
+def animated(cls, after=None):
+    b0, f0 = cls.build, cls.frame
+    def deco(pair):
+        setup, move = pair
+        def build(s): b0(s); setup(s)
+        def frame(s, t, d): f0(s, t, d); move(s, t, d)
+        cls.build, cls.frame = build, frame
+    return deco
+# d04: the water really falls through the sheet, the salt bounces on it
+def s04(s):
+    n = 120 + 30 + 90; s.dr = blobs(objs('drops')[0], n); s.cu = blobs(objs('cubes')[0], 70)
+def m04(s, t, d):
+    c = s.dr[2]; bput(s.dr, wrapz(c, -.42 * t, c[:, 2].min(), c[:, 2].max() + .01))
+    q = s.cu[2].copy(); i = np.arange(len(q)); q[:, 2] += .055 * np.abs(np.sin(4.2 * t + i * 1.7)) * (.4 + .6 * ((i % 5) / 4)); q[:, 0] += .008 * np.sin(3 * t + i); bput(s.cu, q)
+animated(d04)((s04, m04))
+# d05: the pump shakes, the needle climbs into the red on "push", a car wheel pops in on "wheel" for scale
+def turn(o, base, c, deg): T_ = Matrix.Translation(Vector(c)); o.matrix_world = T_ @ Matrix.Rotation(math.radians(deg), 4, 'Y') @ T_.inverted() @ base
+def s05(s):
+    s.nd = objs('needle')[0]; s.ndc = (-.22, .60 - .21 * .33, 1.40); s.ndb = s.nd.matrix_world.copy()
+    s.motor = [(o, o.location.copy()) for o in objs('term', 'volute', 'foot', 'pfoot')]
+    before = set(look.S.collection.all_objects)
+    tyre((.56, .10, .31), .30, 0); gauge((.58, -.02, .80), .12, -95, False)
+    s.wheel = [o for o in look.S.collection.all_objects if o not in before]; s.wb = [o.matrix_world.copy() for o in s.wheel]
+def m05(s, t, d):
+    k = ss(t, 1.9, 3.3); ang = -120 + 232 * k + (4 * math.sin(31 * t) * k); turn(s.nd, s.ndb, s.ndc, ang - 112)
+    for o, p in s.motor: o.location = p + Vector((0, 0, .006 * k * math.sin(44 * t)))
+    u = min(1.0, max(0.0, (t - 4.75) / .35)); sc = 0 if u <= 0 else 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2
+    C_ = Matrix.Translation(Vector((.57, .05, .5)))
+    for o, b in zip(s.wheel, s.wb): o.hide_render = sc <= .02; o.matrix_world = C_ @ Matrix.Scale(max(sc, .001), 4) @ C_.inverted() @ b
+animated(d05)((s05, m05))
+# d06: the sheet winds itself up on "rolled", then the racks of tubes fill on "thousands"
+def s06(s):
+    s.st = [(o, coords(o).copy()) for o in objs('st')[:2]]; q = sorted(objs('pv', 'c'), key=lambda o: 0)
+    s.rack = sorted([o for o in look.S.collection.all_objects if o.name.startswith(('pv', 'c.')) and abs(o.location.x) > .4 and o.location.z > .2 and not o.hide_render], key=lambda o: abs(o.location.x) + .4 * o.location.z)
+def m06(s, t, d):
+    prog = .22 + .78 * ss(t, .4, 3.0)
+    for o, a in s.st:
+        n = len(a) // 2; m = max(2, int(n * prog)); idx = np.minimum(np.arange(n), m); setco(o, np.vstack([a[:n][idx], a[n:][idx]]))
+    N = len(s.rack)
+    for i, o in enumerate(s.rack): o.hide_render = t < 1.5 + 2.4 * i / max(1, N)
+animated(d06)((s06, m06))
+# d07: the rotor turns and the little pistons slide, faster on "pushes"
+def s07(s): s.ch = [(a, m0, [(o, coords(o).copy()) for o in (c1, c2, c3)]) for a, m0, c1, c2, c3 in CH[-12:]]
+def m07(s, t, d):
+    z0 = .62; spin = .75 * t + .9 * max(0.0, t - 4.6)
+    for a0, m0, parts in s.ch:
+        a = a0 + spin; m = .2 * math.sin(a + .6); dy, dz = .155 * (math.cos(a) - math.cos(a0)), .155 * (math.sin(a) - math.sin(a0))
+        for k, (o, b) in enumerate(parts):
+            v = b.copy(); x = b[:, 0]; mid = (x.min() + x.max()) / 2
+            if k == 0: v[x > mid, 0] += (m - .02) - x.max()
+            elif k == 1: v[x < mid, 0] += (m + .02) - x.min()
+            else: v[:, 0] += m - m0
+            v[:, 1] += dy; v[:, 2] += dz; setco(o, v)
+animated(d07)((s07, m07))
+# d08: the fish swim, the salty plumes rise from the outlets
+def s08(s):
+    F = objs('fish'); fins = objs('fin'); s.fi = []
+    for i, f in enumerate(F):
+        a = coords(f); c = a.mean(0); head = a[a[:, 0].argmax()] if False else None
+        grp = [f] + [q for q in fins if min(F, key=lambda g: np.linalg.norm(coords(g).mean(0) - coords(q).mean(0))) == f]
+        yw = (12, 196, 20, 14, 24, 170, 8, -10)[i % 8]; s.fi.append((grp, Vector((math.cos(math.radians(yw)), math.sin(math.radians(yw)), 0)), i))
+    v, f_ = sphere(7, 5); s.pl = [blobs(o, 520) for o in objs('plume')]
+def m08(s, t, d):
+    for grp, dr, i in s.fi:
+        off = dr * (.17 * t) + Vector((0, .02 * math.sin(5 * t + i), .035 * math.sin(2.2 * t + i)))
+        for o in grp: o.location = off
+    for b in s.pl:
+        c = b[2]; lo = c[:, 2].min(); q = wrapz(c, .28 * t, lo, lo + 1.0); q[:, 0] += .02 * np.sin(3 * t + q[:, 2] * 9); bput(b, q)
+animated(d08)((s08, m08))
+# d09: clean water drips out of the eaten pipe; on "add" the calcium rises out of the limestone
+def s09(s):
+    sc = objs('sc'); s.inl = blobs(sc[0], 120); s.ca = blobs(sc[1], 130); g_ = G_(17)
+    s.dp = g_.uniform(0, 1, 26); s.dx = g_.normal(-.50, .035, 26); s.drip = Grains(np.c_[s.dx, .39 + 0 * s.dx, .76 + 0 * s.dx], .013, 'seaw', 18)
+def m09(s, t, d):
+    c = s.inl[2]; bput(s.inl, wrapz(c, -.5 * t, 1.23, 1.34))
+    c = s.ca[2]; q = wrapz(c, .16 * t, .5, 1.22); q[t < 3.9 + (np.arange(130) % 13) * .1] = (0, 0, -40); bput(s.ca, q)
+    u = (s.dp + t * 1.25) % 1.0; z = .76 - .74 * u * u; s.drip.put(np.c_[s.dx, .39 + 0 * u, z], (t < 1.6) | (s.dp > ss(t, 1.6, 3.2)))
+animated(d09)((s09, m09))
+# d10: water moves along the intake pipes into the plant, cars drive on the road
+def s10(s):
+    emit('flow', (.35, .75, 1.0), 2.2); n = 36; s.fx = np.linspace(0, 1, n, endpoint=False); s.fl = [Grains(np.zeros((n, 3)), .42, 'flow', 21 + k) for k in range(2)]
+    s.cars = [(o, o.location.copy()) for o in objs('car', 'cab') ]
+def m10(s, t, d):
+    for k, y in enumerate((2.0, 3.2)):
+        x = -34 + 38 * ((s.fx + t * .11) % 1.0); z = np.interp(x, [-34, -10, -7, 1, 4], [-.4, -.1, .7, .95, .95]) + .40; s.fl[k].put(np.c_[x, y + 0 * x, z])
+    for i, (o, p) in enumerate(s.cars): o.location = p + Vector((0, (1.6 if i % 2 else -1.6) * t, 0))
+animated(d10)((s10, m10))
