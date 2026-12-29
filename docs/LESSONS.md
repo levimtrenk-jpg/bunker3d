@@ -224,3 +224,4 @@ Run at EVERY stage (script, stills, 10 s sample, full video). Report the result 
 - Mechanism videos: never a tight corner close-up without context. Show the whole machine (see-through / from behind), then push in on the part; the flow must be visibly continuous.
 - Actions need an actor: a person with a tool (spray can) doing it, not material appearing by itself.
 - Watch the finished video second by second before calling it ready.
+- 29.12 uploads: a PENDING scheduled post is not an upload. Check the status right after publish time; Metricool free tier has a monthly post limit.
