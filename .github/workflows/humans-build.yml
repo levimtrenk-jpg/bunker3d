@@ -22,7 +22,8 @@ jobs:
           D=$HOME/.config/blender/5.3/extensions/.user/user_default/mpfb/data; mkdir -p $D
           for p in /tmp/assets/*/; do for s in $p*/; do [ -d "$s" ] || continue; n=$(basename $s); [ "$n" = packs ] && continue; mkdir -p $D/$n; cp -r $s* $D/$n/; done; done
           mkdir -p lib
-          for c in ${{ inputs.chars }}; do python3 -I humans/hbuild.py $c lib 2>&1 | grep -E "BUILT|FACE|Error|Traceback" ; done
+          git fetch -q --depth 1 origin humans-lib && git archive FETCH_HEAD | tar -x -C lib
+          for c in ${{ inputs.chars }}; do python3 -I humans/hbuild.py $c lib 2>&1 | grep -E "BUILT|FACE|Error|Traceback" ; test -f lib/$c.blend; done
           ls -la lib
       - run: |
           cd lib && git init -q -b humans-lib && git config user.name film-bot && git config user.email bot@users.noreply.github.com

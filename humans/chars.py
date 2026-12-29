@@ -21,4 +21,9 @@ C = {
              skin="young_caucasian_female/young_caucasian_female.mhmat", hair="toigo_blunt_bob/toigo_blunt_bob.mhclo", hair_mode="card",
              melanin=0.55, redness=0.45, eyebrows="eyebrow010/eyebrow010.mhclo", iris=(0.1, 0.16, 0.12),
              clothes=["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "shoes06"], recolor={"toigo_basic_tucked_t-shirt": (0.95, 0.55, 0.65)}),
+ "pal": dict(phenotype=dict(gender=1.0, age=0.5, muscle=0.45, weight=0.62, proportions=0.6, height=0.45, cupsize=0.5, firmness=0.5,
+             race=dict(caucasian=0.45, african=0.45, asian=0.1)),
+             skin="mindfront_skin_male_african_middleage/mindfront_skin_male_african_middleage.mhmat", hair="short04/short04.mhclo", hair_mode="short",
+             melanin=0.97, redness=0.1, eyebrows="eyebrow006/eyebrow006.mhclo", iris=(0.08, 0.045, 0.02), stubble=True, hairline=(0.06, 0.05),
+             clothes=["male_casualsuit02", "shoes02"], recolor={}),
 }
