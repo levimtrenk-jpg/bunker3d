@@ -150,3 +150,7 @@ YouTube (Buffer, max 1/day): handshakes 30.12 10:00, flamingo 31.12 10:00. vidIQ
 - TikTok: only the two "מחכה לכם קישור בפרופיל" clips. Hebrew Instagram only: the two "תגיבו אסנט" clips. When appending, remind Levi to verify it was done right.
 - Voice source: ElevenLabs flow "ascent-cta" (waWvWZe74NJI0iFYAQ9t). Recorded comment clips say "תגיבו רוצה ... אשלח לכם את האפליקציה" (NOT אסנט) — asked him to approve re-record; video files not here (asked him to attach).
 - Line B (film2) was idle, not broken. Now renders line A shots too: film2 workflow remote-desal.yml.
+
+## 29.12 20:28 — Ascent end cards rebuilt
+- ascent/endcard.py BG_VIDEO smart|scroll comment|link OUT [APPEND]. Levi keeps the word "רוצה" (not sure yet about the name Ascent).
+- TikTok: link cards only. Hebrew Instagram: comment cards only. Remind Levi to verify. Needs a working link before upload.
