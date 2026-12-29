@@ -14,7 +14,6 @@ def sound():
         a, b = int(fin * SR), int(fout * SR); x[:a] *= np.linspace(0, 1, a); x[-b:] *= np.linspace(1, 0, b); i = int(at * SR); k = min(len(x), N - i); mix[i:i + k] += x[:k]
     fx('pool', 0.0, -23, END, .15, .3)          # the yard: lapping water
     fx('gulp', 3.55, -13, None, .01, .08)          # the sip
-    fx('drips', 4.80, -18, 2.45, .05, .3)          # the water pouring back out of him
     fx('pour', 7.38, -17, 4.60, .05, .35)          # into the sand, out into the bowl
     raw = TMP + '/raw.wav'; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-i', '-', raw], input=mix.astype(np.float32).tobytes(), check=True)
     q = subprocess.run(['ffmpeg', '-hide_banner', '-i', raw, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr; m = json.loads(q[q.rindex('{'):q.rindex('}') + 1])
@@ -42,7 +41,26 @@ def text(ws, size=104, stroke=12):
         return im
     sh = layer(stroke, (0, 0, 0, 170)).filter(ImageFilter.GaussianBlur(9)); im = Image.new('RGBA', (w_, h_), (0, 0, 0, 0)); im.alpha_composite(sh, (0, 6)); im.alpha_composite(layer(stroke)); _c[k] = im; return im
 def ease(x): x = max(0, min(1, x)); return 1 - (1 - x) ** 3
+def _word(w): return next(g[1] / SPEED for g in json.load(open(D + '/words.json')) if re.sub(r'[^א-ת]', '', g[0]) == w)
+def gauge(fr, t):
+    # water in the body: up a little when he drinks, then well below where it started (it leaves through the kidneys, not as sweat)
+    a, b = SHOTS[1][1] + .35, SHOTS[1][2]
+    if not a <= t < b: return
+    k = ease((t - a) / .25); drop = max(0, min(1, (t - _word('יוציא')) / (_word('ששתיתם') + .45 - _word('יוציא')))); drop = drop * drop * (3 - 2 * drop)
+    base = .62; lvl = base + .14 * ease((t - a - .15) / .45) - .46 * drop
+    S = 2; im = Image.new('RGBA', (300 * S, 640 * S), (0, 0, 0, 0)); d = ImageDraw.Draw(im); x0, x1, y0, y1 = 75 * S, 225 * S, 120 * S, 600 * S
+    d.rounded_rectangle((x0, y0, x1, y1), 60 * S, fill=(12, 16, 24, 170))
+    m = Image.new('L', im.size, 0); ImageDraw.Draw(m).rounded_rectangle((x0 + 14 * S, y0 + 14 * S, x1 - 14 * S, y1 - 14 * S), 48 * S, fill=255)
+    top = y1 - 14 * S - (y1 - y0 - 28 * S) * lvl; col = (70, 170, 255, 255) if lvl >= base - .005 else (255, 90, 70, 255)
+    w = Image.new('RGBA', im.size, (0, 0, 0, 0)); ImageDraw.Draw(w).rectangle((x0, top, x1, y1), fill=col); im.paste(w, (0, 0), Image.composite(w, Image.new('RGBA', im.size), m))
+    d = ImageDraw.Draw(im); d.rounded_rectangle((x0, y0, x1, y1), 60 * S, outline=(255, 255, 255, 255), width=8 * S)
+    yb = y1 - 14 * S - (y1 - y0 - 28 * S) * base
+    for x in range(x0 - 20 * S, x1 + 20 * S, 34 * S): d.line((x, yb, x + 20 * S, yb), fill=(255, 217, 61, 255), width=8 * S)
+    im = im.resize((300, 640), Image.LANCZOS); l = text(['מים', 'בגוף'], 58, 9); l = l.resize((min(l.width, 300), int(l.height * min(l.width, 300) / l.width)), Image.LANCZOS); im.alpha_composite(l, ((300 - l.width) // 2, 10))
+    if k < 1: im.putalpha(im.getchannel('A').point(lambda v: int(v * k)))
+    im = im.resize((216, 461), Image.LANCZOS); fr.alpha_composite(im, (800, 330))
 def overlay(fr, t):
+    gauge(fr, t)
     for a, b, w in caps:
         if a - .03 <= t < b:
             k = ease((t - a + .03) / .09); l = text(w); s = .9 + .1 * k
