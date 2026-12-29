@@ -130,3 +130,62 @@ class v10(KDay):
             P = np.stack([a[0] + .014 * np.sin(11 * u - 16 * t) * u, a[1] + .014 * np.cos(9 * u - 13 * t) * u, a[2] + (zt - a[2]) * u], -1)
             s.ob.append(foam_obj('jet', list(P), list(.0125 + .011 * u + .004 * np.sin(17 * u - 30 * t)), 4))
         kcam([(0, V(-.55, -2.55, 1.75), V(.05, -.45, .84), 34), (d, V(-.25, -2.10, 1.62), V(.07, -.50, .86), 37)], t, focus=(.05, -.7, .85), fstop=6, shake=.003)
+# ---------- the whole loop, seen through the back of the box
+def seemat(name, col, a=.30):
+    if name in M: return name
+    m, n = look.new(name); b = n('ShaderNodeBsdfPrincipled', i={'Base Color': (*col, 1), 'Roughness': .12, 'Alpha': a, 'Metallic': .25, 'Emission Color': (*col, 1), 'Emission Strength': .06}); look.out(n, b.outputs[0]); M[name] = m; return name
+class Loop(KDay):
+    """left half = inside the box (cold coil), right half = the outer back wall (hot coil), compressor below"""
+    def loop(s):
+        s.day(); metals(); coppermat(); b = s.b = PBox((0, -.45, 0)); W, D_, H = b.W, b.DP, b.HT; c = b.c
+        for i in range(b.N):
+            o = b.P[f'front{i}'][0]; o.scale = (.5, 1, 1); o.location.x = c.x + W / 4
+            for n in b.P[f'front{i}'][1:]: n.hide_render = True
+        plain('liner', (.50, .53, .55), .55, (.40, .43, .46), 30, .15, .0004, metal=.6, haze=False)
+        poly('liner', *box((c.x - W / 4, c.y - D_ / 2 + .10, H / 2), (W / 2 - .02, .012, H - .04)), 'liner', smooth=False)
+        y = s.y = c.y - D_ / 2 - .035; px, pz = s.px, s.pz = .21, .012; s.pump = Pump((px, y, pz + .02), .50, False, 7, 130)
+        hot = [(px + .06, y, .10), (.405, y, .10), (.405, y, .43)]
+        for i in range(6): z = .43 + i * .095; a = .405 if i % 2 == 0 else .05; z2 = z + .095; hot += [(.455 - a, y, z)] + ([(.455 - a, y, z2)] if i < 5 else [])
+        hot += [(.405, y, 1.04), (.05, y, 1.04)]; thin = [(.05, y, 1.04)]
+        for k in range(40): u = k / 39; thin.append((.05 - .13 * u, y + .022 * math.sin(u * 8 * math.pi), 1.04 + .022 * (1 - math.cos(u * 8 * math.pi)) * .5))
+        cold = [thin[-1], (-.40, y, 1.04), (-.40, y, .92)]
+        for i in range(7): z = .92 - i * .105; a, e = (-.40, -.05) if i % 2 == 0 else (-.05, -.40); cold += [(a, y, z), (e, y, z)] + ([(e, y, z - .105)] if i < 6 else [])
+        cold += [(-.05, y, .10), (px - .06, y, .10)]
+        s.seg = []
+        for P, mat, r in ((hot, seemat('seehot', (.95, .16, .03)), .017), (thin, seemat('seethin', (.85, .45, .15), .5), .008), (cold, seemat('seecold', (.05, .45, .95)), .017)):
+            P = [p for j, p in enumerate(P) if not j or np.linalg.norm(np.subtract(p, P[j - 1])) > 1e-4]; q, ln = rpath(P, .035, 10); poly('pipe_' + mat, *tube(q, r, 16), mat); s.seg.append((q, ln, r))
+        s.path = np.vstack([q for q, *_ in s.seg]); s.l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(s.path, axis=0), axis=1))]
+        s.lh = s.seg[0][1]; s.lt = s.lh + s.seg[1][1]
+        emit('bhot', (1.0, .22, .02), 5.0); emit('bwarm', (1.0, .62, .15), 4.0); emit('bcold', (.12, .75, 1.0), 4.5)
+        for q in (s.seg[0], s.seg[2]):                                              # brass collars where the pipes join things
+            for p, p2 in ((q[0][0], q[0][1]), (q[0][-1], q[0][-2])):
+                d = (p2 - p) / (np.linalg.norm(p2 - p) + 1e-9); poly('collar', *tube(np.array([p, p + d * .022]), .024, 16), 'brass')
+        s.rn = np.random.default_rng(12).uniform(0, 1, (90, 5)); s.ob = []
+        area((-1.3, -2.0, 2.1), (0, -.5, .6), 1.0, 22, (1.0, .90, .76)); area((1.7, -1.4, 1.5), (.2, -.7, .7), .7, 9, (.72, .84, 1.0)); area((-.25, -1.2, 1.5), (-.22, -.6, .6), .4, 4, (.7, .85, 1.0))
+    def flow(s, t):
+        for o in s.ob: D.objects.remove(o)
+        s.ob = []; S0 = sphere(10, 7); L = {'bhot': [], 'bwarm': [], 'bcold': []}; tot = s.l[-1]; n = int(tot / .046)
+        for i in range(n):
+            u = (i / n * tot + .30 * t) % tot; p = np.array([np.interp(u, s.l, s.path[:, k]) for k in range(3)])
+            key, r = ('bhot', .0105) if u < s.lh else ('bwarm', .0055) if u < s.lt else ('bcold', .0105); L[key].append((S0[0] * r + p, S0[1]))
+        for k, q in L.items():
+            o = poly('flow', *merge(q), k); o.visible_shadow = False; s.ob.append(o)
+        H = []
+        for a, b_, c, e, f in s.rn:                                               # heat leaving the hot coil
+            w = (t * .5 + a) % 1; p = V(.06 + .34 * b_ + .012 * math.sin(9 * w + 7 * c), s.y - .03 - .09 * w * e, .45 + .45 * c + .22 * w); H.append((S0[0] * np.array((.0025, .0025, .011)) * (1 - w) * (.5 + f) + p, S0[1]))
+        o = poly('heat', *merge(H), 'bwarm'); o.visible_shadow = False; s.ob.append(o)
+        s.pump.set(7.5 * t, t, None, 0.0); look.S.cycles.transparent_max_bounces = 64
+@shot
+class v05(Loop):
+    """see-through: the cold liquid runs the coil inside, is pumped out as hot gas, sheds its heat outside, and goes back"""
+    def build(s): s.loop()
+    def frame(s, t, d):
+        s.set(t); s.flow(t)
+        kcam([(0, V(-.28, -2.45, .98), V(0, -.75, .58), 36), (d, V(.22, -2.25, .90), V(.01, -.76, .57), 38)], t, focus=(0, s.y, .6), fstop=9, shake=.002)
+@shot
+class v07(Loop):
+    """the compressor close up: the cold gas goes in, the piston squeezes it, it leaves glowing hot"""
+    def build(s): s.loop()
+    def frame(s, t, d):
+        s.set(t); s.flow(t)
+        kcam([(0, V(.02, -1.65, .36), V(.20, -.80, .20), 42), (d, V(.34, -1.50, .30), V(.23, -.80, .20), 46)], t, focus=(s.px, s.y - .04, .15), fstop=5.6, shake=.002)
