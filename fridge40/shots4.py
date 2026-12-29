@@ -216,3 +216,9 @@ def _w07(s, t, d):
 REG['w07'].frame = _w07
 def _more(s): s.g = np.random.default_rng(11).uniform(0, 1, (1500, 8)); s.g[:, 3] *= .8
 after('w07', _more)
+def _clear(s):
+    m, n = look.new('cool'); v = coord(n, 'world'); lw = n('ShaderNodeLayerWeight', i={'Blend': .4}); t = n('ShaderNodeBsdfTransparent', i={'Color': (.42, .74, 1.0, 1)}); b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .04, 'Specular IOR Level': .8, 'Emission Strength': .22}); c = n.mix(n.ramp(n.noise(v, 26, 4, .6), .35, .65), (.02, .30, .85), (.10, .62, 1.0)); n.link(c, b.inputs['Base Color']); n.link(c, b.inputs['Emission Color']); q = n('ShaderNodeBump', i={'Strength': .5, 'Distance': .006}); n.link(n.noise(v, 45, 3, .5), q.inputs['Height']); n.link(q.outputs[0], b.inputs['Normal']); x = n('ShaderNodeMixShader'); n.link(n.m('ADD', .22, n.m('MULTIPLY', lw.outputs['Facing'], .6)), x.inputs[0]); n.link(t.outputs[0], x.inputs[1]); n.link(b.outputs[0], x.inputs[2]); look.out(n, x.outputs[0], False)
+after('w07', _clear)
+def _w07b(s, t, d):
+    _w07(s, t, d); kcam([(0, V(-.44, -.50, .80), V(-.05, .0, .615), 40), (d * .55, V(-.10, -.40, .74), V(.02, .0, .610), 42), (d, V(.22, -.36, .69), V(.06, .0, .615), 44)], t, focus=(.0, -.03, .60), fstop=2.8, shake=.0015); look.S.cycles.transparent_max_bounces = 32
+REG['w07'].frame = _w07b
