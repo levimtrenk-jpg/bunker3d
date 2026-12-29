@@ -202,7 +202,7 @@ class w13(Chill):
     def build(s):
         s.chill(); s.rm.set(.62, .014); plain('frost', None); g = np.random.default_rng(3); P, N = [], []
         for o in s.pl[1:]:
-            a = coords(o); a = a @ np.array(o.matrix_world.to_3x3()).T + np.array(o.matrix_world.translation); a = a[a[:, 2] > np.percentile(a[:, 2], 55)]; P.append(a[g.integers(0, len(a), 420)])
+            a = np.array([v.co for v in o.data.vertices]); a = a @ np.array(o.matrix_world.to_3x3()).T + np.array(o.matrix_world.translation); a = a[a[:, 2] > np.percentile(a[:, 2], 55)]; P.append(a[g.integers(0, len(a), 420)])
         P = np.vstack(P); needles('rimec', P, np.tile((0, 0, 1.0), (len(P), 1)), g.uniform(.002, .006, len(P)), 4)
         m_, n = look.new('coldm'); lw = n('ShaderNodeLayerWeight', i={'Blend': .5}); e = n('ShaderNodeEmission', i={'Color': (.80, .92, 1, 1), 'Strength': .8}); t_ = n('ShaderNodeBsdfTransparent'); x = n('ShaderNodeMixShader'); n.link(n.m('MULTIPLY', n.m('POWER', n.m('SUBTRACT', 1.0, lw.outputs['Facing']), 2.0), .10), x.inputs[0]); n.link(t_.outputs[0], x.inputs[1]); n.link(e.outputs[0], x.inputs[2]); look.out(n, x.outputs[0], False); s.cr = np.random.default_rng(9).uniform(0, 1, (70, 5)); s.cm = None
     def frame(s, t, d):
