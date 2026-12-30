@@ -212,3 +212,8 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 - Hebrew Instagram in Buffer is DISCONNECTED (since before 10:00). English Instagram (the.dan.studio_) in vidIQ is disconnected too. Both need Levi to reconnect.
 - Buffer IG posts for fridge+achoo were deleted; recreate after reconnect with assets 6b346a38e91b07b2f62e6c04 (17:00), 6b346756e91b07b2f62e67c4 (18:00), pizza 6b3466662a84d7a2711e16d1 (now), and remove the Metricool copies.
 - Every upload also needs an English version (rule). Missed for 30.12. pizza EN: EN=1 pizza/compose.py works.
+
+## 30.12 13:35 (replaces 13:25)
+- Buffer IG reconnected. Pizza IG is UP: instagram.com/reel/DhkjVIogLgK/. Buffer IG scheduled: fridge 6b34eb68897ea29066758a9a 17:00, achoo 6b34eb6b0ddb17bb3ed189f2 18:00. TikTok unchanged. Metricool copies of both are drafts (will not post).
+- Levi: NO manual uploads at all, everything automatic. Hebrew YouTube -> connect to vidIQ (link sent); English IG -> reconnect in vidIQ (link sent).
+- Pizza EN: vidIQ draft a68302ef-b729-463a-b0c3-14e697dca02f rev fc724fe0, English YouTube, waits for his yes. Fridge/achoo EN not built yet.
