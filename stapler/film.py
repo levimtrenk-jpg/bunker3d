@@ -48,13 +48,13 @@ class Staple:
         v, f = swire('sp', path(*s.a, zc, zs, rho, out_), s.w, s.w); v = v + (0, s.y, 0); s.o = mesh('sp', v, f, 'wire', rest=v); s.o.matrix_world = M_ or Matrix(); return s.o
 def groove_z(x, y, y0, side_in):
     """depth of one pair of round grooves (crown along y) at plate point x,y"""
-    dx = np.sqrt(np.clip(1 - (np.abs(x) / .235) ** 3, 0, 1))
-    a = np.abs(y); c, r = (HALF - .42, .60) if side_in else (HALF + .36, .60); q = np.clip(1 - ((a - c) / r) ** 2, 0, 1); return dx * q ** .5 * .30
+    dx = sst(np.abs(x), .255, .165)
+    a = np.abs(y); c, r = (HALF - .42, .60) if side_in else (HALF + .36, .60); q = np.clip(1 - ((a - c) / r) ** 2, 0, 1); return dx * sst(q, 0, .16) * (.35 + .65 * q ** .5) * .30
 class Plate:
     """round steel plate with two pairs of grooves, turns about its middle. inward pair at x=+.75, outward pair at x=-.75"""
-    def __init__(s, R=2.35, n=190):
-        r = np.r_[np.linspace(0, R - .12, n), R - .06, R - .015, R, R, 0]; a = np.linspace(0, 2 * np.pi, 360, endpoint=False); RR, AA = np.meshgrid(r[:-1], a, indexing='ij'); x, y = RR * np.cos(AA), RR * np.sin(AA); z = .22 - groove_z(x - .62, y, 0, True) - groove_z(x + .62, y, 0, False); z[n] = .205; z[n + 1] = .16; z[n + 2] = .10; z[n + 3] = -.30
-        v = np.stack([x, y, z], -1).reshape(-1, 3); s.o = mesh('plate', v, grid_faces(n + 4, 360, wrap=True), 'plate', rest=v); s.o = fix(s.o); k = world.cyl('piv', (0, 0, .1), (0, 0, .27), .22, 'st', .04); s.e = empty('pl', [s.o, k])
+    def __init__(s, R=2.35, n=430):
+        r = np.r_[np.linspace(0, R - .12, n), R - .06, R - .015, R, R, 0]; a = np.linspace(0, 2 * np.pi, 1000, endpoint=False); RR, AA = np.meshgrid(r[:-1], a, indexing='ij'); x, y = RR * np.cos(AA), RR * np.sin(AA); z = .22 - groove_z(x - .62, y, 0, True) - groove_z(x + .62, y, 0, False); z[n] = .205; z[n + 1] = .16; z[n + 2] = .10; z[n + 3] = -.30
+        v = np.stack([x, y, z], -1).reshape(-1, 3); s.o = mesh('plate', v, grid_faces(n + 4, 1000, wrap=True), 'plate', rest=v); s.o = fix(s.o); k = world.cyl('piv', (0, 0, .1), (0, 0, .27), .22, 'st', .04); s.e = empty('pl', [s.o, k])
     def turn(s, deg, M_=Matrix()): s.e.matrix_world = M_ @ Rz(deg)
 AX, AZ = 10.6, 1.95          # where the plate sits
 class Stapler:
@@ -89,7 +89,7 @@ class Section:
         s.pl = two('anv', V_, F, ['plate', 'cutm'], idx); fix(s.pl)
         s.sh = []
         for i in range(N):
-            z0 = ZS + .03 + i * TH; m = 120; X = np.linspace(-13.2 + .25 * math.sin(i * 2.1), 13.2 + .2 * math.cos(i * 1.7), m); w0 = .035 * np.sin(X * 1.3 + i) + .02 * np.sin(X * 4.1 + 2 * i); v = np.concatenate([np.c_[X, 0 * X, z0 + w0], np.c_[X, 0 * X, z0 + TH - .07 + w0], np.c_[X, 0 * X + 8.6, z0 + TH - .07 + w0], np.c_[X, 0 * X + 8.6, z0 + w0]]); F = grid_faces(4, m) + [tuple(3 * m + j for j in ()) for _ in ()]; F += [(3 * m + j, 3 * m + j + 1, j + 1, j) for j in range(m - 1)] + [(0, m, 2 * m, 3 * m), (m - 1, 4 * m - 1, 3 * m - 1, 2 * m - 1)]
+            z0 = ZS + .03 + i * TH; m = 120; X = np.linspace(-13.2 + .25 * math.sin(i * 2.1), 13.2 + .2 * math.cos(i * 1.7), m); w0 = .014 * np.sin(X * .7 + i) + .006 * np.sin(X * 2.9 + 2 * i); v = np.concatenate([np.c_[X, 0 * X, z0 + w0], np.c_[X, 0 * X, z0 + TH - .045 + w0], np.c_[X, 0 * X + 8.6, z0 + TH - .045 + w0], np.c_[X, 0 * X + 8.6, z0 + w0]]); F = grid_faces(4, m) + [tuple(3 * m + j for j in ()) for _ in ()]; F += [(3 * m + j, 3 * m + j + 1, j + 1, j) for j in range(m - 1)] + [(0, m, 2 * m, 3 * m), (m - 1, 4 * m - 1, 3 * m - 1, 2 * m - 1)]
             s.sh.append(fix(two('sh', v, F, ['pcut' if i % 2 else 'pcut2', 'paper'], np.r_[np.repeat([0, 1, 0], m - 1), np.repeat([0], m - 1), 0, 0]))); s.sh[-1].data.polygons.foreach_set('use_smooth', np.zeros(len(s.sh[-1].data.polygons), bool))
         s.ztop = ZS + N * TH + .42; s.st = Staple(y=-.05); s.bl = empty('bl', [world.box('blade', (0, .05, 9), (12.6, .62, 18), 'blade', .06)]); s.row = []
         for k in range(1, 16 if row else 1):
@@ -174,7 +174,7 @@ class Back(Bench):
 class a11(Back):
     """two staples on the back of the page: a normal one, and one with both legs sticking out"""
     def build(s): s.lay2(); s.a = s.back_staple(T4((-1.5, 8.0, .16)) @ Rz(-6), False); s.b = s.back_staple(T4((.5, .2, .16)) @ Rz(-6), True)
-    def frame(s, t, d): k = rel('a11', 'אבל'); cam([(0, V(-9, -20, 17), V(.5, .8, .4), 52), (k, V(-6, -20, 15), V(.9, 2.4, .4), 50), (d, V(6, -21, 17), V(-.4, 3.8, .3), 52)], t, fstop=8)
+    def frame(s, t, d): k = rel('a11', 'אבל'); cam([(0, V(-9, -20, 17), V(.5, .8, .4), 52), (k, V(-6, -20, 15), V(1.6, 2.4, .4), 44), (d, V(6, -21, 17), V(-.4, 3.8, .3), 52)], t, fstop=8)
 @shot
 class a12(Back):
     """two fingers pull the staple out from the front, the page stays whole"""
