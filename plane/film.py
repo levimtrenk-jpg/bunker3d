@@ -66,9 +66,12 @@ def p15(P):
 @shot
 def p16(P): P.explode([6, 3, 3, 3, 3, 3, 3]); P.hinge.rotation_euler = (math.radians(-92), 0, 0); P.radar.rotation_euler = (math.radians(6), 0, math.radians(34)); y = P.off[0]; cam((-2.5, y - 2.9, .25), (.0, y + 1.2, -.15), 42, 4.0, roll=8); fill((-2.5, y - 1.5, 1.4), (0, y + 1, -.2), 80)
 @shot
-def p17(P): P.explode([3, 9, 3, 3, 3, 3, 3]); y = P.off[1]; z = P.fz; cam((-.12, y + 4.55, z + 1.92), (.0, y + 2.2, z + .70), 27, 5.6); fill((-.9, y + 3.9, z + 1.9), (0, y + 2.3, z + .6), 40)
+def p17(P): P.explode([3, 9, 3, 3, 3, 3, 3]); y = P.off[1]; z = P.fz; cam((-.12, y + 5.15, z + 1.80), (.0, y + 2.2, z + .74), 33, 5.6); fill((-.9, y + 3.9, z + 1.9), (0, y + 2.3, z + .6), 55)
 @shot
-def p18(P): P.explode([3, 3, 3, 9, 4, 3, 3]); P.root.rotation_euler = (0, math.radians(-8), 0); y = P.off[4]; a = CUTS[4]; cam((-2.6, y + a - 3.4, -2.5), (.0, y + a + 1.6, -1.05), 34, 5.6, roll=-7); fill((-2, y + a - 2, -2.2), (0, y + a + 1.5, -1.1), 110)
+def p18(P):
+    P.explode([3, 3, 3, 9, 4, 3, 3]); P.root.rotation_euler = (0, math.radians(-8), 0); y = P.off[4]; a = CUTS[4]; cam((-2.6, y + a - 3.4, -2.5), (.0, y + a + 1.6, -1.05), 34, 5.6, roll=-7); fill((-2, y + a - 2, -2.2), (0, y + a + 1.5, -1.1), 110)
+    for e in P.ppl:  # window seats left empty here: their heads poke into the bins from this low angle
+        for o in e.children: o.hide_render = e.parent == P.sl[4] and abs(e.location.x) > 1.2
 @shot
 def p19(P): P.explode(1.8); spin(P, .8); P.root.rotation_euler = (0, math.radians(6), 0); cam((-21, 11, 5.5), (-1.5, -2.0, -.6), 45, roll=-9)
 @shot
