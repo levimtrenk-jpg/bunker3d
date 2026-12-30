@@ -185,3 +185,10 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 - Pizza 30.12 10:00 posts updated with the two versions (IG asset 6b34638be91b07b2f62e61df, TikTok 6b3463e8e91b07b2f62e627a).
 - Open: Levi must have a working link in TikTok profile and reply to "רוצה" comments with a link.
 - Levi wakes ~13:00; fridge + achoo wait for his approval.
+
+## 30.12 04:05 — ONE call to action per video (Levi)
+- Hebrew Instagram: "comment רוצה" card. TikTok: "link in profile" card. Both WITHOUT the "תעקבו" follow segment.
+- YouTube and English versions: "תעקבו"/follow only, no comment/link card. Never both.
+- achoo: follow card is mid-video (CIN 22.02) — IG/TikTok versions need it removed (cut video+voice) before appending the card; keep it for YouTube.
+- Pizza 10:00 posts updated without follow: IG 6b3466662a84d7a2711e16d1, TikTok 6b34667018d990040cb312f9.
+- Fridge: Levi reviews it tomorrow.

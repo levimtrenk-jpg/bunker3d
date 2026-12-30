@@ -234,3 +234,5 @@ Cause: picked from the ideas list without checking what was made. Fix: before AN
 - 30.12: run a 360 px / 8 sample motion check of the WHOLE film (10-13 min on 20 machines) before the full render: it showed an actor leaving the frame, empty first seconds inside the nose, a title that was too wide and a crash on one frame (time -0.001 -> complex number; the runner now clamps t to 0).
 - 30.12: the fetch-voice workflow waits in line while 20 render jobs run on the same account: fetch audio on the other account.
 - 30.12: drops without refraction (clear middle, bright rim) and mist on cards render 10x faster than glass drops, and look the same in motion.
+
+- 30.12: never stack two calls to action. Before appending an end card, remove the follow segment from that version.
