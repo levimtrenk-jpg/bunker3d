@@ -16,3 +16,8 @@
 ## רעיונות מלוי, 31.12 00:50 (ברשימה, לא אושר תסריט)
 - https://www.instagram.com/reel/DhlLKjPFfnn/ (@inplainmotionyt, כ-1.02M צפיות): למה שריר התאומים נתפס בלילה. נושא גוף: כל עובדה ב-2 מקורות.
 - https://www.instagram.com/reel/DhVfnwrxUTw/ (@beauty.zoomed, כ-1.56M צפיות): טיפ טיפוח, הנושא המדויק לא ידוע מהכיתוב ("Did you know it?"). לבקש מלוי או לצפות לפני תסריט.
+- הקישורים המלאים כמו שלוי שלח (לצפות כשיהיו קרדיטים ב-vidIQ, ולבדוק אם שלושת הראשונים באמת אותו סרטון, כי הקוד אחרי /reel/ זהה):
+  - https://www.instagram.com/reel/DhVfnwrxUTw/?avpt=MWp5MW9pZmd6eHFlNg==
+  - https://www.instagram.com/reel/DhVfnwrxUTw/?hvrq=MWp5MW9pZmd6eHFlNg==
+  - https://www.instagram.com/reel/DhVfnwrxUTw/?knvt=MWp5MW9pZmd6eHFlNg==
+  - https://www.instagram.com/reel/DhlLKjPFfnn/?avpt=MTIyMHgxZnpvaml4bw==
