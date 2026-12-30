@@ -14,6 +14,7 @@ if __name__ == '__main__':
     def quick(sh):
         c = look.S.cycles; c.use_light_tree = False; c.max_bounces = 6; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.transmission_bounces = 4; c.transparent_max_bounces = getattr(sh, 'tb', 32); look.S.render.use_persistent_data = True
     for nm, f, fn in todo:
+        if os.path.exists(f'{O}/{fn}') and not still: continue
         t0 = time.time()
         if nm != cur: SH = REG[nm](); cur = nm; quick(SH); print(nm, 'built', f'{time.time() - t0:.1f}s', flush=True); t0 = time.time()
-        q = next(x for x in TIMES if x[0] == nm); look.S.render.use_motion_blur = False; SH.frame(f / FPS - q[1], q[2] - q[1]); render(f'{O}/{fn}'); print(nm, f, f'{time.time() - t0:.1f}s', flush=True)
+        q = next(x for x in TIMES if x[0] == nm); look.S.render.use_motion_blur = False; SH.frame(max(0.0, f / FPS - q[1]), q[2] - q[1]); render(f'{O}/{fn}'); print(nm, f, f'{time.time() - t0:.1f}s', flush=True)

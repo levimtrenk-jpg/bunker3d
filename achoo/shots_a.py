@@ -107,7 +107,7 @@ class b08(Shot):
         for o in s.ob: D.objects.remove(o)
         s.ob = []; S0 = sphere(6, 4); P = []
         for i, q in enumerate(s.p0): p, l = s.path[i % len(s.path)], None; w = (t * (.75 + .5 * q[0]) + q[1]) % 1; l = np.linspace(0, 1, len(p)); x = V(*[np.interp(w ** 1.1, l, p[:, j]) for j in range(3)]); P.append((S0[0] * (.0013 + .0016 * q[2]) * math.sin(math.pi * w) ** .4 + x + (q[3] - .5) * .006 + C, S0[1]))
-        o = poly('air', *merge(P), 'air'); o.visible_shadow = False; s.ob.append(o); kcam([(0, C + V(-.36, -.98, .22), C + V(0, 0, .10), 44), (d, C + V(-.12, -.86, .06), C + V(0, 0, .035), 46)], t, focus=tuple(C + V(0, -.08, .03)), fstop=11, shake=.001)
+        o = poly('air', *merge(P), 'air'); o.visible_shadow = False; s.ob.append(o); kcam([(0, C + V(-.34, -.90, .16), C + V(0, 0, .045), 46), (d, C + V(-.12, -.86, .06), C + V(0, 0, .035), 46)], t, focus=tuple(C + V(0, -.08, .03)), fstop=11, shake=.001)
 @shot
 class b09(Shot):
     """looking down the throat: the pale vocal folds snap shut, and the pressure bulges underneath"""
@@ -115,7 +115,7 @@ class b09(Shot):
     def build(s):
         world(c=(.02, .004, .003), c2=(.02, .004, .003), amb=.12); flesh('muc', (.46, .075, .06), (.66, .18, .14), .26, .6, .0010, 60, .75, .9, .3, vsc=20)
         m = M['muc']; n = NT(m); b = next(q for q in m.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'); c = b.inputs['Base Color'].links[0].from_socket; n.link(n.mix(n.attr('pale'), c, n.mix(n.ramp(n.noise(coord(n, 'rest'), 60, 4), .3, .7), (.90, .74, .66), (.84, .58, .50))), b.inputs['Base Color'])
-        N = s.N = 380; u = np.linspace(-1.5, 1.5, N); s.x, s.y = np.meshgrid(u, u); s.o = poly('lar', np.zeros((N * N, 3)), grid(N, N), 'muc', rest=np.stack([s.x * .03, s.y * .03, 0 * s.x], -1).reshape(-1, 3), tags={'pale': np.zeros(N * N), 'groove': np.zeros(N * N)}); s.nz = fb(s.x * 5, s.y * 5, 4); s.k1 = area((.012, -.035, .075), (0, 0, -.01), .012, .042, (1.0, .93, .84)); s.k2 = area((-.03, .02, .06), (0, 0, -.02), .02, .010, (1.0, .70, .55)); s.p = point((0, 0, -.034), .004, 0, (1, .12, .03))
+        N = s.N = 440; u = np.linspace(-2.0, 2.0, N); s.x, s.y = np.meshgrid(u, u); s.o = poly('lar', np.zeros((N * N, 3)), grid(N, N), 'muc', rest=np.stack([s.x * .03, s.y * .03, 0 * s.x], -1).reshape(-1, 3), tags={'pale': np.zeros(N * N), 'groove': np.zeros(N * N)}); s.nz = fb(s.x * 5, s.y * 5, 4); s.k1 = area((.012, -.035, .075), (0, 0, -.01), .012, .042, (1.0, .93, .84)); s.k2 = area((-.03, .02, .06), (0, 0, -.02), .02, .010, (1.0, .70, .55)); s.p = point((0, 0, -.034), .004, 0, (1, .12, .03))
     def frame(s, t, d):
         s.set(t); c0 = rel('b09', 'ננעל') - .02; pr = rel('b09', 'והלחץ') - .05; cl = ease((t - c0) / .20); q = max(0, t - pr); P = 1 - math.exp(-1.3 * q); tr = math.sin(2 * math.pi * 9 * t) * .5 + .5; x, y = s.x, s.y; R = np.hypot(x, y * .92); z = -1.35 * ss(1.05 - R, 0, .95) + 1.6 * np.clip(R - .95, 0, 9) ** 1.4          # the funnel of the throat
         w = (.30 * (1 - cl) + .0) * np.clip((.52 - y) / 1.0, 0, 1) * (y > -.62) ; ax = np.abs(x); inn = ss(R, .72, .52); fold = np.exp(-((ax - w - .085) / .062) ** 2) * ss(np.abs(y + .04), .60, .48); vest = np.exp(-((ax - .30 - .05 * (1 - cl) + .10 * cl) / .065) ** 2) * ss(np.abs(y + .02), .62, .40)
