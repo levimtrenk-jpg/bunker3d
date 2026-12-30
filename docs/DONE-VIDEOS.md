@@ -21,3 +21,4 @@
   - https://www.instagram.com/reel/DhVfnwrxUTw/?hvrq=MWp5MW9pZmd6eHFlNg==
   - https://www.instagram.com/reel/DhVfnwrxUTw/?knvt=MWp5MW9pZmd6eHFlNg==
   - https://www.instagram.com/reel/DhlLKjPFfnn/?avpt=MTIyMHgxZnpvaml4bw==
+- כשמגיע תור של אחד מהם ואי אפשר לצפות: לשלוח ללוי את הקישור, והוא יוריד ויעלה את הסרטון.
