@@ -254,3 +254,5 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 ## 30.12 19:10 Instagram images (new kind of deliverable)
 - carousel/: film.py (studio paper, pizza set p0-p6, s2), space.py (space set c0-c6, h1 history), page.py (Hebrew text over the pictures by Chrome). 7 slides 1080x1350 + stories 1080x1920. Sent to Levi. Pizza set is a spare (pizza video went up 30.12). About 5 min an image at 1080 / 40 samples on the sandbox.
 - Topic rule: never a topic we already made a video about (he said so about pizza). Last slide: roza + the app.
+
+## 30.12 19:57 stapler HE full sent to Levi (27 MB). Scene a11 (frames 931-1081) re-rendering: branch stapler-full-c; then rebuild HE + EN. Toothpaste: tpaste-full-b running (18 machines), expected ~21:00. All stapler frames in /tmp/stf.
