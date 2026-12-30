@@ -172,3 +172,9 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 - Achoo (line B): script approved docs/scripts/achoo_he.md; achoo/scene.py = close-up (blast|pre), stills via film2 workflow remote-still.yml -> branches still-TAG-VARIANT. Blast at 1080/64 is slow (>15 min a frame): must be made much cheaper before animating. tousle() = new real hair, reuse for every kid.
 - Dan clip: skateboard + spraying the channel name; model not started, reference dan/ref_profile.jpg.
 - Pizza: finished, sent, waiting for his OK to upload 30.12.
+
+## 30.12 02:05: two full films rendering at the same time
+- Fridge: line A, fridge4.yml tag full1 (started 01:18), 1207 frames -> `fridge40/compose4.py`.
+- Sneeze ("achoo"): line B, film2 remote-film.yml tag full1 (started 02:01, res 900, smp 14), 1237 frames on branches rf-full1-0..19 -> `python3 achoo/compose.py FRAMES OUT.mp4`. Code: achoo/{base,anatomy,film,shots_a,b,c,sound,compose,times}.py. 15 shots, 41.2 s. A 360 px motion check of the whole film ran first (13 min).
+- Reusable: achoo/anatomy.py = glass head, brain, nerves, throat, lungs (XHead, b08, b09); shots_b.py = Spray (sneeze drops), sundisc, skin_cu; shots_c.py = car drive with real motion blur.
+- Neither film goes up without Levi's yes. Next: Dan 3D model + skateboard clip.

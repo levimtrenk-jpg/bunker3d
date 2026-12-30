@@ -231,3 +231,6 @@ Big problems, not small bugs: too little motion, camera moves, shots, realism an
 
 ## 29.12 - proposed a video that already existed ("hello to computers" = shalom/)
 Cause: picked from the ideas list without checking what was made. Fix: before ANY topic or script, read docs/DONE-VIDEOS.md; add every finished video there the same day.
+- 30.12: run a 360 px / 8 sample motion check of the WHOLE film (10-13 min on 20 machines) before the full render: it showed an actor leaving the frame, empty first seconds inside the nose, a title that was too wide and a crash on one frame (time -0.001 -> complex number; the runner now clamps t to 0).
+- 30.12: the fetch-voice workflow waits in line while 20 render jobs run on the same account: fetch audio on the other account.
+- 30.12: drops without refraction (clear middle, bright rim) and mist on cards render 10x faster than glass drops, and look the same in motion.
