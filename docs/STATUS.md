@@ -260,3 +260,5 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 ## 30.12 21:53 stapler FINAL in 4 versions in /mnt/user-data/outputs (he, en, instagram with roza, tiktok_plain); HE + EN sent. Waiting for his upload OK (31.12 17:00). Toothpaste: last machine still rendering, then /tmp/tpgo.sh.
 
 ## 30.12 22:30 stapler scheduled 31.12 17:00 (Buffer IG+TikTok, vidIQ EN IG). Hebrew YouTube: draft 2bb881c8, publish after 10:00 when the vidIQ quota resets (scheduled reminder 10:06). Toothpaste HE+EN final done, waiting for upload OK.
+
+## 30.12 22:45 Levi: BOTH lines must always have a video rendering. If the channel has none, one line goes to a client video (details not received yet). Plane script proposed (docs/scripts/plane_he.md). Stapler 17:00 + toothpaste 18:00 scheduled for 31.12; Hebrew YouTube for both published after 10:00 by reminders.
