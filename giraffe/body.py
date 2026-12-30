@@ -43,12 +43,16 @@ def head_sdf(p):
 HINGE = V3(0, -.035, -.085)
 def jaw_w(p):
     y, z = p[..., 1], p[..., 2]; wd = .0012 + .34 * np.clip(y - YC, 0, None); return np.clip(.5 + .5 * (ZM(y) - z) / wd, 0, 1) * ss(-y, -.03, .05) * (1 - ss(-z, .02, .30) * ss(y, -.02, .08))
-def talk(p, jaw=0., wide=0., lift=0., smile=0., blink=None):
-    """jaw degrees; wide -1..1 (ooh..eeh); lift = upper lip up (shows teeth); smile = corners up"""
-    p = p.copy(); y, z = p[..., 1], p[..., 2]; w = jaw_w(p); fr = ss(-y, .22, .36); m = z - ZM(y); near = np.exp(-(m / .035) ** 2)
-    up = np.where(m > 0, 1., 0.) * fr * near * lift * .016; dn = np.where(m <= 0, 1., 0.) * fr * np.exp(-(m / .03) ** 2) * lift * .008
-    p[..., 2] += up * 1.5 - dn * 1.6; p[..., 0] *= 1 + .13 * wide * ss(-y, .18, .34) * np.exp(-(m / .06) ** 2); p[..., 1] += .012 * wide * fr * near
-    cor = np.exp(-(((y + .225) / .055) ** 2 + (m / .05) ** 2)); p[..., 2] += .016 * smile * cor; p[..., 0] *= 1 + .08 * smile * cor
+def talk(p, jaw=0., wide=0., lift=0., smile=0., blink=None, press=0., fv=0.):
+    """jaw degrees; wide -1..1 (ooh..eeh); lift = upper lip up (shows teeth); smile = corners up; press = m/b/p; fv = lower lip to the teeth"""
+    p = p.copy(); y, z = p[..., 1], p[..., 2]; w = jaw_w(p); fr = ss(-y, .22, .36); m = z - ZM(y); near = np.exp(-(m / .035) ** 2); lips = fr * np.exp(-(m / .06) ** 2)
+    rnd = max(0., -wide); spr = max(0., wide); lf = lift * (1 - press) * (1 - .5 * rnd)
+    top = np.where(m > 0, 1., 0.) * fr * near; bot = np.where(m <= 0, 1., 0.) * fr * np.exp(-(m / .03) ** 2)
+    up = top * (lf * .016 + rnd * .020 - press * .010 + fv * .004); dn = bot * (lf * .008 + rnd * .014 - press * .007 - fv * .016)
+    p[..., 2] += up * 1.5 - dn * 1.6
+    p[..., 0] *= 1 + (.17 * spr - .46 * rnd - .05 * press) * ss(-y, .16, .34) * np.exp(-(m / .07) ** 2)          # spread or pursed
+    p[..., 1] += .016 * spr * fr * near - .062 * rnd * lips + .012 * fv * bot                                    # ooh pushes the lips forward
+    cor = np.exp(-(((y + .225) / .055) ** 2 + (m / .05) ** 2)); p[..., 2] += .016 * smile * (1 - .7 * rnd) * cor; p[..., 0] *= 1 + .08 * smile * cor
     a = np.radians(jaw) * w; q = p - HINGE; c, s = np.cos(a), np.sin(a); o = p.copy(); o[..., 1] = q[..., 1] * c - q[..., 2] * s + HINGE[1]; o[..., 2] = q[..., 1] * s + q[..., 2] * c + HINGE[2]; return o
 # ------------------------------------------------------------------ body, rest pose (arms hang in an A)
 BN = dict(pel=((0, .02, .74), (0, .02, .98)), che=((0, .02, .98), (0, .01, 1.30)), nk1=((0, .01, 1.30), (0, -.005, 1.56)), nk2=((0, -.005, 1.56), (0, -.02, 1.82)), hd=((0, -.02, 1.82), (0, -.06, 2.06)))

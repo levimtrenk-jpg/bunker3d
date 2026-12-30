@@ -114,7 +114,7 @@ class Giraffe:
         v, t = cached('bow', lambda: march(bow, (-.14, -.05, -.09), (.14, .05, .09), .0032)); g = 1 - ss(np.hypot((v[:, 0] / .030 + .5 * (np.round(v[:, 2] / .026) % 2)) % 1 - .5, (v[:, 2] / .026 + .5) % 1 - .5), .17, .21); g = g * (np.abs(v[:, 0]) > .024); col = V3(.012, .075, .36) * (1 - g[:, None]) + V3(.82, .80, .74) * g[:, None]; s.bow = mesh('bow', v, t, [M['satin']], col)
         a = np.linspace(0, 2 * np.pi, 60, endpoint=False); b = np.linspace(-.016, .016, 5); v = np.array([(.112 * math.cos(u), .112 * math.sin(u), w) for w in b for u in a]); f = np.array([(i * 60 + j, i * 60 + (j + 1) % 60, (i + 1) * 60 + (j + 1) % 60, (i + 1) * 60 + j) for i in range(4) for j in range(60)]); s.band = mesh('band', v, f, [M['satin']], np.tile(V3(.012, .075, .36), (len(v), 1))); m = s.band.modifiers.new('s', 'SOLIDIFY'); m.thickness = .006
     # ------------------------------------------------ pose
-    def pose(s, lean=0, sway=0, turn=0, ny=0, np_=0, nr=0, hy=0, hp=0, hr=0, hl=(.52, -.20, 1.05), hr_=(-.42, -.40, 1.12), el=(.6, .35, -.6), er=(-.6, .35, -.6), jaw=0, wide=0, lift=0, smile=.5, blink=0, look=(0, 0), brow=0, ear=(0, 0), hip=0):
+    def pose(s, lean=0, sway=0, turn=0, ny=0, np_=0, nr=0, hy=0, hp=0, hr=0, hl=(.52, -.20, 1.05), hr_=(-.42, -.40, 1.12), el=(.6, .35, -.6), er=(-.6, .35, -.6), jaw=0, wide=0, lift=0, smile=.5, blink=0, look=(0, 0), brow=0, ear=(0, 0), hip=0, press=0, fv=0):
         A = {}; J = {n: (V3(*a), V3(*b)) for n, (a, b) in BN.items()}; Rp = np.array(RZ(turn) @ RY(sway) @ RX(-lean)); I = np.eye(3); P0 = V3(hip, 0, 0) + J['pel'][0]; A['pel'] = (np.array(RZ(turn * .3) @ RY(sway * .4)), J['pel'][0], P0); q = A['pel'][0] @ (J['pel'][1] - J['pel'][0]) + P0; A['che'] = (Rp, J['che'][0], q); q = Rp @ (J['che'][1] - J['che'][0]) + q; Rn = Rp
         for i, n in enumerate(('nk1', 'nk2', 'hd')): Rn = Rn @ np.array(RZ(ny / 3) @ RY(nr / 3) @ RX(-np_ / 3)); A[n] = (Rn, J[n][0], q); q = Rn @ (J[n][1] - J[n][0]) + q
         s.HR = Rn @ np.array(RZ(hy) @ RY(hr) @ RX(-hp)); s.HO = q
@@ -135,7 +135,7 @@ class Giraffe:
         def setm(o, v): o.data.vertices.foreach_set('co', v.astype(np.float32).ravel()); o.data.update()
         def setc(o, Q): o.data.attributes['position'].data.foreach_set('vector', Q.astype(np.float32).ravel()); o.data.update_tag()
         def bones(Q, w): sh = Q.shape; return lbs(Q.reshape(-1, 3), np.repeat(w, sh[1], 0)).reshape(sh)
-        setm(s.bo, lbs(s.bv, s.bw)); setc(s.bf_, bones(s.bQ, s.bfw)); HW = lambda p: (p * HS) @ s.HR.T + s.HO; face = dict(jaw=jaw, wide=wide, lift=lift, smile=smile)
+        setm(s.bo, lbs(s.bv, s.bw)); setc(s.bf_, bones(s.bQ, s.bfw)); HW = lambda p: (p * HS) @ s.HR.T + s.HO; face = dict(jaw=jaw, wide=wide, lift=lift, smile=smile, press=press, fv=fv)
         def bro(p): ax = np.abs(p[..., 0]); k = np.exp(-(((ax - .072) / .035) ** 2 + ((p[..., 1] + .11) / .05) ** 2 + ((p[..., 2] - .098) / .022) ** 2)); p = p.copy(); p[..., 2] += .012 * brow * k; return p
         FD_ = lambda p: HW(talk(bro(p), **face)); setm(s.ho, FD_(s.hv)); setc(s.hw, FD_(s.hQ)); m = bones(s.mQ, s.mw); m[s.mh] = HW(s.mQ[s.mh]); setc(s.mo, m)
         R = np.array(RX(jaw)); jw = lambda p: (p - HINGE) @ R.T + HINGE; setm(s.otu, HW(s.Tu)); setm(s.gu[0], HW(s.gu[1])); setm(s.gl_[0], HW(jw(s.gl_[1]))); setm(s.otl, HW(jw(s.Tl))); setm(s.oto, HW(jw(s.To) + V3(0, 0, .0004 * jaw)))
@@ -167,7 +167,7 @@ def club():
     v = np.array([(-6, -5, 0), (6, -5, 0), (6, 3, 0), (-6, 3, 0)], float); mesh('floor', v, np.array([(0, 1, 2, 3)]), [M['boards']], smooth=False); v = np.array([(-6, 2.2, 0), (6, 2.2, 0), (6, 2.2, 6), (-6, 2.2, 6)], float); mesh('wall', v, np.array([(0, 1, 2, 3)]), [M['bricks']], smooth=False)
     curtain('cl', -3.7, -.42, 1.55, seed=1); curtain('cr', .42, 3.7, 1.55, seed=2)
     # mic on its stand, a little to her left so the face stays open
-    X, Y, UP = .19, -.80, .265; lathe('base', [(.001, 0), (.150, 0), (.150, .012), (.143, .020), (.040, .026), (.020, .045), (.001, .045)], 'blackmetal').location = (X, Y, 0); tube('pole', [(X, Y, .03), (X, Y, 1.02)], .0125, 'blackmetal'); tube('pole2', [(X, Y, 1.0), (X, Y, 1.625 + UP)], .0085, 'metal'); lathe('clutch', [(.001, -.03), (.019, -.03), (.021, -.02), (.021, .02), (.017, .035), (.001, .035)], 'dark').location = (X, Y, 1.02)
+    X, Y, UP = .23, -.80, .10; lathe('base', [(.001, 0), (.150, 0), (.150, .012), (.143, .020), (.040, .026), (.020, .045), (.001, .045)], 'blackmetal').location = (X, Y, 0); tube('pole', [(X, Y, .03), (X, Y, 1.02)], .0125, 'blackmetal'); tube('pole2', [(X, Y, 1.0), (X, Y, 1.625 + UP)], .0085, 'metal'); lathe('clutch', [(.001, -.03), (.019, -.03), (.021, -.02), (.021, .02), (.017, .035), (.001, .035)], 'dark').location = (X, Y, 1.02)
     a, b = V3(X + .015, Y - .035, 1.605 + UP), V3(.055, -.735, 1.745 + UP); d = (b - a) / np.linalg.norm(b - a); R = Vector((0, 0, 1)).rotation_difference(Vector(d)).to_matrix().to_4x4()
     body = lathe('mic', [(.001, 0), (.0105, 0), (.0125, .01), (.0165, .125), (.0175, .150), (.0255, .160), (.0262, .172), (.001, .172)], 'dark'); body.matrix_world = Matrix.Translation(a) @ R; lathe('ring', [(.0266, .170), (.0285, .172), (.0285, .182), (.0266, .184)], 'metal').matrix_world = Matrix.Translation(a) @ R
     n = 26; sp = sphere('ball0', .0262, 'dark', 40); sp.matrix_world = Matrix.Translation(a + d * .194) @ R

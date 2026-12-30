@@ -22,21 +22,29 @@ def K(keys, t):
     for (a, u), (b, v) in zip(keys, keys[1:]):
         if t <= b: k = ss(t, a, b); return np.array(u, float) * (1 - k) + np.array(v, float) * k
     return np.array(keys[-1][1], float)
+# real spoken sounds of each word (the unvoweled guesser gets Hebrew vowels wrong)
+SAY = {'שלום': 'S a L O M', 'לכולם': 'L E k U L a M', 'אתם': 'a D E M', 'יודעים': 'y O D I M', 'מה': 'M a', 'הכי': 'a k I', 'קשה': 'k a S E', 'בלהיות': 'M I L I y O D', "ג'ירפה": 'S I R a F a', 'כאב': 'k E E F', 'גרון': 'k a R O N', 'שלושה': 'S L O S a', 'ימים': 'y a M I M', 'עד': 'a D', 'שהתה': 'S E a D E', 'מגיע': 'M a k I a'}
+#        jaw open, lip width (-1 round .. 1 spread), lips pressed, lip on teeth, share of the word
+SH = dict(a=(1., .15, 0, 0, 1.7), E=(.62, .65, 0, 0, 1.5), I=(.34, 1., 0, 0, 1.4), O=(.62, -1., 0, 0, 1.6), U=(.34, -1., 0, 0, 1.5), M=(0., -.05, 1, 0, 1.0), F=(.14, .1, 0, 1, .9), L=(.52, .15, 0, 0, .8), D=(.26, .25, 0, 0, .7), k=(.46, .05, 0, 0, .7), R=(.40, -.25, 0, 0, .8), S=(.20, -.60, 0, 0, 1.0), N=(.24, .15, 0, 0, .8), y=(.26, .75, 0, 0, .7))
 class Mouth:
     def __init__(s):
-        from hface import word_visemes; x = voice(); n = int(DUR * 120); h = SR // 120; e = np.sqrt((x[:n * h].reshape(n, h) ** 2).mean(1)); k = np.hanning(9); k /= k.sum(); e = np.convolve(e, k, 'same'); s.e = np.clip(e / np.percentile(e[e > 1e-3], 88), 0, 1.15); s.c = np.zeros((n, 3))          # open cap, width, lip press
-        JO = dict(aa=1., E=.75, I=.45, O=.80, U=.42, PP=.0, FF=.12, SS=.28, DD=.45, kk=.6, CH=.3, nn=.5, RR=.55, TH=.4, sil=.2); WI = dict(aa=.15, E=.65, I=.95, O=-.75, U=-1., PP=-.1, FF=.1, SS=.45, CH=-.4)
-        s.c[:, 0] = .6
+        x = voice(); n = int(DUR * 120); h = SR // 120; e = np.sqrt((x[:n * h].reshape(n, h) ** 2).mean(1)); k = np.hanning(9); k /= k.sum(); e = np.convolve(e, k, 'same'); s.e = np.clip(e / np.percentile(e[e > 1e-3], 88), 0, 1.15)
+        s.c = np.tile((.12, 0., 0., 0.), (n, 1))
         for a, b, w in W:
-            v = word_visemes(w); v = [q.replace('viseme_', '') for q in v]; ed = np.linspace(a - .03, max(b, a + .16) + .02, len(v) + 1)
-            for q, u0, u1 in zip(v, ed, ed[1:]): i, j = int(u0 * 120), max(int(u1 * 120), int(u0 * 120) + 1); s.c[i:j] = (JO.get(q, .5), WI.get(q, 0), 1. if q == 'PP' else 0)
-        k = np.hanning(11); k /= k.sum(); s.c = np.stack([np.convolve(s.c[:, i], k, 'same') for i in range(3)], 1)
-    def __call__(s, t): i = min(max(int((t + .02) * 120), 0), len(s.e) - 1); e = s.e[i]; o, w, p = s.c[i]; return e, o, w, p
+            v = SAY[w].split(); d = np.array([SH[q][4] for q in v]); t0, t1 = a - .04, max(b, a + .075 * len(v)) + .02; ed = t0 + (t1 - t0) * np.r_[0, np.cumsum(d)] / d.sum()
+            for q, u0, u1 in zip(v, ed, ed[1:]): i, j = int(u0 * 120), max(int(u1 * 120), int(u0 * 120) + 1); s.c[i:j] = SH[q][:4]
+        for i, m in enumerate((9, 9, 5, 7)): k = np.hanning(m); k /= k.sum(); s.c[:, i] = np.convolve(s.c[:, i], k, 'same')
+        s.c[:, 2] = np.clip(s.c[:, 2] * 1.8, 0, 1)
+        for a, b, w in W:                                    # m / b lips must really meet, however short the sound
+            v = SAY[w].split(); d = np.array([SH[q][4] for q in v]); t0, t1 = a - .04, max(b, a + .075 * len(v)) + .02; ed = t0 + (t1 - t0) * np.r_[0, np.cumsum(d)] / d.sum()
+            for q, u0, u1 in zip(v, ed, ed[1:]):
+                if q == 'M': c = int((u0 + u1) * 60); s.c[max(0, c - 5):c + 6, 2] = 1
+    def __call__(s, t): i = min(max(int((t + .02) * 120), 0), len(s.e) - 1); return (s.e[i], *s.c[i])
 LAUGH = [(5.75, 7.35, .55), (9.75, 12.2, 1.)]
 def pose(m, t):
-    e, o, w, p = m(t); L = max([l * ss(t, a, a + .35) * (1 - ss(t, b - .3, b + .1)) for a, b, l in LAUGH]); n = lambda f, q: math.sin(2 * math.pi * f * t + q) + .5 * math.sin(2 * math.pi * f * 2.3 * t + q * 2.1)
-    sp = min(1, sum(1 for a, b, _ in W if a - .12 < t < b + .12)); jaw = 1.2 + 15.5 * (e ** .7) * (.25 + .9 * o) * (1 - .9 * p); jaw = jaw * sp + (1 - sp) * (1.2 + L * (6 + 3.5 * abs(math.sin(t * 13)) * (t > 9.9)))
-    d = dict(jaw=jaw, wide=w * .8 * sp + .5 * L * (1 - sp), lift=.35 + .35 * e * sp + .45 * L, smile=.45 + .5 * L + .15 * n(.21, 1))
+    e, o, w, p, fv = m(t); L = max([l * ss(t, a, a + .35) * (1 - ss(t, b - .3, b + .1)) for a, b, l in LAUGH]); n = lambda f, q: math.sin(2 * math.pi * f * t + q) + .5 * math.sin(2 * math.pi * f * 2.3 * t + q * 2.1)
+    sp = min(1, sum(1 for a, b, _ in W if a - .12 < t < b + .12)); jaw = .8 + 18.5 * o * (.55 + .5 * e ** .7) * (1 - p); jaw = jaw * sp + (1 - sp) * (1.2 + L * (6 + 3.5 * abs(math.sin(t * 13)) * (t > 9.9)))
+    d = dict(press=p * sp, fv=fv * sp, jaw=jaw, wide=w * sp + .5 * L * (1 - sp), lift=.35 + .2 * e * sp + .45 * L, smile=.45 + .5 * L + .15 * n(.21, 1))
     # hooves: (time, target) for each front leg. rest = one on the stand, the other low
     R = K([(0, (-.60, -.42, 1.62)), (.35, (-.62, -.46, 1.74)), (.62, (-.72, -.40, 1.70)), (.88, (-.58, -.46, 1.76)), (1.3, (-.70, -.42, 1.62)), (1.75, (-.46, -.44, 1.18)), (2.25, (-.44, -.56, 1.36)), (2.75, (-.50, -.50, 1.20)), (3.25, (-.46, -.58, 1.42)), (3.75, (-.30, -.52, 1.58)), (4.4, (-.30, -.50, 1.55)), (4.95, (-.20, -.36, 1.66)), (5.35, (-.15, -.34, 1.74)), (6.5, (-.20, -.36, 1.66)), (7.1, (-.48, -.46, 1.16)), (7.55, (-.42, -.60, 1.44)), (7.95, (-.46, -.54, 1.28)), (8.35, (-.42, -.62, 1.50)), (8.9, (-.52, -.50, 1.30)), (9.45, (-.62, -.46, 1.50)), (9.9, (-.70, -.40, 1.48)), (11., (-.68, -.42, 1.40)), (12.2, (-.60, -.44, 1.26))], t)
     Q = K([(0, (.255, -.60, 1.22)), (1.55, (.255, -.60, 1.22)), (2.1, (.46, -.44, 1.26)), (2.6, (.50, -.48, 1.42)), (3.1, (.46, -.44, 1.24)), (3.8, (.56, -.42, 1.46)), (4.5, (.54, -.42, 1.40)), (5.2, (.44, -.44, 1.18)), (6.9, (.42, -.46, 1.16)), (7.5, (.46, -.50, 1.36)), (8.1, (.44, -.46, 1.22)), (8.8, (.50, -.48, 1.40)), (9.4, (.60, -.44, 1.50)), (9.9, (.68, -.38, 1.50)), (11., (.66, -.40, 1.40)), (12.2, (.50, -.44, 1.22))], t)
