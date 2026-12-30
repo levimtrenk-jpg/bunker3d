@@ -197,3 +197,6 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 - 18:00 today: IG Hebrew (post 6b34689457756705bf8c914a, comment card) + TikTok (6b34689557756705bf8c93f4, link card), no follow segment.
 - Hebrew YouTube NOT connected (vidIQ list shows only the English channel @thedanstudio.animation) -> achoo_full.mp4 (with follow card) must go to Hebrew YouTube manually/after connecting. Do not post to the English channel.
 - Rule: 3 uploads/day: pizza 10:00 + achoo 18:00 + one more TBD (fridge is for tomorrow).
+
+## 30.12 04:20 — fridge scheduled today 17:00 (Levi: "המקרר להיום")
+- IG Hebrew 6b346a47f825697b228c34aa (comment card), TikTok 6b346a48ee76f8b08e41f942 (link card). Today: pizza 10:00, fridge 17:00, achoo 18:00 = 3 uploads. Hebrew YouTube still not connected.
