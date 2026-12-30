@@ -135,7 +135,7 @@ class b02(Bench):
     def build(s): s.lay(key=.85, rim=1.2); s.t = Tube(True); s.t.fill(17.2, 21.5); s.h = Tube(True); [setattr(s.h.O['foil'], 'hide_render', True)]; s.fr = empty('fr', [s.h.O[k] for k in ('body', 'foil', 'neck', 'crimp')]); look.area((16, -34, 22), (0, 0, 10), 9, 1500, WARM)
     def frame(s, t, d):
         u = sm(t, .05, 1.0); s.fr.matrix_world = T4((15 * u, -7 * u, 1.35)) @ Rz(180 + 38 * u); [setattr(o.location, 'z', 1.35) for k in ('body', 'foil', 'neck', 'crimp', 'w', 'r') for o in [s.t.O[k]] if o]
-        cam([(0, V(4, -52, 15), V(0, 0, 8.4), 60), (d, V(-3, -36, 9), V(0, 0, 5.9), 90)], t, fstop=9)
+        cam([(0, V(4, -52, 15), V(0, 0, 8.4), 60), (d, V(-3, -36, 9), V(0, 0, 5.2), 94)], t, fstop=9)
 class Cut(Bench):
     """the open tube on a small stand; every paste object is lifted with it"""
     def base(s, key=.85): s.lay(key=key, rim=1.2); s.t = Tube(True); look.area((17, -34, 26), (0, 0, 14), 9, 1700, WARM); look.area((-16, -26, 32), (0, 0, 20), 6, 700, (1, .9, .8))
@@ -211,7 +211,7 @@ class b10(Bench):
         printmat('pr_p', pil_img('pat', W_, H_, draw), (.035, .030, .026)); m, n = new('oldp'); v = n.attr('rest', True); a = n.noise(v, .16, 5, .65, .5); c = n.mix(n.ramp(a, .35, .70), (.74, .62, .40), (.56, .41, .21)); c = n.mix(n.m('MULTIPLY', n.ramp(n.noise(v, 1.6, 4, .7), .60, .74), .5), c, (.33, .20, .09)); shader('oldp', c, .9, n.m('ADD', n.noise(v, 1.0, 4, .6), n.m('MULTIPLY', n.noise(v, 14, 3, .6), .3)), .6, .05)
         w, h = 22.5, 30; X, Y = np.meshgrid(np.linspace(-w / 2, w / 2, 90), np.linspace(-h / 2, h / 2, 120)); Z = lambda o: o + .9 * np.clip((X / w + Y / h - .62) * 2.4, 0, 1) ** 2 + .7 * np.clip((-X / w - Y / h - .66) * 2.4, 0, 1) ** 2 + .10 * np.sin(X * .5 + 1) * np.sin(Y * .35) - .10 * np.exp(-(Y / .35) ** 2); v = np.stack([X + .10 * np.sin(Y * 2.3) * (np.abs(X) > w / 2 - .2), Y, Z(.12)], -1).reshape(-1, 3); a = mesh('pp', v, grid_faces(120, 90), 'oldp', rest=v); a.modifiers.new('t', 'SOLIDIFY').thickness = .05; v2 = np.stack([X, Y, Z(.20)], -1).reshape(-1, 3); q = mesh('pi', v2, grid_faces(120, 90), 'pr_p', rest=v2); at_ = q.data.attributes.new('uv', 'FLOAT_VECTOR', 'POINT'); at_.data.foreach_set('vector', np.c_[X.ravel() / w + .5, Y.ravel() / h + .5, 0 * X.ravel()].astype(np.float32).ravel()); s.e = empty('pat', [a, q]); look.area((-18, 12, 14), (0, 0, 0), 5, 900, WARM)
         s.t = Tube(False); s.te = empty('t', [s.t.O[k] for k in ('body', 'foil', 'neck', 'crimp')]); s.te.matrix_world = T4((19, 8, 4.4)) @ Rz(100) @ Ry(90)
-    def frame(s, t, d): u = 1 - sm(t, -.15, .5); s.e.matrix_world = T4((0, 26 * u, 5 * u)) @ Rz(5 - 12 * u); cam([(0, V(0, -40, 48), V(0, .5, 0), 40), (d, V(2, -24, 40), V(0, -2.5, 0), 48)], t, fstop=11)
+    def frame(s, t, d): u = 1 - sm(t, -.15, .5); s.e.matrix_world = T4((0, 26 * u, 5 * u)) @ Rz(5 - 12 * u); cam([(0, V(0, -40, 48), V(0, .5, 0), 40), (d, V(2, -24, 40), V(.7, -1.5, 0), 44)], t, fstop=11)
 @shot
 class b11(Bench):
     """the brush with the striped paste, close: count the stripes"""
