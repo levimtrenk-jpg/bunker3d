@@ -12,7 +12,7 @@ if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TM
 B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = {'a03': 1400, 'a04': 1430, 'a05': 1400, 'a07': 1400, 'a10': 1400, 'a12': 1400}; SH = [(q[0], q[1], q[2]) for q in SHT]; FORCE = {'אבל', 'והוא', 'איך', 'כשאתה', 'להב', 'מנתק', 'ודוחף', 'ונועלות', 'ועכשיו', 'ואפשר', 'בלי', 'אז', 'תסובב', 'ככה', 'עם'}
 HOOK = T(2.09) - .06; KEY = set('סודי מתחת סיכה נסגרת להב מפלדה מנתק ישר עגולות פנימה ונועלות תסובב החוצה בכוונה לשלוף הציפורניים'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
 WA = [[T(a), T(b), w] for a, b, w in (RT.W if EN else WORDS)]; pages, cur = [], []
-if EN: FORCE = {'and', 'But', 'first', 'When', 'snaps', 'On', 'with', 'The', 'curl', 'there', 'Turn', 'Looks', 'That', 'you', 'without', 'So', 'turn', 'how'}; HOOK = RT.en('and') - .06; KEY = set('secret hiding staple blade snaps round curl lock two more outward purpose easily fingernails turn'.split()); SH = [(n, RT.to_en(a), RT.to_en(b)) for n, a, b in SH]
+if EN: FORCE = {'and', 'But', 'When', 'On', 'The', 'Turn', 'Looks', 'That', 'So', 'without'}; HOOK = RT.en('and') - .06; KEY = set('secret hiding staple blade snaps round curl lock two more outward purpose easily fingernails turn'.split()); SH = [(n, RT.to_en(a), RT.to_en(b)) for n, a, b in SH]
 for a, b, w in WA:
     if cur and ((clean(w) in FORCE) or len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > (16 if EN else 13) or len(cur) == 3 or re.search(r'[.,?!]$', cur[-1][2]) or (a - cur[-1][1] > .30)): pages.append(cur); cur = []
     cur.append((a, b, w))

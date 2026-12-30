@@ -12,7 +12,7 @@ if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TM
 B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = {'b02': 1500, 'b03': 1500, 'b04': 1420, 'b05': 1500, 'b06': 1420, 'b07': 1420, 'b08': 1430, 'b10': 1500}; SH = [(q[0], q[1], q[2]) for q in SHT]; FORCE = {'אבל', 'אין', 'אז', 'בוא', 'אתה', 'במשחה', 'ולמעלה', 'כשאתה', 'קודם', 'ואחריה', 'שמגיע', 'עכשיו', 'ממש', 'והיא', 'וכל', 'איש', 'תספור', 'ותדע', 'מתחבאים', 'ביקש'}
 HOOK = T(2.45) - .06; KEY = set('פסים פס מאיפה לבנה אדומה האדומה צינור עמוק תקועה חורים החורים נדחסת פטנט הפסים'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
 WA = [[T(a), T(b), w] for a, b, w in (RT.W if EN else WORDS)]; pages, cur = [], []
-if EN: FORCE = {'But', 'there', 'So', 'Let\'s', 'You', 'and', 'on', 'when', 'first', 'only', 'in', 'deep', 'Now', 'stays', 'small', 'right', 'the', 'And', 'In', 'a', 'filed', 'count', 'how'}; HOOK = RT.en('but') - .06; KEY = set('stripe stripes white red pipe deep stuck holes forced patent single where'.split()); SH = [(n, RT.to_en(a), RT.to_en(b)) for n, a, b in SH]
+if EN: FORCE = {'But', 'So', "Let's", 'You', 'Now', 'And', 'In', 'stays', 'right', 'on', 'first', 'count', 'with'}; HOOK = RT.en('but') - .06; KEY = set('stripe stripes white red pipe deep stuck holes forced patent single where'.split()); SH = [(n, RT.to_en(a), RT.to_en(b)) for n, a, b in SH]
 for a, b, w in WA:
     if cur and ((clean(w) in FORCE) or len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > (16 if EN else 13) or len(cur) == 3 or re.search(r'[.,?!]$', cur[-1][2]) or (a - cur[-1][1] > .30)): pages.append(cur); cur = []
     cur.append((a, b, w))
