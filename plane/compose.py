@@ -1,0 +1,81 @@
+# frames (fNNNN.png/jpg, 15 fps) -> sample video.  python3 compose.py FRAMES OUT.mp4
+import json, os, sys, re, glob, subprocess, wave, numpy as np
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D)
+FR, OUTF = sys.argv[1], sys.argv[2]; W, H = 1080, 1920; EN = False; TMP = '/tmp/plc'; os.makedirs(TMP, exist_ok=True)
+TM = json.load(open(D + '/times.json')); END = TM['end']; NF = int(round(END * 15)) * 2
+B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255)
+KEY = set('ישבתם לחם האף הזנב מנוע מכ"ם סערות'.split()); clean = lambda w: re.sub(r'[\u0591-\u05c7]|[.,?!:]+$', '', w)
+_c = {}
+def text(words, size=112, stroke=12, key=KEY):
+    k = (tuple(words), size)
+    if k in _c: return _c[k]
+    f = ImageFont.truetype(FHE, size, layout_engine=B); fl = ImageFont.truetype(FLA, size, layout_engine=B); he = lambda c: '\u0590' <= c <= '\u05ff'; sp = int(size * .27); ws = [sum((f if he(c) else fl).getlength(c) for c in w) for w in words]; bb = f.getbbox('םק'); w_ = int(sum(ws) + sp * (len(words) - 1) + 100); h_ = bb[3] - bb[1] + 130
+    def layer(fill, st, sc):
+        im = Image.new('RGBA', (w_, h_), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        for ps in ((st, 0) if st else (0,)):          # outline of the whole word first, then the letters on top
+            if EN:          # English runs left to right
+                x = 50
+                for w, ww in zip(words, ws):
+                    q = dict(font=fl, fill=fill or (YEL if w in key else WH)); d.text((x, 55 - bb[1]), w, stroke_width=ps, stroke_fill=sc, **q) if ps else d.text((x, 55 - bb[1]), w, **q); x += ww + sp
+                continue
+            x = w_ - 50
+            for w, ww in zip(words, ws):
+                for c in w: q = f if he(c) else fl; x -= q.getlength(c); d.text((x, 55 - bb[1]), c, font=q, fill=fill or (YEL if w in key else WH), stroke_width=ps, stroke_fill=sc) if ps or not st else d.text((x, 55 - bb[1]), c, font=q, fill=fill or (YEL if w in key else WH))
+                x -= sp
+        return im
+    sh = layer((0, 0, 0, 170), stroke, (0, 0, 0, 170)).filter(ImageFilter.GaussianBlur(9)); im = Image.new('RGBA', (w_, h_), (0, 0, 0, 0)); im.alpha_composite(sh, (0, 6)); im.alpha_composite(layer(None, stroke, (10, 10, 12, 255))); _c[k] = im; return im
+def ease(x): x = max(0, min(1, x)); return 1 - (1 - x) ** 3
+def paste(fr, l, cx, cy, sc=1.0, al=1.0):
+    if sc != 1.0: l = l.resize((max(1, int(l.width * sc)), max(1, int(l.height * sc))), Image.LANCZOS)
+    if al < 1: l = l.copy(); l.putalpha(l.getchannel('A').point(lambda p: int(p * al)))
+    fr.alpha_composite(l, (int(cx - l.width / 2), int(cy - l.height / 2)))
+def ease(x): x = max(0, min(1, x)); return 1 - (1 - x) ** 3
+def paste(fr, l, cx, cy, sc=1.0, al=1.0):
+    if sc != 1.0: l = l.resize((max(1, int(l.width * sc)), max(1, int(l.height * sc))), Image.LANCZOS)
+    if al < 1: l = l.copy(); l.putalpha(l.getchannel('A').point(lambda p: int(p * al)))
+    fr.alpha_composite(l, (int(cx - l.width / 2), int(cy - l.height / 2)))
+WA = [(a, b, w) for a, b, w in json.load(open(D + '/words.json')) if a < END - .1]; pages, cur = [], []
+for a, b, w in WA:
+    if cur and (len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > 13 or len(cur) == 3 or re.search(r'[.,?!]$', cur[-1][2]) or a - cur[-1][1] > .30): pages.append(cur); cur = []
+    cur.append((a, b, w))
+pages.append(cur); HOOK = 1.75; caps = [[p[0][0], p[-1][1], [clean(x[2]) for x in p]] for p in pages]
+for i, c in enumerate(caps): c[1] = min(caps[i + 1][0] if i + 1 < len(caps) else END, c[1] + .4)
+T1, T2 = text(['על', 'מה', 'אתם'], 138, 16, set()), text(['באמת', 'יושבים?'], 150, 17, {'יושבים?'})
+def overlay(fr, t):
+    if t < HOOK:
+        o = 1 - ease((t - HOOK + .14) / .14)
+        for l, y, t0 in ((T1, 330, .04), (T2, 510, .30)):
+            if t >= t0: k = ease((t - t0) / .16); paste(fr, l, 540, y, .82 + .18 * k, min(1, k * 1.3) * o)
+    for a, b, w in caps:
+        if a <= t < b: k = ease((t - a) / .09); paste(fr, text(w), 540, 1360, .90 + .10 * k, min(1, .4 + .6 * k)); break
+    return fr
+def mix():
+    SR = 44100; n = int(END * SR); g = np.random.default_rng(3)
+    v = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', D + '/voice_fast.wav', '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True).stdout, np.float32)[:n]
+    out = np.zeros(n); out[:len(v)] += v
+    def low(x, k): c = np.cumsum(np.r_[0, x]); y = (c[k:] - c[:-k]) / k; return np.r_[y, np.zeros(len(x) - len(y))]
+    air = low(g.standard_normal(n), 60); air /= np.abs(air).max(); out += .035 * air
+    def whoosh(t0, d, amp, k=14):
+        m = int(d * SR); i = int(t0 * SR); x = low(g.standard_normal(m), k); x /= np.abs(x).max(); e = np.sin(np.pi * np.arange(m) / m) ** 2; j = min(n, i + m); out[i:j] += (amp * x * e)[:j - i]
+    whoosh(0, 1.1, .10, 30)
+    T2_, T3_ = TM['cut2'], TM['cut3']
+    for i in range(7): whoosh(T2_ + (T3_ - T2_) * (.06 + .085 * i), .30, .09, 9)
+    whoosh(T3_ + .15, 1.0, .08, 40)
+    for q in (1.1, 2.0, 2.9):
+        i = int((T3_ + q) * SR); m = int(.35 * SR); j = min(n, i + m)
+        if i < n: out[i:j] += (.06 * np.sin(2 * np.pi * 1180 * np.arange(m) / SR) * np.exp(-np.arange(m) / (.07 * SR)))[:j - i]
+    w = wave.open(TMP + '/raw.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(out, -1, 1) * 32767).astype(np.int16).tobytes()); w.close()
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', TMP + '/raw.wav', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=8', '-ar', '48000', TMP + '/mix.wav'], check=True)
+idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(f'{FR}/f[0-9]*.*')}; miss = [i for i in range(NF // 2) if i not in idx]; print('frames', len(idx), 'missing', miss[:10])
+assert not miss
+def get(k): return np.asarray(Image.open(idx[min(k, NF // 2 - 1)]).convert('RGB').resize((W, H), Image.LANCZOS), np.float32)
+mix()
+pw = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-i', TMP + '/mix.wav', '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{END:.3f}', OUTF], stdin=subprocess.PIPE)
+cut = [round(TM['cut2'] * 30), round(TM['cut3'] * 30)]
+for i in range(NF):
+    a = get(i // 2)
+    # no blending of neighbouring frames: it ghosts every moving edge (seen on the plane sample)
+    im = Image.fromarray(a.astype(np.uint8)).filter(ImageFilter.UnsharpMask(2.0, 45, 2))
+    pw.stdin.write(overlay(im.convert('RGBA'), i / 30).convert('RGB').tobytes())
+pw.stdin.close(); pw.wait(); print('done', OUTF)
