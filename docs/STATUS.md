@@ -245,3 +245,8 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 - Levi 16:17: does not want browser permission prompts. References only through WebSearch / Firecrawl, never the cloud browser for pictures.
 
 ## 30.12 17:32 both 10 s samples sent to Levi (stapler, toothpaste). Waiting for ONE OK for both full films. Frames: branches stapler-sample (a01 changed since), tpaste-sample (0-71) + tpaste-sample2 (72-306, 864 px). Speed on runners: about 50 s a frame at 864 px / 16 smp, so a full film (1350 frames, 20 machines) is about 60 min; render stapler first.
+
+## 30.12 18:05 Levi OK (17:46) for both FULL films
+- stapler: frames = stapler-sample (0-306) + stapler-full-a (a01, new) + stapler-full-b (307+). toothpaste: tpaste-sample (0-71) + tpaste-full-b (72+), queued after it.
+- English: common/voice_en.py DIR, retime.py, EN=1 compose.py; all ready for both.
+- Fridge 17:00 is up: IG HE, TikTok, IG EN. Next: assemble, press, send; then ONE upload approval per film for 31.12.
