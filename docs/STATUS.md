@@ -243,3 +243,5 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 ## 30.12 16:30 stapler: stills OK by Levi, 10 s sample sent (branch stapler-sample, frames 0-306 smp 20; compose.py + sound.py work). a01 page now slides from .45 s, a11 wider: re-render in the full film.
 - toothpaste: rebuilt after references (US2789731 text: grooves 11 lead to holes 12 near the opening, cup 14; galaxus.ch diagram + cut tube photo): screw thread, foil liner, knurled crimp, wet paste, filling nozzle, patent sheet with fig 1+2. Stills branch tpaste-stills-c.
 - Levi 16:17: does not want browser permission prompts. References only through WebSearch / Firecrawl, never the cloud browser for pictures.
+
+## 30.12 17:32 both 10 s samples sent to Levi (stapler, toothpaste). Waiting for ONE OK for both full films. Frames: branches stapler-sample (a01 changed since), tpaste-sample (0-71) + tpaste-sample2 (72-306, 864 px). Speed on runners: about 50 s a frame at 864 px / 16 smp, so a full film (1350 frames, 20 machines) is about 60 min; render stapler first.
