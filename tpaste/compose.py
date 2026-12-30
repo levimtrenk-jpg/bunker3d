@@ -12,7 +12,7 @@ if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TM
 B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = {'b02': 1500, 'b03': 1500, 'b04': 1420, 'b05': 1500, 'b06': 1420, 'b07': 1420, 'b08': 1430, 'b10': 1500}; SH = [(q[0], q[1], q[2]) for q in SHT]; FORCE = {'אבל', 'אין', 'אז', 'בוא', 'אתה', 'במשחה', 'ולמעלה', 'כשאתה', 'קודם', 'ואחריה', 'שמגיע', 'עכשיו', 'ממש', 'והיא', 'וכל', 'איש', 'תספור', 'ותדע', 'מתחבאים', 'ביקש'}
 HOOK = T(2.45) - .06; KEY = set('פסים פס מאיפה לבנה אדומה האדומה צינור עמוק תקועה חורים החורים נדחסת פטנט הפסים'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
 WA = [[T(a), T(b), w] for a, b, w in (RT.W if EN else WORDS)]; pages, cur = [], []
-if EN: FORCE = {'and', 'But', 'So', 'Except', 'Look', 'Even', 'Some', 'A', 'Cut', 'spin'}; KEY = set('round square triangles triangle dough fight middle cheese crust Apple pizzeria penny seconds parts circle'.split()); CAPS = {n: v for n, v in CAPS.items()}
+if EN: FORCE = {'But', 'there', 'So', 'Let\'s', 'You', 'and', 'on', 'when', 'first', 'only', 'in', 'deep', 'Now', 'stays', 'small', 'right', 'the', 'And', 'In', 'a', 'filed', 'count', 'how'}; HOOK = RT.en('but') - .06; KEY = set('stripe stripes white red pipe deep stuck holes forced patent single where'.split()); SH = [(n, RT.to_en(a), RT.to_en(b)) for n, a, b in SH]
 for a, b, w in WA:
     if cur and ((clean(w) in FORCE) or len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > (16 if EN else 13) or len(cur) == 3 or re.search(r'[.,?!]$', cur[-1][2]) or (a - cur[-1][1] > .30)): pages.append(cur); cur = []
     cur.append((a, b, w))
@@ -43,7 +43,7 @@ def paste(fr, l, cx, cy, sc=1.0, al=1.0):
     if sc != 1.0: l = l.resize((max(1, int(l.width * sc)), max(1, int(l.height * sc))), Image.LANCZOS)
     if al < 1: l = l.copy(); l.putalpha(l.getchannel('A').point(lambda p: int(p * al)))
     fr.alpha_composite(l, (int(cx - l.width / 2), int(cy - l.height / 2)))
-T1, T2 = (text(['Why', 'is', 'the', 'box'], 118, 15, set()), text(['square?'], 176, 18, {'square?'})) if EN else (text(['מאיפה', 'מגיעים'], 132, 16, set()), text(['הפסים', 'במשחה?'], 140, 16, {'הפסים'}))
+T1, T2 = (text(['Where', 'do', 'the'], 124, 15, set()), text(['stripes', 'come', 'from?'], 112, 16, {'stripes'})) if EN else (text(['מאיפה', 'מגיעים'], 132, 16, set()), text(['הפסים', 'במשחה?'], 140, 16, {'הפסים'}))
 TCUT = next(q[1] for q in SHT if q[0] == 'b02'); TCUT = RT.to_en(TCUT) if EN else TCUT
 TSRC = next(q[1] for q in SHT if q[0] == 'b09') + .10
 if TRIAL: HOOK = TCUT - .05; T1, T2 = (text(['This', 'slice', 'is'], 122, 15, set()), text(['not', 'a', 'triangle'], 128, 16, {'triangle'})) if EN else (text(['זה', 'בכלל'], 150, 16, set()), text(['לא', 'משולש'], 176, 18, {'משולש'}))
@@ -64,7 +64,7 @@ def cover(im):
     if TRIAL:
         for l, y in ((T1, 840), (T2, 1060)): paste(fr, l, 540, y)
         return fr.convert('RGB')
-    for words, y, size, key in (((['Why', 'is', 'the'], 760, 150, set()), (['pizza', 'box'], 930, 160, set()), (['square?'], 1130, 220, {'square?'})) if EN else ((['מאיפה', 'מגיעים'], 1000, 170, set()), (['הפסים?'], 1210, 220, {'הפסים?'}))): paste(fr, text(words, size, 18, key), 540, y)
+    for words, y, size, key in (((['Where', 'do', 'the'], 960, 140, set()), (['stripes'], 1120, 200, {'stripes'}), (['come', 'from?'], 1290, 150, set())) if EN else ((['מאיפה', 'מגיעים'], 1000, 170, set()), (['הפסים?'], 1210, 220, {'הפסים?'}))): paste(fr, text(words, size, 18, key), 540, y)
     return fr.convert('RGB')
 idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(f'{FR}/f[0-9]*.*')}; NF = round(DUR * FPS); miss = [i for i in range(NF) if i not in idx]; print('missing frames', len(miss), miss[:10])
 def frame_(i):

@@ -12,7 +12,7 @@ if not os.environ.get('PV') and not os.environ.get('LIST'): sound.master(DUR, TM
 B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = {'a03': 1400, 'a04': 1430, 'a05': 1400, 'a07': 1400, 'a10': 1400, 'a12': 1400}; SH = [(q[0], q[1], q[2]) for q in SHT]; FORCE = {'אבל', 'והוא', 'איך', 'כשאתה', 'להב', 'מנתק', 'ודוחף', 'ונועלות', 'ועכשיו', 'ואפשר', 'בלי', 'אז', 'תסובב', 'ככה', 'עם'}
 HOOK = T(2.09) - .06; KEY = set('סודי מתחת סיכה נסגרת להב מפלדה מנתק ישר עגולות פנימה ונועלות תסובב החוצה בכוונה לשלוף הציפורניים'.split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
 WA = [[T(a), T(b), w] for a, b, w in (RT.W if EN else WORDS)]; pages, cur = [], []
-if EN: FORCE = {'and', 'But', 'So', 'Except', 'Look', 'Even', 'Some', 'A', 'Cut', 'spin'}; KEY = set('round square triangles triangle dough fight middle cheese crust Apple pizzeria penny seconds parts circle'.split()); CAPS = {n: v for n, v in CAPS.items()}
+if EN: FORCE = {'and', 'But', 'first', 'When', 'snaps', 'On', 'with', 'The', 'curl', 'there', 'Turn', 'Looks', 'That', 'you', 'without', 'So', 'turn', 'how'}; HOOK = RT.en('and') - .06; KEY = set('secret hiding staple blade snaps round curl lock two more outward purpose easily fingernails turn'.split()); SH = [(n, RT.to_en(a), RT.to_en(b)) for n, a, b in SH]
 for a, b, w in WA:
     if cur and ((clean(w) in FORCE) or len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > (16 if EN else 13) or len(cur) == 3 or re.search(r'[.,?!]$', cur[-1][2]) or (a - cur[-1][1] > .30)): pages.append(cur); cur = []
     cur.append((a, b, w))
@@ -43,7 +43,7 @@ def paste(fr, l, cx, cy, sc=1.0, al=1.0):
     if sc != 1.0: l = l.resize((max(1, int(l.width * sc)), max(1, int(l.height * sc))), Image.LANCZOS)
     if al < 1: l = l.copy(); l.putalpha(l.getchannel('A').point(lambda p: int(p * al)))
     fr.alpha_composite(l, (int(cx - l.width / 2), int(cy - l.height / 2)))
-T1, T2 = (text(['Why', 'is', 'the', 'box'], 118, 15, set()), text(['square?'], 176, 18, {'square?'})) if EN else (text(['לשדכן', 'שלך'], 140, 16, set()), text(['יש', 'מצב', 'סודי'], 140, 16, {'סודי'}))
+T1, T2 = (text(['Your', 'stapler', 'has'], 118, 15, set()), text(['a', 'secret', 'mode'], 128, 16, {'secret'})) if EN else (text(['לשדכן', 'שלך'], 140, 16, set()), text(['יש', 'מצב', 'סודי'], 140, 16, {'סודי'}))
 TCUT = next(q[1] for q in SHT if q[0] == 'a02'); TCUT = RT.to_en(TCUT) if EN else TCUT
 TSRC = next(q[1] for q in SHT if q[0] == 'a08') + .10
 if TRIAL: HOOK = TCUT - .05; T1, T2 = (text(['This', 'slice', 'is'], 122, 15, set()), text(['not', 'a', 'triangle'], 128, 16, {'triangle'})) if EN else (text(['זה', 'בכלל'], 150, 16, set()), text(['לא', 'משולש'], 176, 18, {'משולש'}))
@@ -64,7 +64,7 @@ def cover(im):
     if TRIAL:
         for l, y in ((T1, 840), (T2, 1060)): paste(fr, l, 540, y)
         return fr.convert('RGB')
-    for words, y, size, key in (((['Why', 'is', 'the'], 760, 150, set()), (['pizza', 'box'], 930, 160, set()), (['square?'], 1130, 220, {'square?'})) if EN else ((['המצב', 'הסודי'], 860, 180, {'הסודי'}), (['של', 'השדכן'], 1070, 180, set()))): paste(fr, text(words, size, 18, key), 540, y)
+    for words, y, size, key in (((['Your', "stapler's"], 830, 140, set()), (['secret'], 1000, 210, {'secret'}), (['mode'], 1190, 200, set())) if EN else ((['המצב', 'הסודי'], 860, 180, {'הסודי'}), (['של', 'השדכן'], 1070, 180, set()))): paste(fr, text(words, size, 18, key), 540, y)
     return fr.convert('RGB')
 idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(f'{FR}/f[0-9]*.*')}; NF = round(DUR * FPS); miss = [i for i in range(NF) if i not in idx]; print('missing frames', len(miss), miss[:10])
 def frame_(i):
