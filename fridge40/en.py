@@ -12,5 +12,8 @@ def fit(cin):
     global _f
     if _f is None:
         x = NR.load(D + '/en/take.mp3'); w = json.load(open(D + '/en/take.json')); W_ = [[q['start'], q['end'], q['text']] for q in w if q.get('type', 'word') == 'word']
-        assert W_[-1][1] < cin, (W_[-1][1], cin); _f = ([(x, 0.0)], W_)
+        assert W_[-1][1] < cin, (W_[-1][1], cin); 
+        c = [(0.0, 0.0), (W_[[i for i, q in enumerate(W_) if q[0] > 35.2][0]][0] - .05, .55), (W_[[i for i, q in enumerate(W_) if q[0] > 36.9][0]][0] - .05, .72)]          # the last two lines wait for their pictures (longer pause only, no cut inside a line)
+        P = [(x[int(a * NR.SR):(int(c[i + 1][0] * NR.SR) if i + 1 < len(c) else len(x))], a + d) for i, (a, d) in enumerate(c)]
+        W_ = [[q[0] + max(d for a, d in c if q[0] >= a), q[1] + max(d for a, d in c if q[0] >= a), q[2]] for q in W_]; assert W_[-1][1] < cin, W_[-1]; _f = (P, W_)
     return _f
