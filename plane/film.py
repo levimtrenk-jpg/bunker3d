@@ -82,7 +82,10 @@ def p21(P): P.explode(2.4); spin(P, 1.4); cam((-12, -13, 44), (0, 0, -.5), 45, r
 def p22(P): P.explode([3, 3, 9, 4, 3, 3, 3]); P.root.rotation_euler = (0, math.radians(-12), 0); P.slosh(13, 0, .035, 2.4); y = P.off[3]; a = CUTS[3]; cam((1.35, y + a - 2.9, -.55), (-.05, y + a + .5, -1.08), 36, 4.0, roll=-5); fill((1.2, y + a - 1.6, -.4), (0, y + a + .5, -1.1), 70)
 MOVING = {f'p{i:02d}' for i in range(11, 23)}
 if __name__ == '__main__':
-    out, W, smp, job, only = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5] if len(sys.argv) > 5 else ''; j_, n_ = map(int, job.split('/')); names = (only.split() or list(SHOTS))[j_::n_]
+    out, W, smp, job, only = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5] if len(sys.argv) > 5 else ''; j_, n_ = map(int, job.split('/')); 
+    if only == 'anim':
+        sys.modules['film'] = sys.modules['__main__']; import anim; [SHOTS.__setitem__(f'f{i:04d}', anim.frame(i)) for i in range(anim.N)]; only = ' '.join(f'f{i:04d}' for i in range(anim.N))
+    names = (only.split() or list(SHOTS))[j_::n_]
     if not names: sys.exit()
     os.makedirs(out, exist_ok=True); t0 = time.time(); mats(); P = Plane(people=not E('NOP')); print('built', round(time.time() - t0), flush=True); world(); clouds()
     for i, (c, r) in enumerate((((60, 150, -34), 30), ((-85, 210, -30), 40), ((25, 330, -8), 55), ((-190, 420, 10), 70), ((170, 520, 5), 80), ((-60, -190, -36), 34), ((95, -260, -20), 44))): puff(c, r, 40 + i)

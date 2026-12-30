@@ -1,0 +1,11 @@
+# one take; only the middle of long real pauses is removed, one speed for everything
+import os, sys, json, subprocess, numpy as np
+D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, D + '/../common'); import narration as NR
+TEMPO = 1.11
+x = NR.load(D + '/voice_v1.mp3'); y, W = NR.tighten(x, json.load(open(D + '/words_raw.json')), keep=.30, inner=.20)
+subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'f32le', '-ar', str(NR.SR), '-ac', '1', '-i', '-', '-af', f'atempo={TEMPO}', '-ar', '44100', D + '/voice_fast.wav'], input=y.astype(np.float32).tobytes(), check=True)
+W = [[round(a / TEMPO, 3), round(b / TEMPO, 3), w] for a, b, w in W]; json.dump(W, open(D + '/words.json', 'w'), ensure_ascii=False)
+at = lambda s: next(a for a, b, w in W if w.startswith(s))
+e3 = next(b for a, b, w in W if w.startswith('סערות'))
+json.dump({'cut2': round(at('בואו') - .08, 3), 'cut3': round(at('באף') - .08, 3), 'end': round(e3 + .25, 3)}, open(D + '/times.json', 'w'))
+print(len(x) / NR.SR, '->', len(y) / NR.SR / TEMPO, open(D + '/times.json').read())
