@@ -253,3 +253,4 @@ Cause: picked from the ideas list without checking what was made. Fix: before AN
 - 30.12: opening title was cut at the sides in English. Always look at frame 0.7 s in BOTH languages; max title width 900 px.
 - vidIQ: scheduling a YouTube video also needs a free slot on the day you press publish. After the 3 are used, publish the draft after 10:00 next day.
 - מרנדרים ב-GitHub: אין ffmpeg בשרתים. קוד הרינדור קורא רק wav. ירוק בעבודה לא מוכיח שנוצרו פריימים (|| true מסתיר שגיאות).
+- 31.12 (לוי): רינדור מלא של סרטון עד שעה, לכל היותר שעה וחצי. שער לפני רינדור: למדוד את הפריים הכבד על מכונה; 15 תמונות לשנייה, 40 שניות = 600 פריימים / 20 מכונות = 30 למכונה, לכן פריים עד 2 דקות. אם לא, להוריד רזולוציה/דגימות/לפשט לפני ההרצה. תמיד סרטון אחד מרנדר בכל פס.

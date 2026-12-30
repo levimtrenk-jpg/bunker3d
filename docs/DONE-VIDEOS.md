@@ -23,3 +23,5 @@
   - https://www.instagram.com/reel/DhlLKjPFfnn/?avpt=MTIyMHgxZnpvaml4bw==
   - https://www.instagram.com/reel/DhiBBU7ouaE/?avpt=MXZ3ODBteXNlcDFybg==
 - כשמגיע תור של אחד מהם ואי אפשר לצפות: לשלוח ללוי את הקישור, והוא יוריד ויעלה את הסרטון.
+
+הבאים (לוי 31.12, זוגות, אחד בכל פס): 1 שריר התאומים, 4 אצבעות מקומטות (תסריטים ממתינים לאישור), 5 כאב ראש מגלידה, 6 הקול בהקלטה.
