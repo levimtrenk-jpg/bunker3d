@@ -249,3 +249,6 @@ Cause: picked from the ideas list without checking what was made. Fix: before AN
 - 30.12: two film runs back to back: the second one takes all 20 machines and the first one's collect job waits an hour. film.yml now uses max-parallel 18, so collect always has a machine.
 
 - 30.12: max-parallel 18 with 20 jobs = the last 2 jobs only start after the first wave, doubling the time. Matrix must be 18 jobs (0-17) and /18.
+
+- 30.12: opening title was cut at the sides in English. Always look at frame 0.7 s in BOTH languages; max title width 900 px.
+- vidIQ: scheduling a YouTube video also needs a free slot on the day you press publish. After the 3 are used, publish the draft after 10:00 next day.

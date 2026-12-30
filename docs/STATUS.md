@@ -258,3 +258,5 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 ## 30.12 19:57 stapler HE full sent to Levi (27 MB). Scene a11 (frames 931-1081) re-rendering: branch stapler-full-c; then rebuild HE + EN. Toothpaste: tpaste-full-b running (18 machines), expected ~21:00. All stapler frames in /tmp/stf.
 
 ## 30.12 21:53 stapler FINAL in 4 versions in /mnt/user-data/outputs (he, en, instagram with roza, tiktok_plain); HE + EN sent. Waiting for his upload OK (31.12 17:00). Toothpaste: last machine still rendering, then /tmp/tpgo.sh.
+
+## 30.12 22:30 stapler scheduled 31.12 17:00 (Buffer IG+TikTok, vidIQ EN IG). Hebrew YouTube: draft 2bb881c8, publish after 10:00 when the vidIQ quota resets (scheduled reminder 10:06). Toothpaste HE+EN final done, waiting for upload OK.

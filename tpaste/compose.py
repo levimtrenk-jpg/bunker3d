@@ -43,7 +43,7 @@ def paste(fr, l, cx, cy, sc=1.0, al=1.0):
     if sc != 1.0: l = l.resize((max(1, int(l.width * sc)), max(1, int(l.height * sc))), Image.LANCZOS)
     if al < 1: l = l.copy(); l.putalpha(l.getchannel('A').point(lambda p: int(p * al)))
     fr.alpha_composite(l, (int(cx - l.width / 2), int(cy - l.height / 2)))
-T1, T2 = (text(['Where', 'do', 'the'], 124, 15, set()), text(['stripes', 'come', 'from?'], 112, 16, {'stripes'})) if EN else (text(['מאיפה', 'מגיעים'], 132, 16, set()), text(['הפסים', 'במשחה?'], 140, 16, {'הפסים'}))
+T1, T2 = (text(['Where', 'do', 'the'], 112, 15, set()), text(['stripes', 'come', 'from?'], 86, 16, {'stripes'})) if EN else (text(['מאיפה', 'מגיעים'], 122, 16, set()), text(['הפסים', 'במשחה?'], 118, 16, {'הפסים'}))
 TCUT = next(q[1] for q in SHT if q[0] == 'b02'); TCUT = RT.to_en(TCUT) if EN else TCUT
 TSRC = next(q[1] for q in SHT if q[0] == 'b09') + .10
 if TRIAL: HOOK = TCUT - .05; T1, T2 = (text(['This', 'slice', 'is'], 122, 15, set()), text(['not', 'a', 'triangle'], 128, 16, {'triangle'})) if EN else (text(['זה', 'בכלל'], 150, 16, set()), text(['לא', 'משולש'], 176, 18, {'משולש'}))
