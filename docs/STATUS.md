@@ -203,3 +203,6 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 
 ## 30.12 04:30 — Hebrew YouTube = manual by Levi
 - Hebrew YouTube is connected to Buffer but Buffer Free refuses auto-publish. Levi uploads by himself. At ~14:00 he will write; then send him the files for Hebrew YouTube WITH follow card: pizza_he.mp4, achoo_full.mp4, fridge_full.mp4 (fridge has no follow card), plus a title + description for each, in one message.
+
+## 30.12 04:36 — TikTok: NO link-in-profile card until Levi says otherwise
+- All 3 TikTok posts today (pizza 10:00, fridge 17:00, achoo 18:00) replaced with plain versions: no link card, no follow segment (pizza_tiktok_plain, fridge_tiktok_plain, achoo_tiktok_plain in outputs). Instagram Hebrew keeps the comment card. When Levi says, restore link cards (ascent/endcard.py ... smart link).
