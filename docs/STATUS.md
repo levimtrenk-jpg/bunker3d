@@ -228,3 +228,7 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 - YouTube files = follow-card version, never the Instagram file with the comment card.
 - Hebrew IG + TikTok stay in Buffer. English IG in vidIQ: fridge 17:00 (post 00767146), achoo 18:00 (post 02426f1b) scheduled. Pizza EN live: youtube vfRIf2SdUPI, instagram DhkkQL6OMnD.
 - NOT on YouTube yet: pizza HE (pizza_he.mp4), fridge EN (fridge_en.mp4), achoo EN (achoo_en.mp4). Earliest 31.12 10:00.
+
+## 30.12 15:00 videos for 31.12
+- Proposed: stapler + toothpaste stripes (docs/scripts/stapler_he.md, toothpaste_he.md). Waiting for approval, then stills. Next two candidates: pyramids (list; 31.3M short), red milk cow (71.3M reel).
+- Desalination: not making it for now (Levi 30.12). vidIQ paid credits are used up; uploads still free.
