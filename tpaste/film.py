@@ -136,7 +136,7 @@ class b02(Bench):
     def frame(s, t, d):
         u = sm(t, .05, 1.0); s.fr.matrix_world = T4((15 * u, -7 * u, 1.35)) @ Rz(180 + 38 * u); [setattr(o.location, 'z', 1.35) for k in ('body', 'foil', 'neck', 'crimp', 'w', 'r') for o in [s.t.O[k]] if o]
         k = rel('b02', 'אז'); q = sm(t, k + .1, 1.1); s.t.shell(round(q * 12) / 20); s.t.fill(17.2 + .5 * q, 21.3 + 3.9 * q); [setattr(o.location, 'z', 1.35) for x in ('body', 'foil', 'w', 'r') for o in [s.t.O[x]] if o]
-        cam([(0, V(4, -52, 13), V(0, 0, 7.4), 62), (1.0, V(2, -46, 11), V(0, 0, 7.0), 66), (k - .1, V(-2, -42, 11), V(0, 0, 7.6), 68), (k + 1.0, V(-3, -46, 25), V(0, 0, 20.5), 62), (d, V(-2, -43, 26), V(0, 0, 21.5), 66)], t, fstop=9)
+        cam([(0, V(4, -52, 13), V(0, 0, 6.6), 66), (1.0, V(2, -46, 11), V(0, 0, 6.0), 70), (k - .1, V(-2, -42, 11), V(0, 0, 6.4), 72), (k + 1.0, V(-3, -46, 25), V(0, 0, 20.5), 62), (d, V(-2, -43, 26), V(0, 0, 21.5), 66)], t, fstop=9)
 class Cut(Bench):
     """the open tube on a small stand; every paste object is lifted with it"""
     def base(s, key=.85): s.lay(key=key, rim=1.2); s.t = Tube(True); look.area((17, -34, 26), (0, 0, 14), 9, 1700, WARM); look.area((-16, -26, 32), (0, 0, 20), 6, 700, (1, .9, .8))
