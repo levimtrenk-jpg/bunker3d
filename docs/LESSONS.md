@@ -245,3 +245,5 @@ Cause: picked from the ideas list without checking what was made. Fix: before AN
 - 30.12: a python -c "..." block inside a workflow must use single quotes; test the collect step. Cut-open models: never two faces on the same plane (move the front part 0.02-0.05 forward). Pillow with Hebrew: draw characters in visual order and look at the text before sending.
 
 - props.sst(x, a, b): a and b are the two END POINTS, not start + duration (sm is start + duration).
+
+- 30.12: two film runs back to back: the second one takes all 20 machines and the first one's collect job waits an hour. film.yml now uses max-parallel 18, so collect always has a machine.
