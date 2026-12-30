@@ -11,7 +11,7 @@ if os.environ.get('AUDIO'): sys.exit()
 B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255); CAPS = {'b01': 1430, 'b02': 1300, 'b05': 1330, 'b07': 1330, 'b08': 1440, 'b09': 1440, 'b10': 1420, 'b11': 1420, 'b12': 1400, 'b13': 1450, 'b14': 1440, 'b15': 1400}; SH = [(q[0], q[1], q[2]) for q in SHT]; FORCE = {'למה', 'אבל', 'כנראה', 'והמוח', 'ואז', 'ונורות', 'לכן', 'וקרע', 'ולתופעה', 'במהירות', "אצ'ו", 'ברצינות', 'סתם', 'הגרון', 'והלחץ', 'כמו', 'גבר'}          # caption height per shot: never on the action
 HOOK = T(0) - .06; KEY = set("השמש באבק פלפל פרחים אזעקה אחד חמישה מתבלבלים שהשמש גירוד מתמלאות ננעל והלחץ ארבעים אלף שישים מסוכן וקרע הגרון אצ'ו ברצינות".split()); clean = lambda w: re.sub(r'[.,?!:]+$', '', w)
 if EN:
-    import en; WA = [[a, b, w] for a, b, w in en.fit(CIN)[1]]; FORCE = {'Why', 'Because', 'But', 'So'}; KEY = set('chicken stinks ice melts pipe liquid zero cold heat bubble gas pump squeezes thin outside foam insulation stop sensor fridge'.split())
+    import en; WA = [[a, b, w] for a, b, w in en.fit(CIN)[1]]; FORCE = {'Why', 'But', 'Then', 'And', 'blocked', 'like', 'Achoo', 'Seriously'}; KEY = set('sun sunlight dust pepper pollen alarm brain one five crossed itch lungs locks pressure forty thousand miles dangerous tore throat Achoo Seriously'.split())
 else: WA = [[T(a), T(b), w] for a, b, w in WORDS]
 LIM = 15 if EN else 13; pages, cur = [], []
 for a, b, w in WA:
@@ -40,7 +40,7 @@ def paste(fr, l, cx, cy, sc=1.0, al=1.0):
     if sc != 1.0: l = l.resize((max(1, int(l.width * sc)), max(1, int(l.height * sc))), Image.LANCZOS)
     if al < 1: l = l.copy(); l.putalpha(l.getchannel('A').point(lambda p: int(p * al)))
     fr.alpha_composite(l, (int(cx - l.width / 2), int(cy - l.height / 2)))
-T1, T2 = (text(['YOUR', 'FRIEND', 'LOVES'], 104, 16, set()), text(['CRISPY', 'CHICKEN'], 104, 16, {'CRISPY', 'CHICKEN'})) if EN else (text(['השמש', 'גורמת'], 128, 16, {'השמש'}), text(['לכם', 'להתעטש?'], 128, 16, set()))
+T1, T2 = (text(['DOES', 'THE', 'SUN'], 116, 16, {'SUN'}), text(['MAKE', 'YOU', 'SNEEZE?'], 88, 16, set())) if EN else (text(['השמש', 'גורמת'], 128, 16, {'השמש'}), text(['לכם', 'להתעטש?'], 128, 16, set()))
 def pill(word):
     """part label: black pill, yellow border, yellow letters"""
     k = ('pill', word)
@@ -57,16 +57,17 @@ def labels(fr, t):
             k = ease((t - a) / .16) * (1 - ease((t - b + .12) / .12)); q = [[float(np.interp(t, [p[0] for p in P], [p[i] for p in P])) for i in range(1, 5)]][0]; x, y, u, v = q; d = ImageDraw.Draw(fr); e = min(1, k * 1.2); X, Y = x + (u - x) * e, y + (v - y) * e; d.line((x, y, X, Y), fill=(14, 14, 16, 255), width=13); d.line((x, y, X, Y), fill=YEL, width=6)
             if k > .8: d.ellipse((u - 13, v - 13, u + 13, v + 13), fill=YEL, outline=(14, 14, 16, 255), width=4)
             paste(fr, pill({'משאבה': 'PUMP', 'קצף': 'FOAM', 'חיישן': 'SENSOR'}.get(w, w) if EN else w), x, y, .7 + .3 * k, min(1, k * 1.4))
-_big = ImageFont.truetype(FLA, 190, layout_engine=B); _un = ImageFont.truetype(FHE, 92, layout_engine=B)
+_big = ImageFont.truetype(FLA, 190, layout_engine=B); _un = ImageFont.truetype(FHE, 92, layout_engine=B); _une = ImageFont.truetype(FLA, 84, layout_engine=B)
 def num(txt, unit):
     k = ('num', txt, unit)
     if k not in _c:
-        w1 = _big.getlength(txt); un = unit[::-1]; w2 = _un.getlength(un); w = int(max(w1, w2)) + 120; im = Image.new('RGBA', (w, 380), (0, 0, 0, 0)); sh = Image.new('RGBA', im.size, (0, 0, 0, 0))
-        for q, st in ((ImageDraw.Draw(sh), 18), (ImageDraw.Draw(im), 16), (ImageDraw.Draw(im), 0)): q.text((w / 2 - w1 / 2, 20), txt, font=_big, fill=YEL, stroke_width=st, stroke_fill=(10, 10, 12, 255)); q.text((w / 2 - w2 / 2, 235), un, font=_un, fill=WH, stroke_width=max(0, st - 5), stroke_fill=(10, 10, 12, 255))
+        w1 = _big.getlength(txt); un = unit if EN else unit[::-1]; uf = _une if EN else _un; w2 = uf.getlength(un); w = int(max(w1, w2)) + 120; im = Image.new('RGBA', (w, 380), (0, 0, 0, 0)); sh = Image.new('RGBA', im.size, (0, 0, 0, 0))
+        for q, st in ((ImageDraw.Draw(sh), 18), (ImageDraw.Draw(im), 16), (ImageDraw.Draw(im), 0)): q.text((w / 2 - w1 / 2, 20), txt, font=_big, fill=YEL, stroke_width=st, stroke_fill=(10, 10, 12, 255)); q.text((w / 2 - w2 / 2, 235), un, font=uf, fill=WH, stroke_width=max(0, st - 5), stroke_fill=(10, 10, 12, 255))
         o = Image.new('RGBA', im.size, (0, 0, 0, 0)); o.alpha_composite(sh.filter(ImageFilter.GaussianBlur(9)), (0, 6)); o.alpha_composite(im); _c[k] = o
     return _c[k]
+if EN: ew = lambda w, n=0: [a for a, b, q in WA if clean(q) == w][n]
 def counters(fr, t):
-    for a, b, e, top, unit, f in ((at('עד') - .05, at('אלף') + .1, at('במהירות') - .08, 40000, 'טיפות', 100), (at('בערך', 1) - .1, at('שישים') + .12, at('לכן') - .15, 60, 'קמ״ש', 1)):
+    for a, b, e, top, unit, f in ((ew('up', 1) - .05, ew('thousand') + .1, ew('at') - .08, 40000, 'droplets', 100), (ew('around') - .1, ew('forty', 1) + .12, ew("That's") - .15, 40, 'mph', 1)) if EN else ((at('עד') - .05, at('אלף') + .1, at('במהירות') - .08, 40000, 'טיפות', 100), (at('בערך', 1) - .1, at('שישים') + .12, at('לכן') - .15, 60, 'קמ״ש', 1)):
         if a <= t < e: u = min(1, (t - a) / (b - a)); v = int(top * (1 - (1 - u) ** 2.2) / f) * f; k = ease((t - a) / .15) * (1 - ease((t - e + .12) / .12)); pu = 1 + .12 * math.exp(-9 * max(0, t - b)) * (t > b); paste(fr, num(f'{v:,}', unit), 540, 420, (.7 + .3 * k) * pu, min(1, 1.4 * k))
 def overlay(fr, t):
     labels(fr, t); counters(fr, t); FC.draw(fr, t, CIN, CTAP)
