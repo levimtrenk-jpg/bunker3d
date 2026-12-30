@@ -64,7 +64,7 @@ def cover(im):
     if TRIAL:
         for l, y in ((T1, 840), (T2, 1060)): paste(fr, l, 540, y)
         return fr.convert('RGB')
-    for words, y, size, key in (((['Where', 'do', 'the'], 960, 140, set()), (['stripes'], 1120, 200, {'stripes'}), (['come', 'from?'], 1290, 150, set())) if EN else ((['מאיפה', 'מגיעים'], 1000, 170, set()), (['הפסים?'], 1210, 220, {'הפסים?'}))): paste(fr, text(words, size, 18, key), 540, y)
+    for words, y, size, key in (((['Where', 'do', 'the'], 960, 140, set()), (['stripes'], 1120, 200, {'stripes'}), (['come', 'from?'], 1290, 150, set())) if EN else ((['מאיפה', 'מגיעים'], 1010, 142, set()), (['הפסים?'], 1210, 220, {'הפסים?'}))): paste(fr, text(words, size, 18, key), 540, y)
     return fr.convert('RGB')
 idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(f'{FR}/f[0-9]*.*')}; NF = round(DUR * FPS); miss = [i for i in range(NF) if i not in idx]; print('missing frames', len(miss), miss[:10])
 def frame_(i):

@@ -247,3 +247,5 @@ Cause: picked from the ideas list without checking what was made. Fix: before AN
 - props.sst(x, a, b): a and b are the two END POINTS, not start + duration (sm is start + duration).
 
 - 30.12: two film runs back to back: the second one takes all 20 machines and the first one's collect job waits an hour. film.yml now uses max-parallel 18, so collect always has a machine.
+
+- 30.12: max-parallel 18 with 20 jobs = the last 2 jobs only start after the first wave, doubling the time. Matrix must be 18 jobs (0-17) and /18.

@@ -16,8 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 18
-      matrix: { g: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] }
+      matrix: { g: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,7 +32,7 @@ jobs:
       - run: |
           git fetch -q --depth 1 origin pigeon-assets && git archive FETCH_HEAD | tar -x -C pigeon
           cd ${{ inputs.dir }}; mkdir -p out
-          THR=${{ inputs.thr }} LIMIT=${{ inputs.limit }} FRM=${{ inputs.frm }} python3 film.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/20 "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true
+          THR=${{ inputs.thr }} LIMIT=${{ inputs.limit }} FRM=${{ inputs.frm }} python3 film.py $PWD/out ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/18 "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true
           ls out | wc -l
       - uses: actions/upload-artifact@v4
         with: { name: 'fr-${{ matrix.g }}', path: '${{ inputs.dir }}/out/*.png', retention-days: 2, if-no-files-found: warn }

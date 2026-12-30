@@ -256,3 +256,5 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 - Topic rule: never a topic we already made a video about (he said so about pizza). Last slide: roza + the app.
 
 ## 30.12 19:57 stapler HE full sent to Levi (27 MB). Scene a11 (frames 931-1081) re-rendering: branch stapler-full-c; then rebuild HE + EN. Toothpaste: tpaste-full-b running (18 machines), expected ~21:00. All stapler frames in /tmp/stf.
+
+## 30.12 21:53 stapler FINAL in 4 versions in /mnt/user-data/outputs (he, en, instagram with roza, tiktok_plain); HE + EN sent. Waiting for his upload OK (31.12 17:00). Toothpaste: last machine still rendering, then /tmp/tpgo.sh.
