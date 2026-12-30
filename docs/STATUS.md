@@ -220,3 +220,10 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 
 - English Instagram the.dan.studio_ (30303217755929716) reconnected in vidIQ 13:37. Pizza EN IG draft 6a01ff3f-3c79-4e5a-90ee-9aa2d9279030 rev cfda85c3, waits for yes. Hebrew YouTube still not in vidIQ.
 - fridge/achoo EN: need an English take of the CURRENT narration (fridge40/en is the old 30 s script), then compose with EN=1.
+
+## 30.12 14:05 (newest, overrides above)
+- vidIQ Free: 3 YouTube uploads/day for Hebrew+English TOGETHER, reset 10:00 Israel. Only ONE YouTube channel connected at a time (now Hebrew UCZr9EVfzP99GC_5c8pw_9bg; English replaced). Used up today: pizza EN, fridge HE, achoo HE.
+- Fridge + achoo on Hebrew YouTube are handled by Duet today. Do NOT upload them.
+- YouTube files = follow-card version, never the Instagram file with the comment card.
+- Hebrew IG + TikTok stay in Buffer. English IG in vidIQ: fridge 17:00 (post 00767146), achoo 18:00 (post 02426f1b) scheduled. Pizza EN live: youtube vfRIf2SdUPI, instagram DhkkQL6OMnD.
+- NOT on YouTube yet: pizza HE (pizza_he.mp4), fridge EN (fridge_en.mp4), achoo EN (achoo_en.mp4). Earliest 31.12 10:00.

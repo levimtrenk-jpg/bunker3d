@@ -238,3 +238,6 @@ Cause: picked from the ideas list without checking what was made. Fix: before AN
 - 30.12: never stack two calls to action. Before appending an end card, remove the follow segment from that version.
 
 - 30.12: check isDisconnected on every channel (Buffer list_channels, vidIQ account list) the evening before and before each upload; read STATUS for known limits before picking a fallback; English version is part of every video, not an extra.
+
+- 30.12: before building an English version, look in the video folder for an existing take (fridge40/en was ready since 29.12). English cut from Hebrew frames takes minutes: one take, start each line on its Hebrew picture (achoo/en.py).
+- 30.12: vidIQ Free has 3 YouTube uploads a day over all channels; plan the slots in the morning.
