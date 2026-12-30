@@ -205,10 +205,16 @@ def close(G, t):
     G.pose(lean=2, sway=1, turn=-6, ny=3, np_=8, hy=1, hp=-13, hr=-7, jaw=13, lift=.9, smile=1., wide=.4, look=(-4, 0), brow=.8, ear=(6, -10), hl=(.255, -.60, 1.22), hr_=(-.52, -.50, 1.62), el=(.7, .5, -.6), er=(-.7, .3, -.7)); c = cam((-.42, -3.3, 1.98), (.0, -.15, 2.06), 74, 3.2); c.dof.focus_distance = 2.85
 if __name__ == '__main__':
     out, W, smp, job, only = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], (sys.argv[5] if len(sys.argv) > 5 else '')
-    if int(job.split('/')[0]) >= len(only.split() or SHOTS) and len(sys.argv) > 6: sys.exit()
+    if not only.startswith('talk') and int(job.split('/')[0]) >= len(only.split() or SHOTS) and len(sys.argv) > 6: sys.exit()
     os.makedirs(out, exist_ok=True); T0 = time.time(); mats(); G = Giraffe(); club(); print('built', round(time.time() - T0), 's', flush=True)
     r = S.render; r.engine = 'CYCLES'; r.resolution_x = W; r.resolution_y = W * 16 // 9; cy = S.cycles; cy.samples = smp; cy.use_adaptive_sampling = True; cy.adaptive_threshold = float(E('THR', '.03')); cy.use_denoising = True; cy.max_bounces = 7; cy.transparent_max_bounces = 12; cy.device = 'CPU'; r.use_persistent_data = False; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = float(E('EXPO', '0')); r.image_settings.file_format = 'PNG'
     S.cycles_curves.shape = 'RIBBONS'
+    if only.startswith('talk'):
+        import act; m = act.Mouth(); j_, n_ = map(int, job.split('/')); fr = [int(q) for q in only.split(':')[1].split(',')] if ':' in only else range(int(act.DUR * 30)); r.use_persistent_data = True
+        for i in list(fr)[j_::n_]:
+            if os.path.exists(f'{out}/f{i:04d}.png'): continue
+            t = (i + .5) / 30; t1 = time.time(); G.pose(**act.pose(m, t)); l, g_, ln, fo = act.camera(t); c = cam(l, g_, ln, 4.0); c.dof.focus_distance = fo; C.view_layer.update(); r.filepath = f'{out}/f{i:04d}.png'; bpy.ops.render.render(write_still=True); print(i, round(time.time() - t1), 's', flush=True)
+        sys.exit()
     names = [n for n in (only.split() or SHOTS)]; j_, n_ = map(int, job.split('/')); names = names[j_::n_]
     for n in names:
         if E('CROP'): r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, E('CROP').split(','))
