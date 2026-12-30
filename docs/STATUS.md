@@ -262,3 +262,4 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 ## 30.12 22:30 stapler scheduled 31.12 17:00 (Buffer IG+TikTok, vidIQ EN IG). Hebrew YouTube: draft 2bb881c8, publish after 10:00 when the vidIQ quota resets (scheduled reminder 10:06). Toothpaste HE+EN final done, waiting for upload OK.
 
 ## 30.12 22:45 Levi: BOTH lines must always have a video rendering. If the channel has none, one line goes to a client video (details not received yet). Plane script proposed (docs/scripts/plane_he.md). Stapler 17:00 + toothpaste 18:00 scheduled for 31.12; Hebrew YouTube for both published after 10:00 by reminders.
+- 31.12 00:20: קטע הג'ירפה נשלח (giraffe-talk1), תמונות המטוס נשלחו (plane-st1) ומחכות לאישור. אחרי אישור: דגימה של 10 שניות עם קול.
