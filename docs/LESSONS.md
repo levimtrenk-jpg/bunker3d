@@ -243,3 +243,5 @@ Cause: picked from the ideas list without checking what was made. Fix: before AN
 - 30.12: vidIQ Free has 3 YouTube uploads a day over all channels; plan the slots in the morning.
 
 - 30.12: a python -c "..." block inside a workflow must use single quotes; test the collect step. Cut-open models: never two faces on the same plane (move the front part 0.02-0.05 forward). Pillow with Hebrew: draw characters in visual order and look at the text before sending.
+
+- props.sst(x, a, b): a and b are the two END POINTS, not start + duration (sm is start + duration).

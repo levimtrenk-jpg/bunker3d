@@ -107,7 +107,7 @@ class a01(Bench):
     """hook: the page slides out of the stapler's mouth and the steel plate with its grooves is uncovered"""
     def build(s): s.lay(key=.85, rim=1.2); s.s = Stapler(); s.p = [page('pg', 15, 20, Matrix(), seed=i) for i in range(2)]; look.area((26, -22, 26), (10, 0, 3), 9, 2400, WARM)
     def frame(s, t, d):
-        s.s.pose(13 - 10.5 * max(0, 1 - abs(t - .22) / .22) ** .7); u = sm(t, rel('a01', 'והוא') - .25, 1.15)
+        s.s.pose(13 - 10.5 * max(0, 1 - abs(t - .22) / .22) ** .7); u = .22 * sm(t, .45, 1.3) + .78 * sm(t, rel('a01', 'והוא') - .25, 1.15)
         for i, o in enumerate(s.p): o.matrix_world = T4((13.5 + 17 * u, -4 - 9 * u, 2.25 + .06 * i + 1.6 * math.sin(math.pi * u) * (u < 1))) @ Rz(-12 - 22 * u + 2 * i) @ Ry(3 * (1 - u))
         cam([(0, V(30, -44, 25), V(2, -1, 5), 48), (rel('a01', 'והוא'), V(32, -40, 26), V(5, -1, 5), 47), (d, V(28, -23, 22), V(10, 0, 3.6), 58)], t, fstop=8)
 @shot
@@ -174,7 +174,7 @@ class Back(Bench):
 class a11(Back):
     """two staples on the back of the page: a normal one, and one with both legs sticking out"""
     def build(s): s.lay2(); s.a = s.back_staple(T4((-1.5, 8.0, .16)) @ Rz(-6), False); s.b = s.back_staple(T4((.5, .2, .16)) @ Rz(-6), True)
-    def frame(s, t, d): k = rel('a11', 'אבל'); cam([(0, V(-9, -20, 17), V(.5, .8, .4), 52), (k, V(-6, -20, 15), V(1.6, 2.4, .4), 44), (d, V(6, -21, 17), V(-.4, 3.8, .3), 52)], t, fstop=8)
+    def frame(s, t, d): k = rel('a11', 'אבל'); cam([(0, V(-9, -20, 17), V(.5, .8, .4), 52), (k, V(-6, -20, 15), V(1.6, 2.4, .4), 44), (d, V(6, -21, 17), V(-.2, 3.8, .3), 46)], t, fstop=8)
 @shot
 class a12(Back):
     """two fingers pull the staple out from the front, the page stays whole"""

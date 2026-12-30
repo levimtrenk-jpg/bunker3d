@@ -239,3 +239,7 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 
 ## 30.12 15:35 stapler + toothpaste stills sent to Levi
 - Code stapler/film.py, tpaste/film.py (shared base pizza/). One workflow for every film: film.yml (dir, still, only, tag; branches DIR-TAG). Voices recorded, words.json ready. Stills branches: stapler-stills-a/b, tpaste-stills-a/b. NEXT after his OK: compose + sound + 10 s sample, then full.
+
+## 30.12 16:30 stapler: stills OK by Levi, 10 s sample sent (branch stapler-sample, frames 0-306 smp 20; compose.py + sound.py work). a01 page now slides from .45 s, a11 wider: re-render in the full film.
+- toothpaste: rebuilt after references (US2789731 text: grooves 11 lead to holes 12 near the opening, cup 14; galaxus.ch diagram + cut tube photo): screw thread, foil liner, knurled crimp, wet paste, filling nozzle, patent sheet with fig 1+2. Stills branch tpaste-stills-c.
+- Levi 16:17: does not want browser permission prompts. References only through WebSearch / Firecrawl, never the cloud browser for pictures.
