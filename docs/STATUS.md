@@ -1,4 +1,5 @@
 **Channel name: the.dan.studio** (since 12.12.2026; was "מחוץ לקופסה"). Narration: EILAI - FRIENDLY, model eleven_v4, always.
+> העלאות: לקרוא קודם docs/UPLOADS.md (גובר על כל מה שכתוב כאן).
 
 # STATUS — videos in this repo (bunker3d)
 
