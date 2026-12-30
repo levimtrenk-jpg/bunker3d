@@ -14,7 +14,7 @@ def mats():
     look.plastic('tubeb', (.012, .070, .36), (.006, .038, .22), (.12, .26, .62), .44, 30, .5, False, 2.4, .42, .5, var=.35); look.plastic('tubecut', (.10, .28, .66), (.06, .20, .52), (.22, .42, .80), .60, 40, 1.0, False, 1.5, .3, .4); look.plastic('neck', (.10, .30, .66), (.06, .21, .52), (.24, .46, .82), .5, 40, .7, False, 1.6, .35, .4); look.plastic('pipe', (.88, .50, .012), (.66, .33, .006), (.96, .72, .16), .46, 40, .6, False, 1.2, .4, .4, var=.35)
     look.plastic('brushb', (.62, .035, .022), (.42, .018, .012), (.86, .24, .18), .42, 40, .6, False, 2, .42, .5); look.plastic('brist', (.70, .72, .72), (.52, .55, .56), (.86, .88, .88), .6, 60, .3, False, .6, .35, .1); look.plastic('bristb', (.03, .16, .52), (.02, .09, .36), (.16, .34, .7), .6, 60, .3, False, .6, .35, .1)
     m, n = new('crimp'); v = n.attr('rest', True); x = n('ShaderNodeSeparateXYZ'); n.link(v, x.inputs[0]); rib = n.m('SINE', n.m('MULTIPLY', x.outputs[0], 13.0)); shader('crimp', n.mix(n.m('MULTIPLY', n.noise(v, .7, 3, .6), .5), (.014, .080, .40), (.008, .045, .26)), .48, rib, .6, .05)
-    pst('white', (.80, .80, .77)); pst('red', (.62, .026, .020), .22, .35, .40); stl('foil', (.62, .63, .64), .34, (1, 1, 30)); stl('st', (.52, .51, .49), .36, (30, 30, 1)); look.plastic('woodh', (.36, .17, .055), (.20, .09, .028), (.55, .32, .13), .55, 30, 1.3, False, 1.4, .3, .4, var=.6)
+    pst('white', (.86, .87, .86)); pst('red', (.62, .026, .020), .22, .35, .40); stl('foil', (.62, .63, .64), .34, (1, 1, 30)); stl('st', (.52, .51, .49), .36, (30, 30, 1)); look.plastic('woodh', (.36, .17, .055), (.20, .09, .028), (.55, .32, .13), .55, 30, 1.3, False, 1.4, .3, .4, var=.6)
 # ---------- the tube: standing, crimp at z=0, opening at z=ZT. cut open: only the back half (y > 0)
 R0_, ZB, ZS_, ZN, ZT, WL = 4.6, 17.5, 20.2, 21.0, 25.0, .24          # radius, end of the body, end of the shoulder, neck, opening, wall
 RN, PI_, PO = 1.75, 1.12, 1.36          # neck inside, pipe inside and outside
@@ -46,7 +46,7 @@ class Tube:
     def lat(s, name, prof, mat, cut=None, fn=None, n=120): return lathe(name, prof, mat, n if s.half else 200, *s.a, fn=fn, cutmat=cut)
     def shell(s, p):
         if s.press == p: return
-        s.press = p; Z = zs_(0, ZB, 60); s.put('body', s.lat('body', [(R0_, z) for z in Z] + [(R0_ - WL, z) for z in Z[::-1]], 'tubeb', 'tubecut', flat(p))); s.put('foil', s.lat('foil', [(R0_ - WL * .62, z) for z in Z] + [(R0_ - WL * .84, z) for z in Z[::-1]], 'foil', 'foil', flat(p))); [setattr(o.location, 'y', -.012) for o in [s.O['foil']] if s.half]
+        s.press = p; Z = zs_(0, ZB, 60); s.put('body', s.lat('body', [(R0_, z) for z in Z] + [(R0_ - WL, z) for z in Z[::-1]], 'tubeb', 'tubecut', flat(p))); s.put('foil', s.lat('foil', [(R0_ - WL * .5, z) for z in Z if z > 5] + [(R0_ - WL * .72, z) for z in Z[::-1] if z > 5], 'foil', 'foil', flat(p))); [setattr(o.location, 'y', -.012) for o in [s.O['foil']] if s.half]
         if 'neck' not in s.O:
             th = [(RN + .56, z) for z in np.linspace(ZN + .2, ZT - .12, 70)]; s.put('neck', s.lat('neck', [(R0_ + .02, ZB), (R0_ - .3, ZB + .7), (RN + 1.1, ZS_ + .2), (RN + .62, ZN)] + th + [(RN + .5, ZT), (RN, ZT), (RN, ZN), (RN + .55, ZS_ - .1), (R0_ - WL, ZB)], 'neck', 'neck', screw, 200)); s.put('crimp', fix(mesh('cr', *(lambda q: q)(boxv((-R0_ * 1.5 - .1, -.07 if s.half else -.3, -1.3), (R0_ * 1.5 + .1, .3, .75))), 'crimp')))
     def fill(s, zr, z1, pipe=False, zp=13.5, wob=.16):
@@ -135,7 +135,8 @@ class b02(Bench):
     def build(s): s.lay(key=.85, rim=1.2); s.t = Tube(True); s.t.fill(17.2, 21.5); s.h = Tube(True); [setattr(s.h.O['foil'], 'hide_render', True)]; s.fr = empty('fr', [s.h.O[k] for k in ('body', 'foil', 'neck', 'crimp')]); look.area((16, -34, 22), (0, 0, 10), 9, 1500, WARM)
     def frame(s, t, d):
         u = sm(t, .05, 1.0); s.fr.matrix_world = T4((15 * u, -7 * u, 1.35)) @ Rz(180 + 38 * u); [setattr(o.location, 'z', 1.35) for k in ('body', 'foil', 'neck', 'crimp', 'w', 'r') for o in [s.t.O[k]] if o]
-        cam([(0, V(4, -52, 15), V(0, 0, 8.4), 60), (d, V(-3, -36, 9), V(0, 0, 5.2), 94)], t, fstop=9)
+        k = rel('b02', 'אז'); q = sm(t, k + .1, 1.1); s.t.shell(round(q * 12) / 20); s.t.fill(17.2 + .5 * q, 21.3 + 3.9 * q); [setattr(o.location, 'z', 1.35) for x in ('body', 'foil', 'w', 'r') for o in [s.t.O[x]] if o]
+        cam([(0, V(4, -52, 13), V(0, 0, 7.4), 62), (1.0, V(2, -46, 11), V(0, 0, 7.0), 66), (k - .1, V(-2, -42, 11), V(0, 0, 7.6), 68), (k + 1.0, V(-3, -46, 25), V(0, 0, 20.5), 62), (d, V(-2, -43, 26), V(0, 0, 21.5), 66)], t, fstop=9)
 class Cut(Bench):
     """the open tube on a small stand; every paste object is lifted with it"""
     def base(s, key=.85): s.lay(key=key, rim=1.2); s.t = Tube(True); look.area((17, -34, 26), (0, 0, 14), 9, 1700, WARM); look.area((-16, -26, 32), (0, 0, 20), 6, 700, (1, .9, .8))
@@ -146,9 +147,9 @@ class Cut(Bench):
 @shot
 class b03(Cut):
     """an empty tube is filled through a steel nozzle: white, then a little red on top"""
-    def build(s): s.base(); s.nz = empty('nz', [lathe('nzl', [(.52, 0), (.78, 0), (.82, .3), (.82, 9), (1.5, 9.8), (1.5, 26), (0, 26)] , 'st', 64), lathe('nzr', [(1.5, 11), (1.95, 11.1), (1.95, 12.3), (1.5, 12.4)], 'st', 64)]); s.jet = {m: lathe('jet', [(0, 0)] + [(.46 * (1 + .10 * math.sin(z * 5)), z) for z in np.linspace(.02, 1.9, 30)] + [(0, 1.9)], m, 40) for m in ('white', 'red')}
+    def build(s): s.base(); s.nz = empty('nz', [lathe('nzl', [(.52, 0), (.78, 0), (.82, .3), (.82, 26), (1.5, 26.8), (1.5, 46), (0, 46)] , 'st', 64), lathe('nzr', [(1.5, 28), (1.95, 28.1), (1.95, 29.3), (1.5, 29.4)], 'st', 64)]); s.jet = {m: lathe('jet', [(0, 0)] + [(.46 * (1 + .10 * math.sin(z * 5)), z) for z in np.linspace(.02, 1.9, 30)] + [(0, 1.9)], m, 40) for m in ('white', 'red')}
     def frame(s, t, d):
-        k = rel('b03', 'שם') - .1; a = 16.6 * sm(t, rel('b03', 'ממלא') - .1, 1.7); b = sm(t, k, .75); s.t.fill(a, a + 4.9 * b if b > 0 else 0); s.up(); z = 1.35 + a + 4.9 * b; end = sm(t, k + .85, .6); s.nz.matrix_world = T4((0, .55, z + 1.7 + 16 * end)); on = t > rel('b03', 'ממלא') - .15 and end < .03
+        k = rel('b03', 'שם') - .1; a = 16.6 * sm(t, rel('b03', 'ממלא') - .1, 1.7); b = sm(t, k, .75); s.t.fill(a, a + 4.9 * b if b > 0 else 0); s.up(); z = 1.35 + a + 4.9 * b; end = sm(t, k + .85, .6); s.nz.matrix_world = T4((0, .55, z + 1.7 + 16 * end + 24 * (1 - sm(t, -.25, rel('b03', 'ממלא') - .05)))); on = t > rel('b03', 'ממלא') - .15 and end < .03
         for m, o in s.jet.items(): o.location = (0, .55, z - .1); o.hide_render = not (on and (m == 'red') == (t > k))
         cam([(0, V(-8, -60, 27), V(0, 0, 13), 42), (rel('b03', 'ולמעלה'), V(-4, -56, 25), V(0, 0, 14), 44), (d, V(3, -46, 27), V(0, 0, 18), 50)], t, fstop=9)
 @shot
