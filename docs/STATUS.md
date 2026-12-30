@@ -232,3 +232,7 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 ## 30.12 15:00 videos for 31.12
 - Proposed: stapler + toothpaste stripes (docs/scripts/stapler_he.md, toothpaste_he.md). Waiting for approval, then stills. Next two candidates: pyramids (list; 31.3M short), red milk cow (71.3M reel).
 - Desalination: not making it for now (Levi 30.12). vidIQ paid credits are used up; uploads still free.
+
+- 30.12 14:55 Levi approved both scripts (stapler, toothpaste). YouTube HE 31.12: stapler, toothpaste, pizza; backlog later.
+
+- 30.12 Levi: red-milk cow NOT now (same idea as the flamingo), maybe in a week. Next pair: pyramids + another idea.
