@@ -173,8 +173,13 @@ class Back(Bench):
 @shot
 class a11(Back):
     """two staples on the back of the page: a normal one, and one with both legs sticking out"""
-    def build(s): s.lay2(); s.a = s.back_staple(T4((-1.5, 8.0, .16)) @ Rz(-6), False); s.b = s.back_staple(T4((.5, .2, .16)) @ Rz(-6), True)
-    def frame(s, t, d): k = rel('a11', 'אבל'); cam([(0, V(-9, -20, 17), V(.5, .8, .4), 52), (k, V(-6, -20, 15), V(1.6, 2.4, .4), 44), (d, V(6, -21, 17), V(-.2, 3.8, .3), 46)], t, fstop=8)
+    def build(s):
+        s.lay2(); s.a = s.back_staple(T4((-1.5, 8.0, .16)) @ Rz(-6), False); s.b = s.back_staple(T4((.5, .2, .16)) @ Rz(-6), True); s.B0 = s.b.o.matrix_world.copy(); v = np.array([s.B0 @ q.co for q in s.b.o.data.vertices]); s.tip = Vector(v[np.argmax(v[:, 0] + 1.5 * v[:, 2])]); s.h = Point((-.80, .18, -.42), (.30, -.40, .86), (-1, 0, 0), curl=dict(index=(14, 18, 12)))
+    def frame(s, t, d):
+        k = rel('a11', 'אבל', 2); k2 = rel('a11', 'ככה'); on = sm(t, k + .15, k2 - k - .15); out_ = sm(t, d - .55, .5); w = 0.0
+        if t > k2: w = math.sin((t - k2) * 2 * math.pi / .78) * min(1, (t - k2) / .3) * (1 - sm(t, d - .7, .3))
+        c = Vector((.5, .2, .16)); M_ = T4(c) @ Rz(-6) @ Ry(-2.4 * w) @ Rz(6) @ T4(-c); s.b.o.matrix_world = T4((-.55 * w, .10 * w, .05 * abs(w))) @ M_ @ s.B0; tp = s.b.o.matrix_world @ (s.B0.inverted() @ s.tip); q = tp + Vector((.12, -.05, -.25)) + Vector((9, -5, 6)) * (1 - on + out_); s.h.put(q); big(s.h, q, 1.35)
+        cam([(0, V(-9, -20, 17), V(.8, 1.0, .4), 42), (k, V(-6, -21, 15), V(1.2, 2.4, .2), 36), (d, V(2, -24, 15), V(1.0, 2.4, .4), 38)], t, fstop=8)
 @shot
 class a12(Back):
     """two fingers pull the staple out from the front, the page stays whole"""
