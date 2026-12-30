@@ -236,3 +236,5 @@ Cause: picked from the ideas list without checking what was made. Fix: before AN
 - 30.12: drops without refraction (clear middle, bright rim) and mist on cards render 10x faster than glass drops, and look the same in motion.
 
 - 30.12: never stack two calls to action. Before appending an end card, remove the follow segment from that version.
+
+- 30.12: check isDisconnected on every channel (Buffer list_channels, vidIQ account list) the evening before and before each upload; read STATUS for known limits before picking a fallback; English version is part of every video, not an extra.

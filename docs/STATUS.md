@@ -206,3 +206,9 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 
 ## 30.12 04:36 — TikTok: NO link-in-profile card until Levi says otherwise
 - All 3 TikTok posts today (pizza 10:00, fridge 17:00, achoo 18:00) replaced with plain versions: no link card, no follow segment (pizza_tiktok_plain, fridge_tiktok_plain, achoo_tiktok_plain in outputs). Instagram Hebrew keeps the comment card. When Levi says, restore link cards (ascent/endcard.py ... smart link).
+
+## 30.12 13:25 publishing state (READ BEFORE ANY UPLOAD)
+- Metricool: "account limit" again (pizza IG 13:17 failed). NEVER use Metricool as fallback; fridge 493904702 and achoo 493904793 there will fail too.
+- Hebrew Instagram in Buffer is DISCONNECTED (since before 10:00). English Instagram (the.dan.studio_) in vidIQ is disconnected too. Both need Levi to reconnect.
+- Buffer IG posts for fridge+achoo were deleted; recreate after reconnect with assets 6b346a38e91b07b2f62e6c04 (17:00), 6b346756e91b07b2f62e67c4 (18:00), pizza 6b3466662a84d7a2711e16d1 (now), and remove the Metricool copies.
+- Every upload also needs an English version (rule). Missed for 30.12. pizza EN: EN=1 pizza/compose.py works.
