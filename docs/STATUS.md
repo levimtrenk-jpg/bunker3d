@@ -178,3 +178,10 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 - Sneeze ("achoo"): line B, film2 remote-film.yml tag full1 (started 02:01, res 900, smp 14), 1237 frames on branches rf-full1-0..19 -> `python3 achoo/compose.py FRAMES OUT.mp4`. Code: achoo/{base,anatomy,film,shots_a,b,c,sound,compose,times}.py. 15 shots, 41.2 s. A 360 px motion check of the whole film ran first (13 min).
 - Reusable: achoo/anatomy.py = glass head, brain, nerves, throat, lungs (XHead, b08, b09); shots_b.py = Spray (sneeze drops), sundisc, skin_cu; shots_c.py = car drive with real motion blur.
 - Neither film goes up without Levi's yes. Next: Dan 3D model + skateboard clip.
+
+## 30.12 03:55 — end cards rule (Levi)
+- From now: "comment רוצה" card ONLY on Hebrew Instagram, "link in profile" card ONLY on TikTok. Never on YouTube, English YouTube or English Instagram.
+- Append: python3 ascent/endcard.py VIDEO smart comment|link OUT append
+- Pizza 30.12 10:00 posts updated with the two versions (IG asset 6b34638be91b07b2f62e61df, TikTok 6b3463e8e91b07b2f62e627a).
+- Open: Levi must have a working link in TikTok profile and reply to "רוצה" comments with a link.
+- Levi wakes ~13:00; fridge + achoo wait for his approval.
