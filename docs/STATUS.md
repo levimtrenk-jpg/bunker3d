@@ -200,3 +200,6 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 
 ## 30.12 04:20 — fridge scheduled today 17:00 (Levi: "המקרר להיום")
 - IG Hebrew 6b346a47f825697b228c34aa (comment card), TikTok 6b346a48ee76f8b08e41f942 (link card). Today: pizza 10:00, fridge 17:00, achoo 18:00 = 3 uploads. Hebrew YouTube still not connected.
+
+## 30.12 04:30 — Hebrew YouTube = manual by Levi
+- Hebrew YouTube is connected to Buffer but Buffer Free refuses auto-publish. Levi uploads by himself. At ~14:00 he will write; then send him the files for Hebrew YouTube WITH follow card: pizza_he.mp4, achoo_full.mp4, fridge_full.mp4 (fridge has no follow card), plus a title + description for each, in one message.
