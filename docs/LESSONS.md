@@ -241,3 +241,5 @@ Cause: picked from the ideas list without checking what was made. Fix: before AN
 
 - 30.12: before building an English version, look in the video folder for an existing take (fridge40/en was ready since 29.12). English cut from Hebrew frames takes minutes: one take, start each line on its Hebrew picture (achoo/en.py).
 - 30.12: vidIQ Free has 3 YouTube uploads a day over all channels; plan the slots in the morning.
+
+- 30.12: a python -c "..." block inside a workflow must use single quotes; test the collect step. Cut-open models: never two faces on the same plane (move the front part 0.02-0.05 forward). Pillow with Hebrew: draw characters in visual order and look at the text before sending.

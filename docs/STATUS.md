@@ -236,3 +236,6 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 - 30.12 14:55 Levi approved both scripts (stapler, toothpaste). YouTube HE 31.12: stapler, toothpaste, pizza; backlog later.
 
 - 30.12 Levi: red-milk cow NOT now (same idea as the flamingo), maybe in a week. Next pair: pyramids + another idea.
+
+## 30.12 15:35 stapler + toothpaste stills sent to Levi
+- Code stapler/film.py, tpaste/film.py (shared base pizza/). One workflow for every film: film.yml (dir, still, only, tag; branches DIR-TAG). Voices recorded, words.json ready. Stills branches: stapler-stills-a/b, tpaste-stills-a/b. NEXT after his OK: compose + sound + 10 s sample, then full.
