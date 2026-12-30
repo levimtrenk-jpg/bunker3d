@@ -7,9 +7,12 @@ def onclip(t):
     for a, b, p in SEG:
         if a - .1 <= t <= b + .1: return t - a + p
 W = [(onclip(a), onclip(b), w) for a, b, w in WR]
-def load(f): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f'{FD}/{f}', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).copy()
+def load(f):                                                   # wav only: the render runners have no ffmpeg
+    from scipy.io import wavfile
+    sr, x = wavfile.read(f'{FD}/{f}'); assert sr == SR
+    return x.astype(np.float32) / 32768
 def voice():
-    x = load('voice.mp3'); y = np.zeros(int(DUR * SR), np.float32); f = int(.02 * SR); r = np.linspace(0, 1, f)
+    x = load('voice.wav'); y = np.zeros(int(DUR * SR), np.float32); f = int(.02 * SR); r = np.linspace(0, 1, f)
     for a, b, p in SEG: s = x[int(a * SR):int(b * SR)].copy(); s[:f] *= r; s[-f:] *= r[::-1]; i = int(p * SR); y[i:i + len(s)] += s
     return y
 ss = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, (x - a) / (b - a))))

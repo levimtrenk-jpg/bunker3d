@@ -1,4 +1,5 @@
-import act, numpy as np, subprocess, sys; from act import *; from scipy.signal import resample, butter, sosfilt, fftconvolve
+import act, math, numpy as np, subprocess, sys; from act import DUR, SR, FD, SEG, LAUGH, voice; from scipy.signal import resample, butter, sosfilt, fftconvolve
+def load(f): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f'{FD}/{f}', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).copy()
 N = int(DUR * SR); g = np.random.default_rng(3); L = [load(f) for f in ('laugh_f1.mp3', 'laugh_f2.mp3', 'laugh_m1.mp3', 'laugh_m2.mp3')]
 def crowd(at, dur, n, tail=.9):
     y = np.zeros((N + SR * 9, 2), np.float32)
