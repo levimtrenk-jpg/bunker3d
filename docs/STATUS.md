@@ -250,3 +250,7 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 - stapler: frames = stapler-sample (0-306) + stapler-full-a (a01, new) + stapler-full-b (307+). toothpaste: tpaste-sample (0-71) + tpaste-full-b (72+), queued after it.
 - English: common/voice_en.py DIR, retime.py, EN=1 compose.py; all ready for both.
 - Fridge 17:00 is up: IG HE, TikTok, IG EN. Next: assemble, press, send; then ONE upload approval per film for 31.12.
+
+## 30.12 19:10 Instagram images (new kind of deliverable)
+- carousel/: film.py (studio paper, pizza set p0-p6, s2), space.py (space set c0-c6, h1 history), page.py (Hebrew text over the pictures by Chrome). 7 slides 1080x1350 + stories 1080x1920. Sent to Levi. Pizza set is a spare (pizza video went up 30.12). About 5 min an image at 1080 / 40 samples on the sandbox.
+- Topic rule: never a topic we already made a video about (he said so about pizza). Last slide: roza + the app.
