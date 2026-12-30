@@ -217,3 +217,6 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 - Buffer IG reconnected. Pizza IG is UP: instagram.com/reel/DhkjVIogLgK/. Buffer IG scheduled: fridge 6b34eb68897ea29066758a9a 17:00, achoo 6b34eb6b0ddb17bb3ed189f2 18:00. TikTok unchanged. Metricool copies of both are drafts (will not post).
 - Levi: NO manual uploads at all, everything automatic. Hebrew YouTube -> connect to vidIQ (link sent); English IG -> reconnect in vidIQ (link sent).
 - Pizza EN: vidIQ draft a68302ef-b729-463a-b0c3-14e697dca02f rev fc724fe0, English YouTube, waits for his yes. Fridge/achoo EN not built yet.
+
+- English Instagram the.dan.studio_ (30303217755929716) reconnected in vidIQ 13:37. Pizza EN IG draft 6a01ff3f-3c79-4e5a-90ee-9aa2d9279030 rev cfda85c3, waits for yes. Hebrew YouTube still not in vidIQ.
+- fridge/achoo EN: need an English take of the CURRENT narration (fridge40/en is the old 30 s script), then compose with EN=1.
