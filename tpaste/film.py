@@ -13,6 +13,7 @@ def pst(name, col, rough=.38, sss=.35, bump=.5):
 def mats():
     look.plastic('tubeb', (.012, .070, .36), (.006, .038, .22), (.12, .26, .62), .44, 30, .5, False, 2.4, .42, .5, var=.35); look.plastic('tubecut', (.10, .28, .66), (.06, .20, .52), (.22, .42, .80), .60, 40, 1.0, False, 1.5, .3, .4); look.plastic('neck', (.10, .30, .66), (.06, .21, .52), (.24, .46, .82), .5, 40, .7, False, 1.6, .35, .4); look.plastic('pipe', (.88, .50, .012), (.66, .33, .006), (.96, .72, .16), .46, 40, .6, False, 1.2, .4, .4, var=.35)
     look.plastic('brushb', (.62, .035, .022), (.42, .018, .012), (.86, .24, .18), .42, 40, .6, False, 2, .42, .5); look.plastic('brist', (.70, .72, .72), (.52, .55, .56), (.86, .88, .88), .6, 60, .3, False, .6, .35, .1); look.plastic('bristb', (.03, .16, .52), (.02, .09, .36), (.16, .34, .7), .6, 60, .3, False, .6, .35, .1)
+    m, n = new('crimp'); v = n.attr('rest', True); x = n('ShaderNodeSeparateXYZ'); n.link(v, x.inputs[0]); rib = n.m('SINE', n.m('MULTIPLY', x.outputs[2], 17.0)); shader('crimp', n.mix(n.m('MULTIPLY', n.noise(v, .7, 3, .6), .5), (.014, .080, .40), (.008, .045, .26)), .48, rib, .6, .05)
     pst('white', (.80, .80, .77)); pst('red', (.62, .030, .022), .32, .25, .45); stl('st', (.52, .51, .49), .36, (30, 30, 1)); look.plastic('woodh', (.36, .17, .055), (.20, .09, .028), (.55, .32, .13), .55, 30, 1.3, False, 1.4, .3, .4, var=.6)
 # ---------- the tube: standing, crimp at z=0, opening at z=ZT. cut open: only the back half (y > 0)
 R0_, ZB, ZS_, ZN, ZT, WL = 4.6, 17.5, 20.2, 21.0, 25.0, .24          # radius, end of the body, end of the shoulder, neck, opening, wall
@@ -39,7 +40,7 @@ class Tube:
         if s.press == p: return
         s.press = p; Z = zs_(0, ZB, 60); s.put('body', s.lat('body', [(R0_, z) for z in Z] + [(R0_ - WL, z) for z in Z[::-1]], 'tubeb', 'tubecut', flat(p)))
         if 'neck' not in s.O:
-            th = [(RN + .62 + (.10 if i % 2 else -.04), ZN + .7 + i * .22) for i in range(13)]; s.put('neck', s.lat('neck', [(R0_ + .02, ZB - .5), (R0_ + .04, ZB), (R0_ - .3, ZB + .7), (RN + 1.1, ZS_ + .2), (RN + .62, ZN)] + th + [(RN + .5, ZT), (RN, ZT), (RN, ZN), (RN + .55, ZS_ - .1), (R0_ - WL, ZB), (R0_ - WL, ZB - .5)], 'neck', 'neck')); s.put('crimp', fix(mesh('cr', *(lambda q: q)(boxv((-R0_ * 1.5 - .1, -.07 if s.half else -.3, -1.3), (R0_ * 1.5 + .1, .3, .75))), 'tubeb')))
+            th = [(RN + .62 + (.10 if i % 2 else -.04), ZN + .7 + i * .22) for i in range(13)]; s.put('neck', s.lat('neck', [(R0_ + .02, ZB), (R0_ - .3, ZB + .7), (RN + 1.1, ZS_ + .2), (RN + .62, ZN)] + th + [(RN + .5, ZT), (RN, ZT), (RN, ZN), (RN + .55, ZS_ - .1), (R0_ - WL, ZB)], 'neck', 'neck')); s.put('crimp', fix(mesh('cr', *(lambda q: q)(boxv((-R0_ * 1.5 - .1, -.07 if s.half else -.3, -1.3), (R0_ * 1.5 + .1, .3, .75))), 'crimp')))
     def fill(s, zr, z1, pipe=False, zp=13.5, wob=.16):
         """white up to zr, red from zr to z1 (z1 <= ZN + 1). with a pipe the red is a ring round it"""
         f = flat(s.press); r0 = PO if pipe else 0; Z = zs_(.05, max(.1, zr), 60); up = lambda r: wob * math.sin(r * 2.1 + 1) + .5 * wob * math.sin(r * 4.3)
