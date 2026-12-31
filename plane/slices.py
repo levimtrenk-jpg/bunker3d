@@ -11,14 +11,22 @@ def build(P):
     P.explode(0); spin(P, 0); P.hinge.rotation_euler = (0, 0, 0); P.radar.rotation_euler = (0, 0, 0)
     P.root.location = (0, 0, 0); P.root.rotation_euler = (0, 0, 0); C.view_layer.update()
     dg = C.evaluated_depsgraph_get(); src = []
-    stack = list(P.root.children)
+    pax = set(P.ppl); stack = list(P.root.children)
     while stack:
-        o = stack.pop(); stack += list(o.children)
-        if o.type in ('MESH', 'CURVE') and not o.hide_render: src.append(o)
+        o = stack.pop()
+        if o in pax: continue                 # passengers move whole (hair is a curves object, legs must not be hollow)
+        stack += list(o.children)
+        if o.type in ('MESH', 'CURVE', 'CURVES') and not o.hide_render: src.append(o)
     for k in range(NS):
         e = D.objects.new(f'slab{k}', None); C.collection.objects.link(e); e.parent = P.root; S_.append(e)
     inv = P.root.matrix_world.inverted()
+    slab_of = lambda y: min(NS - 1, sum(1 for b_ in BOUNDS[1:-1] if y > b_))
+    for e in P.ppl:
+        m = inv @ e.matrix_world; e.parent = S_[slab_of(m.translation.y)]; e.matrix_parent_inverse = Matrix(); e.matrix_basis = m
     for o in src:
+        wm = inv @ o.matrix_world; bys = [(wm @ Vector(c)).y for c in o.bound_box]
+        if o.type != 'MESH' or max(bys) - min(bys) <= 1.6:      # small things (seats, bags, gear) stay whole
+            q = o.copy(); C.collection.objects.link(q); q.parent = S_[slab_of((max(bys) + min(bys)) / 2)]; q.matrix_parent_inverse = Matrix(); q.matrix_basis = wm; continue
         ev = o.evaluated_get(dg)
         try: me = bpy.data.meshes.new_from_object(ev, preserve_all_data_layers=True, depsgraph=dg)
         except RuntimeError: continue
@@ -58,7 +66,7 @@ def peel(P, times, t):
             v = min(1.0, u); v2 = v * v; side = 1 if k % 2 else -1
             e.location = (side * 7.0 * v2, -3.2 * v, 9.0 * v2); e.rotation_euler = (math.radians(-28 * v), math.radians(side * 35 * v2), 0)
             hide = u >= 1; gone += 1
-        for o in e.children: o.hide_render = hide
+        for o in e.children_recursive: o.hide_render = hide
     return gone
 
 def still(n):
@@ -66,5 +74,5 @@ def still(n):
     def f(P):
         peel(P, [(k - n) * .14 + .30 for k in range(NS)], .45)
         y = BOUNDS[n + 1]
-        cam((-5.0, y - 14.0, 3.0), (.2, y + .8, -.25), 46, roll=-5); fill((-3, y - 6, 2.5), (0, y + 1, -.3), 160)
+        cam((-5.0, y - 14.5, 3.4), (.2, y + .8, 1.15), 46, roll=-5); fill((-3, y - 6, 2.5), (0, y + 1, -.3), 160)
     return f
