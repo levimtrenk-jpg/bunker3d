@@ -17,8 +17,11 @@ class Room9(Shot):
 class Man:
     """the man in pyjamas; pose = {bone: direction}, hands by targets"""
     def __init__(s, who='pal', loc=(-.42, -.05, .66), yaw=90, pyj=(.22, .36, .62)):
-        s.rig = rig = hload.load_character(who, os.environ.get('HLIB', '/tmp/hlib')); hmotion.apply_bvh(rig, R9 + '/humans/mocap/82_08.bvh', frame_start=1, src_start=30, src_end=30, in_place=True); look.S.frame_set(1); s.upd(); rig.animation_data_clear(); s.upd(); rig.rotation_euler = (0, 0, math.radians(yaw)); s.upd(); s.base = {b.name: b.matrix_basis.copy() for b in rig.pose.bones}; s.loc0 = rig.location.copy(); s.move(loc); a, b = s.P('thigh_l'), s.P('thigh_r'); d = V(math.cos(math.radians(yaw - 90)), math.sin(math.radians(yaw - 90)), 0); s.N, s.F = ('l', 'r') if (yaw == 90 and a.y < b.y) or (yaw != 90) else ('r', 'l')
-        nm = f'pyj{len([m for m in D.materials if m.name.startswith("pyj")])}'; scan(nm, 'Fabric086', .16, 'obj', tint=pyj, sat=.5, bump=.8, dist=.0015, haze=False, sheen=.35); s.suit = next(o for o in rig.children_recursive if 'casualsuit' in o.name); s.suit.data.materials.clear(); s.suit.data.materials.append(M[nm]); s.body = next(o for o in rig.children_recursive if o.name.endswith('.body'))
+        old = who not in ('pal', 'man', 'boy', 'woman')
+        if old: import cast; rig = cast.load(who, (0, 0, 0), 0)[0]; look.S.frame_set(1); bpy.context.view_layer.update(); rig.animation_data_clear(); [pb_.constraints.remove(c_) for pb_ in rig.pose.bones for c_ in list(pb_.constraints)]
+        else: rig = hload.load_character(who, os.environ.get('HLIB', '/tmp/hlib')); hmotion.apply_bvh(rig, R9 + '/humans/mocap/82_08.bvh', frame_start=1, src_start=30, src_end=30, in_place=True); look.S.frame_set(1); s.upd(); rig.animation_data_clear()
+        s.rig = rig; s.upd(); rig.rotation_euler = (0, 0, math.radians(yaw)); s.upd(); s.base = {b.name: b.matrix_basis.copy() for b in rig.pose.bones}; s.loc0 = rig.location.copy(); s.move(loc); a, b = s.P('thigh_l'), s.P('thigh_r'); d = V(math.cos(math.radians(yaw - 90)), math.sin(math.radians(yaw - 90)), 0); s.N, s.F = ('l', 'r') if (yaw == 90 and a.y < b.y) or (yaw != 90) else ('r', 'l')
+        nm = f'pyj{len([m for m in D.materials if m.name.startswith("pyj")])}'; scan(nm, 'Fabric086', .16, 'obj', tint=pyj, sat=.5, bump=.8, dist=.0015, haze=False, sheen=.35); s.suit = next(o for o in rig.children_recursive if 'suit' in o.name or 'overall' in o.name or 'cloth' in o.name or 'shirt' in o.name); (s.suit.data.materials.clear(), s.suit.data.materials.append(M[nm])) if not old else 0; s.body = next(o for o in rig.children_recursive if o.name.endswith('.body'))
         for o in rig.children_recursive:
             if 'shoes' in o.name: o.hide_render = o.hide_viewport = True
         for md in list(s.body.modifiers):
@@ -72,7 +75,7 @@ class k2(Bed):
     """two in the morning, fast asleep"""
     def build(s): s.bed(lamp=.25)
     def frame(s, t, d):
-        b = .5 + .5 * math.sin(2.2 * t); p = {**SLEEP, 'b': {**SLEEP['b'], 'spine_03': (-1, 0, .07 + .03 * b), 'head': (-1, -.02 - .10 * ease((t - .4) / 1.2), .30)}}; s.m.pose(p); s.blanket(); h = V(*s.m.P('head')); take([(0, (V(-.66, .28, .74), V(-.72, .93, .66), 50), (V(-.55, -.02, .78), V(-.72, .93, .67), 46)), (.75, (V(1.0, -1.9, 1.75), V(-.15, 0, .70), 34), (V(.45, -1.55, 1.45), V(-.35, 0, .72), 36))], t, d, 5, .004)
+        b = .5 + .5 * math.sin(2.2 * t); p = {**SLEEP, 'b': {**SLEEP['b'], 'spine_03': (-1, 0, .07 + .03 * b), 'head': (-1, -.02 - .10 * ease((t - .4) / 1.2), .30)}}; s.m.pose(p); s.blanket(); h = V(*s.m.P('head')); take([(0, (V(-.66, .28, .74), V(-.72, .93, .66), 50), (V(-.55, -.02, .78), V(-.72, .93, .67), 46)), (.75, (V(1.0, -1.9, 1.75), V(-.35, 0, .70), 32), (V(.45, -1.55, 1.45), V(-.55, 0, .72), 33))], t, d, 5, .004)
 @shot
 class k4(Bed):
     """he shoots up, both hands on the calf"""
@@ -90,7 +93,7 @@ class k13(Bed):
     """not folded: the opposite"""
     def build(s): s.bed()
     def frame(s, t, d):
-        a = float(s.cut) if hasattr(s, 'cut') else 1.15; u = ease((t - a) / .45); v = ease((t - .10) / .35); p = mixp(mixp(SIT, FOLD, v), {**PULLP, 'r': SIT['r']}, u); s.m.pose(wob9(p, t, .7)); s.blanket(.62, 1.12, 1); take([(0, (V(.10, -1.75, 1.10), V(-.05, 0, .85), 38), (V(.20, -1.45, 1.0), V(-.02, 0, .85), 40)), (a, (V(.75, -1.70, 1.35), V(.15, 0, .75), 36), (V(.50, -1.45, 1.15), V(.18, 0, .75), 37))], t, d, 5, .005)
+        a = 1.38; u = ease((t - a) / .45); v = ease((t - .10) / .35); p = mixp(mixp(SIT, FOLD, v), {**PULLP, 'r': SIT['r']}, u); s.m.pose(wob9(p, t, .7)); s.blanket(.62, 1.12, 1); take([(0, (V(.10, -1.75, 1.10), V(-.05, 0, .85), 38), (V(.20, -1.45, 1.0), V(-.02, 0, .85), 40)), (a, (V(.75, -1.70, 1.35), V(.15, 0, .75), 36), (V(.50, -1.45, 1.15), V(.18, 0, .75), 37))], t, d, 5, .005)
 @shot
 class k14(Bed):
     """toes in both hands, pulled towards the knee"""
@@ -101,9 +104,9 @@ class k14(Bed):
 class k16(Bed):
     """before bed: lean on the wall, back heel down"""
     who = 'pal'; tint_ = (.22, .36, .62)
-    def build(s): s.room9(); s.m = Man(s.who, (.95, 1.0, .95), 180, s.tint_)
+    def build(s): s.room9(); s.m = Man(s.who, (1.80, 1.0, .95), 180, s.tint_); area((3.2, -.6, 1.2), (1.8, .6, .5), .8, 22, (1, .80, .58))
     def frame(s, t, d):
-        b = .5 - .5 * math.cos(2.4 * t); y = .98 + .05 * b; p = dict(loc=(.95, y - .10, .90 - .02 * b), b={'pelvis': (0, .10, 1), 'spine_01': (0, .16, 1), 'spine_02': (0, .20, 1), 'spine_03': (0, .22, 1), 'neck_01': (0, .15, 1), 'head': (-.10 * math.sin(1.3 * t), .02, 1), 'thigh_NEAR': (0, .62 + .12 * b, -1), 'calf_NEAR': (0, -.12 - .10 * b, -1), 'foot_NEAR': (0, 1, -.42), 'thigh_FAR': (0, -.46, -1), 'calf_FAR': (0, -.62, -1), 'foot_FAR': (0, 1, -.42)}, r=[('N', (1.13, 1.42, 1.38), (.4, -.3, -1), (0, .5, 1)), ('F', (.77, 1.42, 1.38), (-.4, -.3, -1), (0, .5, 1))], f={**CALM, 'mouthSmileLeft': .4, 'mouthSmileRight': .4}, curl=4); s.m.pose(p); z = min(s.m.P('foot_l', True).z, s.m.P('foot_r', True).z); s.m.rig.location.z -= z - .025; s.m.upd(); take([(0, (V(2.9, -.55, 1.05), V(.95, .72, .85), 32), (V(2.55, -.15, .95), V(.95, .70, .85), 32)), (1.5, (V(2.05, -.30, .45), V(.95, .35, .38), 36), (V(1.9, -.05, .50), V(.95, .40, .40), 38))], t, d, 5, .004)
+        b = .5 - .5 * math.cos(2.4 * t); y = .98 + .05 * b; p = dict(loc=(1.80, y - .10, .90 - .02 * b), b={'pelvis': (0, .10, 1), 'spine_01': (0, .16, 1), 'spine_02': (0, .20, 1), 'spine_03': (0, .22, 1), 'neck_01': (0, .15, 1), 'head': (-.10 * math.sin(1.3 * t), .02, 1), 'thigh_NEAR': (0, .62 + .12 * b, -1), 'calf_NEAR': (0, -.12 - .10 * b, -1), 'foot_NEAR': (0, 1, -.42), 'thigh_FAR': (0, -.46, -1), 'calf_FAR': (0, -.62, -1), 'foot_FAR': (0, 1, -.42)}, r=[('N', (1.98, 1.42, 1.38), (.4, -.3, -1), (0, .5, 1)), ('F', (1.62, 1.42, 1.38), (-.4, -.3, -1), (0, .5, 1))], f={**CALM, 'mouthSmileLeft': .4, 'mouthSmileRight': .4}, curl=4); s.m.pose(p); z = min(s.m.P('foot_l', True).z, s.m.P('foot_r', True).z); s.m.rig.location.z -= z + .005; s.m.upd(); take([(0, (V(3.95, -.70, 1.10), V(1.80, .72, .86), 32), (V(3.65, -.25, 1.0), V(1.80, .72, .86), 32)), (1.5, (V(3.1, -.55, .42), V(1.80, .42, .40), 34), (V(3.0, -.15, .48), V(1.80, .48, .42), 36))], t, d, 5, .004)
 @shot
 class k17(k16):
     who = 'dold'; tint_ = (.55, .20, .16)
@@ -112,7 +115,7 @@ class k19(Bed):
     """asleep again; a foot looks out from under the duvet and the toes pull back"""
     def build(s): s.bed(lamp=.35)
     def frame(s, t, d):
-        u = .5 - .5 * math.cos(5 * t); p = {**SLEEP, 'f': {**CLOSED, 'mouthSmileLeft': .8, 'mouthSmileRight': .8}, 'b': {**SLEEP['b'], 'foot_NEAR': (.55 - .75 * u, -.12, .85)}}; s.m.pose(p); s.blanket(-.25, .52); f = V(*s.m.P('foot_' + s.m.N)); take([(0, (V(.95, -1.6, 1.45), V(-.2, 0, .68), 36), (V(.75, -1.3, 1.20), V(-.15, 0, .68), 38)), (1.45, (f + V(.70, -.62, .30), f + V(-.02, 0, .06), 42), (f + V(.45, -.50, .18), f + V(-.01, 0, .07), 46))], t, d, 5, .004)
+        u = .5 - .5 * math.cos(5 * t); p = {**SLEEP, 'f': {**CLOSED, 'mouthSmileLeft': .8, 'mouthSmileRight': .8}, 'b': {**SLEEP['b'], 'foot_NEAR': (.55 - .75 * u, -.12, .85)}}; s.m.pose(p); s.blanket(-.25, .52); f = V(*s.m.P('foot_' + s.m.N)); take([(0, (V(.75, -1.7, 1.50), V(-.45, 0, .70), 33), (V(.55, -1.45, 1.30), V(-.45, 0, .70), 34)), (1.45, (f + V(.70, -.62, .30), f + V(-.02, 0, .06), 42), (f + V(.45, -.50, .18), f + V(-.01, 0, .07), 46))], t, d, 5, .004)
 # ---------- the leg, centimetres, standing on z = 0, toes to -y; laid on the bed by LAY
 class Leg(Shot):
     haze = None; expo = .15
@@ -120,7 +123,7 @@ class Leg(Shot):
         mats9(); matsf(); xskin()
         if set_: dark((.020, .030, .060), 1.0); scan('sheet9', 'Fabric085', 30, 'world', tint=(1.5, 1.55, 1.7), sat=.1, bump=.8, dist=.25, sheen=.3); X, Y = np.meshgrid(np.linspace(-70, 70, 160), np.linspace(-60, 60, 140)); poly('sh', np.stack([X, Y, -6.6 + 1.6 * fb(X * .05, Y * .05, 4) + .9 * np.abs(np.sin(.16 * X + .2 * Y + 3 * fb(X * .03, Y * .03, 3))) - 1.5 * np.exp(-(Y / 7) ** 2)], -1).reshape(-1, 3), grid(160, 140), 'sheet9'); area((-30, -45, 45), (0, 0, 0), 18, 26000, (1.0, .70, .42)); area((40, 35, 40), (0, 0, 0), 22, 40000, (.42, .60, 1.0)); area((0, -60, 15), (0, 0, 0), 20, 5000, (.8, .85, 1.0))
         else: dark((.012, .016, .026), 1.0); area((-35, -45, 50), (0, 0, 5), 20, 30000, (1, .86, .74)); area((40, 30, 30), (0, 0, 0), 20, 36000, (.5, .72, 1.0))
-        s.f = Foot9('r'); v = s.f.v; s.zk = v[:, 2].max(); bk = np.clip(s.f.no[:, 1] * 1.4 + .1, 0, 1); s.zc = s.zk * .70; s.w = np.exp(-((v[:, 2] - s.zc) / 5.2) ** 2) * bk; s.w2 = np.exp(-((v[:, 2] - s.zc - 1) / 2.6) ** 2 - ((v[:, 0] - v[:, 0].mean()) / 2.4) ** 2) * bk; cs = v[np.abs(v[:, 2] - s.zc) < 1.2]; s.cx = cs.mean(0); s.LAY = Matrix.Translation((0, 0, 0)) @ RY(math.pi / 2) @ RZ(math.pi) @ T_(-s.cx[0], -s.cx[1], -s.zc); s.o = []; s.f.wrinkle(0, wet=.15)
+        s.f = Foot9('r', 'pal'); v = s.f.v; s.zk = v[:, 2].max(); bk = np.clip(s.f.no[:, 1] * 1.4 + .1, 0, 1); s.zc = s.zk * .70; s.w = np.exp(-((v[:, 2] - s.zc) / 5.2) ** 2) * bk; s.w2 = np.exp(-((v[:, 2] - s.zc - 1) / 2.6) ** 2 - ((v[:, 0] - v[:, 0].mean()) / 2.4) ** 2) * bk; cs = v[np.abs(v[:, 2] - s.zc) < 1.2]; s.cx = cs.mean(0); s.LAY = Matrix.Translation((0, 0, 0)) @ RY(math.pi / 2) @ RZ(math.pi) @ T_(-s.cx[0], -s.cx[1], -s.zc); s.o = []; s.f.wrinkle(0, wet=.15)
         if x: s.f.o.data.materials[0] = M['xs']; s.inner()
         m = s.f.mat
     def inner(s):
@@ -144,12 +147,12 @@ class Leg(Shot):
 class k1(Leg):
     """a calf on the sheet, and it locks"""
     def build(s): s.leg()
-    def frame(s, t, d): a = .62; k = outq((t - a) / .14) * (1 + .10 * math.sin(38 * t) * math.exp(-max(0, t - a) * 3)); s.shape(k, t, 1.0 * (t > a)); s.glow(5200 * k * (.75 + .25 * math.sin(16 * t))); q = math.exp(-abs(t - a - .06) * 9); take([(0, (V(-26, -42, 24), V(0, 0, 0), 38), (V(-8, -30, 15), V(0, 0, 1.5), 42)), (a + .02, (V(12, -24, 14), V(0, 0, 2), 42), (V(4, -21, 9), V(-1, 0, 2.5), 46))], t, d, 9, .03 + .5 * q)
+    def frame(s, t, d): a = .62; k = outq((t - a) / .14) * (1 + .10 * math.sin(38 * t) * math.exp(-max(0, t - a) * 3)); s.shape(k, t, 1.0 * (t > a)); s.glow(5200 * k * (.75 + .25 * math.sin(16 * t))); q = math.exp(-abs(t - a - .06) * 9); take([(0, (V(-66, -44, 38), V(-14, 0, 0), 34), (V(-50, -42, 28), V(-10, 0, 0), 35)), (a + .02, (V(-22, -44, 20), V(-5, 0, 1), 36), (V(-12, -36, 13), V(-4, 0, 1.5), 38))], t, d, 9, .03 + .5 * q)
 @shot
 class k3(Leg):
     """inside the leg: the muscle clamps into a hard knot"""
     def build(s): s.leg(True)
-    def frame(s, t, d): s.clr(); a = .80; k = outq((t - a) / .13); s.shape(.75 * k, t, k); s.muscle(k * (1 + .05 * math.sin(36 * t)), 0, 0, t); s.glow(9000 * k * (.7 + .3 * math.sin(18 * t))); q = math.exp(-abs(t - a - .05) * 9); take([(0, (V(30, -40, 22), V(2, 0, 0), 38), (V(16, -32, 15), V(0, 0, 0), 40)), (a, (V(-10, -24, 12), V(0, 0, 1), 42), (V(3, -20, 10), V(0, 0, 1), 44))], t, d, 9, .03 + .5 * q)
+    def frame(s, t, d): s.clr(); a = 1.62; k = outq((t - a) / .13); s.shape(.75 * k, t, k); s.muscle(k * (1 + .05 * math.sin(36 * t)), 0, 0, t); s.glow(9000 * k * (.7 + .3 * math.sin(18 * t))); q = math.exp(-abs(t - a - .05) * 9); take([(0, (V(-58, -50, 34), V(-10, 0, 0), 34), (V(-30, -46, 22), V(-6, 0, 0), 36)), (a, (V(-18, -40, 18), V(-4, 0, 1), 37), (V(-4, -34, 14), V(-3, 0, 1), 39))], t, d, 9, .03 + .5 * q)
 @shot
 class k9(Leg):
     """who locked it: a padlock snaps shut on the calf"""
@@ -166,7 +169,7 @@ class k10(Leg):
     def frame(s, t, d):
         s.clr(); s.shape(.6, t, .5); s.muscle(.9 + .06 * math.sin(20 * t), 0, 0, t); s.glow(5200 * max(.2, 1 - .6 * t)); L = []
         for k in range(5): u = (t * .9 + k / 5) % 1; b, f = sphere(16, 11); L.append((b * V(.62, .62, 1.0) + s.nP[int(u * 59)], f))
-        v, f = merge(L); o = poly('pp', v, f, 'puls'); o.matrix_world = s.LAY; s.o.append(o); n = np.array(s.LAY @ Vector(s.nP[25])); e = np.array(s.LAY @ Vector(s.nP[-1])); take([(0, (V(8, -40, 16), V(0, 0, 0), 38), (V(2, -32, 13), V(0, 0, 1), 38)), (1.65, (e + V(6, -17, 10), e, 38), (n + V(2, -13, 8), n, 40))], t, d, 9, .03)
+        v, f = merge(L); o = poly('pp', v, f, 'puls'); o.matrix_world = s.LAY; s.o.append(o); n = np.array(s.LAY @ Vector(s.nP[25])); e = np.array(s.LAY @ Vector(s.nP[-1])); take([(0, (V(-12, -46, 18), V(-4, 0, 0), 36), (V(-2, -36, 14), V(-1, 0, 1), 38)), (1.65, (e + V(-6, -20, 11), e + V(-1, 0, 0), 36), (e + V(-9, -13, 8), e + V(-1, 0, 0), 38))], t, d, 9, .03)
 @shot
 class k11(Inside):
     """squeeze! squeeze! the nerve fires into the fibres and they jerk"""
@@ -183,14 +186,14 @@ class k11(Inside):
 class k15(Leg):
     """the muscle is drawn long and lets go"""
     def build(s): s.leg(True)
-    def frame(s, t, d): s.clr(); u = ease((t - .15) / 1.0); r = ease((t - 1.05) / .5); s.shape(.75 * (1 - u), t, .6 * (1 - u)); s.muscle(1 - u, u * (1 - .4 * r), r, t); s.glow(7000 * (1 - r) + 4200 * r, (1.0, .06 + .9 * r, .02 + .28 * r) if r < .5 else (.10, 1.0, .35)); take([(0, (V(-6, -24, 12), V(0, 0, 1), 42), (V(-16, -34, 17), V(3, 0, 0), 38)), (1.25, (V(20, -34, 18), V(3, 0, 0), 38), (V(10, -40, 20), V(3, 0, 0), 38))], t, d, 9, .03)
+    def frame(s, t, d): s.clr(); u = ease((t - .15) / 1.0); r = ease((t - 1.05) / .5); s.shape(.75 * (1 - u), t, .6 * (1 - u)); s.muscle(1 - u, u * (1 - .4 * r), r, t); s.glow(7000 * (1 - r) + 4200 * r, (1.0, .06 + .9 * r, .02 + .28 * r) if r < .5 else (.10, 1.0, .35)); take([(0, (V(-6, -34, 15), V(-3, 0, 1), 38), (V(-20, -42, 19), V(-5, 0, 0), 36)), (1.25, (V(-44, -44, 24), V(-9, 0, 0), 36), (V(-34, -50, 24), V(-8, 0, 0), 36))], t, d, 9, .03)
 # ---------- night houses, pills
 @shot
 class k5(Shot):
     """ten windows; six of them light up"""
     haze = None; expo = .1
     def build(s):
-        mats9(); xskin(); dark((.012, .020, .050), 1.0); s.W = []; bx((0, 6, 9), (26, 8, 26), 'brick', .05); emit('dkw', (.010, .016, .034), 1.0); plain('frm', (.40, .36, .30), .7); g = np.random.default_rng(2)
+        mats9(); matsf(); xskin(); dark((.012, .020, .050), 1.0); s.W = []; bx((0, 6, 9), (26, 8, 26), 'brick', .05); emit('dkw', (.010, .016, .034), 1.0); plain('frm', (.40, .36, .30), .7); g = np.random.default_rng(2)
         for i in range(10):
             x, z = -8.8 + 4.4 * (i % 5), 13.2 if i < 5 else 6.4; bx((x, 1.90, z), (2.9, .3, 3.9), 'frm', .06); m, n = look.new(f'wn{i}'); e = n('ShaderNodeEmission', i={'Color': (1.0, .50, .16, 1), 'Strength': 0}); e.name = 'e'; b = n('ShaderNodeBsdfGlossy', i={'Color': (.10, .13, .20, 1), 'Roughness': .15}); a = n('ShaderNodeAddShader'); n.link(e.outputs[0], a.inputs[0]); n.link(b.outputs[0], a.inputs[1]); kit.out(n, a.outputs[0], False); bx((x, 1.76, z), (2.5, .1, 3.5), f'wn{i}', .02); [bx((x + a_, 1.66, z + b_), sz, 'frm', .02) for a_, b_, sz in ((0, 0, (.12, .14, 3.5)), (0, .5, (2.5, .14, .12)))]; bx((x, 1.45, z - 2.05), (3.2, .8, .22), 'conc', .04); l = point((x, .9, z), .4, 0, (1.0, .52, .20)); hd, f = sphere(24, 16); sil = [poly('sl', hd * V(.42, .06, .52) + V(x - .3, 1.70, z + .15), f, 'black'), poly('sl', hd * V(.85, .06, .8) + V(x - .3, 1.70, z - 1.2), f, 'black')]; [setattr(o, 'hide_render', True) for o in sil]; s.W.append((l, sil, z))
         area((-22, -26, 34), (0, 2, 9), 14, 5200, (.45, .60, 1.0)); X, Y = np.meshgrid(np.linspace(-60, 60, 40), np.linspace(-50, 10, 40)); poly('gr', np.stack([X, Y, 0 * X], -1).reshape(-1, 3), grid(40, 40), 'conc'); b, f = sphere(40, 28); poly('mo', b * 1.7 + V(-9, 30, 33), f, 'lamp')
@@ -200,7 +203,7 @@ class k5(Shot):
         take([(0, (V(-9, -34, 7), V(0, 2, 9.8), 26), (V(3, -31, 10), V(0, 2, 9.8), 26))], t, d, 11, .05)
 class Pills(Set):
     def bottle_(s):
-        s.table(); matsf(); m, n = look.new('amb'); lw = n('ShaderNodeLayerWeight', i={'Blend': .35}); tr = n('ShaderNodeBsdfTransparent', i={'Color': (.95, .50, .14, 1)}); g = n('ShaderNodeBsdfGlossy', i={'Roughness': .06}); df = n('ShaderNodeBsdfDiffuse', i={'Color': (.55, .18, .02, 1)}); a = n('ShaderNodeMixShader', i={0: .22}); n.link(tr.outputs[0], a.inputs[1]); n.link(df.outputs[0], a.inputs[2]); x = n('ShaderNodeMixShader'); n.link(n.m('MULTIPLY', lw.outputs['Fresnel'], .8), x.inputs[0]); n.link(a.outputs[0], x.inputs[1]); n.link(g.outputs[0], x.inputs[2]); kit.out(n, x.outputs[0], False); plain('pill', (.80, .78, .72), .55, (.72, .70, .64), 30, .3, .01, sss=.2, ssc=.1); s.k = link(D.objects.new('bt', None)); L = [lat([(2.55, .2), (2.7, 0), (2.7, .3), (2.7, 6.6), (2.2, 7.3), (2.2, 8.0), (2.05, 8.0), (2.05, 7.2), (2.55, 6.5)], 'amb', 90), lat([(2.74, 1.1), (2.76, 1.12), (2.76, 5.7), (2.74, 5.72)], 'enam', 90)]; lab = decal(words([('Mg', 330)], 700, 420, fill=255) if False else words([('Mg', 330)], 700, 420), (0, -2.80, 3.4), 3.6, 2.2, (.06, .20, .42), depth=.01); L.append(lab) if lab else 0; [setattr(o, 'parent', s.k) for o in L if o]; s.P = [poly('pl', *(lambda b, f: (b * V(.42, .42, .20), f))(*sphere(20, 12)), 'pill')]; s.P += [inst(s.P[0], (0, 0, -20)) for _ in range(139)]
+        s.table(); matsf(); [bx((0, i * 1.9, -.15), (40, 1.865, .3), 'tbl', .04) for i in range(-16, -5)]; area((-22, -34, 34), (0, -3, 4), 14, 13000, (1.0, .84, .68)); area((28, -8, 28), (0, -3, 4), 14, 13000, (.68, .86, 1.0)); m, n = look.new('amb'); lw = n('ShaderNodeLayerWeight', i={'Blend': .35}); tr = n('ShaderNodeBsdfTransparent', i={'Color': (.95, .50, .14, 1)}); g = n('ShaderNodeBsdfGlossy', i={'Roughness': .06}); df = n('ShaderNodeBsdfDiffuse', i={'Color': (.55, .18, .02, 1)}); a = n('ShaderNodeMixShader', i={0: .22}); n.link(tr.outputs[0], a.inputs[1]); n.link(df.outputs[0], a.inputs[2]); x = n('ShaderNodeMixShader'); n.link(n.m('MULTIPLY', lw.outputs['Fresnel'], .8), x.inputs[0]); n.link(a.outputs[0], x.inputs[1]); n.link(g.outputs[0], x.inputs[2]); kit.out(n, x.outputs[0], False); plain('pill', (.80, .78, .72), .55, (.72, .70, .64), 30, .3, .01, sss=.2, ssc=.1); s.k = link(D.objects.new('bt', None)); L = [lat([(2.55, .2), (2.7, 0), (2.7, .3), (2.7, 6.6), (2.2, 7.3), (2.2, 8.0), (2.05, 8.0), (2.05, 7.2), (2.55, 6.5)], 'amb', 90), lat([(2.74, 1.1), (2.76, 1.12), (2.76, 5.7), (2.74, 5.72)], 'enam', 90)]; lab = decal(words([('Mg', 330)], 700, 420, fill=255) if False else words([('Mg', 330)], 700, 420), (0, -2.80, 3.4), 3.6, 2.2, (.06, .20, .42), depth=.01); L.append(lab[0]); [setattr(o, 'parent', s.k) for o in L if o]; s.P = [poly('pl', *(lambda b, f: (b * V(.42, .42, .20), f))(*sphere(20, 12)), 'pill')]; s.P += [inst(s.P[0], (0, 0, -20)) for _ in range(139)]
 @shot
 class k7(Pills):
     """the usual suspect tips over and spills"""
@@ -227,7 +230,7 @@ class k8(Pills):
         s.bottle_(); s.k.location = (-9, 6, 0); lat([(0, .3), (3.0, .3), (3.2, 9.6), (3.35, 9.7), (3.45, 9.6), (3.25, 0), (0, 0)], 'pane', 90); emit('grn', (.10, 1.0, .30), 3.0); s.rg = poly('rg', *tube(np.array([(3.55 * math.cos(a), 3.55 * math.sin(a), 7.2) for a in np.linspace(0, 2 * np.pi, 80)]), .09, 10)[:2], 'grn'); g = np.random.default_rng(4); s.q = [(r := 2.6 * g.uniform(0, 1) ** .5, a := g.uniform(0, 6.3), V(r * math.cos(a), r * math.sin(a), .5 + 6.6 * i / len(s.P)), .05 + 1.25 * i / len(s.P), g.uniform(0, 6, 3)) for i in range(len(s.P))]
     def frame(s, t, d):
         for o, (_, _, p, t0, w) in zip(s.P, s.q): q = t - t0; z = p[2] + max(0, 14 - 60 * q * q - 20 * q) if q < .5 else p[2]; o.hide_render = q < 0; o.location = (p[0], p[1], z + .25 * abs(math.sin(16 * q)) * math.exp(-6 * max(0, q - .3)) * (q > .3)); o.rotation_euler = w
-        M['grn'].node_tree.nodes['Emission'].inputs[1].default_value = 1.0 + 7 * ease((t - 1.3) / .2) * (.7 + .3 * math.sin(14 * t)) if 'Emission' in M['grn'].node_tree.nodes else 0; take([(0, (V(-10, -22, 13), V(0, 0, 5), 38), (V(5, -20, 9), V(0, 0, 5.4), 40))], t, d, 9, .02)
+        next(q for q in M['grn'].node_tree.nodes if q.type == 'EMISSION').inputs['Strength'].default_value = 1.0 + 7 * ease((t - 1.3) / .2) * (.7 + .3 * math.sin(14 * t)); take([(0, (V(-10, -22, 13), V(0, 0, 5), 38), (V(5, -20, 9), V(0, 0, 5.4), 40))], t, d, 9, .02)
 @shot
 class k18(Shop):
     """the doctor has a look"""
@@ -235,7 +238,7 @@ class k18(Shop):
         matsz(); tiles('stile', (.42, .46, .42), (.55, .55, .5), 1.0); dark((.05, .05, .05), 1.0); X, Z = np.meshgrid(np.linspace(-4, 4, 40), np.linspace(0, 3.4, 30)); poly('wl', np.stack([X, 0 * X + 1.6, Z], -1).reshape(-1, 3), grid(40, 30), 'stile', rest=np.stack([X / .2, Z / .2, 0 * X], -1).reshape(-1, 3)); bx((.9, 1.2, .45), (1.3, .7, .9), 'enam', .02); bx((.9, 1.15, 1.35), (.5, .05, .6), 'woodh', .01); bx((.9, 1.12, 1.35), (.42, .02, .52), 'enam', .005); area((-1.3, -1.5, 2.5), (0, 0, 1.5), .9, 70, (1.0, .92, .82)); area((1.6, .4, 2.4), (0, 0, 1.4), .8, 60, (.7, .85, 1.0)); s.G = []
         for i, (nm, x, yw) in enumerate((('dafm', -.34, 52), ('dman', .36, -52))):
             g = Guy(nm, (x, .15, 0), yw); h = g.h / 1.75; s.G.append(g); o = 'r' if i == 0 else 'l'; k = -1 if o == 'r' else 1; rest_arm(g, 'l' if o == 'r' else 'r'); g.arm(o, [(q * .45, g.w((k * (.24 + .06 * (q % 2)), -.34, (1.10 + .16 * ((q + i) % 2)) * h)), g.d((k * .1, -.8, .5)), g.d((-k * .6, .1, .8)), g.w((k * .55, .1, .95 * h))) for q in range(9)]); g.grip(o, 14, 8); tk = {**CALM, 'mouthSmileLeft': .4, 'mouthSmileRight': .4}; g.face(fkeys([(q * .13, {**tk, 'jawOpen': (.30 if q % 2 else .06) if i == 0 else 0, 'browInnerUp': .5 * (q // 5 % 2)}) for q in range(24)])); g.pose([(q * .5, {'head': (6 if i == 1 and q % 2 else 0, 0, 3 * (-1) ** q), 'spine_03': (2 * (q % 2), 0, 0)}, (0, 0, 0)) for q in range(8)])
-        g = s.G[0]; plain('tubk', (.03, .05, .09), .5); P = [g.w(q) for q in ((-.085, -.02, 1.50), (-.075, -.115, 1.40), (-.02, -.165, 1.25), (.02, -.165, 1.25), (.075, -.115, 1.40), (.085, -.02, 1.50))]; poly('ste', *tube(path([tuple(p) for p in P]), .0055, 12)[:2], 'tubk'); b, f = sphere(24, 14); poly('std', b * V(.024, .012, .024) + V(*g.w((0, -.175, 1.235))), f, 'steelm')
+        g = s.G[0]; g.recolor('casualsuit', .56, top=(.72, .73, .70), k=.95); plain('tubk', (.03, .05, .09), .5); P = [g.w(q) for q in ((-.085, -.02, 1.50), (-.075, -.115, 1.40), (-.02, -.165, 1.25), (.02, -.165, 1.25), (.075, -.115, 1.40), (.085, -.02, 1.50))]; poly('ste', *tube(path([tuple(p) for p in P]), .0055, 12)[:2], 'tubk'); b, f = sphere(24, 14); poly('std', b * V(.024, .012, .024) + V(*g.w((0, -.175, 1.235))), f, 'steelm')
     def frame(s, t, d): s.set(t); take([(0, (V(-.75, -1.95, 1.42), V(0, .1, 1.42), 38), (V(.45, -1.60, 1.48), V(0, .1, 1.48), 40))], t, d, 5, .005)
 SY.SHOTS[:] = SHOTS
 if __name__ == '__main__':
