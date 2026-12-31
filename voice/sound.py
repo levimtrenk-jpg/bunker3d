@@ -14,10 +14,10 @@ def build(DUR, SHOTS, to=lambda t: t):
     tap = L('button_click_ui_0', 0, .5, None, 150); drum = L('low_rumble_sub_0', 0, .42, 900, 30); sand = L('sand_falling_1', 1.0, 2.0, None, 700); rum = even(bp(raw(12.6, 9)[::-1], 70, 330)); off = L('light_switch_off_1', 0, .6, None, 150); laugh = even(L('laughter_group_0', .3, 6, 7000, 200)); goo = even(L('syrup_1', 16.8, 4.6, 3500, 60)); flow = even(L('hand_splash_0', 2, 8, 2600, 60)); zap = L('electric_spark_2', 0, .5, None, 200)
     hit('v1', .12, tap, .30); hit('v2', .52, tap, .60); at('v2', .56, phone(8.9, .85), .26)
     at('v3', .02, phone(4.0, 1.5), .22); at('v4', .1, phone(6.4, .8), .12); at('v4', 1.6, phone(9.4, 1.2), .12)
-    [at('v5', a, phone(b, c), .13) for a, b, c in ((.1, 10.0, 1.4), (1.72, 14.0, .9), (2.75, 18.2, .95))]; bed('v5', 1.7, None, laugh, .05)
+    [at('v5', a, phone(b, c), .13) for a, b, c in ((.1, 10.0, 1.4), (1.72, 14.0, .9), (2.75, 18.2, .95))]; bed('v5', 1.7, None, laugh, .08)
     bed('v6', 1.25, None, rum, .20); at('v7', .1, phone(22, 2.2), .07)
     bed('v8', .35, None, rum, .34, .4); bed('v9', 0, None, rum, .40)
-    bed('v10', 0, None, flow, .26); bed('v10', 0, None, goo, .10)
-    [(hit('v11', .44 * i + .03, drum, .85), at('v11', .44 * i + .18, sand[int(.1 * i * SR):][:int(.26 * SR)], .16)) for i in range(5)]
+    bed('v10', 0, None, flow, .17); bed('v10', 0, None, goo, .10)
+    [(hit('v11', .44 * i + .03, drum, .50), at('v11', .44 * i + .18, sand[int(.1 * i * SR):][:int(.26 * SR)], .16)) for i in range(5)]
     bed('v12', 0, None, rum, .10, .2, .3); bed('v13', 0, 1.2, rum, .34, .05, .06); hit('v13', 1.25, off, .60); [at('v13', .98 + .08 * i, zap[:int(.05 * SR)], .10) for i in range(3)]
-    at('v13', 1.95, phone(30.5, 1.7), .13); at('v14', .05, phone(33.5, 1.4), .16); bed('v15', 0, None, laugh, .17, .1, .3); return m.mix
+    at('v13', 1.95, phone(30.5, 1.7), .13); at('v14', .05, phone(33.5, 1.4), .16); bed('v15', 0, None, laugh, .26, .1, .3); return m.mix
