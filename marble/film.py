@@ -410,7 +410,10 @@ class Core(Set):
     def build(s): s.table(); s.m = Marb(); s.o = smalls(SM9); s.dr = []; g = np.random.default_rng(5); s.q = [(g.normal(size=3), g.uniform(.06, .17), g.uniform(0, 1), g.uniform(2.4, 4.6)) for _ in range(90)]; v, f = sphere(24, 16); s.dr = [poly('dp', v * r, f, 'glass9') for _, r, _, _ in s.q]; s.v0 = np.array([q.co for q in s.m.g.data.vertices])
     def shell(s, k, t, c, R_):
         """k 0: colour only, 1: whole marble. the glass is a skin that runs up over the ball from below"""
-        v = s.v0.copy(); z = v[:, 2]; edge = -1.15 + 2.35 * k + .10 * pn(np.arctan2(v[:, 1], v[:, 0]) * 2.0 + t, z * 2) * (k < .999); in_ = np.clip((edge - z) / .16, 0, 1); v *= (.02 + .98 * in_)[:, None] if k < .999 else 1; f = s.m.g; f.hide_render = k < .03; f.data.vertices.foreach_set('co', v.astype(np.float32).ravel()); f.data.update(); s.m.b.hide_render = k < .8; s.m.put(c, R_)
+        v = s.v0.copy(); edge = -1.02 + 2.04 * k
+        if k < .999:          # the ball fills from below: what is above the level lies flat on it, like a liquid surface
+            up_ = v[:, 2] > edge; z = v[up_, 2]; q = np.clip((1 - z) / max(1e-3, 1 - edge), 0, 1); R0 = math.sqrt(max(0, 1 - edge * edge)); l = np.linalg.norm(v[up_, :2], axis=1) + 1e-9; x, y = v[up_, 0] / l * R0 * q, v[up_, 1] / l * R0 * q; v[up_] = np.stack([x, y, edge + .035 * np.sin(7 * x + 9 * t) * np.cos(6 * y - 7 * t) * (1 - q ** 4)], -1)
+        f = s.m.g; f.hide_render = k < .03; f.data.vertices.foreach_set('co', v.astype(np.float32).ravel()); f.data.update(); s.m.b.hide_render = k < .8; s.m.put(c, R_)
     def others(s, t): [setattr(o, 'location', (a * 1.35 + .05 * math.sin(2 * t + i), b + .5, r)) for i, (o, (a, b, r)) in enumerate(zip(s.o, SM9))]; [setattr(o, 'rotation_euler', (.4 * t, 0, .3 * t * (-1) ** i)) for i, o in enumerate(s.o)]
 @shot
 class m22(Core):
