@@ -72,17 +72,32 @@ def mitre(g, party=False):
     R = Matrix.Rotation(math.radians(g.yaw), 4, 'Z')
     for o in L: o.matrix_world = Matrix.Translation(cc) @ R; bone_parent(g, o, 'head')
     return L
+def fill_arm(b):
+    """close the two openings on top of the shoulders (small loops of about 30 edges)"""
+    E = {e for e in b.edges if e.is_boundary}
+    while E:
+        e = E.pop(); L = [e]; st = [e]
+        while st:
+            for v in st.pop().verts:
+                for f in v.link_edges:
+                    if f in E: E.remove(f); L.append(f); st.append(f)
+        c = np.array([v.co for e in L for v in e.verts])
+        if len(L) < 40 and abs(c.mean(0)[0]) > .10 and np.ptp(c[:, 2]) < .12:
+            r_ = bmesh.ops.holes_fill(b, edges=L, sides=0)['faces']; r_ = bmesh.ops.triangulate(b, faces=r_)['faces']; ed = list({e for f in r_ for e in f.edges}); r_ = bmesh.ops.subdivide_edges(b, edges=ed, cuts=2, use_grid_fill=True); vs = [v for v in r_['geom_inner'] if isinstance(v, bmesh.types.BMVert)]
+            for _ in range(8): bmesh.ops.smooth_vert(b, verts=vs, factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+import bmesh
 def mantle(g, seed, col):
     """long robe and a shoulder cape: the hood of the old cloak is cut off at the neck"""
     import bmesh; H0 = {o: o.hide_render for o in g.rig.children_recursive}; robe(g, 'ivory', seed=seed, hood=True)
     for o in g.rig.children_recursive:
-        if o.name.startswith('cape'):
+        if o.name.startswith('cape'): o.hide_render = True; continue
+        if False:
             b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.delete(b, geom=[v for v in b.verts if v.co.z > (.862 + .040 * max(0, min(1, (-v.co.y - .02) / .06))) * g.h], context='VERTS'); b.to_mesh(o.data); b.free(); o.data.materials.clear(); o.data.materials.append(M[col])
         if o.name.startswith('threads') and max((v.co.z for v in o.data.vertices), default=0) > .5 * g.h and min(v.co.z for v in o.data.vertices) > .5 * g.h: o.hide_render = True
         if any(p in o.name for p in ('hair', 'short02')) and o in H0: o.hide_render = H0[o]
     ro = next(o for o in g.rig.children_recursive if o.name.startswith('robe')); q = ro.copy(); q.data = ro.data.copy(); link(q); q.name = 'mant'; h = g.h; co = np.array([v.co for v in q.data.vertices]); no = np.array([v.normal for v in q.data.vertices]); lim = .715 * h + .10 * h * np.clip((np.abs(co[:, 0]) - .10) / .22, 0, 1) ** 2; kill = (co[:, 2] < lim) | (np.abs(co[:, 0]) > .33); co += no * .013; q.data.vertices.foreach_set('co', co.astype(np.float32).ravel()); b = bmesh.new(); b.from_mesh(q.data); b.verts.ensure_lookup_table(); bmesh.ops.delete(b, geom=[b.verts[i] for i in np.nonzero(kill)[0]], context='VERTS')
     for _ in range(6): bmesh.ops.smooth_vert(b, verts=[v for v in b.verts if v.is_boundary], factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
-    b.to_mesh(q.data); b.free(); q.data.materials.clear(); q.data.materials.append(M[col])
+    fill_arm(b); b.to_mesh(q.data); b.free(); q.data.materials.clear(); q.data.materials.append(M[col]); no_w = [v.index for v in q.data.vertices if sum(x.weight for x in v.groups) < .5]; vg = q.vertex_groups.get('spine_03') or q.vertex_groups.new(name='spine_03'); [vg.add([i], 1.0, 'REPLACE') for i in no_w]; print('mantle filled', len(no_w))
 def pope(loc, yaw, staff=True, hat=True):
     g = Guy('dold', loc, yaw); g.realskin() if hasattr(g, 'realskin') else None; mantle(g, 4, 'crimson')
     # red stole with gold crosses down the front, following the robe
