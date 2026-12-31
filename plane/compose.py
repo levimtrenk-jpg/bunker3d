@@ -112,7 +112,7 @@ def fx(im, t):
     return im
 def cover():
     fr = Image.fromarray(get(24).astype(np.uint8)).convert('RGBA'); fr.alpha_composite(Image.new('RGBA', fr.size, (0, 0, 0, 40)))
-    for words, y, size, key in ((['על', 'מה', 'אתם'], 800, 170, set()), (['באמת', 'יושבים?'], 1010, 180, {'יושבים?'})): paste(fr, text(words, size, 18, key), 540, y)
+    for words, y, size, key in ((['על', 'מה', 'אתם'], 800, 140, set()), (['באמת', 'יושבים?'], 990, 140, {'יושבים?'})): paste(fr, text(words, size, 18, key), 540, y)
     return fr.convert('RGB')
 for i in range(NT):
     t = i / 30
