@@ -3,7 +3,7 @@ import json, os, sys, re, glob, subprocess, wave, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D)
 FR, OUTF = sys.argv[1], sys.argv[2]; VAR = sys.argv[3] if len(sys.argv) > 3 else 'tt'; W, H = 1080, 1920; EN = bool(os.environ.get('EN')); TMP = '/tmp/plc'; os.makedirs(TMP, exist_ok=True)
-END = 46.7; NF = int(round(END * 30)); TMP = '/tmp/syc'; os.makedirs(TMP, exist_ok=True)
+END = 46.7; NF = int(round(END * 30)); TMP = '/tmp/syc_' + VAR + ('_en' if os.environ.get('EN') else ''); os.makedirs(TMP, exist_ok=True)
 sys.path.insert(0, R + '/common'); import follow_card12 as FC
 HEND = END; exec(open(D + '/retime.py').read()) if EN else None; E_ = to_en if EN else (lambda t: t); H_ = to_he if EN else (lambda t: t)
 CIN = END - (.0 if EN else .15); CTAP = CIN + 1.75; DUR = CIN + 2.45 if VAR == 'yt' else END; NT = int(round(DUR * 30)); FC.english() if EN else None
