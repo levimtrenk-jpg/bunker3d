@@ -75,7 +75,7 @@ class b05(F.b05):
 class b06(F.b06):
     def build(s): F.b06.build(s); s.dw = Drops(14, 'white', 31, (.12, .34))
     def frame(s, t, d):
-        k = rel('b06', 'אבל'); k2 = rel('b06', 'תקועה'); p = pump(t, .1, 1.35); u = cl((t - .15) / (d - .15)); s.t.shell(round(p * 20) / 20); s.t.fill(16.6, ZT - .55, True, wob=.16 + .22 * abs(math.sin(t * 10))); s.t.pipe(0, core=min(ZT, 14.5 + 40 * u)); L = max(0, 27 * outq((u - .14) / .8)) + .7 * math.sin(t * 8.5) * (u > .25); M_ = Ry(1.6 * math.sin(t * 8.5) + wob(t, k2, 4)); s.r.set(L, M_ @ T4((0, 0, 1.35))); post(s, M_); s.squeeze(p, sm(t, -.1, .3), 9.8); s.dw.set(t - .55, (0, -.6, 27))
+        k = rel('b06', 'אבל'); k2 = rel('b06', 'תקועה'); p = pump(t, .1, 1.35); u = cl((t - .15) / (d - .15)); s.t.shell(round(p * 20) / 20); s.t.fill(16.6, ZT - .55, True, wob=.16 + .22 * abs(math.sin(t * 10))); s.t.pipe(0, core=min(ZT, 14.5 + 82 * u)); L = max(0, 27 * outq((u - .14) / .8)) + .7 * math.sin(t * 8.5) * (u > .25); M_ = Ry(1.6 * math.sin(t * 8.5) + wob(t, k2, 4)); s.r.set(L, M_ @ T4((0, 0, 1.35))); post(s, M_); s.squeeze(p, sm(t, -.1, .3), 9.8); s.dw.set(t - .55, (0, -.6, 27))
         take([(0, (V(-24, -44, 12), V(0, 0, 14), 44), (V(-6, -40, 20), V(0, 0, 18), 46)), (.55, (V(17, -30, 40), V(2, 0, 26), 40), (V(-8, -40, 27), V(2.2, 0, 26), 42)), (k, (V(-15, -20, 16), V(-1.5, 0, 20), 54), (V(4, -21, 22), V(0, 0, 20.4), 54)), (k2, (V(15, -22, 30), V(1.6, 0, 21), 48), (V(-5, -46, 26), V(2.2, 0, 21), 46))], t, d)
 @shot
 class b07(F.b07):
