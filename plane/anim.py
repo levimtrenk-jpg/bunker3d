@@ -33,10 +33,10 @@ def blade(P, i, g, t):                            # a glowing cut that drops thr
     if not 0 <= k < 1: return
     m = D.materials.get('blade')
     if not m:
-        m = D.materials.new('blade'); m.use_nodes = True; n = m.node_tree.nodes; e = n.new('ShaderNodeEmission'); e.inputs[0].default_value = (1, .82, .30, 1); e.inputs[1].default_value = 30
+        m = D.materials.new('blade'); m.use_nodes = True; n = m.node_tree.nodes; e = n.new('ShaderNodeEmission'); e.inputs[0].default_value = (1, .45, .04, 1); e.inputs[1].default_value = 3.5
         m.node_tree.links.new(e.outputs[0], n['Material Output'].inputs[0])
     y = P.off[i] + CUTS[i + 1] + g[i] / 2
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, y, 7.0 - 12.0 * k)); o = C.object; o.scale = (9.0, .07, .22); o.data.materials.append(m); o.name = 'wisp_blade'
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, y, 7.0 - 12.0 * k)); o = C.object; o.scale = (9.0, .05, .09); o.data.materials.append(m); o.name = 'wisp_blade'
 def a2(P, t):                                     # sliced like bread, camera races from nose to tail then pulls out
     g = [2.4 * back((t - CUT0 - STEP * i - .06) / .22) if t > CUT0 + STEP * i + .06 else 0.0 for i in range(7)]
     P.explode(g); spin(P, 26 * t); place(P, ry=-3)
