@@ -82,7 +82,7 @@ def mix():
     if VAR == 'yt':
         fv = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', FC.VOICE, '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True).stdout, np.float32); put(CIN + .08, fv, .95)
     w = wave.open(TMP + '/raw.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(out, -1, 1) * 32767).astype(np.int16).tobytes()); w.close()
-    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', TMP + '/raw.wav', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=8', '-ar', '48000', TMP + '/mix.wav'], check=True)
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', TMP + '/raw.wav', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=8,volume=2.4dB,alimiter=limit=0.84:level=0', '-ar', '48000', TMP + '/mix.wav'], check=True)
 idx = {int(re.findall(r'f(\d+)', os.path.basename(f))[0]): f for f in glob.glob(f'{FR}/f[0-9]*.*')}; miss = [i for i in range(NF) if i not in idx]; print('frames', len(idx), 'missing', miss[:10])
 assert not miss
 def get(k): return np.asarray(Image.open(idx[min(k, NF - 1)]).convert('RGB').resize((W, H), Image.LANCZOS), np.float32)
