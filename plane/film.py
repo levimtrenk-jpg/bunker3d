@@ -88,6 +88,7 @@ if __name__ == '__main__':
     if only.startswith('sl'):
         sys.modules['film'] = sys.modules['__main__']; import slices; [SHOTS.__setitem__(f'sl{n}', slices.still(n)) for n in range(slices.NS)]
     names = (only.split() or list(SHOTS))[j_::n_]
+    names = [n for n in names if not any(os.path.exists(f'{out}/{n}.{e}') for e in ('png', 'jpg'))]          # line B runs the film three times to retry: finished frames are never rendered again
     if not names: sys.exit()
     os.makedirs(out, exist_ok=True); t0 = time.time(); mats(); P = Plane(people=not E('NOP')); print('built', round(time.time() - t0), flush=True); world(); clouds()
     for i, (c, r) in enumerate((((60, 150, -34), 30), ((-85, 210, -30), 40), ((25, 330, -8), 55), ((-190, 420, 10), 70), ((170, 520, 5), 80), ((-60, -190, -36), 34), ((95, -260, -20), 44))): puff(c, r, 40 + i)
