@@ -19,10 +19,12 @@ def lat(prof, mat, k=48, loc=(0, 0, 0), fn=None):
     f += [tuple(range(k))[::-1], tuple(range((len(P) - 1) * k, len(P) * k))]; o = poly('lat', v, f, mat); o.location = loc; return o
 def dark(c=(.01, .015, .04), k=1.0): w = D.worlds.new('w'); look.S.world = w; w.use_nodes = True; b = w.node_tree.nodes['Background']; b.inputs[0].default_value = (*c, 1); b.inputs[1].default_value = k
 def heb(t): return t[::-1] if any('\u0590' <= x <= '\u05ff' for x in t) else t
+EN_ = dict(zip('סילבסטר דצמבר ראשון גרמניה וינה פראג מרץ אפריל מאי יוני יולי אוגוסט ספטמבר אוקטובר נובמבר ינואר פברואר'.split(), 'SYLVESTER December FIRST GERMANY VIENNA PRAGUE March April May June July August September October November January February'.split())) if os.environ.get('EN') else {}
+if EN_: EN_['31.12.335'] = 'DEC 31, 335'
 def words(lines, w=1024, h=512, size=200, fill=255, font=HEF, gap=1.15, y0=None):
     im = Image.new('L', (w, h), 0); d = ImageDraw.Draw(im); H = sum(s for _, s in [(l if isinstance(l, tuple) else (l, size)) for l in lines]) * gap; y = (h - H) / 2 if y0 is None else y0
     for l in lines:
-        t, s = l if isinstance(l, tuple) else (l, size); f = ImageFont.truetype(font if any('\u0590' <= x <= '\u05ff' for x in t) else LAF, int(s), layout_engine=ImageFont.Layout.BASIC); b = f.getbbox(heb(t)); d.text(((w - b[2] + b[0]) / 2 - b[0], y + (s * gap - (b[3] - b[1])) / 2 - b[1]), heb(t), font=f, fill=fill); y += s * gap
+        t, s = l if isinstance(l, tuple) else (l, size); t = EN_.get(t, t); s0 = s; fn_ = font if any('\u0590' <= x <= '\u05ff' for x in t) else LAF; wd = ImageFont.truetype(fn_, int(s), layout_engine=ImageFont.Layout.BASIC).getbbox(t); s = s * min(1, (.95 if t.isupper() else .76) * w / (wd[2] - wd[0])) if EN_ else s; y += (s0 - s) * gap / 2; f = ImageFont.truetype(font if any('\u0590' <= x <= '\u05ff' for x in t) else LAF, int(s), layout_engine=ImageFont.Layout.BASIC); b = f.getbbox(heb(t)); d.text(((w - b[2] + b[0]) / 2 - b[0], y + (s * gap - (b[3] - b[1])) / 2 - b[1]), heb(t), font=f, fill=fill); y += s * gap + (s0 - s) * gap / 2
     return im
 _n = [0]
 def decal(im, c, W, H, mat_col=(.02, .015, .01), R=None, glow=None, rough=.7, metal=0, depth=.004):
