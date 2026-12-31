@@ -50,7 +50,7 @@ for a, b, w in WA:
 pages.append(cur); HOOK = 1.6; caps = [[p[0][0], p[-1][1], [clean(x[2]) for x in p]] for p in pages]
 for i, c in enumerate(caps): c[1] = min(caps[i + 1][0] if i + 1 < len(caps) else END, c[1] + .4)
 T1, T2 = text(['למה', 'הקול', 'שלך'], 118, 16, set()), text(['מוזר', 'בהקלטה?'], 134, 17, {'מוזר'})
-if EN: KEY = set('voice weird me everyone twice air secret bones shakes ear low deep radio gone lie friends'.split()); T1, T2 = text(['Why', 'your', 'voice'], 118, 16, set()), text(['sounds', 'weird'], 150, 17, {'weird'})
+if EN: KEY = set('voice weird me everyone twice air secret bones shakes ear low deep radio gone lie friends'.split()); T1, T2 = text(['Why', 'your', 'voice'], 118, 16, set()), text(['sounds', 'weird'], 130, 17, {'weird'})
 def overlay(fr, t):
     if t < HOOK:
         o = 1 - ease((t - HOOK + .14) / .14)
@@ -90,7 +90,7 @@ def fx(im, t):
     return im
 def cover():
     fr = Image.fromarray(get(int(5.1 * 30)).astype(np.uint8)).convert('RGBA'); fr.alpha_composite(Image.new('RGBA', fr.size, (0, 0, 0, 30)))
-    for words, y, size, key in (((['Why', 'your', 'voice'], 1330, 118, set()), (['sounds', 'weird'], 1510, 150, {'weird'})) if EN else ((['למה', 'הקול', 'שלך'], 1330, 122, set()), (['מוזר', 'בהקלטה?'], 1520, 140, {'מוזר'}))): paste(fr, text(words, size, 18, key), 540, y)
+    for words, y, size, key in (((['Why', 'your', 'voice'], 1330, 118, set()), (['sounds', 'weird'], 1510, 130, {'weird'})) if EN else ((['למה', 'הקול', 'שלך'], 1330, 122, set()), (['מוזר', 'בהקלטה?'], 1520, 140, {'מוזר'}))): paste(fr, text(words, size, 18, key), 540, y)
     return fr.convert('RGB')
 for i in range(NT):
     t = i / 30
