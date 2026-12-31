@@ -92,6 +92,10 @@ NEAR = 'l' if (rig.matrix_world @ rig.pose.bones['thigh_l'].head).y < (rig.matri
 # sore leg: knee drawn up; other leg stretched
 aim('thigh_' + NEAR, (.78, -.10, .50)); aim('calf_' + NEAR, (.70, -.05, -.56)); aim('foot_' + NEAR, (.72, -.04, -.62))
 aim('thigh_' + FAR, (1, .12, -.02)); aim('calf_' + FAR, (1, .05, -.06)); aim('foot_' + FAR, (.35, .05, .90))
+PULL = V in ('pull', 'relax')
+if PULL:
+    aim('spine_01', (.35, 0, 1)); aim('spine_02', (.62, -.02, 1)); aim('spine_03', (.9, -.03, 1)); aim('neck_01', (.6, -.1, 1)); aim('head', (.35, -.14, 1))
+    aim('thigh_' + NEAR, (1, -.10, .04)); aim('calf_' + NEAR, (1, -.06, -.04)); aim('foot_' + NEAR, (-.15, -.02, 1))
 # hands grab the calf
 def P_(b, tail=False): upd(); pb = rig.pose.bones[b]; return rig.matrix_world @ (pb.tail if tail else pb.head)
 knee = P_('calf_' + NEAR); ankle = P_('foot_' + NEAR); mid = knee.lerp(ankle, .34)
@@ -105,6 +109,9 @@ reach(NEAR, mid + Vector((-.045, -.095, .035)), (-.2, -1, -.2))
 reach(FAR, mid + Vector((.04, .02, -.075)), (-.2, .6, -.5))
 upd()
 PAIN = dict(eyeSquintLeft=1, eyeSquintRight=1, eyeBlinkLeft=.55, eyeBlinkRight=.55, browInnerUp=.9, browDownLeft=.8, browDownRight=.8, noseSneerLeft=.8, noseSneerRight=.8, jawOpen=.32, mouthStretchLeft=.7, mouthStretchRight=.7, mouthUpperUpLeft=.5, mouthUpperUpRight=.5, cheekSquintLeft=.8, cheekSquintRight=.8, mouthFrownLeft=.6, mouthFrownRight=.6)
+if PULL:
+    toe = P_('foot_' + NEAR, True)
+    reach(NEAR, toe + Vector((-.02, -.05, .0)), (0, -1, -.3)); reach(FAR, toe + Vector((-.02, .05, .0)), (0, .6, -.5))
 hface.ensure_targets(rig)
 for o in hface.meshes(rig):
     for kb in o.data.shape_keys.key_blocks: kb.slider_max = 2.0
@@ -124,7 +131,7 @@ def cramp_mat(m):
         cp = n('ShaderNodeVectorMath', operation='CROSS_PRODUCT', i={1: tuple(float(q_) for q_ in ax)}); n.link(rl.outputs[0], cp.inputs[0]); cl_ = n('ShaderNodeSeparateXYZ'); n.link(cp.outputs[0], cl_.inputs[0])
         fib = n.ramp(n.m('SINE', n.m('ADD', n.m('MULTIPLY', n.m('ADD', cl_.outputs[1], cl_.outputs[2]), 310), n.m('MULTIPLY', n.noise(Pn, 24, 3), 5.0))), .2, .95)
         veins = n.m('MULTIPLY', w, fib)
-        b.inputs['Emission Color'].default_value = (1.0, .025, .005, 1); n.link(n.m('ADD', n.m('MULTIPLY', w, .7), n.m('MULTIPLY', veins, 1.5)), b.inputs['Emission Strength'])
+        b.inputs['Emission Color'].default_value = ((.02, 1.0, .25, 1) if V == 'relax' else (1.0, .025, .005, 1)); n.link(n.m('ADD', n.m('MULTIPLY', w, .7), n.m('MULTIPLY', veins, 1.5)), b.inputs['Emission Strength'])
 scan('pyj', 'Fabric086', .16, 'obj', tint=(.22, .36, .62), sat=.5, bump=.8, dist=.0015, haze=False, sheen=.35)
 cr=D.textures.new('crease','CLOUDS'); cr.noise_scale=.075; cr.noise_depth=2; dm=suit.modifiers.new('crease','DISPLACE'); dm.texture=cr; dm.strength=.011; dm.mid_level=.5
 suit.data.materials.clear(); suit.data.materials.append(M['pyj']); cramp_mat(M['pyj'])
@@ -143,7 +150,7 @@ S.frame_set(1); upd(); me_=bpy.data.meshes.new_from_object(suit.evaluated_get(bp
 Mw_=suit.matrix_world.copy(); suit.modifiers.clear(); suit.data=me_
 co=np.array([v.co for v in me_.vertices]); no=np.array([v.normal for v in me_.vertices]); Mn=np.array(Mw_); wc=co@Mn[:3,:3].T+Mn[:3,3]
 rel=wc-np.array(CEN); along=rel@ax; side=rel-along[:,None]*ax; d2=(along/.075)**2+(np.linalg.norm(side,axis=1)/.085)**2
-co+=no*(np.exp(-d2*1.3)*.05/np.linalg.norm(Mn[:3,:3],axis=0)[0])[:,None]; me_.vertices.foreach_set('co',co.ravel()); me_.update()
+co+=no*(np.exp(-d2*1.3)*(.0 if V=='relax' else .03 if V=='pull' else .05)/np.linalg.norm(Mn[:3,:3],axis=0)[0])[:,None]; me_.vertices.foreach_set('co',co.ravel()); me_.update()
 for q_ in me_.polygons: q_.use_smooth=True
 # duvet thrown back, lying in folds over the far leg and the floor side (cloth simulation)
 n_ = 74; U, W = np.meshgrid(np.linspace(0, 1, n_), np.linspace(0, 1, n_))
@@ -173,9 +180,10 @@ al((.4, -2.2, 1.9), (-.1, 0, .8), 20, 1.6, (.75, .82, 1.0))
 al((CEN.x + .1, CEN.y - .35, CEN.z - .05), tuple(CEN), 1.6, .12, (1.0, .22, .08))
 head = P_('head'); al((head.x + .55, head.y - .75, head.z + .15), tuple(head), 4.5, .5, (1.0, .80, .62))
 
-if V == 'hook':
+if V in ('hook', 'pull', 'relax'):
     T = Vector((.03, -.08, .98)); cam(T + Vector((1.02, -2.20, .66)), T, 46, head.lerp(knee, .5), 3.2)
 else:
     T = knee.lerp(ankle, .35); C_ = T + Vector((.34, -.86, .30)); cam(C_, T, 55, T, 2.8)
+if V == 'relax': hface.key(rig, 1, {k: 0 for k in PAIN})
 print('near', NEAR, 'knee', [round(x, 2) for x in knee], 'ankle', [round(x, 2) for x in ankle], 'head', [round(x, 2) for x in head])
 S.render.filepath = os.path.abspath(OUT); bpy.ops.render.render(write_still=True); print('DONE')
