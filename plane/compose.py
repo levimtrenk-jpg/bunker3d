@@ -14,7 +14,8 @@ CUTS_T = [E_(c) for c in CUTS_T]
 B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255)
 KEY = set('ישבתם לחם האף הזנב מנוע מכ"ם סערות הטייסים מחשבים מתחתיכם נעלמות דלק סנטימטר הגלגלים קערה האוויר הנסתר חשמל יושבים'.split()); clean = lambda w: re.sub(r'[\u0591-\u05c7]|[.,?!:]+$', '', w)
 _c = {}
-def text(words, size=112, stroke=12, key=KEY):
+def text(words, size=112, stroke=12, key=None):
+    key = KEY if key is None else key
     k = (tuple(words), size)
     if k in _c: return _c[k]
     f = ImageFont.truetype(FHE, size, layout_engine=B); fl = ImageFont.truetype(FLA, size, layout_engine=B); he = lambda c: '\u0590' <= c <= '\u05ff'; sp = int(size * .27); ws = [sum((f if he(c) else fl).getlength(c) for c in w) for w in words]; bb = f.getbbox('םק'); w_ = int(sum(ws) + sp * (len(words) - 1) + 100); h_ = bb[3] - bb[1] + 130

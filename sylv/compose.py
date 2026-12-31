@@ -12,7 +12,8 @@ CUTS_T = [E_(c) for c in CUTS_T]
 B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255)
 KEY = set('סילבסטר אפיפיור ברומא דרקון לעיר שמו מת בדצמבר מוזר עשר בלטינית העשירי במרץ מרד המנהיגים לינואר מגרמניה שמח'.split()); clean = lambda w: re.sub(r'[\u0591-\u05c7]|[.,?!:]+$', '', w)
 _c = {}
-def text(words, size=112, stroke=12, key=KEY):
+def text(words, size=112, stroke=12, key=None):
+    key = KEY if key is None else key
     k = (tuple(words), size)
     if k in _c: return _c[k]
     f = ImageFont.truetype(FHE, size, layout_engine=B); fl = ImageFont.truetype(FLA, size, layout_engine=B); he = lambda c: '\u0590' <= c <= '\u05ff'; sp = int(size * .27); ws = [sum((f if he(c) else fl).getlength(c) for c in w) for w in words]; bb = f.getbbox('םק'); w_ = int(sum(ws) + sp * (len(words) - 1) + 100); h_ = bb[3] - bb[1] + 130
@@ -48,7 +49,7 @@ for a, b, w in WA:
 pages.append(cur); HOOK = 1.6; caps = [[p[0][0], p[-1][1], [clean(x[2]) for x in p]] for p in pages]
 for i, c in enumerate(caps): c[1] = min(caps[i + 1][0] if i + 1 < len(caps) else END, c[1] + .4)
 T1, T2 = text(['מי', 'זה', 'בכלל'], 138, 16, set()), text(['סילבסטר?'], 170, 17, {'סילבסטר?'})
-if EN: KEY = set('Sylvester pope Rome dragon city died December ten tenth March revolt January Germany happy strangest'.split()); T1, T2 = text(['Who', 'was'], 150, 16, set()), text(['Sylvester?'], 165, 17, {'Sylvester?'})
+if EN: KEY = set('Sylvester pope Rome dragon city died December ten tenth March revolt January Germany happy strangest'.split()); T1, T2 = text(['Who', 'was'], 150, 16, set()), text(['Sylvester?'], 148, 17, {'Sylvester?'})
 def overlay(fr, t):
     if t < HOOK:
         o = 1 - ease((t - HOOK + .14) / .14)
@@ -114,7 +115,7 @@ def fx(im, t):
     return im
 def cover():
     fr = Image.fromarray(get(int(2.95 * 30)).astype(np.uint8)).convert('RGBA'); fr.alpha_composite(Image.new('RGBA', fr.size, (0, 0, 0, 30)))
-    for words, y, size, key in ((['Who', 'was'], 1330, 150, set()), (['Sylvester?'], 1520, 170, {'Sylvester?'})) if EN else ((['מי', 'זה', 'בכלל'], 1330, 150, set()), (['סילבסטר?'], 1520, 190, {'סילבסטר?'})): paste(fr, text(words, size, 18, key), 540, y)
+    for words, y, size, key in ((['Who', 'was'], 1330, 150, set()), (['Sylvester?'], 1520, 150, {'Sylvester?'})) if EN else ((['מי', 'זה', 'בכלל'], 1330, 150, set()), (['סילבסטר?'], 1520, 190, {'סילבסטר?'})): paste(fr, text(words, size, 18, key), 540, y)
     return fr.convert('RGB')
 for i in range(NT):
     t = i / 30
