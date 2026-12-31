@@ -51,7 +51,7 @@ soft('pil', (-.86, .02, MZ + .065), (.40, .66, .17), 'pillow', p=3.0, wr=.03, se
 soft('pil2', (-.90, .46, MZ + .05), (.34, .44, .13), 'pillow', p=3.0, wr=.03, seed=9)
 # window with moon
 bx('sky_', (-.24, 1.49, 1.66), (.82, .02, .96), 'night', .005)
-o = sphere(48, 32); poly('moonb', o[0] * .11 + np.array((-.09, 1.478, 1.66)), o[1], 'moon')
+o = sphere(48, 32); poly('moonb', o[0] * np.array((.075, .0015, .075)) + np.array((-.035, 1.4785, 1.47)), o[1], 'moon')
 for x in (-.65, -.24, .17): bx('wv', (x, 1.45, 1.66), (.04, .05, 1.02), 'wood', .008)
 for z in (1.16, 1.66, 2.16): bx('wh', (-.24, 1.45, z), (.88, .05, .04), 'wood', .008)
 bx('sill', (-.24, 1.40, 1.12), (.98, .18, .05), 'wood', .012)
@@ -147,7 +147,7 @@ co+=no*(np.exp(-d2*1.3)*.05/np.linalg.norm(Mn[:3,:3],axis=0)[0])[:,None]; me_.ve
 for q_ in me_.polygons: q_.use_smooth=True
 # duvet thrown back, lying in folds over the far leg and the floor side (cloth simulation)
 n_ = 74; U, W = np.meshgrid(np.linspace(0, 1, n_), np.linspace(0, 1, n_))
-X = .40 + U * .95; Y = -.42 + W * 1.06; Z = MZ + .34 + .08 * U
+X = .46 + U * .80; Y = -.66 + W * 1.06; Z = MZ + .34 + .08 * U
 cl = poly('duv', np.stack([X, Y, Z], -1).reshape(-1, 3), grid(n_, n_), 'duvet')
 matt = D.objects['matt']
 for o in (matt, D.objects['pil'], D.objects['frame'], D.objects['foot'], D.objects['fl'], suit):
@@ -174,7 +174,7 @@ al((CEN.x + .1, CEN.y - .35, CEN.z - .05), tuple(CEN), 1.6, .12, (1.0, .22, .08)
 head = P_('head'); al((head.x + .55, head.y - .75, head.z + .15), tuple(head), 4.5, .5, (1.0, .80, .62))
 
 if V == 'hook':
-    T = Vector((.03, -.08, .98)); cam(T + Vector((1.02, -2.20, .66)), T, 50, head.lerp(knee, .5), 3.2)
+    T = Vector((.03, -.08, .98)); cam(T + Vector((1.02, -2.20, .66)), T, 46, head.lerp(knee, .5), 3.2)
 else:
     T = knee.lerp(ankle, .35); C_ = T + Vector((.34, -.86, .30)); cam(C_, T, 55, T, 2.8)
 print('near', NEAR, 'knee', [round(x, 2) for x in knee], 'ankle', [round(x, 2) for x in ankle], 'head', [round(x, 2) for x in head])
