@@ -3,12 +3,12 @@ import json, os, sys, re, glob, subprocess, wave, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(D)
 FR, OUTF = sys.argv[1], sys.argv[2]; VAR = sys.argv[3] if len(sys.argv) > 3 else 'tt'; W, H = 1080, 1920; EN = False; TMP = '/tmp/plc'; os.makedirs(TMP, exist_ok=True)
-TM = json.load(open(D + '/times.json')); END = TM['end']; NF = int(round(END * 30))
+TM = json.load(open(D + '/times.json')); K, GAP = TM['K'], TM['GAP']; SC = lambda t: t * K + (GAP if t >= 5.87 else 0); END = SC(TM['end']); NF = int(round(END * 30))
 sys.path.insert(0, R + '/common'); import follow_card12 as FC
 CIN = END - .15; CTAP = CIN + 1.75; DUR = CIN + 2.45 if VAR == 'yt' else END; NT = int(round(DUR * 30))
-MORE = [a for a in (8.887, 10.27, 12.79, 13.86, 14.86, 16.07, 17.69, 18.97, 20.84, 22.27, 23.97, 25.33, 26.74, 28.80, 31.32, 32.82, 34.04, 36.21, 38.20)]
-T2_, T3_ = TM['cut2'], TM['cut3']; CUT0, STEP, TA = T2_ + .12, .14, 1.15
-CUTS_T = [TA, T2_, T3_, T3_ + 1.45] + MORE; SL = [CUT0 + STEP * i for i in range(7)]
+MORE = [SC(a) for a in [8.887, 10.27, 12.79, 13.86, 14.86, 16.07, 17.69, 18.97, 20.84, 22.27, 23.97, 25.33, 26.74, 27.70, 28.80, 31.32, 32.16, 32.82, 34.04, 36.21, 38.20]]
+T2_, T3_ = SC(TM['cut2']), SC(TM['cut3']); CUT0, STEP, TA = T2_ + .22, .152, 1.15 * K
+CUTS_T = [TA, T2_, T3_, T3_ + 1.45 * K] + MORE; SL = [CUT0 + STEP * i for i in range(25)]
 B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255)
 KEY = set('ישבתם לחם האף הזנב מנוע מכ"ם סערות הטייסים מחשבים מתחתיכם נעלמות דלק סנטימטר הגלגלים קערה האוויר הנסתר חשמל יושבים'.split()); clean = lambda w: re.sub(r'[\u0591-\u05c7]|[.,?!:]+$', '', w)
 _c = {}
@@ -40,7 +40,7 @@ def paste(fr, l, cx, cy, sc=1.0, al=1.0):
     if sc != 1.0: l = l.resize((max(1, int(l.width * sc)), max(1, int(l.height * sc))), Image.LANCZOS)
     if al < 1: l = l.copy(); l.putalpha(l.getchannel('A').point(lambda p: int(p * al)))
     fr.alpha_composite(l, (int(cx - l.width / 2), int(cy - l.height / 2)))
-WA = [(a, b, w) for a, b, w in json.load(open(D + '/words.json')) if a < END - .1]; pages, cur = [], []
+WA = [(SC(a), a * K + (GAP if a >= 5.87 else 0) + (b - a) * K, w) for a, b, w in json.load(open(D + '/words.json'))]; pages, cur = [], []
 for a, b, w in WA:
     if cur and (len(' '.join(clean(x[2]) for x in cur)) + 1 + len(clean(w)) > 13 or len(cur) == 3 or re.search(r'[.,?!]$', cur[-1][2]) or a - cur[-1][1] > .30): pages.append(cur); cur = []
     cur.append((a, b, w))
@@ -71,20 +71,14 @@ def mix():
     air = noise(DUR, 40); out += .05 * air
     q = T(T2_); env = np.minimum(1, q / .08) * np.where(q < .9, 1, np.maximum(.35, 1 - (q - .9) * .6))   # engine roar + turbine whine
     roar = noise(T2_, 90)[:len(q)] + .5 * noise(T2_, 12)[:len(q)]; whine = np.sin(2 * np.pi * np.cumsum(520 + 900 * np.minimum(1, q / 1.1)) / SR) + .5 * np.sin(2 * np.pi * np.cumsum(780 + 1300 * np.minimum(1, q / 1.1)) / SR)
-    put(0, roar * env, .20); put(0, whine * env, .022)
-    whoosh(.45, .9, .30, 22); boom(0, .22); whoosh(TA - .2, .4, .24, 10); whoosh(TA + .5, .8, .14, 30)
-    whoosh(T2_ - .18, .36, .22, 10)
-    for c in SL: shing(c, .16); boom(c + .06, .07)
-    whoosh(SL[-1] + .1, .7, .16, 26)
-    whoosh(T3_ - .2, .45, .28, 12); boom(T3_ + .02, .20); boom(T3_ + .55, .14); shing(T3_ + .18, .07)
-    for q_ in (.75, 1.15, 1.55, 1.95, 2.35): q = T(.3); put(T3_ + q_, np.sin(2 * np.pi * 1180 * q) * np.exp(-q / .06), .07)
-    whoosh(T3_ + 1.3, .3, .18, 10)
-    for j, c in enumerate(MORE): whoosh(c - .16, .32, .17, 9 + j % 3 * 6); boom(c + .01, .07)
-    for c in (14.9, 15.08, 15.3): boom(c, .17)                                  # the suitcases jump
-    whoosh(17.9, 1.0, .10, 60); whoosh(19.1, 1.6, .16, 70)                      # fuel sloshing
-    q = T(1.15); put(35.05, np.sign(np.sin(2 * np.pi * 110 * q)) * (.6 + .4 * np.sin(2 * np.pi * 17 * q)) * np.minimum(1, q / .1) * np.minimum(1, (1.15 - q) / .2), .035)
-    for c in (34.2, 35.1): shing(c, .06)
-    whoosh(37.3, .5, .24, 14); boom(37.72, .34); whoosh(38.3, 1.5, .22, 24)      # slices slam shut, fly away
+    put(0, roar * env, .16); put(0, whine * env, .015)
+    whoosh(.45, .9, .16, 26)                                                    # the plane passes: the only real whoosh
+    for k_, c in enumerate(SL): x = noise(.24, 9); x = x * np.exp(-np.arange(len(x)) / SR * 20) * np.minimum(1, np.arange(len(x)) / SR / .02); put(c, x, .035 + .01 * (k_ % 3 == 0))   # a soft paper-like tick per slice
+    for q_ in (.85, 1.35, 1.85, 2.35): q = T(.3); put(T3_ + q_, np.sin(2 * np.pi * 1180 * q) * np.exp(-q / .06), .035)
+    for c in (14.9, 15.08, 15.3): boom(SC(c), .08)                              # the suitcases jump
+    whoosh(SC(17.9), 1.1, .06, 60); whoosh(SC(19.1), 1.8, .09, 70)              # fuel sloshing
+    q = T(1.15); put(SC(35.05), np.sign(np.sin(2 * np.pi * 110 * q)) * (.6 + .4 * np.sin(2 * np.pi * 17 * q)) * np.minimum(1, q / .1) * np.minimum(1, (1.15 - q) / .2), .014)
+    boom(SC(37.72), .12); whoosh(SC(38.3), 1.6, .10, 40)                        # one plane again, flies away
     if VAR == 'yt':
         fv = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', FC.VOICE, '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True).stdout, np.float32); put(CIN + .08, fv, .95)
     w = wave.open(TMP + '/raw.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(out, -1, 1) * 32767).astype(np.int16).tobytes()); w.close()
@@ -100,15 +94,10 @@ def fx(im, t):
     for c in CUTS_T:                               # punchy transition: zoom blur into the cut, zoom punch out of it
         d = t - c
         if -.10 <= d < .14:
-            k = 1 - abs(d) / (.10 if d < 0 else .14); z = 1 + .16 * k
+            k = 1 - abs(d) / (.10 if d < 0 else .14); z = 1 + .05 * k
             base = np.asarray(zoom(im, z), np.float32)
-            for j in (1, 2, 3): base += np.asarray(zoom(im, z + .035 * k * j), np.float32)
+            for j in (1, 2, 3): base += np.asarray(zoom(im, z + .012 * k * j), np.float32)
             im = Image.fromarray((base / 4).astype(np.uint8))
-            if 0 <= d < .04 and c in (TA, T2_, T3_, 37.75): im = Image.blend(im, Image.new('RGB', im.size, (255, 255, 255)), .30)
-    for c in SL:                                   # a kick on every slice
-        d = t - c - .06
-        if 0 <= d < .12:
-            k = 1 - d / .12; s_ = zoom(im, 1 + .045 * k); im = s_
     return im
 def cover():
     fr = Image.fromarray(get(24).astype(np.uint8)).convert('RGBA'); fr.alpha_composite(Image.new('RGBA', fr.size, (0, 0, 0, 40)))

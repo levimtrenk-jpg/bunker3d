@@ -1,10 +1,15 @@
 # fast motion for the approved shots, rendered at a true 30 fps. nose is at -y, so the plane flies to -y and clouds stream to +y
 import os, json, math
 from film import *
+import slices
 D_ = os.path.dirname(os.path.abspath(__file__)); TM = json.load(open(D_ + '/times.json')); FPS = 30
 T2, T3, T4, END = TM['cut2'], TM['cut3'], TM['cut4'], TM['end']
 CUT0, STEP = T2 + .12, .14                        # when each slice happens (compose uses the same numbers)
 TA = 1.15                                         # opening: fly-by, then side angle
+K, GAP = TM['K'], TM['GAP']                       # the film clock (all numbers below) runs K slower on screen, plus a beat inside a2
+A0, A1 = T2 * K, T3 * K + GAP                     # a2 on the screen clock
+def film_t(s): return s / K if s < A0 else (s - GAP) / K if s >= A1 else T2
+NOW = [0.0]                                       # screen clock of the frame being made
 def sm(u): u = max(0.0, min(1.0, u)); return u * u * (3 - 2 * u)
 def out(u): u = max(0.0, min(1.0, u)); return 1 - (1 - u) ** 3
 def back(u): u = max(0.0, min(1.0, u)) - 1; return 1 + 2.7 * u ** 3 + 1.7 * u * u
@@ -28,23 +33,20 @@ def a1b(P, t):                                    # side angle: it pulls up and 
     place(P, mix((0, 2, -3.5), (0, -2, 2.0), u), -4 - 12 * u, -8 + 26 * u, 0)
     cam(mix((-30, -50, -10), (-38, -34, 9), u), mix((0, -5, -1), (0, -8, 1.0), u), 40, roll=8 - 14 * u)
     stream(-4, t, 11, 110)
-def blade(P, i, g, t):                            # a glowing cut that drops through the hull
-    k = (t - (CUT0 + STEP * i)) / .16
-    if not 0 <= k < 1: return
-    m = D.materials.get('blade')
-    if not m:
-        m = D.materials.new('blade'); m.use_nodes = True; n = m.node_tree.nodes; e = n.new('ShaderNodeEmission'); e.inputs[0].default_value = (1, .45, .04, 1); e.inputs[1].default_value = 3.5
-        m.node_tree.links.new(e.outputs[0], n['Material Output'].inputs[0])
-    y = P.off[i] + CUTS[i + 1] + g[i] / 2
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, y, 7.0 - 12.0 * k)); o = C.object; o.scale = (9.0, .05, .09); o.data.materials.append(m); o.name = 'wisp_blade'
-def a2(P, t):                                     # sliced like bread, camera races from nose to tail then pulls out
-    g = [2.4 * back((t - CUT0 - STEP * i - .06) / .22) if t > CUT0 + STEP * i + .06 else 0.0 for i in range(7)]
-    P.explode(g); spin(P, 26 * t); place(P, ry=-3)
-    u = sm((t - T2) / (STEP * 7 + .12)); w = out((t - (CUT0 + STEP * 6)) / (T3 - CUT0 - STEP * 6))
-    near_c, near_t = mix((-24, -30, 7), (-24, 12, 9), u), mix((0, -13, 0), (0, 15, 0), u)
-    cam(mix(near_c, (-30, -50, 30), w), mix(near_t, (1.2, .5, -.5), w), 40, roll=-6 - 4 * u + 3 * w)
-    for i in range(7): blade(P, i, g, t)
-    stream(-6, t, 7, 70)
+N0, N1, PST, FLY = 0, 25, .152, .75                # slices that leave in a2, seconds between them, seconds in the air
+def face(n): return slices.Y0 + slices.DS * n      # y of the cut in front of slice n
+def a2(P, t):                                     # the whole plane is sliced from the nose back, every slice is seen
+    s = NOW[0]; q = (s - A0 - .22) / PST; spin(P, 26 * s); place(P, ry=-3); C.view_layer.update()
+    slices.fly(P, lambda k: (s - A0 - .22 - PST * k) / FLY if k < N1 else 0)
+    n = max(0.0, min(N1 * 1.0, q)); y = face(n) + .8; u = sm((s - A0) / 1.1); w = sm((s - A1 + 1.2) / 1.2)
+    cam((-9.5 + 2.5 * u - 3 * w, y - 25 + 7.5 * u - 3 * w, 6.5 - 2.0 * u + 1.5 * w), (.2, y + 2.0 - 1.2 * u, .3), 44, roll=-6 + 3 * u)
+    fill((-3, y - 6, 2.5), (0, y + 1, -.3), 170); stream(y + 4, s, 7, 45)
+def lead(P, t, t0, n0, side=-1, near=1.0, step=.21): # going on from slice n0: the next slices leave, camera close to the cut
+    s, b = NOW[0], t0 * K + GAP; q = (s - b) / step + .8; spin(P, 26 * s); place(P); C.view_layer.update()
+    slices.fly(P, lambda k: 1 if k < n0 else (s - b - step * (k - n0 - .8)) / FLY)
+    y = face(n0 + max(0, q)); u = s - b
+    cam((side * (5.2 - .5 * u), y - 13.6 * near + .5 * u, 3.0 - .3 * u), (.1, y + .8, .15), 46, roll=side * 4); fill((side * 3, y - 6, 2.5), (0, y + 1, -.3), 160)
+    stream(y + 4, s, 9, 40)
 def a3(P, t):                                     # whip to the nose, it snaps open, radar sweeps
     k = t - T3; a = out(k / .40); o = back((k - .18) / .42) if k > .18 else 0.0
     P.explode([0] + [2.4 + .6 * a] * 6); spin(P, 26 * t); place(P)
@@ -84,21 +86,23 @@ def bags(P, k):                                   # the air pocket throws the su
         b.location.y += dy * k; b.location.z += dz * k; b.rotation_euler = [x * k for x in r]
 def l4a(P, t, u): still('p04', u, t, k=(1.22, .88), up=(.0, .42), orb=(-7, 2))
 def l4b(P, t, u): still('p04', u, t, k=(.95, .62), up=(.1, -.62), orb=(8, -3))
-def l5a(P, t, u): still('p05', u, t, k=(1.3, .92), up=(.3, .35), orb=(9, 0))
+def l5a(P, t, u): lead(P, t, 12.79, 3)
 def l5b(P, t, u): still('p05', u, t, k=(.95, .66), up=(.1, -.75), orb=(-4, 3))
 def l5c(P, t, u):
     home = [(b, b.location.copy(), b.rotation_euler.copy()) for b in P.bags]; HOME.extend(home)
     SHOTS['p15'](P); [(setattr(b, 'location', l), setattr(b, 'rotation_euler', e)) for b, l, e in home]
     bags(P, back(min(1, u * 2.6))); sh = .09 * (1 - min(1, u * 1.6)); move(u, k=(1.1, .85), roll=(-3, 4)); S.camera.location.z += sh * math.sin(75 * t)
-def l6a(P, t, u): still('p19', u, t, k=(1.15, .8), orb=(-16, 6), up=(1.2, 0))
+def l6a(P, t, u): lead(P, t, 16.07, 8, 1)
 def l6b(P, t, u): still('p14', u, t, k=(1.35, .8), orb=(10, -2)); P.slosh(9 * math.sin(7 * t), 0, .03, 2.4)
 def l6c(P, t, u):
     P.slosh(0); still('p22', u, t, k=(1.3, .85), orb=(-8, 6)); P.slosh(16 * math.sin(8.5 * t), 0, .045, 2.4)
 def l8a(P, t, u): still('p10', u, t, k=(1.25, .55), orb=(12, -6))
 def l8b(P, t, u): still('p21', u, t, k=(1.25, .72), orb=(-22, 12), roll=(-6, 6))
-def l9a(P, t, u): still('p18', u, t, k=(1.3, .95), orb=(-10, 3))
+def l9a(P, t, u): lead(P, t, 23.97, 13)
 def l9b(P, t, u): still('p07', u, t, k=(1.0, .62), orb=(6, -4), up=(.2, -.35))
 def l10a(P, t, u): still('p08', u, t, k=(1.45, .95), orb=(-14, 0))
+def l10p(P, t, u): lead(P, t, 26.74, 19, 1)
+def l11p(P, t, u): lead(P, t, 31.32, 25, -1, .8)
 def l10b(P, t, u):
     still('p08', u, t, k=(.9, .62), orb=(4, 12), roll=(0, -4)); S.camera.location.x += .05 * math.sin(63 * t) * u; S.camera.location.z += .05 * math.sin(51 * t) * u
 def l11a(P, t, u): still('p09', u, t, k=(1.6, 1.0), orb=(-18, 0), up=(.6, 0))
@@ -110,26 +114,29 @@ def l11c(P, t, u):                                # electricity: golden sparks r
         k = (t * 2.2 + i / 14) % 1.0; a = i * 2.4
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=.018 + .012 * (i % 3), location=(.55 * math.cos(a) * (.3 + k), y + .9 - 3.6 * k, z + .55 * math.sin(a) * (.3 + k)))
         o = C.object; o.name = 'wisp_spark'; o.scale = (1, 3.2, 1); o.data.materials.append(glow('spark', (1, .42, .02), 3))
-def l12a(P, t, u):                                # the slices slam back into one plane
-    T_ = 36.21; g = 2.4 * (1 - sm((t - 37.45) / .30)); SHOTS['p02'](P); P.explode(g); spin(P, 26 * t); move(u, k=(1.05, .86), orb=(-12, 8)); stream(-6, t, 7, 70)
+def l12a(P, t, u):                                # the slices fly home, tail first, until it is one plane again
+    s = NOW[0]; b = 36.21 * K + GAP; e = 37.72 * K + GAP; stp = (e - b - .15) / slices.NS; SHOTS['p02'](P); P.explode(0); spin(P, 26 * s); C.view_layer.update()
+    slices.fly(P, lambda k: (b + .15 + stp * (slices.NS - k) - s) / .8 if s < e else 0)
+    cam((-24, -44, 20), (.6, 1.0, 1.5), 40, roll=-8); move(u, k=(1.05, .86), orb=(-12, 8)); stream(-6, t, 7, 70)
 def l12b(P, t, u):                                # and it flies away
     P.explode(0); spin(P, 26 * t); pos = mix((0, 4, -1), (2, -34, 6), u * u * .6 + .4 * u); place(P, pos, -6 - 6 * u, 8 + 14 * u, 0)
     cam((21, 36, 8), mix((0, 1, 1.6), (1, -14, 3.0), u), 38, roll=7 - 6 * u); stream(-12, t, 13, 90)
 HOME = []
 SEG = [(T4, l4a), (10.27, l4b), (12.79, l5a), (13.86, l5b), (14.86, l5c), (16.07, l6a), (17.69, l6b), (18.97, l6c), (20.84, l8a), (22.27, l8b),
-       (23.97, l9a), (25.33, l9b), (26.74, l10a), (28.80, l10b), (31.32, l11a), (32.82, l11b), (34.04, l11c), (36.21, l12a), (38.20, l12b), (END, None)]
+       (23.97, l9a), (25.33, l9b), (26.74, l10p), (27.70, l10a), (28.80, l10b), (31.32, l11p), (32.16, l11a), (32.82, l11b), (34.04, l11c), (36.21, l12a), (38.20, l12b), (END, None)]
 def rest(P, t):
     n = max(i for i, (a, f) in enumerate(SEG[:-1]) if a <= t); a, f = SEG[n]; u = (t - a) / (SEG[n + 1][0] - a)
     P_[0] = P; f(P, t, out(u) * .6 + u * .4)
 def reset(P):                                     # undo anything a previous still left behind
+    slices.off(P)
     for b, l, e in HOME: b.location = l; b.rotation_euler = e
     HOME.clear()
     for e in P.ppl:
         for o in e.children: o.hide_render = False
     for m in [x for x in D.meshes if x.users == 0 and (x.name.startswith('Cube') or x.name.startswith('Icosphere'))]: D.meshes.remove(m)
 def frame(i):
-    t = i / FPS
+    NOW_, t = i / FPS, film_t(i / FPS)
     def f(P):
-        reset(P); (a1 if t < TA else a1b if t < T2 else a2 if t < T3 else a3 if t < T4 else rest)(P, t)
+        NOW[0] = NOW_; reset(P); (a1 if t < TA else a1b if NOW_ < A0 else a2 if NOW_ < A1 else a3 if t < T4 else rest)(P, t)
     f.__name__ = f'f{i:04d}'; return f
-N = int(round(END * FPS))
+N = int(round((END * K + GAP) * FPS))

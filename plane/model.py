@@ -165,7 +165,7 @@ class Plane:
             for r, y in enumerate(np.arange(a + .62, b - .35, .84)):
                 for x in (-1.40, -.93, -.46, .46, .93, 1.40):
                     s.inst(s.seatm, (x, y, FZ))
-                    if s.ppl is not None and hasattr(s, 'pm') and s.g.random() < fill: s.sit(names[s.g.choice(6, p=(.32, .32, 0, 0, .18, .18))], (x, y - .04, FZ + .60), s.g.uniform(-6, 6))
+                    if s.ppl is not None and hasattr(s, 'pm') and s.g.random() < fill: s.sit((lambda q: {'man': 'boy', 'woman': 'girl'}.get(q, q) if abs(x) > 1.3 else q)(names[s.g.choice(6, p=(.32, .32, 0, 0, .18, .18))]), (x, y - .04, FZ + .60), s.g.uniform(-6, 6))
     def hold(s, a, b, dens=1.):
         z0 = cen((a + b) / 2) + HZ; s.rbx((1.75, b - a - .03, .04), 'panel', .004, (0, (a + b) / 2, z0)); y = a + .24
         while y < b - .2:
