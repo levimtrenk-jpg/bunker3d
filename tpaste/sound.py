@@ -19,8 +19,14 @@ def build(DUR, FULL):
     for n in ('b04', 'b06', 'b08'):          # squeezing
         t = w(n, 'לוחץ') - .1 if n != 'b06' else s(n) + .15; add(t, fx('plop_02', .5, lp=900, dur=.4), .12); d = {'b04': s('b05'), 'b06': s('b07'), 'b08': s('b09')}[n] - t - .1; add(t + .15, ooze(d), .11)
     add(w('b04', 'ואחריה'), wet(.75), .06); t = w('b05', 'מכניס') - .1; add(t, env(noise(1.7, 2600, 500), .1, .4), .05); add(t + .75, wet(.55, .5), .12); add(t + 1.68, tick, .12); add(w('b06', 'תקועה'), wet(.5), .08)
-    for i in range(3): add(s('b07') + i + .46, pop(.8 + .1 * i), .12); add(s('b07') + i + .46, tick, .08)
-    for i in range(2): add(s('b07') + .95 + i, env(noise(.4, 5000, 1500), .05, .2), .025)
+    dd = (s('b08') - s('b07')) / 6
+    for i in range(6): add(s('b07') + (i + .40) * dd, pop(.8 + .07 * i), .11); add(s('b07') + (i + .40) * dd, tick, .08); add(s('b07') + (i + .75) * dd, env(noise(.14, 5000, 1500), .03, .08), .025)
+    thud = fx('sfx100v2_wood_hit_03', .55, lp=700, dur=.35)          # action cut: landings, splashes, the pipe rammed in three blows
+    for n, h in (('b02', .26), ('b03', .28)): add(s(n) + h, thud, .13); add(s(n) + h + .33, thud, .05); add(s(n) + .02, swoosh(.26, 900), .05)
+    add(s('b10') + .32, thud, .08); m = w('b05', 'מכניס'); add(s('b05'), swoosh(.4, 1100), .05)
+    for x in (.18, .80, 1.46): add(m + x, thud, .09); add(m + x + .02, wet(.6, .3), .09)
+    spl = lambda t0: [add(t0 + q, wet(.9 + .15 * i, .18), .045) for i, q in enumerate((0, .07, .16, .30, .41))]; [spl(q) for q in (1.80, w('b02', 'אז') - 1.2, w('b03', 'ממלא') + .1, w('b03', 'שם') + .1, w('b04', 'לוחץ') + .1, w('b04', 'ואחריה'), s('b06') + .6, w('b08', 'והיא') + .75, s('b09') + .2)]
+    for i in range(5): add(s('b11') + .15 + i * .273, env(noise(.2, 4200, 1200), .04, .1), .035)          # brushing strokes
     t = w('b08', 'והיא'); [add(t + .10 * i, wet(.8 + .06 * i, .25), .06) for i in range(6)]
     add(s('b09'), ooze(s('b10') - s('b09')), .11); add(s('b10') - .12, page_, .13); add(s('b10') + .32, wood, .08); add(s('b11') - .08, swoosh(.35, 900), .06)
     for i in range(3): add(w('b11', 'תספור') + .1 + .25 * i, pop(1.2 + .12 * i), .06)
