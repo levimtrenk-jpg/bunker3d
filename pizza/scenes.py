@@ -182,6 +182,7 @@ def main():
     cur = None; SH = None
     for nm, f, fn in todo:
         t0 = time.time()
+        if not still and os.path.exists(f'{O}/{fn}'): continue
         if nm != cur: SH = begin(REG[nm], WD, SMP); cur = nm; print(nm, 'built', f'{time.time() - t0:.1f}s', flush=True); t0 = time.time()
         if os.environ.get('CROP'): b_ = [float(q_) for q_ in os.environ['CROP'].split(',')]; rr = look.S.render; rr.use_border = True; rr.use_crop_to_border = True; rr.border_min_x, rr.border_max_x, rr.border_min_y, rr.border_max_y = b_
         q = next(x for x in TIMES if x[0] == nm); look.S.render.use_motion_blur = False; SH.frame(f / FPS - q[1], q[2] - q[1]); look.render(f'{O}/{fn}'); print(nm, f, f'{time.time() - t0:.1f}s', 'mem', round(__import__('resource').getrusage(0).ru_maxrss / 1e6, 1), flush=True)
