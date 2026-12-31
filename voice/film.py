@@ -4,8 +4,8 @@ _s = importlib.util.spec_from_file_location('frz', R9 + '/freeze/film.py'); FZ =
 _Q = D9; globals().update({k: v for k, v in vars(FZ).items() if not k.startswith('__')}); D9 = _Q; R9 = os.path.dirname(D9); REG.clear()
 WW = json.load(open(D9 + '/words.json')); END = WW[-1][1] + .40
 SHOTS = [tuple(q) for q in json.load(open(D9 + '/shots.json'))]
-GOLD, BLUE = (1.0, .52, .08), (.12, .55, 1.0)
-def matsv(): matsz(); xskin(); emit('scr', (.030, .050, .085), 1.0); emit('bubb', (.03, .42, .27), 1.0); emit('barw', (.90, 1.0, .95), 1.6); emit('bard', (.10, .30, .24), 1.0); emit('ggo', GOLD, 5); emit('gbl', BLUE, 5); emit('avat', (.95, .45, .12), 1.0); plain('phb', (.018, .018, .022), .32, spec=.6); plain('phf', (.20, .20, .22), .3, metal=1)
+GOLD, BLUE = (1.0, .27, .015), (.12, .55, 1.0)
+def matsv(): matsz(); xskin(); emit('scr', (.030, .050, .085), 1.0); emit('bubb', (.03, .42, .27), 1.0); emit('barw', (.90, 1.0, .95), 1.6); emit('bard', (.10, .30, .24), 1.0); emit('ggo', (1.0, .36, .04), 3.2); emit('gbl', BLUE, 5); emit('avat', (.95, .45, .12), 1.0); plain('phb', (.018, .018, .022), .32, spec=.6); plain('phf', (.20, .20, .22), .3, metal=1)
 class Phone9:
     """a phone, screen to -y, origin in its middle, k = scale (1: metres). a voice message with a moving waveform"""
     def __init__(s, k=1.0):
@@ -50,8 +50,8 @@ CRINGE = {**CALM, 'noseSneerLeft': .9, 'noseSneerRight': .9, 'eyeSquintLeft': 1,
 @shot
 class v3(Talk):
     """he hears it and pulls away from the phone"""
-    def build(s): g = s.man(); holdphone(s, g, 'r', [(0, .03, .0), (.35, .03, .0), (.75, .16, -.05), (2.4, .18, -.06)]); g.face(fkeys([(0, CALM), (.30, {**CALM, 'browInnerUp': .5}), (.55, CRINGE), (1.1, CRINGE), (1.3, {**CRINGE, 'eyeBlinkLeft': .8, 'eyeBlinkRight': .8}), (1.6, CRINGE), (2.4, CRINGE)])); g.pose([(0, {'head': (6, 0, 0)}, (0, 0, 0)), (.35, {'head': (6, 0, 0)}, (0, 0, 0)), (.70, {'head': (-12, 0, 12), 'neck_01': (-6, 0, 0), 'spine_03': (-5, 0, 0)}, (0, .02, 0)), (1.4, {'head': (-9, 4, 14), 'neck_01': (-6, 0, 0), 'spine_03': (-5, 0, 0)}, (0, .02, 0)), (2.4, {'head': (-10, 0, 10), 'neck_01': (-6, 0, 0), 'spine_03': (-5, 0, 0)}, (0, .02, 0))])
-    def frame(s, t, d): s.set(t); s.clr(); s.ph.ui(cl(.3 + t / 4), True, t, 1.3); p = np.array(s.ph.e.matrix_world.translation); m = np.array(s.mo()); s.o.append(rings(p, tuple(m - p), t, .02, .22, 4, .0024, 'gbl', 1.8, 70)); take([(0, (m + V(.55, -1.05, .10), m + V(0, 0, .0), 40), (m + V(.22, -.80, .07), m + V(0, 0, .02), 42))], t, d, 5, .004)
+    def build(s): g = s.man(); holdphone(s, g, 'r', [(0, .03, .0), (.35, .03, .0), (.75, .16, -.05), (2.4, .18, -.06)]); g.face(fkeys([(0, CALM), (.30, {**CALM, 'browInnerUp': .5}), (.55, CRINGE), (1.1, CRINGE), (1.3, {**CRINGE, 'eyeBlinkLeft': .8, 'eyeBlinkRight': .8}), (1.6, CRINGE), (2.4, CRINGE)])); g.pose([(0, {'head': (6, 0, 0)}, (0, 0, 0)), (.35, {'head': (6, 0, 0)}, (0, 0, 0)), (.70, {'head': (-3, 0, 12), 'neck_01': (-4, 0, 0), 'spine_03': (-5, 0, 0)}, (0, .02, 0)), (1.4, {'head': (0, 4, 14), 'neck_01': (-4, 0, 0), 'spine_03': (-5, 0, 0)}, (0, .02, 0)), (2.4, {'head': (-1, 0, 10), 'neck_01': (-4, 0, 0), 'spine_03': (-5, 0, 0)}, (0, .02, 0))])
+    def frame(s, t, d): s.set(t); s.clr(); s.ph.ui(cl(.3 + t / 4), True, t, 1.3); p = np.array(s.ph.e.matrix_world.translation); m = np.array(s.mo()); s.o.append(rings(p, tuple(m - p), t, .02, .22, 4, .0024, 'gbl', 1.8, 70)); take([(0, (m + V(.55, -1.05, .10), m + V(-.03, 0, -.06), 34), (m + V(.22, -.86, .07), m + V(-.02, 0, -.03), 36))], t, d, 5, .004)
 @shot
 class v4(Talk):
     """wait, is that me?"""
@@ -76,19 +76,19 @@ class v5(Group):
 class Skull(Glassy):
     """glass head with bones that carry the voice"""
     def sk(s):
-        s.head(); m, n = look.new('bone'); v = coord(n, 'rest'); lw = n('ShaderNodeLayerWeight', i={'Blend': .4}); c = n.mix(n.noise(v, 30, 5, .65), (.74, .64, .47), (.55, .44, .28)); b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .6, 'Specular IOR Level': .35, 'Emission Color': (*GOLD, 1)}); n.link(c, b.inputs['Base Color']); g = n('ShaderNodeValue'); g.name = 'g'; g.outputs[0].default_value = 0; w = n('ShaderNodeTexWave', wave_type='RINGS', rings_direction='SPHERICAL', i={'Scale': 9.0, 'Distortion': .6}); mp = n('ShaderNodeVectorMath', operation='SUBTRACT', i={0: v, 1: (0, -.06, -.12)}); n.link(mp.outputs[0], w.inputs['Vector']); ph = n('ShaderNodeValue'); ph.name = 'ph'; n.link(ph.outputs[0], w.inputs['Phase Offset']); n.link(n.m('MULTIPLY', g.outputs[0], n.m('ADD', .15, n.m('POWER', w.outputs['Fac'], 3.0))), b.inputs['Emission Strength']); bp = n('ShaderNodeBump', i={'Strength': .5, 'Distance': .0012}); n.link(n.noise(v, 120, 4), bp.inputs['Height']); n.link(bp.outputs[0], b.inputs['Normal']); tr = n('ShaderNodeBsdfTransparent'); x = n('ShaderNodeMixShader'); n.link(n.ramp(lw.outputs['Facing'], .05, .6, .30, 1.0), x.inputs[0]); n.link(tr.outputs[0], x.inputs[1]); n.link(b.outputs[0], x.inputs[2]); kit.out(n, x.outputs[0], False)
-        X = s.h.X; b_, f = sphere(120, 80); r = 1 + .02 * fb3(b_ * 3, 3); v_ = b_ * r[:, None] * V(.0735, .0945, .068) + V(0, .001, .004); keep = np.array([v_[list(q)].mean(0)[2] > -.040 for q in f]); f2 = np.asarray(f)[keep] if isinstance(f, np.ndarray) else [q for q, k in zip(f, keep) if k]; o = poly('cran', X(v_), f2, 'bone', rest=v_); so = o.modifiers.new('s', 'SOLIDIFY'); so.thickness = .004; s.bn = [o]
-        for sd in (1, -1): J = [(sd * .060, .010, -.052), (sd * .058, .004, -.085), (sd * .050, -.010, -.122), (sd * .034, -.055, -.140), (sd * .015, -.088, -.146), (0, -.094, -.146)]; s.bn += [wire('jaw', J, [.007, .010, .012, .011, .011, .011], 'bone', X, 16, 60)[0], wire('zyg', [(sd * .066, .006, -.046), (sd * .066, -.030, -.050), (sd * .050, -.066, -.052), (sd * .026, -.082, -.046)], [.006, .006, .008, .006], 'bone', X, 12, 40)[0]]
-        t9 = np.linspace(0, 1, 90); s.co = []; plain('coch', (.80, .60, .36), .4, (.62, .40, .20), 60, .4, .0005, .45, sss=.4, ssc=.003, emi=GOLD, es=.6)
+        s.head(); matsv(); m, n = look.new('bone'); v = coord(n, 'rest'); lw = n('ShaderNodeLayerWeight', i={'Blend': .4}); c = n.mix(n.noise(v, 30, 5, .65), (.56, .46, .32), (.34, .26, .16)); b = n('ShaderNodeBsdfPrincipled', i={'Roughness': .6, 'Specular IOR Level': .35, 'Emission Color': (*GOLD, 1)}); n.link(c, b.inputs['Base Color']); g = n('ShaderNodeValue'); g.name = 'g'; g.outputs[0].default_value = 0; w = n('ShaderNodeTexWave', wave_type='RINGS', rings_direction='SPHERICAL', i={'Scale': 9.0, 'Distortion': .6}); mp = n('ShaderNodeVectorMath', operation='SUBTRACT', i={0: v, 1: (0, -.06, -.12)}); n.link(mp.outputs[0], w.inputs['Vector']); ph = n('ShaderNodeValue'); ph.name = 'ph'; n.link(ph.outputs[0], w.inputs['Phase Offset']); n.link(n.m('MULTIPLY', g.outputs[0], n.m('ADD', .35, n.m('MULTIPLY', 2.6, n.m('POWER', w.outputs['Fac'], 4.0)))), b.inputs['Emission Strength']); bp = n('ShaderNodeBump', i={'Strength': .5, 'Distance': .0012}); n.link(n.noise(v, 120, 4), bp.inputs['Height']); n.link(bp.outputs[0], b.inputs['Normal']); tr = n('ShaderNodeBsdfTransparent'); x = n('ShaderNodeMixShader'); op = n('ShaderNodeValue'); op.name = 'op'; op.outputs[0].default_value = 1; n.link(n.m('MAXIMUM', op.outputs[0], n.ramp(lw.outputs['Facing'], .35, .95, .10, .9)), x.inputs[0]); n.link(tr.outputs[0], x.inputs[1]); n.link(b.outputs[0], x.inputs[2]); kit.out(n, x.outputs[0], False)
+        X = s.h.X; Z9 = np.load(D9 + '/skull.npz'); s.bn = [poly('skull', X(Z9['v']), Z9['f'][:, ::-1], 'bone', rest=Z9['v'])]
+        for o in D.objects:
+            if o.name.split('.')[0] in ('brain', 'cereb', 'bst', 'tri', 'opt', 'tw', 'trb', 'conc'): o.hide_render = True
+        t9 = np.linspace(0, 1, 90); s.co = []; plain('coch', (.80, .60, .36), .4, (.62, .40, .20), 60, .4, .0005, .45, sss=.4, ssc=.003, emi=GOLD, es=3.0)
         for sd in (1, -1): a = t9 * 2 * math.pi * 2.6; rr = .0105 * (1 - .78 * t9); P = np.stack([sd * (.040 - .010 * t9), -.004 + rr * np.cos(a), -.050 + rr * np.sin(a)], -1); s.co.append(wire('coch', P, np.linspace(.0042, .0016, 8), 'coch', X, 16, 140)[0])
         s.mth = V(*X((0, -.112, -.105))); s.ear = V(*X((-.082, .008, -.050))); s.coc = V(*X((-.038, -.004, -.050)))
-    def go(s, t, air, bone_):
-        s.clr(); setmat_('bone', 'g', bone_); setmat_('bone', 'ph', -26 * t); j = .0007 * bone_ * math.sin(75 * t); [setattr(o, 'location', (j, .6 * j, 0)) for o in s.bn]
+    def go(s, t, air, bone_, op=1):
+        s.clr(); setmat_('bone', 'op', op); setv('coch', 'es', 5 * (1 - op) + .3) if False else None; setmat_('bone', 'g', bone_); setmat_('bone', 'ph', -26 * t); j = .0007 * bone_ * math.sin(75 * t); [setattr(o, 'location', (j, .6 * j, 0)) for o in s.bn]
         if air > 0:
             s.o.append(rings(s.mth, (-.25, -1, .05), t, .01, .17, 5, .0016 * air, 'gbl', 1.5, 80)); P = path([s.mth + V(-.01, -.02, 0), s.mth + V(-.07, -.05, .015), s.mth + V(-.135, .0, .035), s.ear + V(-.055, -.01, .0), s.ear + V(-.005, 0, 0)]); L = []
             for i in range(9): u = (t * .9 + i / 9) % 1; b, f = sphere(12, 8); L.append((b * .0034 * air * math.sin(math.pi * u) ** .4 + P[int(u * 59)], f))
             v, f = merge(L); s.o.append(poly('ap', v, f, 'gbl'))
-        if bone_ > 0: s.o.append(rings(V(*s.h.X((0, -.045, -.125))), (0, .25, 1), t, .01, .13, 5, .0013 * bone_, 'ggo', 1.7, 95))
 def setmat_(m, n, v): M[m].node_tree.nodes[n].outputs[0].default_value = float(v)
 @shot
 class v6(Skull):
@@ -104,21 +104,21 @@ class v7(Skull):
 class v8(Skull):
     """once through a secret way: the bones light up from inside"""
     def build(s): s.sk()
-    def frame(s, t, d): O = s.O; s.go(t, 0, 2.2 * ease((t - .35) / .7)); take([(0, (O + V(-.16, -.44, -.14), O + V(0, -.05, -.10), 44), (O + V(-.36, -.46, .04), O + V(0, -.03, -.035), 42))], t, d, 9, .0008)
+    def frame(s, t, d): O = s.O; s.go(t, 0, 1.7 * ease((t - .35) / .7)); take([(0, (O + V(-.16, -.44, -.14), O + V(0, -.05, -.10), 44), (O + V(-.36, -.46, .04), O + V(0, -.03, -.035), 42))], t, d, 9, .0008)
 @shot
 class v9(Skull):
     """the voice shakes through the bones, straight to the inner ear"""
     def build(s): s.sk()
-    def frame(s, t, d): O = s.O; s.go(t, 0, 2.0); c = s.coc; take([(0, (O + V(.02, -.56, .10), O + V(0, -.02, -.03), 42), (O + V(-.30, -.48, .08), O + V(0, -.02, -.03), 44)), (1.75, (O + V(-.52, -.22, .02), c, 44), (c + V(-.24, -.10, .02), c, 48))], t, d, 9, .001)
+    def frame(s, t, d): O = s.O; s.go(t, 0, 1.7, 1 - .93 * ease((t - 1.45) / .5)); c = s.coc; take([(0, (O + V(.02, -.56, .10), O + V(0, -.02, -.03), 42), (O + V(-.30, -.48, .08), O + V(0, -.02, -.03), 44)), (1.75, (O + V(-.52, -.22, .02), c, 44), (c + V(-.27, -.13, .02), c, 48))], t, d, 9, .001)
 @shot
 class v10(Inside):
     """inside the inner ear: the fluid shakes and the little hairs dance"""
     expo = .2
-    def build(s): s.tissue(4.6, 40, 12); s.o = []; plain('hair9', (.90, .66, .30), .35, (.72, .44, .14), 3, .3, .01, .5, sss=.5, ssc=.1, emi=GOLD, es=.25); g = np.random.default_rng(3); s.H = [(x, y, g.uniform(.8, 1.5)) for y in np.linspace(0, 22, 26) for x in np.linspace(-1.9, 1.9, 9)]; area((0, -4, 3.2), (0, 9, -1), 2.5, 1000, (1, .86, .70)); area((0, 14, 3.6), (0, 8, 0), 2, 900, (.55, .75, 1.0)); s.pl = point((0, 4, 1.5), .4, 300, GOLD)
+    def build(s): s.tissue(4.6, 40, 12); s.o = []; plain('hair9', (.90, .66, .30), .35, (.72, .44, .14), 3, .3, .01, .5, sss=.5, ssc=.1, emi=GOLD, es=.12); g = np.random.default_rng(3); s.H = [(x, y, g.uniform(.8, 1.5)) for y in np.linspace(0, 22, 26) for x in np.linspace(-1.9, 1.9, 9)]; area((0, -4, 3.2), (0, 9, -1), 2.5, 1000, (1, .86, .70)); area((0, 14, 3.6), (0, 8, 0), 2, 900, (.55, .75, 1.0)); s.pl = point((0, 4, 1.5), .4, 300, GOLD)
     def frame(s, t, d):
         [D.objects.remove(o) for o in s.o]; s.o = []; L = []
         for x, y, h in s.H: c = s.wx(float(y)); b = .55 * math.sin(13 * t - 1.1 * y + .3 * x); u = np.linspace(0, 1, 6); P = np.stack([x + .10 * b * u, y + b * u ** 1.6, -2.5 + h * u * (1 - .12 * abs(b))], -1) + V(c[0], 0, c[2]); L.append(tube(P, .13 * (1 - .45 * u), 8)[:2])
-        v, f = merge(L); s.o.append(poly('hr', v, f, 'hair9')); X, Y = np.meshgrid(np.linspace(-2.3, 2.3, 40), np.linspace(-3, 26, 220)); C = s.wx(Y[:, 0]); Z = -.45 + .34 * np.sin(1.1 * Y - 13 * t) + C[:, 2][:, None]; m9 = poly('mem', np.stack([X + C[:, 0][:, None], Y, Z], -1).reshape(-1, 3), grid(40, 220), 'xs'); s.o.append(m9); s.pl.data.energy = 300 + 300 * abs(math.sin(6.5 * t)); take([(0, (V(-1.2, -3.6, 1.4), V(.3, 5, -.9), 24), (V(.6, .2, .9), V(.5, 9, -.8), 24))], t, d, 8, .03)
+        v, f = merge(L); s.o.append(poly('hr', v, f, 'hair9')); X, Y = np.meshgrid(np.linspace(-2.3, 2.3, 40), np.linspace(-3, 26, 220)); C = s.wx(Y[:, 0]); Z = -.45 + .34 * np.sin(1.1 * Y - 13 * t) + C[:, 2][:, None]; m9 = poly('mem', np.stack([X + C[:, 0][:, None], Y, Z], -1).reshape(-1, 3), grid(40, 220), 'xs'); s.o.append(m9); s.pl.data.energy = 300 + 300 * abs(math.sin(6.5 * t)); take([(0, (V(-1.4, -3.2, 2.2), V(.3, 3.4, -1.9), 24), (V(.7, .6, 1.7), V(.5, 6.6, -1.8), 24))], t, d, 8, .03)
 @shot
 class v11(Set):
     """low sounds, stronger: a bass speaker throws sand"""
@@ -127,13 +127,13 @@ class v11(Set):
     def frame(s, t, d):
         [D.objects.remove(o) for o in s.o]; s.o = []; T9 = .44; ph = (t % T9) / T9; k = math.exp(-ph * 5) * math.cos(20 * ph); s.cn[0].location = (0, 0, .55 * k); s.cn[1].scale = (1, 1, 1 + .16 * k); s.pl.data.energy = 900 * math.exp(-ph * 5)
         for o, r, a, h, q in s.G: u = ph * 1.25; zz = 1.0 + .46 * max(0, r - 1.2) + 8.5 * h * u * (1 - u) * (u < 1); rr = r * (1 + .25 * u * h * (1 - u)); o.location = (rr * math.cos(a + .6 * u * q), rr * math.sin(a + .6 * u * q), zz)
-        a = np.linspace(0, 2 * np.pi, 90); L = [tube(np.stack([(4.6 + 6 * u) * np.cos(a), (4.6 + 6 * u) * np.sin(a), 0 * a + 3.4 + 1.0 * u], -1), .13 * (1 - u) + .001, 8)[:2] for u in (ph, (ph + .5) % 1)]; v, f = merge(L); s.o.append(poly('wv', v, f, 'ggo')); take([(0, (V(-9, -20, 14), V(0, 0, 2.6), 38), (V(3, -17, 9), V(0, 0, 2.8), 38)), (d * .55, (V(8, -11, 7), V(0, 0, 2.6), 36), (V(3, -11, 5.4), V(0, 0, 3.0), 36))], t, d, 8, .03 + .12 * max(0, k))
+        a = np.linspace(0, 2 * np.pi, 90); L = [tube(np.stack([(4.6 + 6 * u) * np.cos(a), (4.6 + 6 * u) * np.sin(a), 0 * a + 3.4 + 1.0 * u], -1), .13 * (1 - u) + .001, 8)[:2] for u in (ph, (ph + .5) % 1)]; v, f = merge(L); s.o.append(poly('wv', v, f, 'ggo')); take([(0, (V(-9, -18, 20), V(0, 0, 2.2), 38), (V(2, -15, 17), V(0, 0, 2.4), 38)), (d * .55, (V(8, -9, 11), V(0, 0, 2.2), 34), (V(3, -10, 9), V(0, 0, 2.6), 34))], t, d, 8, .03 + .12 * max(0, k))
 @shot
 class v12(Shop):
     """in his head he is a radio host"""
     expo = -.05
     def build(s):
-        s.shop(); matsv(); g = s.eater(); rest_arm(g, 'r'); B = {**CALM, 'mouthSmileLeft': .7, 'mouthSmileRight': .5, 'browOuterUpLeft': .7, 'eyeSquintLeft': .4, 'eyeSquintRight': .4}; g.face(fkeys(talkf(5, B, .15))); g.pose([(q * .55, {'head': (3 * (q % 2), 0, 7 * (-1) ** q), 'spine_03': (2 * (q % 2), 0, 3 * (-1) ** q)}, (0, 0, 0)) for q in range(10)]); m = np.array(s.mo()); c = m + V(-.03, -.17, -.01); L = [poly('mb', *(lambda b, f: (b * V(.030, .030, .042) + c, f))(*sphere(40, 28)), 'steelm'), poly('mc', *tube(np.array([c + V(0, 0, -.03), c + V(0, 0, -.13)]), .026, 32)[:2], 'phb'), poly('mr', *tube(path([c + V(0, 0, -.12), c + V(-.10, -.04, -.22), c + V(-.34, -.02, -.10), c + V(-.60, .15, -.55)]), .009, 14)[:2], 'steelm')]; s.pf = lat([(.062, 0), (.066, .004), (.070, 0), (.066, -.004), (.062, 0)], 'phb', 60, tuple(c + V(0, .065, 0))); s.pf.rotation_euler = (math.pi / 2, 0, 0); h = V(*g.pt('head', True)); hb = g.rig.pose.bones['head']; e = m + V(0, .115, .085)
+        s.shop(); matsv(); g = s.eater(); rest_arm(g, 'r'); B = {**CALM, 'mouthSmileLeft': .7, 'mouthSmileRight': .5, 'browOuterUpLeft': .7, 'eyeSquintLeft': .4, 'eyeSquintRight': .4}; g.face(fkeys(talkf(5, B, .15))); g.pose([(q * .55, {'head': (3 * (q % 2), 0, 7 * (-1) ** q), 'spine_03': (2 * (q % 2), 0, 3 * (-1) ** q)}, (0, 0, 0)) for q in range(10)]); m = np.array(s.mo()); c = m + V(-.075, -.13, -.055); L = [poly('mb', *(lambda b, f: (b * V(.030, .030, .042) + c, f))(*sphere(40, 28)), 'steelm'), poly('mc', *tube(np.array([c + V(0, 0, -.03), c + V(0, 0, -.13)]), .026, 32)[:2], 'phb'), poly('mr', *tube(path([c + V(0, 0, -.12), c + V(-.10, -.04, -.22), c + V(-.34, -.02, -.10), c + V(-.60, .15, -.55)]), .009, 14)[:2], 'steelm')]; h = V(*g.pt('head', True)); hb = g.rig.pose.bones['head']; e = m + V(0, .115, .085)
         a = np.linspace(-.12, math.pi + .12, 40); hp = [poly('hb', *tube(np.stack([e[0] + .098 * np.cos(a), 0 * a + e[1], e[2] - .015 + .135 * np.sin(a)], -1), .009, 14)[:2], 'phb')] + [poly('hc', *(lambda b, f: (b * V(.024, .042, .048) + V(e[0] + sx * .098, e[1], e[2] - .035), f))(*sphere(36, 24)), 'phb') for sx in (-1, 1)]
         for o in hp: g_ = o.matrix_world.copy(); o.parent = g.rig; o.parent_type = 'BONE'; o.parent_bone = 'head'; bpy.context.view_layer.update(); o.matrix_world = g_
         area(tuple(m + V(-.7, -.5, .5)), tuple(m), .3, 26, (1.0, .45, .12)); s.o = []
@@ -143,7 +143,7 @@ class v13(Skull):
     """on the recording the bone way goes dark; only the air way reaches the phone"""
     def build(s): s.sk(); matsv(); s.ph = Phone9(1.0); s.ph.e.location = tuple(s.O + V(-.14, -.40, -.10)); s.ph.e.rotation_euler = (0, 0, math.radians(200))
     def frame(s, t, d):
-        O = s.O; k = 1 if t < .75 else (1 if int(t * 26) % 2 else .2) if t < 1.0 else 0; s.go(t, 0, 2.0 * k); s.ph.ui((t / d), True, t, 1.2); c = V(*s.ph.e.location); P = [s.mth * (1 - u) + (c + V(0, .02, 0)) * u for u in ((t * 1.3 + i / 7) % 1 for i in range(7))]; s.o.append(rings(s.mth, tuple(c - s.mth), t, .02, .27, 6, .0020, 'gbl', 1.2, 34)); b, f = sphere(12, 8); v, f = merge([(b * .0042 + p, f) for p in P]); s.o.append(poly('pp', v, f, 'gbl')); take([(0, (O + V(-.50, -.48, .06), O + V(0, -.05, -.03), 42), (O + V(-.60, -.40, .04), O + V(-.03, -.12, -.05), 40)), (1.65, (O + V(-.62, -.30, .02), O + V(-.06, -.22, -.08), 38), (O + V(-.70, -.22, .0), O + V(-.08, -.24, -.08), 38))], t, d, 9, .0008)
+        O = s.O; k = 1 if t < .75 else (1 if int(t * 26) % 2 else .2) if t < 1.0 else 0; s.go(t, 0, 1.7 * k); s.ph.ui((t / d), True, t, 1.2); c = V(*s.ph.e.location); P = [s.mth * (1 - u) + (c + V(0, .02, 0)) * u for u in ((t * 1.3 + i / 7) % 1 for i in range(7))]; s.o.append(rings(s.mth, tuple(c - s.mth), t, .02, .27, 6, .0020, 'gbl', 1.2, 34)); b, f = sphere(12, 8); v, f = merge([(b * .0042 + p, f) for p in P]); s.o.append(poly('pp', v, f, 'gbl')); take([(0, (O + V(-.50, -.48, .06), O + V(0, -.05, -.03), 42), (O + V(-.60, -.40, .04), O + V(-.03, -.12, -.05), 40)), (1.65, (O + V(-.86, -.42, .04), O + V(-.09, -.27, -.09), 36), (O + V(-.80, -.62, .02), O + V(-.12, -.33, -.09), 38))], t, d, 9, .0008)
 @shot
 class v14(Desk):
     """the recording did not lie"""
