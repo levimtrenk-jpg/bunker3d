@@ -159,13 +159,13 @@ class Plane:
         for k in (1, -1):         # overhead bins and side light
             pr = np.array([(1.62, .98), (1.45, .86), (1.10, .86), (.92, .98), (.88, 1.22), (.98, 1.40), (1.12, 1.44)]); v = np.array([(k * x, y, z) for y in (a + .012, b - .012) for x, z in pr]); f = grid(2, 7); o = s.add(mesh('bin', v, f if k < 0 else f[:, ::-1], [M['bin']], smooth=False)); s.add(mesh('binf', v[:7], np.array([(0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 5), (0, 5, 6)]), [M['bin']], smooth=False)); [s.rbx((.012, .012, .50), 'plast', .003, (k * .885, y, 1.11)) for y in np.arange(a + .02, b, .95)]; s.rbx((.03, b - a - .06, .05), 'led', .008, (k * .80, (a + b) / 2, 1.50))
         for y in (a + .02, b - .02):
-            r = float(rad(y)) - T - .004; a0 = math.acos((.98 - float(cen(y))) / 1.03 / r); arc = [(r * math.sin(q), float(cen(y)) + r * math.cos(q) * 1.03) for q in np.linspace(a0, -a0, 60)]; P = arc + [(-1.45, .86), (-1.10, .86), (-.92, .98), (-.88, 1.22), (-.80, 1.545), (.80, 1.545), (.88, 1.22), (.92, .98), (1.10, .86), (1.45, .86)]; me = D.meshes.new('cap'); me.from_pydata([(x, y, z) for x, z in P], [], [tuple(range(len(P)))]); me.materials.append(M['bin']); o = D.objects.new('cap', me); C.collection.objects.link(o); s.add(o)
+            r = float(rad(y)) - T - .004; zt = min(1.545, float(cen(y)) + 1.03 * math.sqrt(r * r - .64) - .012); a0 = math.acos((.98 - float(cen(y))) / 1.03 / r); arc = [(r * math.sin(q), float(cen(y)) + r * math.cos(q) * 1.03) for q in np.linspace(a0, -a0, 60)]; P = arc + [(-1.45, .86), (-1.10, .86), (-.92, .98), (-.88, 1.22), (-.80, zt), (.80, zt), (.88, 1.22), (.92, .98), (1.10, .86), (1.45, .86)]; me = D.meshes.new('cap'); me.from_pydata([(x, y, z) for x, z in P], [], [tuple(range(len(P)))]); me.materials.append(M['bin']); o = D.objects.new('cap', me); C.collection.objects.link(o); s.add(o)
         s.rbx((1.62, b - a - .03, .03), 'bin', .008, (0, (a + b) / 2, 1.56)); names = ['man', 'woman', 'man', 'woman', 'boy', 'girl']
         if seats:
             for r, y in enumerate(np.arange(a + .62, b - .35, .84)):
                 for x in (-1.40, -.93, -.46, .46, .93, 1.40):
                     s.inst(s.seatm, (x, y, FZ))
-                    if s.ppl is not None and hasattr(s, 'pm') and s.g.random() < fill: s.sit((lambda q: {'man': 'boy', 'woman': 'girl'}.get(q, q) if abs(x) > 1.3 else q)(names[s.g.choice(6, p=(.32, .32, 0, 0, .18, .18))]), (x, y - .04, FZ + .60), s.g.uniform(-6, 6))
+                    if s.ppl is not None and hasattr(s, 'pm') and s.g.random() < fill: s.sit((lambda q: {'man': 'boy', 'woman': 'girl'}.get(q, q) if abs(x) > .6 else q)(names[s.g.choice(6, p=(.32, .32, 0, 0, .18, .18))]), (x, y - .04, FZ + .60), s.g.uniform(-6, 6))
     def hold(s, a, b, dens=1.):
         z0 = cen((a + b) / 2) + HZ; s.rbx((1.75, b - a - .03, .04), 'panel', .004, (0, (a + b) / 2, z0)); y = a + .24
         while y < b - .2:

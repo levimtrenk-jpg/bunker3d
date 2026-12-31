@@ -71,9 +71,9 @@ def build(P):
     for k in range(NS):
         for s, sg in ((BOUNDS[k] - Y0, 1), (BOUNDS[k + 1] - Y0, -1)):
             if not (4.6 < s < 30.5): continue
-            y = Y0 + s + sg * .004; r = float(rad(s)) - T; cz = float(cen(s)); a0 = math.acos((.98 - cz) / 1.03 / r)
+            y = Y0 + s + sg * .004; r = float(rad(s)) - T; cz = float(cen(s)); zt = min(1.545, cz + 1.03 * math.sqrt(r * r - .64) - .012); a0 = math.acos((.98 - cz) / 1.03 / r)
             arc = [(r * math.sin(q), cz + r * math.cos(q) * 1.03) for q in zz(a0, -a0, 60)]
-            pl = arc + [(-1.45, .86), (-1.10, .86), (-.92, .98), (-.88, 1.22), (-.80, 1.545), (.80, 1.545), (.88, 1.22), (.92, .98), (1.10, .86), (1.45, .86)]
+            pl = arc + [(-1.45, .86), (-1.10, .86), (-.92, .98), (-.88, 1.22), (-.80, zt), (.80, zt), (.88, 1.22), (.92, .98), (1.10, .86), (1.45, .86)]
             me = D.meshes.new('capx'); me.from_pydata([(x, y, z) for x, z in pl], [], [tuple(range(len(pl)))]); me.materials.append(M['lining']); me.update()
             q = D.objects.new('capx', me); C.collection.objects.link(q); q.parent = S_[k]
             def add(o, loc=None, rot=(0, 0, 0)):

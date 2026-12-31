@@ -6,7 +6,7 @@ FR, OUTF = sys.argv[1], sys.argv[2]; VAR = sys.argv[3] if len(sys.argv) > 3 else
 TM = json.load(open(D + '/times.json')); K, GAP = TM['K'], TM['GAP']; SC = lambda t: t * K + (GAP if t >= 5.87 else 0); END = SC(TM['end']); NF = int(round(END * 30))
 sys.path.insert(0, R + '/common'); import follow_card12 as FC
 CIN = END - .15; CTAP = CIN + 1.75; DUR = CIN + 2.45 if VAR == 'yt' else END; NT = int(round(DUR * 30))
-MORE = [SC(a) for a in [8.887, 10.27, 12.79, 13.86, 14.86, 16.07, 17.69, 18.97, 20.84, 22.27, 23.97, 25.33, 26.74, 27.70, 28.80, 31.32, 32.16, 32.82, 34.04, 36.21, 38.20]]
+MORE = [SC(a) for a in [8.887, 10.27, 12.79, 13.86, 14.86, 16.07, 17.69, 18.97, 20.84, 22.27, 23.97, 25.33, 26.74, 27.70, 28.80, 31.32, 32.82, 34.04, 36.21, 38.20]]
 T2_, T3_ = SC(TM['cut2']), SC(TM['cut3']); CUT0, STEP, TA = T2_ + .22, .152, 1.15 * K
 CUTS_T = [TA, T2_, T3_, T3_ + 1.45 * K] + MORE; SL = [CUT0 + STEP * i for i in range(25)]
 B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255)

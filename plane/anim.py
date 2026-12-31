@@ -49,7 +49,7 @@ def lead(P, t, t0, n0, side=-1, near=1.0, step=.21): # going on from slice n0: t
     stream(y + 4, s, 9, 40)
 def a3(P, t):                                     # whip to the nose, it snaps open, radar sweeps
     k = t - T3; a = out(k / .40); o = back((k - .18) / .42) if k > .18 else 0.0
-    P.explode([0] + [2.4 + .6 * a] * 6); spin(P, 26 * t); place(P)
+    P.explode(0); spin(P, 26 * t); place(P)
     P.hinge.rotation_euler = (math.radians(-92 * o), 0, 0)
     P.radar.rotation_euler = (math.radians(6), 0, math.radians(42 * math.sin(max(0, k - .5) * 5.0)))
     y = P.off[0]; L = T4 - T3
@@ -97,12 +97,11 @@ def l6b(P, t, u): still('p14', u, t, k=(1.35, .8), orb=(10, -2)); P.slosh(9 * ma
 def l6c(P, t, u):
     P.slosh(0); still('p22', u, t, k=(1.3, .85), orb=(-8, 6)); P.slosh(16 * math.sin(8.5 * t), 0, .045, 2.4)
 def l8a(P, t, u): still('p10', u, t, k=(1.25, .55), orb=(12, -6))
-def l8b(P, t, u): still('p21', u, t, k=(1.25, .72), orb=(-22, 12), roll=(-6, 6))
+def l8b(P, t, u): SHOTS['p21'](P); P.explode(0); spin(P, 26 * t); move(u, k=(1.35, .95), orb=(-22, 12), roll=(-6, 6))
 def l9a(P, t, u): lead(P, t, 23.97, 13)
 def l9b(P, t, u): still('p07', u, t, k=(1.0, .62), orb=(6, -4), up=(.2, -.35))
 def l10a(P, t, u): still('p08', u, t, k=(1.45, .95), orb=(-14, 0))
 def l10p(P, t, u): lead(P, t, 26.74, 19, 1)
-def l11p(P, t, u): lead(P, t, 31.32, 25, -1, .8)
 def l10b(P, t, u):
     still('p08', u, t, k=(.9, .62), orb=(4, 12), roll=(0, -4)); S.camera.location.x += .05 * math.sin(63 * t) * u; S.camera.location.z += .05 * math.sin(51 * t) * u
 def l11a(P, t, u): still('p09', u, t, k=(1.6, 1.0), orb=(-18, 0), up=(.6, 0))
@@ -123,7 +122,7 @@ def l12b(P, t, u):                                # and it flies away
     cam((21, 36, 8), mix((0, 1, 1.6), (1, -14, 3.0), u), 38, roll=7 - 6 * u); stream(-12, t, 13, 90)
 HOME = []
 SEG = [(T4, l4a), (10.27, l4b), (12.79, l5a), (13.86, l5b), (14.86, l5c), (16.07, l6a), (17.69, l6b), (18.97, l6c), (20.84, l8a), (22.27, l8b),
-       (23.97, l9a), (25.33, l9b), (26.74, l10p), (27.70, l10a), (28.80, l10b), (31.32, l11p), (32.16, l11a), (32.82, l11b), (34.04, l11c), (36.21, l12a), (38.20, l12b), (END, None)]
+       (23.97, l9a), (25.33, l9b), (26.74, l10p), (27.70, l10a), (28.80, l10b), (31.32, l11a), (32.82, l11b), (34.04, l11c), (36.21, l12a), (38.20, l12b), (END, None)]
 def rest(P, t):
     n = max(i for i, (a, f) in enumerate(SEG[:-1]) if a <= t); a, f = SEG[n]; u = (t - a) / (SEG[n + 1][0] - a)
     P_[0] = P; f(P, t, out(u) * .6 + u * .4)
