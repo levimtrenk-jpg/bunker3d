@@ -85,6 +85,8 @@ if __name__ == '__main__':
     out, W, smp, job, only = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5] if len(sys.argv) > 5 else ''; j_, n_ = map(int, job.split('/')); 
     if only.startswith('anim'):
         sys.modules['film'] = sys.modules['__main__']; import anim; [SHOTS.__setitem__(f'f{i:04d}', anim.frame(i)) for i in range(anim.N)]; rng = only[5:] or f'0-{anim.N - 1}'; only = ' '.join(f'f{i:04d}' for a_, b_ in (x.split('-') for x in rng.split(',')) for i in range(int(a_), min(int(b_) + 1, anim.N)))
+    if only.startswith('sl'):
+        sys.modules['film'] = sys.modules['__main__']; import slices; [SHOTS.__setitem__(f'sl{n}', slices.still(n)) for n in range(slices.NS)]
     names = (only.split() or list(SHOTS))[j_::n_]
     if not names: sys.exit()
     os.makedirs(out, exist_ok=True); t0 = time.time(); mats(); P = Plane(people=not E('NOP')); print('built', round(time.time() - t0), flush=True); world(); clouds()
