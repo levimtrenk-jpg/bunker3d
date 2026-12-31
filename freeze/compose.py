@@ -58,7 +58,7 @@ def overlay(fr, t):
         for l, y, t0 in ((T1, 330, .04), (T2, 510, .30)):
             if t >= t0: k = ease((t - t0) / .16); paste(fr, l, 540, y, .82 + .18 * k, min(1, k * 1.3) * o)
     for a, b, w in caps:
-        if a <= t < b: k = ease((t - a) / .09); paste(fr, text(w), 540, 1360, .90 + .10 * k, min(1, .4 + .6 * k)); break
+        if a <= t < b: k = ease((t - a) / .09); L9 = text(w); paste(fr, L9, 540, 1360, (.90 + .10 * k) * min(1, 1010 / L9.width), min(1, .4 + .6 * k)); break
     return fr
 def mix():
     SR = 44100; n = int(DUR * SR); g = np.random.default_rng(3)
