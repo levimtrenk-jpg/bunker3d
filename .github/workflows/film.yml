@@ -28,7 +28,7 @@ jobs:
           sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0 fonts-dejavu-core
           for i in 1 2 3; do pip install -q bpy==5.3.0 pillow numpy scipy scikit-image numba && break || sleep 15; done
       - run: |
-          mkdir -p /tmp/hlib && git fetch -q --depth 1 origin humans-lib && git archive FETCH_HEAD | tar -x -C /tmp/hlib; f=$(find /tmp/hlib -name man.blend | head -1); echo "HLIB=$(dirname $f)" >> $GITHUB_ENV
+          mkdir -p /tmp/hlib && git fetch -q --depth 1 origin humans-lib && git archive FETCH_HEAD | tar -x -C /tmp/hlib; mkdir -p dandruff/people; git fetch -q --depth 1 origin dandruff-people && git archive FETCH_HEAD | tar -x -C dandruff/people; git fetch -q --depth 1 origin manhole-assets && git archive FETCH_HEAD | tar -x -C manhole; cp -n /tmp/hlib/boy.blend /tmp/hlib/man.blend dandruff/people/ || true; f=$(find /tmp/hlib -name man.blend | head -1); echo "HLIB=$(dirname $f)" >> $GITHUB_ENV
       - run: |
           git fetch -q --depth 1 origin pigeon-assets && git archive FETCH_HEAD | tar -x -C pigeon
           cd ${{ inputs.dir }}; mkdir -p out
