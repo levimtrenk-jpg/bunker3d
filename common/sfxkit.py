@@ -1,6 +1,6 @@
 # event sounds from real CC0 recordings. a sound only where the picture makes one; nothing from ElevenLabs, no music
 import os, glob, subprocess, numpy as np
-R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SR = 44100; DIRS = [R + '/sfxlib/cc0/body', R + '/marble', R + '/marble/sfx2', R + '/sfxlib/cc0/paste']
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SR = 44100; DIRS = [R + '/sfxlib/cc0/body', R + '/sfxlib/cc0/night', R + '/marble', R + '/marble/sfx2', R + '/sfxlib/cc0/paste']
 def load(name, a=0, d=None, lp=None, hp=70, rate=1.0):
     f = [q for k in DIRS for q in glob.glob(k + '/' + name + '*.mp3')][0]; af = f'highpass=f={hp}' + (f',lowpass=f={lp}' if lp else ''); x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(a)] + (['-t', str(d)] if d else []) + ['-i', f, '-af', af, '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout, np.float32).copy()
     if rate != 1: x = np.interp(np.arange(0, len(x) - 1, rate), np.arange(len(x)), x)
