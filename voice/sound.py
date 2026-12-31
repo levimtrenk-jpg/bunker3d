@@ -1,4 +1,4 @@
-import sys, os, json; D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(D) + '/common'); import sfxkit; from sfxkit import *; sfxkit.DIRS.append(os.path.dirname(D) + '/sfxlib/cc0/voice')
+import sys, os, json; D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(D) + '/common'); import sfxkit; from sfxkit import *; sfxkit.DIRS.append(os.path.dirname(D) + '/sfxlib/cc0/voice'); sfxkit.DIRS.append(os.path.dirname(D) + '/sfxlib/cc0/laugh')
 from scipy.signal import butter, sosfilt
 S = {q[0]: (q[1], q[2]) for q in json.load(open(D + '/shots.json'))}
 def bp(x, a, b): return sosfilt(butter(3, (a, b), 'band', fs=SR, output='sos'), x)
@@ -11,7 +11,7 @@ def colour(v, to):
     lo = sosfilt(butter(2, 210, 'low', fs=SR, output='sos'), v); w = q(29.9, 33.2); u = q(34.3, 35.15); return v + 1.1 * w * lo + u * (1.5 * bp(v, 420, 3200) - v)
 def build(DUR, SHOTS, to=lambda t: t):
     m = Mix(DUR, SHOTS, to); hit, at, bed = m.hit, m.at, m.bed; L = load
-    tap = L('button_click_ui_0', 0, .5, None, 150); drum = L('bass_drum_deep_0', 0, .9, 1500, 30); sand = L('sand_falling_0', .3, 2.0, None, 400); rum = even(L('low_rumble_sub_0', .5, 6, 260, 30)); off = L('light_switch_off_0', 0, .6, None, 150); laugh = even(L('friends_laughing_small_group_0', .3, 6, 7000, 200)); goo = even(L('syrup_1', 16.8, 4.6, 3500, 60)); flow = even(L('hand_splash_0', 2, 8, 2600, 60)); zap = L('electric_spark_2', 0, .5, None, 200)
+    tap = L('button_click_ui_0', 0, .5, None, 150); drum = L('low_rumble_sub_0', 0, .42, 900, 30); sand = L('sand_falling_1', 1.0, 2.0, None, 700); rum = even(bp(raw(12.6, 9)[::-1], 70, 330)); off = L('light_switch_off_1', 0, .6, None, 150); laugh = even(L('laughter_group_0', .3, 6, 7000, 200)); goo = even(L('syrup_1', 16.8, 4.6, 3500, 60)); flow = even(L('hand_splash_0', 2, 8, 2600, 60)); zap = L('electric_spark_2', 0, .5, None, 200)
     hit('v1', .12, tap, .30); hit('v2', .52, tap, .60); at('v2', .56, phone(8.9, .85), .26)
     at('v3', .02, phone(4.0, 1.5), .22); at('v4', .1, phone(6.4, .8), .12); at('v4', 1.6, phone(9.4, 1.2), .12)
     [at('v5', a, phone(b, c), .13) for a, b, c in ((.1, 10.0, 1.4), (1.72, 14.0, .9), (2.75, 18.2, .95))]; bed('v5', 1.7, None, laugh, .05)
