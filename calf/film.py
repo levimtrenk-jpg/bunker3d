@@ -75,7 +75,7 @@ class k2(Bed):
     """two in the morning, fast asleep"""
     def build(s): s.bed(lamp=.25)
     def frame(s, t, d):
-        b = .5 + .5 * math.sin(2.2 * t); p = {**SLEEP, 'b': {**SLEEP['b'], 'spine_03': (-1, 0, .07 + .03 * b), 'head': (-1, -.02 - .10 * ease((t - .4) / 1.2), .30)}}; s.m.pose(p); s.blanket(); h = V(*s.m.P('head')); take([(0, (V(-.66, .28, .74), V(-.72, .93, .66), 50), (V(-.55, -.02, .78), V(-.72, .93, .67), 46)), (.75, (V(1.0, -1.9, 1.75), V(-.35, 0, .70), 32), (V(.45, -1.55, 1.45), V(-.55, 0, .72), 33))], t, d, 5, .004)
+        b = .5 + .5 * math.sin(2.2 * t); p = {**SLEEP, 'b': {**SLEEP['b'], 'spine_03': (-1, 0, .07 + .03 * b), 'head': (-1, -.02 - .10 * ease((t - .4) / 1.2), .30)}}; s.m.pose(p); s.blanket(); h = V(*s.m.P('head')); take([(0, (V(-.70, .40, 1.02), V(-.72, .93, .68), 44), (V(-.62, .26, 1.08), V(-.72, .93, .68), 42)), (.75, (V(1.0, -1.9, 1.75), V(-.35, 0, .70), 32), (V(.45, -1.55, 1.45), V(-.55, 0, .72), 33))], t, d, 5, .004)
 @shot
 class k4(Bed):
     """he shoots up, both hands on the calf"""
@@ -218,10 +218,10 @@ class k7(Pills):
 @shot
 class k6(k7):
     """every finger points at it"""
-    def build(s): s.bottle_(); s.H = [(Hand9(curl=dict(index=(2, 4, 3), middle=(70, 82, 44), ring=(74, 84, 44), pinky=(76, 84, 44), thumb=(30, 26, 30)), d=d_, n=n_, side=sd, lv=2), V(*d_)) for d_, n_, sd in (((1, .15, -.12), (0, 0, 1), 'r'), ((-1, .15, -.12), (0, 0, 1), 'l'), ((.10, 1, -.30), (0, -.3, -1), 'r'))]; [h.wrinkle(0, wet=.2) for h, _ in s.H]
+    def build(s): s.bottle_(); s.H = [(Hand9(curl=dict(index=(2, 4, 3), middle=(70, 82, 44), ring=(74, 84, 44), pinky=(76, 84, 44), thumb=(30, 26, 30)), d=d_, n=n_, side=sd, lv=2), V(*d_)) for d_, n_, sd in (((1, .15, -.12), (0, 0, 1), 'r'), ((-1, .15, -.12), (0, 0, 1), 'l'), ((.34, .30, -.90), (0, -1, -.3), 'r'))]; [h.wrinkle(0, wet=.2) for h, _ in s.H]
     def frame(s, t, d):
         s.k.matrix_world = T_(0, 0, 0) @ RZ(.05 * math.sin(9 * t)); [setattr(o, 'matrix_world', T_(1.5 * math.cos(i * 2.4) * ((i * .37) % 1) ** .5, 1.5 * math.sin(i * 2.4) * ((i * .37) % 1) ** .5, .5 + .04 * i) @ RX(i)) for i, o in enumerate(s.P)]
-        for i, (h, d_) in enumerate(s.H): u = outq((t - .10 - .28 * i) / .28); g = 1 - u; pk = .5 * max(0, math.sin(9 * t + 2 * i)) * u; tp = h.J['index'][3]; h.put(T_(*(V(0, 0, 4.6) - d_ / np.linalg.norm(d_) * (3.9 + pk + 22 * g) - tp)))
+        for i, (h, d_) in enumerate(s.H): u = outq((t - .10 - .28 * i) / .28); g = 1 - u; pk = .5 * max(0, math.sin(9 * t + 2 * i)) * u; tp = h.J['index'][3]; h.put(T_(*(V(0, 0, 4.6) - d_ / np.linalg.norm(d_) * ((3.9 if i < 2 else 5.2) + pk + 22 * g) - tp)))
         take([(0, (V(-6, -34, 21), V(0, 0, 4), 36), (V(5, -30, 16), V(0, 0, 4), 37))], t, d, 11, .03)
 @shot
 class k8(Pills):
