@@ -299,7 +299,7 @@ class f15(Race):
 class f16(Race):
     """dry marbles: a draw"""
     def build(s): s.pair(False, .80)
-    def frame(s, t, d): s.go(t); take([(0, (V(6, -44, 27), V(0, -4, 5), 32), (V(-3, -36, 22), V(0, -4, 5), 33)), (1.38, (V(0, -36, 9), V(0, -8, 4.5), 30), (V(0, -31, 12), V(0, -7, 4.5), 32))], t, d, 11, .03)
+    def frame(s, t, d): s.go(t); take([(0, (V(6, -44, 27), V(0, -4, 5), 32), (V(-3, -36, 22), V(0, -4, 5), 33)), (1.38, (V(0, -50, 12), V(0, -7, 5), 30), (V(0, -45, 15), V(0, -6, 5), 31))], t, d, 11, .03)
 class Press(Set):
     """a wet pane seen from behind: the fingertip lands on it"""
     expo = .1
