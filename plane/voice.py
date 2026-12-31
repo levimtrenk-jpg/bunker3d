@@ -7,5 +7,5 @@ subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'f32le', '-ar', str(NR.SR),
 W = [[round(a / TEMPO, 3), round(b / TEMPO, 3), w] for a, b, w in W]; json.dump(W, open(D + '/words.json', 'w'), ensure_ascii=False)
 at = lambda s: next(a for a, b, w in W if w.startswith(s))
 e3 = next(b for a, b, w in W if w.startswith('סערות'))
-json.dump({'cut2': round(at('בואו') - .08, 3), 'cut3': round(at('באף') - .08, 3), 'end': round(e3 + .25, 3)}, open(D + '/times.json', 'w'))
+json.dump({'cut2': round(at('בואו') - .08, 3), 'cut3': round(at('באף') - .08, 3), 'cut4': round(e3 + .25, 3), 'end': round(W[-1][1] + .5, 3)}, open(D + '/times.json', 'w'))
 print(len(x) / NR.SR, '->', len(y) / NR.SR / TEMPO, open(D + '/times.json').read())
