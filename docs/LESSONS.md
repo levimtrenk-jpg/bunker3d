@@ -258,3 +258,4 @@ Cause: picked from the ideas list without checking what was made. Fix: before AN
 ## Plane sample (31.12)
 - 15→30 fps by averaging neighbour frames ghosts every moving edge: hold frames instead, or render 30.
 - 31.12: לוי רוצה לראות כל פרוסה מתקלפת (כמו במקור), לא 4 חלקים מפוצלים; ומעברים בלי סאונד בכל שוט. בפריסה: אנשים וחפצים קטנים נשארים שלמים, ופני חתך של גופים סגורים נסגרים.
+- 31.12 13:30 (לוי): שני פסים = שני סרטונים שונים. כל פס (20 מכונות) מרנדר סרטון אחד שלם. לא לפצל סרטון אחד בין שני הפסים.

@@ -273,3 +273,4 @@ Sent 4 key stills, waiting for Levi. Still open: other 8 shots, wet clothes, foo
 - sylv/film.py (17 שוטים, 46.7 ש), sylv/compose.py, sylv/finish.sh. פריימים: פס א film-people.yml תגית full (0-699), פס ב remote-film תגית syl (700-1400), אנגלית תגית en (שוטים עם כיתוב).
 - אנגלית למטוס ולסילבסטר: voice_en.mp3, retime.py, EN=1 compose.py ... yt.
 - לא היום: "מי חוגג ראשון" (docs/scripts/newyear_he.md) נשמר לעתיד.
+- 13:31: פס א = סילבסטר כולו (film-people: full 0-699, full2 700-, en). פס ב = מטוס, ואחריו האצבעות (עוד אין קוד סצנות, תסריט ב-docs/scripts/fingers_he.md). חלק המטוס שכבר רץ בפס א (11 מכונות) מסיים ולא נעצר.
