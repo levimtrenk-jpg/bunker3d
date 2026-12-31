@@ -1,6 +1,7 @@
 # collect both halves of the action cut and make the four versions
 F=/tmp/tp2; rm -rf $F; mkdir -p $F; cd /home/claude/bunker3d
 git fetch -q origin tpaste2-v2 && git archive FETCH_HEAD | tar -x -C $F
+git fetch -q origin tpaste2-v2fix && git archive FETCH_HEAD | tar -x -C $F
 cd /home/claude/film2; for g in $(seq 0 19); do git fetch -q origin rf-tpv2-$g && git archive FETCH_HEAD | tar -x -C $F || echo "no part $g"; done
 cd /home/claude/bunker3d; python3 -c "
 import glob; h={int(f[-8:-4]) for f in glob.glob('$F/f*.jpg')}; m=[i for i in range(1376) if i not in h]; print('missing',len(m),m[:20]); assert not m" || exit 1
