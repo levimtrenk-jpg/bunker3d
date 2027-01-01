@@ -20,6 +20,6 @@ def build(DUR, SHOTS, to=lambda t: t):
                 a, b = (i + .28) * p, (i + .74) * p + .10; E = m.E[sh] - m.S[sh]
                 if a < E: hit(sh, a, clk[(i + j) % 3], .24); (hit(sh, i * p + .20, sp[1], .20) if w else 0)
                 if b < E: hit(sh, b, clk[(i + j + 1) % 3], .40)
-    bed('f17', 0, None, rain, .17); hit('f17', .98, sq, .34); bed('f18', 0, None, rain, .09); hit('f18', .14, sq, .40); bed('f18', .2, 1.2, tr, .14)
+    bed('f17', 0, None, rain, .17); hit('f17', .98, sq, .34); hit('f18', .05, sp[2], .40); bed('f18', .1, 1.1, tr, .12); hit('f18', 1.16, sq, .55); hit('f18', 1.74, sp[0], .62); hit('f18', 1.76, clk[1], .25); hit('f22', .05, sp[2], .40); bed('f22', .1, 1.0, tr, .12); hit('f22', .97, sq, .30); [hit('f22', t, drip[i % 3], .22) for i, t in enumerate((.6, 1.1, 1.7))]
     bed('f19', 0, None, car, .32, .04); bed('f20', 0, None, tr, .10); hit('f20', .62, sp[0], .60); hit('f20', 1.42, sp[0], .60); hit('f20', 1.46, sp[2], .3)
     bed('f21', 0, None, snow, .30, .04, .2); return m.mix

@@ -6,7 +6,7 @@ sys.path.insert(0, D9); import hand as HN
 Hand9, Foot9 = HN.setup(globals())
 WW = json.load(open(D9 + '/words.json')); END = WW[-1][1] + .35
 SHOTS = [('f1', 0, 1.72, .5), ('f2', 1.72, 3.30, .6), ('f3', 3.30, 6.72, .8), ('f4', 6.72, 8.58, .3), ('f5', 8.58, 11.65, .6), ('f6', 11.65, 13.80, .7), ('f7', 13.80, 15.98, .5), ('f8', 15.98, 17.05, .5), ('f9', 17.05, 19.0, .7), ('f10', 19.0, 21.55, .7), ('f11', 21.55, 25.08, .8), ('f12', 25.08, 26.66, .7), ('f13', 26.66, 27.52, .6),
-         ('f14', 27.52, 30.55, .7), ('f15', 30.55, 32.67, .5), ('f16', 32.67, 35.08, .5), ('f17', 35.08, 37.24, .6), ('f18', 37.24, 38.88, .6), ('f19', 38.88, 40.74, .5), ('f20', 40.74, 43.24, .6), ('f21', 43.24, END, .6)]
+         ('f14', 27.52, 30.55, .7), ('f15', 30.55, 32.67, .5), ('f16', 32.67, 35.08, .5), ('f17', 35.08, 37.34, .6), ('f18', 37.34, 39.27, .6), ('f22', 39.27, 41.45, .6), ('f19', 41.45, 42.98, .5), ('f20', 42.98, 45.41, .6), ('f21', 45.41, END, .6)]
 T_ = lambda *p: Matrix.Translation(p)
 def smooth(o, k=2): m = o.modifiers.new('ss', 'SUBSURF'); m.levels = m.render_levels = k; return o
 def matsf():
@@ -304,7 +304,7 @@ class Press(Set):
     """a wet pane seen from behind: the fingertip lands on it"""
     expo = .1
     def pane(s):
-        s.table(); matsf(); bx((0, 0, 9), (30, .5, 34), 'pane', .06); s.h = Hand9(curl=dict(index=(4, 6, 4), middle=(58, 72, 42), ring=(64, 76, 42), pinky=(68, 78, 42), thumb=(30, 25, 25)), d=(0, -.72, .69), n=(0, .69, .72)); h = s.h; m = h.own == 0; s.ti = h.v[m][np.argmin(h.v[m][:, 1])]; s.y0 = .26; area((-6, -14, 16), (0, 0, 10), 5, 1500, (1, .9, .8)); area((17, 5, 22), (0, 1, 10), 5, 3600, (.7, .86, 1.0)); s.o = []; g = np.random.default_rng(5); s.dr = [(g.uniform(-5.5, 5.5), g.uniform(4.5, 15), g.uniform(.07, .28), g.uniform(.2, 2.4)) for _ in range(150)]
+        s.table(); matsf(); bx((0, 0, 9), (30, .5, 34), 'pane', .06); s.h = Hand9(curl=dict(index=(4, 6, 4), middle=(58, 72, 42), ring=(64, 76, 42), pinky=(68, 78, 42), thumb=(30, 25, 25)), d=(0, -.72, .69), n=(0, .69, .72)); h = s.h; m = h.own == 0; s.ti = h.v[m][np.argmin(h.v[m][:, 1])]; s.y0 = .26; area((-6, -14, 16), (0, 0, 10), 5, 1500, (1, .9, .8)); area((17, 5, 22), (0, 1, 10), 5, 3600, (.7, .86, 1.0)); [(setattr(o, 'visible_glossy', False), setattr(o, 'visible_camera', False), setattr(o, 'visible_transmission', False)) for o in D.objects if o.type == 'LIGHT']; s.o = []; g = np.random.default_rng(5); s.dr = [(g.uniform(-5.5, 5.5), g.uniform(4.5, 15), g.uniform(.07, .28), g.uniform(.2, 2.4)) for _ in range(150)]
     def press(s, y, amp=1):
         """y: how far the tip has gone past the glass; the pad goes flat on it"""
         h = s.h; h.wrinkle(amp, wet=.6); M_ = T_(-s.ti[0], s.y0 - s.ti[1] - y, 10 - s.ti[2]); v = h.cur + V(-s.ti[0], s.y0 - s.ti[1] - y, 10 - s.ti[2]); d_ = s.y0 + .012 - v[:, 1]; fl = d_ > 0; gr = np.clip(h.f * amp, 0, 1); v[fl, 1] = s.y0 + .012 + .16 * gr[fl] * np.clip(d_[fl] * 6, 0, 1); near = (d_ > -.6) & ~fl; v[near, 1] += 0; h.o.data.vertices.foreach_set('co', v.astype(np.float32).ravel()); h.o.data.update(); h.put(Matrix()); return v, fl
@@ -323,15 +323,17 @@ class f17(Press):
     def frame(s, t, d):
         [D.objects.remove(o) for o in s.o]; s.o = []; X, Z = np.meshgrid(np.linspace(-9, 9, 150), np.linspace(1, 19, 170)); k = np.clip((1.6 * t * 9 - (19 - Z) + 2 * pn(X * .6, X * 0 + 3)) / 1.5, 0, 1); Y = .262 + k * (.10 + .10 * pn(X * 1.1 + .5 * np.sin(Z * .4), Z * .35 + 2.6 * t)); s.o.append(poly('sh', np.stack([X, Y, Z], -1).reshape(-1, 3), grid(150, 170), 'water')); s.drops(t); s.press(-7 * (1 - outq((t - .55) / .45)) + .16, 1); take([(0, (V(-6, -16, 13), V(0, 1, 10), 38), (V(-2, -11, 11), V(0, .3, 10), 42)), (1.15, (V(4.0, -7.4, 11.3), V(0, .3, 9.9), 44), (V(.6, -6.6, 10.2), V(0, .3, 9.9), 46))], t, d, 9, .015)
 @shot
-class f18(Press):
-    """through the glass: the water runs away down the channels"""
-    def build(s): s.pane()
+class f18(Bowl):
+    """in water everything slips: smooth fingers lift a marble and it shoots out"""
+    def build(s): s.bowl([0]); s.h = s.claw(wr=0); s.dd = Drops9(splash((0, 0, 4.8), 90, 40, 18, 3, (.07, .30), 1.74, 1.6) + drip(V(0, 0, 9), .25, 5, 50)); b, f = sphere(48, 32); s.fm = poly('fm', b * s.h.r * 1.3, f, 'pm3'); [setattr(o.data, 'validate', o.data.validate) if False else o.data.transform(Matrix.Scale(1.3, 4)) for o in s.h.m]
     def frame(s, t, d):
-        [D.objects.remove(o) for o in s.o]; s.o = []; p = .05 + .24 * outq((t - .05) / .45) + .015 * math.sin(9 * t); v, fl = s.press(p, 1); h = s.h; m = np.where(fl & (h.f > .45))[0]; g = np.random.default_rng(3); L = []
-        for i in g.choice(m, min(len(m), 230), False):
-            c = v[i]; dirn = c[[0, 2]] - V(0, 10); l = np.linalg.norm(dirn) + 1e-6; u = (t * 1.5 + g.uniform(0, 1)) % 1; q = V(c[0], .275, c[2]) + V(.10 * dirn[0] / l * u, 0, -.45 * u); b, f = sphere(8, 6); r = g.uniform(.016, .034); L.append((b * V(r, r * .5, r * 2.2) + q, f))
-        for i in range(70): a = g.uniform(0, 6.3); sp = g.uniform(.4, 1.6); u = max(0, t - .05 - g.uniform(0, .5)); r = 1.0 + sp * outq(u / .8) * 1.4; rr = g.uniform(.05, .16); b, f = sphere(12, 8); L.append((b * V(rr, rr * .5, rr) + V(r * math.cos(a) * .8, .275, 10 + r * math.sin(a) - .8 * u * u), f))
-        w, f = merge(L); s.o.append(poly('run', w, f, 'drop')); s.drops(t, 2.2); take([(0, (V(-1.8, -6.4, 11.0), V(0, .3, 10), 42), (V(.9, -4.5, 9.6), V(0, .3, 9.9), 46))], t, d, 9, .010)
+        a = 1.16; z = np.interp(t, [0, .55, 1.16, 1.40, 2.0, 2.4], [5.4, 9.8, 11.2, 12.4, 12.0, 12.0]); s.move(s.h, .12 * math.sin(40 * t) * (t < a), float(z), 2, t < a, .10 * math.sin(3 * t)); u = max(0, t - a); zz = 11.2 + 5.5 * u - 40 * u * u; s.fm.hide_render = not (t >= a and zz > 3.4); s.fm.location = (-1.6 * u, -3.0 * u, zz); s.fm.rotation_euler = (9 * u, 4 * u, 0); s.surf(t, [(0, .05, .6), (0, 1.72, .8)]); s.dd.at(t, 4.7); take([(0, (V(-7, -14, 10), V(0, 0, 8.4), 36), (V(-4.8, -11, 11.8), V(0, 0, 11.0), 42)), (a + .12, (V(-7, -18, 12.5), V(-.3, -.5, 9.4), 34), (V(-6, -17, 11.5), V(-.3, -.5, 8.0), 34))], t, d, 9, .02)
+@shot
+class f22(Bowl):
+    """the wrinkled fingers close on a wet marble and hold it"""
+    def build(s): s.bowl([0]); s.h = s.claw(); s.dd = Drops9(drip(V(0, 0, 9), .2, 9, 70)); [o.data.transform(Matrix.Scale(1.3, 4)) for o in s.h.m]
+    def frame(s, t, d):
+        z = np.interp(t, [0, .5, 1.0, 3], [5.4, 11.2, 12.2, 12.4]) + .10 * math.sin(30 * t) * (1.0 < t < 1.5); s.move(s.h, .25 * math.sin(6 * t), float(z), 2, True, .22 * math.sin(4.5 * t)); s.surf(t, [(0, .05, .7)]); s.dd.at(t, 4.7); take([(0, (V(-8, -15, 10), V(0, 0, 8.8), 36), (V(-6, -12.5, 14), V(0, 0, 11.5), 40)), (.95, (V(-4.5, -9.5, 12.6), V(0, 0, 12.2), 46), (V(-1.5, -7.8, 12.4), V(0, 0, 12.2), 50))], t, d, 9, .012)
 def tire(R_=6.0, w=4.4, n=640, k=150, lug=1.0):
     """winter tyre with real tread blocks and sipes; axis x"""
     a, u = np.meshgrid(np.linspace(0, 2 * np.pi, n, endpoint=False), np.linspace(-1, 1, k), indexing='ij'); b = np.abs(u); base = R_ * (1 - .035 * np.clip(b, 0, .8) ** 2) - np.clip((b - .80) / .20, 0, 1) ** 2 * R_ * .34; x = u * w / 2 * (1 + .06 * np.clip((b - .8) * 5, 0, 1)); vee = a * 26 / (2 * np.pi) + 1.15 * b; gr = lambda q, e: np.clip((np.abs(((q) % 1) - .5) - (.5 - e)) / .035, 0, 1); g = np.maximum(gr(vee, .16), np.maximum(gr(u * 2.2 + .5, .085), 0)); si = .30 * gr(vee * 4 + .25 * np.sin(18 * u), .10); r = base - lug * .52 * R_ / 6 * np.maximum(g, si) * (b < .93); v = np.stack([x, r * np.cos(a), r * np.sin(a)], -1).reshape(-1, 3); i = np.arange(n * k).reshape(n, k); f = np.stack([i[:, :-1], np.roll(i, -1, 0)[:, :-1], np.roll(i, -1, 0)[:, 1:], i[:, 1:]], -1).reshape(-1, 4)[:, ::-1]

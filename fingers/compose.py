@@ -8,11 +8,11 @@ sys.path[:0] = [D, R + '/common']; import sound; import follow_card12 as FC
 HEND = END; exec(open(D + '/retime.py').read()) if EN else None; E_ = to_en if EN else (lambda t: t); H_ = to_he if EN else (lambda t: t)
 CIN = END - (.0 if EN else .15); CTAP = CIN + 1.75; DUR = CIN + 2.45 if VAR == 'yt' else END; NT = int(round(DUR * 30)); FC.english() if EN else None
 SHOTS = [('f1', 0, 1.72, .5), ('f2', 1.72, 3.30, .6), ('f3', 3.30, 6.72, .8), ('f4', 6.72, 8.58, .3), ('f5', 8.58, 11.65, .6), ('f6', 11.65, 13.80, .7), ('f7', 13.80, 15.98, .5), ('f8', 15.98, 17.05, .5), ('f9', 17.05, 19.0, .7), ('f10', 19.0, 21.55, .7), ('f11', 21.55, 25.08, .8), ('f12', 25.08, 26.66, .7), ('f13', 26.66, 27.52, .6),
-         ('f14', 27.52, 30.55, .7), ('f15', 30.55, 32.67, .5), ('f16', 32.67, 35.08, .5), ('f17', 35.08, 37.24, .6), ('f18', 37.24, 38.88, .6), ('f19', 38.88, 40.74, .5), ('f20', 40.74, 43.24, .6), ('f21', 43.24, END, .6)]
+         ('f14', 27.52, 30.55, .7), ('f15', 30.55, 32.67, .5), ('f16', 32.67, 35.08, .5), ('f17', 35.08, 37.34, .6), ('f18', 37.34, 39.27, .6), ('f22', 39.27, 41.45, .6), ('f19', 41.45, 42.98, .5), ('f20', 42.98, 45.41, .6), ('f21', 45.41, END, .6)]
 CUTS_T = [q[1] for q in SHOTS if q[0] in ('f3', 'f5', 'f7', 'f11', 'f14', 'f19', 'f21')]          # new places only
 CUTS_T = [E_(c) for c in CUTS_T]
 B = ImageFont.Layout.BASIC; FHE, FLA = R + '/popcorn/rubik-he.ttf', R + '/popcorn/rubik-la.ttf'; YEL, WH = (255, 217, 61, 255), (255, 255, 255, 255)
-KEY = set('קמטים הקמטים האצבעות ממים מים העצב חלקה המוח הדם ומתקפל הידיים והרגליים שתופסים ודורכים גולות מהירים יבשות הבדל כשרטוב מנקזים בצמיג חורף'.split()); clean = lambda w: re.sub(r'[\u0591-\u05c7]|[.,?!:]+$', '', w)
+KEY = set('קמטים הקמטים האצבעות ממים מים העצב חלקה המוח הדם ומתקפל הידיים והרגליים שתופסים ודורכים גולות מהירים יבשות הבדל כשרטוב מחליק גריפ צמיג חורף'.split()); clean = lambda w: re.sub(r'[\u0591-\u05c7]|[.,?!:]+$', '', w)
 _c = {}
 def text(words, size=112, stroke=12, key=None):
     key = KEY if key is None else key
@@ -51,7 +51,7 @@ for a, b, w in WA:
 pages.append(cur); HOOK = 1.6; caps = [[p[0][0], p[-1][1], [clean(x[2]) for x in p]] for p in pages]
 for i, c in enumerate(caps): c[1] = min(caps[i + 1][0] if i + 1 < len(caps) else END, c[1] + .4)
 T1, T2 = text(['למה', 'האצבעות'], 132, 16, set()), text(['מתקמטות?'], 164, 17, {'מתקמטות?'})
-if EN: KEY = set('wrinkles fingers water nerve smooth brain vessels folds hands feet grip step marbles faster dry difference wet drain tire winter tires'.split()); T1, T2 = text(['Why', 'do', 'fingers'], 118, 16, set()), text(['wrinkle?'], 150, 17, {'wrinkle?'})
+if EN: KEY = set('wrinkles fingers water nerve smooth brain vessels folds hands feet grip step marbles faster dry difference wet slippery tire winter tires'.split()); T1, T2 = text(['Why', 'do', 'fingers'], 118, 16, set()), text(['wrinkle?'], 150, 17, {'wrinkle?'})
 def overlay(fr, t):
     if t < HOOK:
         o = 1 - ease((t - HOOK + .14) / .14)
