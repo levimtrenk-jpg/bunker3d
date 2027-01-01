@@ -4,7 +4,7 @@ def build(DUR, SHOTS, to=lambda t: t):
     knot = L('rope_stretch_0', 0, .55, 5000); hb = L('heartbeat_0', .1, .9, 900, 35); crk = even(L('crickets_night_1', 2, 6, None, 1500)); tick = L('clock_ticking_0', 0, .12); creak = L('bed_creak_0', .3, .7, 5000); rust = L('blanket_rustle_0', 1.6, 1.1); rust2 = L('blanket_rustle_1', 1.6, 1.0); sw = L('light_switch_0', .3, .3); lock = L('padlock_0', 1.6, .4); ch = L('chain_rattle_1', 2.4, .5); spill = L('pills_pour_0', 0, 1.2); pills = even(L('pills_bottle_1', .2, 1.8)); hum = even(L('electric_spark_0', 2, 6, 6000, 120)); zap = L('electric_spark_2', 0, .4, None, 200); goo = even(L('syrup_1', 16.8, 4.6, 3500, 60)); step = L('barefoot_step_wood_0', 0, .5, 3000); ting = L('glass_marbles_clink_0', .9, .5); str_ = even(L('rope_stretch_1', .1, 1.1, 4000)); thud = L('plastic_bottle_drop_1_581278', 1.86, .26, 3800, 70, .85)
     hit('k1', .66, knot, .60); hit('k1', .68, hb, .75)
     bed('k2', 0, None, crk, .07); [at('k2', t, tick, .22) for t in (.2, 1.0)]
-    [hit('k3', t, hb, .30) for t in (.2, .95)]; hit('k3', 1.66, knot, .70); hit('k3', 1.68, hb, .90); bed('k3', 1.7, None, goo, .12)
+    [hit('k3', t, hb, .30) for t in (.2, .95)]; hit('k3', 1.66, knot, .70); hit('k3', 1.68, hb, .90); at('k3', .75, str_[:int(.85 * SR)], .12, .5, .03); [hit('k3', t, hb, .65) for t in (2.18, 2.62)]; bed('k3', 1.7, None, goo, .16)
     at('k4', .02, rust, .50); hit('k4', .22, creak, .45)
     for k in range(6): hit('k5', .25 + .20 * k, sw, .48)
     for i in range(3): hit('k6', .36 + .28 * i, thud, .28)
