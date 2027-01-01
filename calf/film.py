@@ -124,35 +124,55 @@ class Leg(Shot):
         if set_: dark((.020, .030, .060), 1.0); scan('sheet9', 'Fabric085', 30, 'world', tint=(1.5, 1.55, 1.7), sat=.1, bump=.8, dist=.25, sheen=.3); X, Y = np.meshgrid(np.linspace(-70, 70, 160), np.linspace(-60, 60, 140)); poly('sh', np.stack([X, Y, -6.6 + 1.6 * fb(X * .05, Y * .05, 4) + .9 * np.abs(np.sin(.16 * X + .2 * Y + 3 * fb(X * .03, Y * .03, 3))) - 1.5 * np.exp(-(Y / 7) ** 2)], -1).reshape(-1, 3), grid(160, 140), 'sheet9'); area((-30, -45, 45), (0, 0, 0), 18, 26000, (1.0, .70, .42)); area((40, 35, 40), (0, 0, 0), 22, 40000, (.42, .60, 1.0)); area((0, -60, 15), (0, 0, 0), 20, 5000, (.8, .85, 1.0))
         else: dark((.012, .016, .026), 1.0); area((-35, -45, 50), (0, 0, 5), 20, 30000, (1, .86, .74)); area((40, 30, 30), (0, 0, 0), 20, 36000, (.5, .72, 1.0))
         s.f = Foot9('r', 'pal'); v = s.f.v; s.zk = v[:, 2].max(); bk = np.clip(s.f.no[:, 1] * 1.4 + .1, 0, 1); s.zc = s.zk * .70; s.w = np.exp(-((v[:, 2] - s.zc) / 5.2) ** 2) * bk; s.w2 = np.exp(-((v[:, 2] - s.zc - 1) / 2.6) ** 2 - ((v[:, 0] - v[:, 0].mean()) / 2.4) ** 2) * bk; cs = v[np.abs(v[:, 2] - s.zc) < 1.2]; s.cx = cs.mean(0); s.LAY = Matrix.Translation((0, 0, 0)) @ RY(math.pi / 2) @ RZ(math.pi) @ T_(-s.cx[0], -s.cx[1], -s.zc); s.o = []; s.f.wrinkle(0, wet=.15)
+        q_ = v[np.abs(v[:, 2] - 8) < 1]; s.ank = (float(q_[:, 1].mean()), 7.0); emit('ouch', (1.0, .02, .008), 1.3); plain('tend', (.80, .70, .55), .4, (.66, .52, .38), 3, .4, .01, .5, sss=.3, ssc=.1)
         if x: s.f.o.data.materials[0] = M['xs']; s.inner()
         m = s.f.mat
     def inner(s):
         c = s.cx; plain('mus9', (.52, .075, .055), .42, (.36, .03, .03), 1.2, .5, .03, .5, sss=.35, ssc=.2); poly('bn', *tube(path([(c[0] - .4, c[1] - 1.6, 4), (c[0] - .3, c[1] - 1.9, 14), (c[0], c[1] - 1.7, 28), (c[0], c[1] - 1.2, s.zk + 4)]), [1.5 if i > 48 else .95 + .5 * (i < 6) for i in range(60)], 24)[:2], 'bone9').matrix_world = s.LAY; s.nP = path([(c[0], c[1] + 1.4, s.zk + 8), (c[0] + .2, c[1] + 1.9, s.zk - 1), (c[0] + .3, c[1] + 3.0, s.zc + 7), (c[0] + .1, c[1] + 3.4, s.zc + 3)]); s.o9 = poly('nv', *tube(s.nP, np.linspace(.42, .20, 60), 14)[:2], 'nerve'); s.o9.matrix_world = s.LAY
         for k in range(7): e = s.nP[-1] + V(1.4 * math.cos(k * .9), .5 * math.sin(2 * k), -1.5 - .8 * (k % 3)); poly('nb', *tube(path([s.nP[-8], s.nP[-1], e]), np.linspace(.18, .05, 60), 8)[:2], 'nerve').matrix_world = s.LAY
     def muscle(s, k, stretch=0.0, cool=0.0, t=0):
-        """two heads of the calf; k 0 soft .. 1 locked"""
-        b, f = sphere(110, 80); L = []
+        """two heads of the calf; k 0 long and soft .. 1 yanked up towards the knee, short, fat and burning red"""
+        b, f = sphere(110, 80); L = []; L_ = 10.2 * (1 - .40 * k + .10 * stretch); W_ = 2.15 * (1 + .58 * k - .10 * stretch); z0 = s.zc - 1.4 + 4.4 * k
         for sg in (-1, 1):
-            zz = b[:, 2]; an = np.arctan2(b[:, 1], b[:, 0]); fib = .035 * np.sin(an * 26 + 1.5 * np.sin(5 * zz)); L_ = 8.6 * (1 - .24 * k + .16 * stretch); W_ = 2.35 * (1 + .30 * k - .12 * stretch); r = (1 + fib) * (1 + .10 * k * np.exp(-(zz / .35) ** 2)); L.append((np.stack([b[:, 0] * W_ * r * .82 + sg * 1.75, b[:, 1] * W_ * r * .85, zz * L_], -1) + V(s.cx[0], s.cx[1] + 1.35, s.zc - .5), f))
-        L.append(tube(path([(s.cx[0], s.cx[1] + 1.2, s.zc - 5), (s.cx[0], s.cx[1] + 1.8, s.zc - 12), (s.cx[0], s.cx[1] + 2.6, 5), (s.cx[0], s.cx[1] + 3.0, 2)]), np.interp(np.linspace(0, 1, 60), [0, .4, 1], [1.5, .55, .7]), 20)[:2]); v, f = merge(L); o = poly('mu', v, f, 'mus9', rest=v * V(1.2, 1.2, .25)); o.matrix_world = s.LAY; s.o.append(o)
+            zz = b[:, 2]; an = np.arctan2(b[:, 1], b[:, 0]); fib = .040 * np.sin(an * 26 + 1.5 * np.sin(5 * zz)); r = (1 + fib) * (1 + .12 * k * np.exp(-(zz / .35) ** 2)); L.append((np.stack([b[:, 0] * W_ * r * .80 + sg * 1.72, b[:, 1] * W_ * r * .85, zz * L_], -1) + V(s.cx[0], s.cx[1] + 2.1 + 1.0 * k, z0 - .8 * (sg > 0)), f))
+        v, f = merge(L); o = poly('mu', v, f, 'mus9', rest=(v - V(0, 0, z0)) * V(1.2, 1.2, .25)); o.matrix_world = s.LAY; s.o.append(o)
+        lo = z0 - .78 * L_; P = path([(s.cx[0], s.cx[1] + 1.3, lo + 1.5), (s.cx[0], s.cx[1] + 1.7, lo - 2), (s.cx[0], s.cx[1] + 2.5 - .5 * k, 9), (s.cx[0], s.cx[1] + 3.0, 3 + 2.2 * k)]); o = poly('ten', *tube(P, np.interp(np.linspace(0, 1, 60), [0, .25, .6, 1], [1.7 - .3 * k, .85 - .25 * k, .55 - .12 * k, .7]), 20)[:2], 'tend'); o.matrix_world = s.LAY; s.o.append(o)
+        for n_ in M['mus9'].node_tree.nodes:
+            if n_.type == 'BSDF_PRINCIPLED': n_.inputs['Emission Color'].default_value = (1.0, .006, .002, 1); n_.inputs['Emission Strength'].default_value = (.30 + .16 * math.sin(17 * t)) * k ** 2 * (1 - cool)
+    def pain(s, t, n=3, sp=1.25, k=1.0):
+        """red waves of pain that leave the knot, around the leg"""
+        a = np.linspace(0, 2 * np.pi, 70); L = []
+        for i in range(n):
+            u = (sp * t + i / n) % 1; R_ = 7.5 + 8.5 * u; L.append(tube(np.stack([s.cx[0] + R_ * np.cos(a), s.cx[1] + 1.6 + R_ * np.sin(a), 0 * a + s.zc + 3.0], -1), .20 * k * (1 - u) ** .8 + .002, 8)[:2])
+        v, f = merge(L); o = poly('pn', v, f, 'ouch'); o.matrix_world = s.LAY; o.visible_shadow = False; s.o.append(o)
     def glow(s, e, col=(1.0, .06, .02)):
-        c = np.array(s.LAY @ Vector((s.cx[0], s.cx[1] + 3.5, s.zc)))
-        if not hasattr(s, 'gl'): s.gl = point(tuple(c + V(0, 0, 3.2)), 1.0, 0, col)
+        c = np.array(s.LAY @ Vector((s.cx[0], s.cx[1] + 7.5, s.zc + 2)))
+        if not hasattr(s, 'gl'): s.gl = point(tuple(c), 1.0, 0, col)
         s.gl.data.energy = e; s.gl.data.color = col
     def shape(s, k, t=0, tr=0.0):
-        """the knot jumps out under the skin"""
-        n = s.f.no; q = pn(s.f.v[:, 0] * .9, s.f.v[:, 2] * .55 + 3); d = (1.05 * s.w * k + .95 * s.w2 * k * (1 + .5 * q)) + tr * .05 * s.w * np.sin(3 * s.f.v[:, 2] + 40 * t); s.f.wrinkle(0, extra=n * d[:, None]); s.f.put(s.LAY)
+        """the knot jumps up under the skin and the foot is dragged down by the tendon"""
+        n = s.f.no; v = s.f.v; z0 = s.zc - 1.4 + 4.4 * k; bk = np.clip(n[:, 1] * 1.4 + .1, 0, 1); w = np.exp(-((v[:, 2] - z0) / 5.0) ** 2) * bk; w2 = np.exp(-((v[:, 2] - z0 - 1) / 2.6) ** 2 - ((v[:, 0] - v[:, 0].mean()) / 2.6) ** 2) * bk; q = pn(v[:, 0] * .9, v[:, 2] * .55 + 3); hol = np.exp(-((v[:, 2] - z0 + 11) / 4.0) ** 2) * bk
+        d = 1.6 * w * k + .8 * w2 * k * (1 + .5 * q) - .7 * hol * k + tr * .06 * w * np.sin(3 * v[:, 2] + 40 * t); X = n * d[:, None]
+        an = math.radians(36) * k; wz = np.clip((13.5 - v[:, 2]) / 10.0, 0, 1); wz = wz * wz * (3 - 2 * wz); th = an * wz; y0, zA = s.ank; yy, zz = v[:, 1] - y0, v[:, 2] - zA; X[:, 1] += yy * np.cos(th) - zz * np.sin(th) - yy; X[:, 2] += yy * np.sin(th) + zz * np.cos(th) - zz
+        s.f.wrinkle(0, extra=X); s.f.put(s.LAY)
     def clr(s): [D.objects.remove(o) for o in s.o]; s.o = []
 @shot
 class k1(Leg):
     """a calf on the sheet, and it locks"""
     def build(s): s.leg()
-    def frame(s, t, d): a = .62; k = outq((t - a) / .14) * (1 + .10 * math.sin(38 * t) * math.exp(-max(0, t - a) * 3)); s.shape(k, t, 1.0 * (t > a)); s.glow(5200 * k * (.75 + .25 * math.sin(16 * t))); q = math.exp(-abs(t - a - .06) * 9); take([(0, (V(-66, -44, 38), V(-14, 0, 0), 34), (V(-50, -42, 28), V(-10, 0, 0), 35)), (a + .02, (V(-22, -44, 20), V(-5, 0, 1), 36), (V(-12, -36, 13), V(-4, 0, 1.5), 38))], t, d, 9, .03 + .5 * q)
+    def frame(s, t, d): a = .62; k = outq((t - a) / .14) * (1 + .10 * math.sin(38 * t) * math.exp(-max(0, t - a) * 3)); s.shape(k, t, 1.0 * (t > a)); s.glow(22000 * k * (.75 + .25 * math.sin(16 * t))); q = math.exp(-abs(t - a - .06) * 9); take([(0, (V(-66, -44, 38), V(-14, 0, 0), 34), (V(-50, -42, 28), V(-10, 0, 0), 35)), (a + .42, (V(-22, -44, 20), V(-2, 0, 1), 36), (V(-12, -36, 13), V(0, 0, 1.5), 38))], t, d, 9, .03 + .5 * q)
 @shot
 class k3(Leg):
-    """inside the leg: the muscle clamps into a hard knot"""
-    def build(s): s.leg(True)
-    def frame(s, t, d): s.clr(); a = 1.62; k = outq((t - a) / .13); s.shape(.75 * k, t, k); s.muscle(k * (1 + .05 * math.sin(36 * t)), 0, 0, t); s.glow(9000 * k * (.7 + .3 * math.sin(18 * t))); q = math.exp(-abs(t - a - .05) * 9); take([(0, (V(-58, -50, 34), V(-10, 0, 0), 34), (V(-30, -46, 22), V(-6, 0, 0), 36)), (a, (V(-18, -40, 18), V(-4, 0, 1), 37), (V(-4, -34, 14), V(-3, 0, 1), 39))], t, d, 9, .03 + .5 * q)
+    """the whole leg, standing: the calf muscle is suddenly yanked up, red and burning"""
+    expo = .05
+    def build(s):
+        s.leg(True, False); T = T_(0, 0, 0) @ RY(-math.radians(74)); L0 = s.LAY.copy(); s.LAY = T @ L0
+        for o in D.objects:
+            if o.type == 'MESH' and o.name.split('.')[0] in ('bn', 'nv', 'nb'): o.matrix_world = s.LAY
+    def frame(s, t, d):
+        s.clr(); a = 1.62; u = t - a; k = 0 if u < 0 else 1 - math.exp(-u * 26) * math.cos(u * 30) * 1.0; k = k * (1 + .025 * math.sin(40 * t) * (u > .2)); pre = .10 * math.sin(30 * t) * (.7 < t < 1.62) * (.3 + t / 1.6); s.shape(k + max(0, pre), t, 1.0 * (u > 0)); s.muscle(k + max(0, pre), 0, 0, t); s.glow(3600 * min(1, k) * (.65 + .35 * math.sin(17 * t)) if u > 0 else 0)
+        if u > .05: s.pain(u)
+        q = math.exp(-abs(u - .05) * 8); take([(0, (V(-34, -46, 1), V(-1.5, 0, -10.5), 38), (V(-29, -43, 0), V(-1.5, 0, -10.5), 38)), (a + .66, (V(-26, -32, 3), V(.5, 0, -.5), 38), (V(-19, -27, 3), V(.8, 0, .3), 40))], t, d, 9, .03 + .9 * q)
 @shot
 class k9(Leg):
     """who locked it: a padlock snaps shut on the calf"""
@@ -167,7 +187,7 @@ class k10(Leg):
     """not the muscle: the nerve above it"""
     def build(s): s.leg(True, False); s.q = None
     def frame(s, t, d):
-        s.clr(); s.shape(.6, t, .5); s.muscle(.9 + .06 * math.sin(20 * t), 0, 0, t); s.glow(5200 * max(.2, 1 - .6 * t)); L = []
+        s.clr(); s.shape(.6, t, .5); s.muscle(.9 + .06 * math.sin(20 * t), 0, 0, t); s.glow(2200 * max(.2, 1 - .6 * t)); L = []
         for k in range(5): u = (t * .9 + k / 5) % 1; b, f = sphere(16, 11); L.append((b * V(.62, .62, 1.0) + s.nP[int(u * 59)], f))
         v, f = merge(L); o = poly('pp', v, f, 'puls'); o.matrix_world = s.LAY; s.o.append(o); n = np.array(s.LAY @ Vector(s.nP[25])); e = np.array(s.LAY @ Vector(s.nP[-1])); take([(0, (V(-12, -46, 18), V(-4, 0, 0), 36), (V(-2, -36, 14), V(-1, 0, 1), 38)), (1.65, (e + V(-6, -20, 11), e + V(-1, 0, 0), 36), (e + V(-9, -13, 8), e + V(-1, 0, 0), 38))], t, d, 9, .03)
 @shot
@@ -186,7 +206,7 @@ class k11(Inside):
 class k15(Leg):
     """the muscle is drawn long and lets go"""
     def build(s): s.leg(True)
-    def frame(s, t, d): s.clr(); u = ease((t - .15) / 1.0); r = ease((t - 1.05) / .5); s.shape(.75 * (1 - u), t, .6 * (1 - u)); s.muscle(1 - u, u * (1 - .4 * r), r, t); s.glow(7000 * (1 - r) + 4200 * r, (1.0, .06 + .9 * r, .02 + .28 * r) if r < .5 else (.10, 1.0, .35)); take([(0, (V(-6, -34, 15), V(-3, 0, 1), 38), (V(-20, -42, 19), V(-5, 0, 0), 36)), (1.25, (V(-44, -44, 24), V(-9, 0, 0), 36), (V(-34, -50, 24), V(-8, 0, 0), 36))], t, d, 9, .03)
+    def frame(s, t, d): s.clr(); u = ease((t - .15) / 1.0); r = ease((t - 1.05) / .5); s.shape(.75 * (1 - u), t, .6 * (1 - u)); s.muscle(1 - u, u * (1 - .4 * r), r, t); s.glow(3000 * (1 - r) + 2600 * r, (1.0, .06 + .9 * r, .02 + .28 * r) if r < .5 else (.10, 1.0, .35)); take([(0, (V(-4, -36, 15), V(1, 0, 1), 36), (V(-20, -42, 19), V(-5, 0, 0), 36)), (1.25, (V(-44, -44, 24), V(-9, 0, 0), 36), (V(-34, -50, 24), V(-8, 0, 0), 36))], t, d, 9, .03)
 # ---------- night houses, pills
 @shot
 class k5(Shot):
