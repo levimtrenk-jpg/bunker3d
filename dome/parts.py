@@ -1,5 +1,5 @@
 # models for the missile film. rockets lie along +y (nose at +y), origin in the middle
-from kit3 import *
+from kit3 import *; import kit3
 def basics():
     mat('tan', (.35, .285, .20), .7, c2=(.21, .165, .115), sc=.9, bump=.3); mat('tand', (.20, .15, .085), .75, sc=1.2); mat('steel', (.34, .35, .36), .42, .9, sc=3, bump=.15); mat('dark', (.022, .022, .026), .55, sc=3); mat('rub', (.012, .012, .013), .8, sc=6); mat('white', (.72, .72, .70), .5, c2=(.5, .48, .44), sc=1.2, dirt=.55); mat('olive', (.10, .115, .075), .6, c2=(.05, .055, .04), sc=.5, dirt=.7); mat('red', (.50, .025, .015), .5); mat('conc', (.34, .33, .31), .85, c2=(.2, .19, .18), sc=.5, bump=.5, dist=.03)
     emit('hot', (1., .55, .20), 9); emit('ember', (1., .24, .035), 6); emit('blue', (.35, .65, 1.), 12); glowtail('fire', (1., .62, .24), (1., .13, .012), 6.5); glowtail('streak', (1., .55, .20), (1., .13, .015), 6); glowtail('plume', (.45, .65, 1.), (.35, .16, .7), 4)
@@ -94,12 +94,15 @@ def streaks(S_, t, seed=1, n=26, z=(260, 520), sp=150., far=700., d=(.25, -1, -.
     for i in range(n):
         p0 = V(g.uniform(-420, 420), g.uniform(far * .55, far * 1.5), g.uniform(*z)); dd = d + V(g.uniform(-.10, .10), 0, g.uniform(-.06, .06)); q = p0 + dd * sp * (t + g.uniform(-.8, .6)); L = g.uniform(70, 170); P = [q - dd * L * u for u in np.linspace(0, 1, 9)]; S_.dyn(trail(P, 1.25 * w, .1, 'streak', 8)); H.append(at(b, q, 1.5 * w))
     S_.dyn(obj(H, 'hot', True))
+NBL = len([f for f in os.listdir(PY + 'b1') if f.endswith('.png')]) if os.path.isdir(PY + 'b1') else 0
 def boom(S_, c, t, R, seed=0, glow=5., name='fball', sparks=50):
-    """fireball that opens into a cloud"""
+    """simulated fireball that turns into a cloud; two takes, mirrored"""
     if t <= 0: return
-    c = V(*c); g = np.random.default_rng(seed); r = R * (1 - math.exp(-3.2 * t)) + .15 * R * t; I = []
-    for i in range(44): d = g.normal(size=3); d /= np.linalg.norm(d); I.append((c + d * r * g.uniform(.35, .98), r * g.uniform(.20, .46), i + seed))
-    I.append((c, r * .7, 3)); sets(name, .62 * glow * math.exp(-1.15 * t), 1.); S_.dyn(puffs(I, name, True)); L = []
+    c = V(*c); g = np.random.default_rng(seed); f = min(NBL - 1, int(56 * (1 - math.exp(-.72 * t))) + 1); b = PY + f'b1/b{f:03d}'; S_.dyn(card(c, R * 4.6, R * 4.6, b + '.png', b + 'e.jpg', (.42 * glow + 6 * math.exp(-16 * t)), op=min(1., 1.25 * math.exp(-.12 * t)), flip=bool(seed % 2), axis=(math.sin(seed * 1.7) * .22, 0, 1) if seed else None)); L = []
     if t < 1.6 and sparks:
-        for i in range(sparks): d = g.normal(size=3); d /= np.linalg.norm(d); q = R * g.uniform(1.2, 3.4) * (1 - math.exp(-2.2 * t)); p = c + d * q - V(0, 0, R * .5 * t * t); L.append(tube([p, p - d * R * .22 * math.exp(-t)], [R * .018, .001], 5, False))
+        for i in range(sparks): d = g.normal(size=3); d /= np.linalg.norm(d); q = R * g.uniform(1.2, 3.6) * (1 - math.exp(-2.2 * t)); p = c + d * q - V(0, 0, R * .5 * t * t); L.append(tube([p, p - d * R * .24 * math.exp(-t)], [R * .011, .0005], 4, False))
         S_.dyn(obj(L, 'ember'))
+def column(S_, a, b, w, op=1., fire=0., dark=1.):
+    """smoke trail between two points, from the simulated launch"""
+    a, b = V(*a), V(*b); L = np.linalg.norm(b - a)
+    if L > .3: S_.dyn(card((a + b) / 2, w, L, PY + 'col.png', None, tint=(dark, dark, dark), op=op, axis=(b - a) / L, crop=(max(0., 1 - L / w * .305), 1)))

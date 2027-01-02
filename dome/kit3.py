@@ -27,11 +27,13 @@ class NT:
 def new(name):
     m = D.materials.new(name); m.use_nodes = True; m.node_tree.nodes.clear(); M[name] = m; return NT(m.node_tree)
 def out(n, x): n.nt.links.new(x, n('OutputMaterial').inputs[0])
+PH = {}
 def mat(name, c, rough=.62, metal=0., c2=None, sc=2., bump=.25, dist=.01, dirt=.5, emi=None, es=0., spec=.3):
     """painted / worn surface: colour drift, grime, roughness drift, relief"""
     n = new(name); t = n('TexCoord').outputs['Object']; a = n.noise(t, sc, 6, .65); b = n.noise(t, sc * 9, 5, .7); c2 = c2 or tuple(q * .55 for q in c)
     k = n.step(a, .35, .72); col = n.mix(n.m('MULTIPLY', k, dirt), c, c2); col = n.mix(n.m('MULTIPLY', n.step(b, .58, .75), .35 * dirt), col, tuple(q * .3 for q in c))
     r = n.m('ADD', rough - .1, n.m('MULTIPLY', b, .22)); bp = n('Bump', {'Strength': bump, 'Distance': dist, 'Height': n.m('ADD', b, n.m('MULTIPLY', a, .5))}).outputs[0]
+    if name in PH and has(PH[name]['name'] + '_diff.jpg') and has(PH[name]['name'] + '_rough.jpg'): col, r, hh = photo(n, t, PH[name]); bp = n('Bump', {'Strength': PH[name]['bump'], 'Distance': PH[name]['dist'], 'Height': hh}).outputs[0]
     p = n('BsdfPrincipled', {'Base Color': col, 'Roughness': r, 'Metallic': metal, 'Normal': bp, 'Specular IOR Level': spec}); 
     if emi: p.inputs['Emission Color'].default_value = (*emi, 1); p.inputs['Emission Strength'].default_value = es
     out(n, p.outputs[0]); return M[name]
@@ -105,6 +107,28 @@ def puffs(items, m, hi=False):
         b = _B[key]; L.append((b[0] * np.asarray(r, float) + np.asarray(c, float), b[1]))
     return obj(L, m, True, name='puff') if L else None
 def stand(e, spin=0., tilt=0.): e.rotation_euler = (Matrix.Rotation(tilt, 3, 'Y') @ Matrix.Rotation(math.pi / 2, 3, 'X') @ Matrix.Rotation(spin, 3, 'Y')).to_euler()
+BB = []; PY = D_ + '/pyro/'; AS = D_ + '/assets/'
+def has(f): return os.path.exists(AS + f)
+def card(c, w, h, img, fimg, fire=6., tint=(1, 1, 1), op=1., axis=None, flip=False, crop=(0, 1)):
+    """a picture of simulated smoke and fire; axis = direction it is stretched along (None: upright)"""
+    m = D.materials.new('pyc'); m.use_nodes = True; m.node_tree.nodes.clear(); n = NT(m.node_tree); uv = n('UVMap').outputs[0]; a = n('TexImage', {'Vector': uv}); a.image = D.images.load(img, check_existing=True); a.extension = 'CLIP'; col = n('VectorMath', operation='MULTIPLY'); n.put(col.inputs[0], a.outputs[0]); col.inputs[1].default_value = tint; e = n('Emission', {'Color': col.outputs[0], 'Strength': 1.})
+    al = n.m('MULTIPLY', a.outputs[1], op); x = n('MixShader', {0: al}); n.put(x.inputs[1], n('BsdfTransparent').outputs[0]); n.put(x.inputs[2], e.outputs[0]); z = x
+    if fimg: b = n('TexImage', {'Vector': uv}); b.image = D.images.load(fimg, check_existing=True); b.extension = 'CLIP'; e2 = n('Emission', {'Color': b.outputs[0], 'Strength': fire}); z = n('AddShader'); n.put(z.inputs[0], x.outputs[0]); n.put(z.inputs[1], e2.outputs[0])
+    out(n, z.outputs[0]); m.cycles.emission_sampling = 'NONE' if hasattr(m.cycles, 'emission_sampling') else m.cycles.emission_sampling; q = np.array([(0, crop[0]), (1, crop[0]), (1, crop[1]), (0, crop[1])], float)
+    if flip: q[:, 0] = 1 - q[:, 0]
+    o = obj((np.array([(-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h / 2, 0), (-w / 2, h / 2, 0)], float), [(0, 1, 2, 3)]), m, uv=q, name='card'); o.location = Vector(c); o.visible_shadow = False; BB.append((o.name, axis)); return o
+def face():
+    C.view_layer.update(); cl = np.array(_cam.location); up = np.array(_cam.rotation_euler.to_matrix() @ Vector((0, 1, 0)))
+    for nm, ax in BB:
+        if nm not in D.objects: continue
+        o = D.objects[nm]; z = cl - np.array(o.location); z /= np.linalg.norm(z); y = np.array(ax, float) if ax is not None else V(0, 0, 1); y /= np.linalg.norm(y); x = np.cross(y, z); x /= np.linalg.norm(x) + 1e-9; z = np.cross(x, y); o.rotation_euler = Matrix([list(x), list(y), list(z)]).transposed().to_euler()
+def texs(name, sc=1., tint=(1, 1, 1), rough=.0, gray=0., bump=.5, dist=.02, mix=1.):
+    """photographed surface wrapped from all sides"""
+    return dict(name=name, sc=sc, tint=tint, rough=rough, gray=gray, bump=bump, dist=dist, mix=mix)
+def photo(n, t, q):
+    im = lambda s, cs: (lambda x: (setattr(x, 'image', D.images.load(AS + q['name'] + s + '.jpg', check_existing=True)), setattr(x.image.colorspace_settings, 'name', cs), setattr(x, 'projection', 'BOX'), setattr(x, 'projection_blend', .3), x)[-1])(n('TexImage', {'Vector': n('Mapping', {'Vector': t, 'Scale': (q['sc'],) * 3}).outputs[0]})); c = im('_diff', 'sRGB').outputs[0]; r = im('_rough', 'Non-Color').outputs[0]
+    if q['gray']: bw = n('RGBToBW', {0: c}).outputs[0]; c = n.mix(q['gray'], c, n('CombineXYZ', {0: bw, 1: bw, 2: bw}).outputs[0])
+    v = n('VectorMath', operation='MULTIPLY'); n.put(v.inputs[0], c); v.inputs[1].default_value = q['tint']; return v.outputs[0], n.m('ADD', r, q['rough'], clamp=True), n('RGBToBW', {0: c}).outputs[0]
 # ---- light, camera, sky
 def area(loc, tgt, size, w, c=(1, .9, .8)):
     l = D.lights.new('a', 'AREA'); l.size = size; l.energy = w * .36; l.color = c; o = D.objects.new('a', l); C.collection.objects.link(o); o.visible_camera = False; aim(o, loc, tgt); return o
@@ -120,7 +144,7 @@ def path(K, t):
     i = max(0, min(len(K) - 2, sum(t >= k[0] for k in K) - 1)); a, b = K[i], K[i + 1]; u = ss(t, a[0], b[0]) if len(K) > 2 else outc((t - a[0]) / (b[0] - a[0])) * .75 + .25 * min(1, (t - a[0]) / (b[0] - a[0])); return [lerp(a[q], b[q], u) if q < 3 else a[q] + (b[q] - a[q]) * u for q in range(1, 5)]
 def sky(stars=1., hor=(.16, .09, .10), low=(.035, .05, .11), top=(.004, .008, .028), k=1.):
     w = D.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes.clear(); n = NT(w.node_tree); d = n('TexCoord').outputs['Generated']; z = n('SeparateXYZ', {0: d}).outputs[2]; r = n.mix(n.step(z, -.05, .22), hor, low); r = n.mix(n.step(z, .1, .8), r, top); b = n('Background', {'Color': r, 'Strength': k}); vo = n('TexVoronoi', {'Vector': d, 'Scale': 130.}); rn = n('SeparateXYZ', {0: vo.outputs['Color']}).outputs[0]; s = n.m('MULTIPLY', n.m('MULTIPLY', n.m('SUBTRACT', 1., n.step(vo.outputs['Distance'], .02, .085)), n.step(rn, .55, 1.)), n.step(z, -.3 if hor == top else .02, .3)); e = n('Background', {'Color': (.85, .92, 1.), 'Strength': n.m('MULTIPLY', s, 2.6 * stars)}); a = n('AddShader'); n.put(a.inputs[0], b.outputs[0]); n.put(a.inputs[1], e.outputs[0]); n.nt.links.new(a.outputs[0], n('OutputWorld').inputs[0])
-BASE = .55; REG = {}; 
+BASE = .28; REG = {}; 
 
 def shot(c): REG[c.__name__] = c; return c
 class Set:
@@ -128,6 +152,7 @@ class Set:
     def __init__(s): s.L = []; s.build()
     def dyn(s, o): s.L.append(o); return o
     def clr(s):
+        BB.clear()
         for o in s.L:
             if o: me = o.data; D.objects.remove(o); me.users == 0 and isinstance(me, bpy.types.Mesh) and D.meshes.remove(me)
         s.L = []
@@ -141,7 +166,7 @@ def main(SHOTS, FPS=30):
         if still: todo += [(nm, f0 + round((f1 - f0 - 1) * float(u)), f'{nm}_{u}.png') for u in (at_ or ['.55'])]
         else: todo += [(nm, f, f'f{f:04d}.png') for f in range(f0, f1) if f % st == 0 and lo <= f <= hi]
     todo = todo[k::n] if still else todo[k * len(todo) // n:(k + 1) * len(todo) // n]; todo = [q for q in todo if not os.path.exists(f'{O}/{q[2]}')]; cur = None
-    r = S.render; r.engine = 'CYCLES'; r.resolution_x = WD; r.resolution_y = WD * 16 // 9; cy = S.cycles; cy.device = 'CPU'; cy.samples = SMP; cy.use_adaptive_sampling = True; cy.adaptive_threshold = float(os.environ.get('THR', '.06')); cy.use_denoising = True; cy.max_bounces = 5; cy.transparent_max_bounces = 24; cy.caustics_reflective = cy.caustics_refractive = False; cy.sample_clamp_indirect = 4; r.use_persistent_data = False; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Punchy'; r.image_settings.file_format = 'PNG'
+    r = S.render; r.engine = 'CYCLES'; r.resolution_x = WD; r.resolution_y = WD * 16 // 9; cy = S.cycles; cy.device = 'CPU'; cy.samples = SMP; cy.use_adaptive_sampling = True; cy.adaptive_threshold = float(os.environ.get('THR', '.06')); cy.use_denoising = True; cy.max_bounces = 5; cy.transparent_max_bounces = 24; cy.caustics_reflective = cy.caustics_refractive = False; cy.sample_clamp_indirect = 4; r.use_persistent_data = False; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; r.image_settings.file_format = 'PNG'
     for nm, f, fn in todo:
         t0 = time.time()
         if nm != cur:
@@ -149,4 +174,8 @@ def main(SHOTS, FPS=30):
                 if o != _cam: D.objects.remove(o)
             for me in list(D.meshes): D.meshes.remove(me)
             M.clear(); [D.materials.remove(m) for m in list(D.materials)]; SH = REG[nm](); cur = nm; print(nm, 'built', f'{time.time() - t0:.1f}s', flush=True); t0 = time.time()
-        q = next(x for x in SHOTS if x[0] == nm); S.view_settings.exposure = SH.expo + BASE; SH.clr(); SH.frame(f / FPS - q[1], q[2] - q[1]); C.view_layer.update(); r.filepath = f'{O}/{fn}'; bpy.ops.render.render(write_still=True); bloom(f'{O}/{fn}', SH.glow); print(nm, f, f'{time.time() - t0:.1f}s', flush=True)
+        q = next(x for x in SHOTS if x[0] == nm); S.view_settings.exposure = SH.expo + BASE; SH.clr(); SH.frame(f / FPS - q[1], q[2] - q[1]); face(); C.view_layer.update(); r.filepath = f'{O}/{fn}'; bpy.ops.render.render(write_still=True); bloom(f'{O}/{fn}', SH.glow); print(nm, f, f'{time.time() - t0:.1f}s', flush=True)
+
+PH.update(tan=texs('green_metal_rust', .30, (1.30, 1.02, .70), .05, .75, .35, .01), tand=texs('green_metal_rust', .4, (.72, .55, .36), .05, .8, .4, .01), soil=texs('coast_sand_rocks_02', .16, (.62, .55, .46), 0, 0, 1., .12), conc=texs('concrete_wall_008', .35, (.8, .78, .74), 0, 0, .6, .02), road=texs('asphalt_02', .12, (.55, .55, .6), -.25, 0, .5, .02), wallp=texs('beige_wall_001', .45, (.86, .80, .72), 0, 0, .5, .01), step=texs('concrete_floor_worn_001', .5, (.9, .88, .84), 0, 0, .6, .01), floor_=texs('concrete_floor_worn_001', .4, (.9, .8, .68), -.1, 0, .4, .01), olive=texs('metal_plate', .35, (.20, .23, .15), .15, 1., .25, .006), door_=texs('white_plaster_02', .8, (.62, .63, .60), -.25, .4, .15, .003), white=texs('white_plaster_02', .9, (.92, .92, .90), -.3, .5, .12, .003))
+def sky_photo(h, k_=1., rot=0., stars=True):
+    w = D.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes.clear(); n = NT(w.node_tree); e = n('TexEnvironment', {'Vector': n('Mapping', {'Vector': n('TexCoord').outputs['Generated'], 'Rotation': (0, 0, rot)}).outputs[0]}); e.image = D.images.load(AS + h, check_existing=True); ht = n('VectorMath', operation='MULTIPLY'); n.put(ht.inputs[0], e.outputs[0]); ht.inputs[1].default_value = (.80, .88, 1.15); b = n('Background', {'Color': ht.outputs[0], 'Strength': k_}); n.nt.links.new(b.outputs[0], n('OutputWorld').inputs[0])
