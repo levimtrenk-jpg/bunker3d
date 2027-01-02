@@ -1,0 +1,24 @@
+name: dome-assets
+on: { workflow_dispatch: {} }
+jobs:
+  f:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - run: |
+          pip install -q pillow numpy; mkdir -p a && cd a; G="curl -fsSL --retry 3 -A Mozilla/5.0"
+          for h in qwantani_dusk_2 moonless_golf kloppenheim_02 satara_night satara_night_no_lamps dikhololo_night rogland_clear_night qwantani_night belfast_sunset qwantani_sunset; do $G -o hdr_$h.hdr https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/${h}_2k.hdr || echo "NO $h"; done
+          for t in coast_sand_rocks_02 dry_ground_01 dry_ground_rocks sandy_gravel_02 concrete_wall_008 concrete_floor_worn_001 beige_wall_001 white_plaster_02 painted_plaster_wall plastered_wall_02 rusty_metal_02 green_metal_rust metal_plate asphalt_02 container_side corrugated_iron_02 blue_metal_plate; do for m in diff rough nor_gl; do $G -o ${t}_$m.jpg https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/$t/${t}_${m}_2k.jpg || echo "NO $t $m"; done; done
+          $G -o c1.jpg https://eoimages.gsfc.nasa.gov/images/imagerecords/73000/73909/world.topo.bathy.200412.3x21600x21600.C1.jpg || $G -o c1.jpg https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/december/world.topo.bathy.200412.3x21600x21600.C1.jpg || echo NO c1
+          $G -o world.jpg https://eoimages.gsfc.nasa.gov/images/imagerecords/73000/73909/world.topo.bathy.200412.3x5400x2700.jpg || echo NO world
+          $G -o clouds.jpg https://eoimages.gsfc.nasa.gov/images/imagerecords/57000/57747/cloud_combined_8192.jpg || $G -o clouds.jpg https://eoimages.gsfc.nasa.gov/images/imagerecords/57000/57747/cloud_combined_2048.jpg || echo NO clouds
+          $G -o lights.jpg https://eoimages.gsfc.nasa.gov/images/imagerecords/79000/79765/dnb_land_ocean_ice.2012.13500x6750.jpg || $G -o lights.jpg https://eoimages.gsfc.nasa.gov/images/imagerecords/79000/79765/dnb_land_ocean_ice.2012.3600x1800.jpg || echo NO lights
+          for w in 400 500 700 800 900; do $G -o heebo$w.ttf "https://cdn.jsdelivr.net/fontsource/fonts/heebo@latest/hebrew-$w-normal.ttf"; $G -o heebol$w.ttf "https://cdn.jsdelivr.net/fontsource/fonts/heebo@latest/latin-$w-normal.ttf"; done
+          python3 - <<'P'
+          from PIL import Image; import os; Image.MAX_IMAGE_PIXELS=None
+          if os.path.exists('c1.jpg'):
+              im=Image.open('c1.jpg'); print(im.size); k=im.size[0]/90; im.crop((int(18*k),int((90-50)*k),int(58*k),int((90-16)*k))).save('region.jpg',quality=93); os.remove('c1.jpg')     # 18-58E, 16-50N
+          for f in ('clouds.jpg','lights.jpg'):
+              if os.path.exists(f): print(f,Image.open(f).size)
+          P
+          ls -la; git init -q -b x; git add .; git -c user.name=b -c user.email=b@users.noreply.github.com commit -qm a; git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" x:dome-assets
