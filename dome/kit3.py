@@ -42,9 +42,9 @@ def glowtail(name, c0, c1, k=12.):
     n = new(name); u = n('SeparateXYZ', {0: n('UVMap').outputs[0]}).outputs[0]; f = n.m('POWER', n.m('SUBTRACT', 1., u), 2.2); lw = n.m('SUBTRACT', 1., n('LayerWeight', {'Blend': .5}).outputs['Facing']); a = n.m('MULTIPLY', f, n.m('POWER', lw, 1.4)); e = n('Emission', {'Color': n.mix(n.m('POWER', u, .55), c0, c1), 'Strength': n.m('MULTIPLY', f, k)}); x = n('MixShader', {0: a}); n.put(x.inputs[1], n('BsdfTransparent').outputs[0]); n.put(x.inputs[2], e.outputs[0]); out(n, x.outputs[0]); return M[name]
 def smokemat(name, c=(.62, .60, .58), glow=None, k=0., soft=2.2, sc=1.6):
     """billowy smoke: soft edges, lit relief, optional fire inside"""
-    n = new(name); t = n('TexCoord').outputs['Object']; a = n.noise(t, sc, 8, .68); bp = n('Bump', {'Strength': .8, 'Distance': .35, 'Height': a}).outputs[0]; p = n('BsdfPrincipled', {'Base Color': n.mix(n.step(a, .3, .7), tuple(q * .6 for q in c), c), 'Roughness': 1., 'Specular IOR Level': 0., 'Normal': bp})
+    n = new(name); t = n('TexCoord').outputs['Object']; a = n.noise(t, sc, 8, .68); bp = n('Bump', {'Strength': .45, 'Distance': .25, 'Height': a}).outputs[0]; p = n('BsdfPrincipled', {'Base Color': n.mix(n.step(a, .3, .7), tuple(q * .6 for q in c), c), 'Roughness': 1., 'Specular IOR Level': 0., 'Normal': bp})
     if glow: n.put(p.inputs['Emission Color'], n.mix(n.step(a, .42, .66), glow, tuple(min(1, q * .5 + o) for q, o in zip(glow, (.5, .32, .12))))); e = n.m('MULTIPLY', n.step(a, .44, .60), k); q = e.node; q.name = 'G'; n.put(p.inputs['Emission Strength'], e)
-    f = n.m('POWER', n('LayerWeight', {'Blend': .42}).outputs['Facing'], soft); op = n('Value'); op.name = 'O'; op.outputs[0].default_value = 1.; x = n('MixShader', {0: n.m('MULTIPLY', n.m('SUBTRACT', 1., f), op.outputs[0], clamp=True)}); n.put(x.inputs[1], n('BsdfTransparent').outputs[0]); n.put(x.inputs[2], p.outputs[0]); out(n, x.outputs[0]); return M[name]
+    f = n.m('POWER', n.step(n.m('ADD', n('LayerWeight', {'Blend': .5}).outputs['Facing'], n.m('MULTIPLY', n.m('SUBTRACT', a, .5), .5)), .05, .85), soft * .42); op = n('Value'); op.name = 'O'; op.outputs[0].default_value = 1.; x = n('MixShader', {0: n.m('MULTIPLY', n.m('SUBTRACT', 1., f), op.outputs[0], clamp=True)}); n.put(x.inputs[1], n('BsdfTransparent').outputs[0]); n.put(x.inputs[2], p.outputs[0]); out(n, x.outputs[0]); return M[name]
 def sets(name, glow=None, op=None):
     nn = M[name].node_tree.nodes
     if glow is not None: nn['G'].inputs[1].default_value = float(glow)
@@ -104,9 +104,10 @@ def puffs(items, m, hi=False):
         if key not in _B: b = ball(48, 32) if hi else ball(26, 18); _B[key] = (bumpy(b[0], sd % 12), b[1])
         b = _B[key]; L.append((b[0] * np.asarray(r, float) + np.asarray(c, float), b[1]))
     return obj(L, m, True, name='puff') if L else None
+def stand(e, spin=0., tilt=0.): e.rotation_euler = (Matrix.Rotation(tilt, 3, 'Y') @ Matrix.Rotation(math.pi / 2, 3, 'X') @ Matrix.Rotation(spin, 3, 'Y')).to_euler()
 # ---- light, camera, sky
 def area(loc, tgt, size, w, c=(1, .9, .8)):
-    l = D.lights.new('a', 'AREA'); l.size = size; l.energy = w; l.color = c; o = D.objects.new('a', l); C.collection.objects.link(o); o.visible_camera = False; aim(o, loc, tgt); return o
+    l = D.lights.new('a', 'AREA'); l.size = size; l.energy = w * .36; l.color = c; o = D.objects.new('a', l); C.collection.objects.link(o); o.visible_camera = False; aim(o, loc, tgt); return o
 def sun(d, w, c=(1, .95, .88), ang=.6): l = D.lights.new('s', 'SUN'); l.energy = w; l.color = c; l.angle = math.radians(ang); o = D.objects.new('s', l); C.collection.objects.link(o); o.rotation_euler = Vector(d).to_track_quat('-Z', 'Y').to_euler(); return o
 def point(loc, r, w, c): l = D.lights.new('p', 'POINT'); l.shadow_soft_size = r; l.energy = w; l.color = c; o = D.objects.new('p', l); C.collection.objects.link(o); o.location = loc; o.visible_camera = False; return o
 def aim(o, loc, tgt, roll=0.): o.location = Vector(loc); q = (Vector(tgt) - Vector(loc)).to_track_quat('-Z', 'Y').to_matrix(); o.rotation_euler = (q @ Matrix.Rotation(math.radians(roll), 3, 'Z')).to_euler()
@@ -119,7 +120,8 @@ def path(K, t):
     i = max(0, min(len(K) - 2, sum(t >= k[0] for k in K) - 1)); a, b = K[i], K[i + 1]; u = ss(t, a[0], b[0]) if len(K) > 2 else outc((t - a[0]) / (b[0] - a[0])) * .75 + .25 * min(1, (t - a[0]) / (b[0] - a[0])); return [lerp(a[q], b[q], u) if q < 3 else a[q] + (b[q] - a[q]) * u for q in range(1, 5)]
 def sky(stars=1., hor=(.16, .09, .10), low=(.035, .05, .11), top=(.004, .008, .028), k=1.):
     w = D.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes.clear(); n = NT(w.node_tree); d = n('TexCoord').outputs['Generated']; z = n('SeparateXYZ', {0: d}).outputs[2]; r = n.mix(n.step(z, -.05, .22), hor, low); r = n.mix(n.step(z, .1, .8), r, top); b = n('Background', {'Color': r, 'Strength': k}); vo = n('TexVoronoi', {'Vector': d, 'Scale': 130.}); rn = n('SeparateXYZ', {0: vo.outputs['Color']}).outputs[0]; s = n.m('MULTIPLY', n.m('MULTIPLY', n.m('SUBTRACT', 1., n.step(vo.outputs['Distance'], .02, .085)), n.step(rn, .55, 1.)), n.step(z, -.3 if hor == top else .02, .3)); e = n('Background', {'Color': (.85, .92, 1.), 'Strength': n.m('MULTIPLY', s, 2.6 * stars)}); a = n('AddShader'); n.put(a.inputs[0], b.outputs[0]); n.put(a.inputs[1], e.outputs[0]); n.nt.links.new(a.outputs[0], n('OutputWorld').inputs[0])
-REG = {}; 
+BASE = .55; REG = {}; 
+
 def shot(c): REG[c.__name__] = c; return c
 class Set:
     expo = 0.; glow = .55
@@ -131,7 +133,7 @@ class Set:
         s.L = []
 def bloom(f, k):
     from PIL import Image; from scipy.ndimage import gaussian_filter as G
-    a = np.asarray(Image.open(f).convert('RGB'), np.float32) / 255; w = a.shape[1]; l = a.max(-1); h = a * np.clip((l - .72) / .28, 0, 1)[..., None]; b = sum(q * np.stack([G(h[..., c], w * s) for c in range(3)], -1) for s, q in ((.006, .9), (.02, .9), (.06, .9))); a = 1 - (1 - a) * (1 - np.clip(b * k, 0, 1)); Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).save(f)
+    a = np.asarray(Image.open(f).convert('RGB'), np.float32) / 255; w = a.shape[1]; l = a.max(-1); h = a * np.clip((l - .80) / .20, 0, 1)[..., None]; b = sum(q * np.stack([G(h[..., c], w * s) for c in range(3)], -1) for s, q in ((.006, .9), (.02, .9), (.06, .9))); a = 1 - (1 - a) * (1 - np.clip(b * k, 0, 1)); Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).save(f)
 def main(SHOTS, FPS=30):
     O, WD, SMP, job = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]; names = (sys.argv[5] if len(sys.argv) > 5 else '').split() or [q[0] for q in SHOTS]; still = len(sys.argv) > 6 and bool(sys.argv[6]); os.makedirs(O, exist_ok=True); k, n = map(int, job.split('/')); lo, hi = map(int, os.environ.get('FRM', '0-99999').split('-')); st = int(os.environ.get('STEP', 1)); todo = []
     for nm in names:
@@ -139,7 +141,7 @@ def main(SHOTS, FPS=30):
         if still: todo += [(nm, f0 + round((f1 - f0 - 1) * float(u)), f'{nm}_{u}.png') for u in (at_ or ['.55'])]
         else: todo += [(nm, f, f'f{f:04d}.png') for f in range(f0, f1) if f % st == 0 and lo <= f <= hi]
     todo = todo[k::n] if still else todo[k * len(todo) // n:(k + 1) * len(todo) // n]; todo = [q for q in todo if not os.path.exists(f'{O}/{q[2]}')]; cur = None
-    r = S.render; r.engine = 'CYCLES'; r.resolution_x = WD; r.resolution_y = WD * 16 // 9; cy = S.cycles; cy.device = 'CPU'; cy.samples = SMP; cy.use_adaptive_sampling = True; cy.adaptive_threshold = float(os.environ.get('THR', '.06')); cy.use_denoising = True; cy.max_bounces = 5; cy.transparent_max_bounces = 24; cy.caustics_reflective = cy.caustics_refractive = False; cy.sample_clamp_indirect = 4; r.use_persistent_data = False; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; r.image_settings.file_format = 'PNG'
+    r = S.render; r.engine = 'CYCLES'; r.resolution_x = WD; r.resolution_y = WD * 16 // 9; cy = S.cycles; cy.device = 'CPU'; cy.samples = SMP; cy.use_adaptive_sampling = True; cy.adaptive_threshold = float(os.environ.get('THR', '.06')); cy.use_denoising = True; cy.max_bounces = 5; cy.transparent_max_bounces = 24; cy.caustics_reflective = cy.caustics_refractive = False; cy.sample_clamp_indirect = 4; r.use_persistent_data = False; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Punchy'; r.image_settings.file_format = 'PNG'
     for nm, f, fn in todo:
         t0 = time.time()
         if nm != cur:
@@ -147,4 +149,4 @@ def main(SHOTS, FPS=30):
                 if o != _cam: D.objects.remove(o)
             for me in list(D.meshes): D.meshes.remove(me)
             M.clear(); [D.materials.remove(m) for m in list(D.materials)]; SH = REG[nm](); cur = nm; print(nm, 'built', f'{time.time() - t0:.1f}s', flush=True); t0 = time.time()
-        q = next(x for x in SHOTS if x[0] == nm); S.view_settings.exposure = SH.expo; SH.clr(); SH.frame(f / FPS - q[1], q[2] - q[1]); C.view_layer.update(); r.filepath = f'{O}/{fn}'; bpy.ops.render.render(write_still=True); bloom(f'{O}/{fn}', SH.glow); print(nm, f, f'{time.time() - t0:.1f}s', flush=True)
+        q = next(x for x in SHOTS if x[0] == nm); S.view_settings.exposure = SH.expo + BASE; SH.clr(); SH.frame(f / FPS - q[1], q[2] - q[1]); C.view_layer.update(); r.filepath = f'{O}/{fn}'; bpy.ops.render.render(write_still=True); bloom(f'{O}/{fn}', SH.glow); print(nm, f, f'{time.time() - t0:.1f}s', flush=True)
